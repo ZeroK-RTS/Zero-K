@@ -216,11 +216,6 @@ local function getTargetPosition(unitID)
 		return nil
 	end
 	local target_type = spGetUnitRulesParam(unitID,"target_type") or TARGET_NONE
-	local fireTowards = spGetUnitRulesParam(unitID,"target_towards")
-	if fireTowards == 0 then
-		fireTowards = false
-	end
-	
 	local tx, ty, tz
 	
 	if target_type == TARGET_GROUND then
@@ -241,6 +236,10 @@ local function getTargetPosition(unitID)
 		end
 	else
 		return nil
+	end
+	local fireTowards = spGetUnitRulesParam(unitID,"target_towards")
+	if fireTowards == 0 then
+		fireTowards = false
 	end
 	return tx, ty, tz, fireTowards
 end
@@ -300,6 +299,16 @@ local function updateDrawing()
 		spDrawUnitCommands(units)
 	elseif drawSelected then
 		local sel = selectedUnits
+		if not options.includeallies.value then
+			-- Only ally selections need the tables below.
+			for i = 1, selectedUnitCount do
+				drawUnitCommands(sel[i])
+			end
+			if selectedUnitCount > 0 then
+				spDrawUnitCommands(sel)
+			end
+			return
+		end
 		local alreadyDrawn = {}
 		local toDraw = {}
 		for i = 1, selectedUnitCount do
