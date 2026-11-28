@@ -531,7 +531,7 @@ local function CreateResourceWindowPanel(parentData, left, width, resourceColor,
 	local reclaimX     = "63%"
 	local textY       = "51%"
 	local textWidth   = "60%"
-	local textHeight  = "32%"
+	local textHeight  = options.resourceFontSize.value + 2
 	
 	local barX      = "26%"
 	local barY      = "12%"
