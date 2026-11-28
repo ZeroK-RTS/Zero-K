@@ -177,7 +177,7 @@ end
 
 
 local function ValidPosition(x, z, sX, sZ, minHeight, maxHeight, noGoZones,unitDefID,direction)
-	--TODO let function without UnitDef Specified?
+	--TODO would setting a default unitDefID and direction be good?
 	if unitDefID and direction and spTestBuildOrder(unitDefID, x, 0 ,z, direction) == 0 then
 		return false
 	end
@@ -269,6 +269,7 @@ local function GetValidSpawnPositionForUnit(unitDefID, position, allowFailure, n
 	return x,z,direction,sX,sZ, true
 end
 
+--TODO brought over from api_map_structures. I am not sure if this should replace it or be seperate
 local function SpawnUnit(unitDefID, teamID, position, alwaysVisible, allowFailure, createAsWreck, noGoZones,dontAddToGlobal)
 	if not noGoZones then
 		if not globalNoGoZones then

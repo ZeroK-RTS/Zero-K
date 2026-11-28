@@ -35,7 +35,7 @@ local staticUnits, movetypeDefID, movetypes = VFS.Include("LuaRules/Configs/CAI/
 
 local spTableMerge = Spring.Utilities.MergeTable
 
---Vibecoded Table func! would be good to have as a util func?
+--Googlesearch vibed Table func! would be good to have as a util func?
 local function stringToTable(str)
     -- Wrap the string in a return statement
     local code = "return " .. str
@@ -72,7 +72,7 @@ for unitDefID = 1, #UnitDefs do
 	local cp = UnitDefs[unitDefID].customParams
 	if cp.unit_class_tags then
         local unitDefName = UnitDefs[unitDefID].name
-        local movementTag = movetypeDefID[unitDefID] or "static"
+        local movementTags = {movetypeDefID[unitDefID] or "static"}
         local sectionTags = nil
         local classTags = nil
         local unitClassTags = stringToTable(cp.unit_class_tags)
@@ -100,8 +100,25 @@ for unitDefID = 1, #UnitDefs do
                 end
             end
         end
-        taggedUnitDefIDs[unitDefID] = {sectionTags = sectionTags, classTags = classTags, movementTags = {movementTag}}
-        taggedUnitDefNames[unitDefName] = {sectionTags = sectionTags, classTags = classTags, movementTags = {movementTag}}
+        --TODO might be worth doing this in the unitMovetype.lua under cai instead?
+        if movementTags[1] == "static" and ud.minWaterDepth and ud.minWaterDepth > 0 then
+            movementTags = {"sea"}
+        end
+        
+        if movementTags[1] == "static" and (not ud.maxWaterDepth or ud.maxWaterDepth > 10) then
+            movementTags = {"amph","hover"}
+        end
+
+        if movementTags[1] == "static" then
+            movementTags = {"bot"}
+        end   
+        
+        if unitClassTags and unitClassTags.movementtags then
+            movementTags = unitClassTags.movementtags
+        end
+        
+        taggedUnitDefIDs[unitDefID] = {sectionTags = sectionTags, classTags = classTags, movementTags = movementTags}
+        taggedUnitDefNames[unitDefName] = {sectionTags = sectionTags, classTags = classTags, movementTags = movementTags}
     end
 end
 
@@ -116,6 +133,7 @@ local function Union2 (tables)
     return returnTable
 end
 
+-- Keeping these around as an atlas or if we do go back to this sort of system
 local legacyGroups = {
     constructor = {
         [[amphcon]],
@@ -219,7 +237,6 @@ local legacyGroups = {
         [[bomberheavy]],
         [[bomberprec]],
         [[bomberriot]]
-        --TODO add magpie once it settles in/ main doesnt crash anymore
     },
     bomberHeavy = {
         [[bomberheavy]],
@@ -265,7 +282,7 @@ local legacyGroups = {
     striderHeavy = {
         [[nebula]], --fuck it, nebula
         [[striderbantha]],
-        [[striderdetriment]] --TODO figure out where to put this :0
+        [[striderdetriment]]
     },
     
     -- Get ships from shipfac 
@@ -413,8 +430,8 @@ local legacyGroups = {
         [[pw_dropfac]],
         [[pw_mine]],
         [[pw_mine2]],
-        [[pw_mine3]], --pw_metal looks the same and is more impactfull/fits its model better
-        -- [[pw_metal]] -- buuut its also too busted maybe...
+        --[[pw_mine3]] --pw_metal looks the same and is more impactfull/fits its model better
+        [[pw_metal]], -- buuut its also too busted maybe... actually, we ball!!
         [[pw_interception]],
         [[pw_warpjammer]],
         [[pw_storage]]
