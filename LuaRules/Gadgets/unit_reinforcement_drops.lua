@@ -70,7 +70,7 @@ local autoReinforceBudgetMult = tonumber(modOptions.reinforcement_drop_auto_valu
 local waveCount = 0
 
 local AUTO_WAVE_COUNT_BASE_MULT = 0.02
-local AUTO_WAVE_VALUE_BASE_MULT = 1.3 -- flattening the value curve
+local AUTO_WAVE_VALUE_BASE_MULT = 0.8 -- flattening the value curve
 local AUTO_WAVE_VALUE_OFFSET = -200
 local AUTO_WAVE_COUNT_OFFSET = 1
 
@@ -118,17 +118,18 @@ local function TeamReinforcements(allyTeamIDInput,budgetInput)
         local x,z = position[1],position[2]
         local height = Spring.GetGroundHeight(x,z)
         local moveGroups = nil
-        if height < -25  and waterAreaRatio > 0.3 then -- we do ship things if the spawn is in water and there is alot of water on the map
+        if height < 0  and waterAreaRatio > 0.3 then -- we do ship things if the spawn is in water and there is alot of water on the map
             moveGroups = {"amph","hover","sea"}
         elseif height < 0 then -- we do amphibious things when theres not too much water
             moveGroups = {"amph","hover"}
         end
         
         -- everyone gets their own comps! yay!
-        local UnitTypeAndRatios = GetGroupCompositionByBudgetAndType(budgetPerPlayer)
-        local unitComposition = GG.UnitSpawnerCompositionBuilder(budgetPerPlayer,UnitTypeAndRatios,nil,moveGroups)
-        
+        local unitTypeAndRatios = GetGroupCompositionByBudgetAndType(budgetPerPlayer)
+        local defaultParams = {moveGroups = moveGroups, multiRandomise = false}
+        local unitComposition = GG.UnitSpawnerCompositionBuilder(budgetPerPlayer,unitTypeAndRatios,defaultParams)
         local unitIDs = GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,teamID,nil)
+
         
         for unitID, _ in pairs(unitIDs) do
             Spring.GiveOrderToUnit(unitID,CMD.STOP)

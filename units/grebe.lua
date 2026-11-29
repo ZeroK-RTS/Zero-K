@@ -60,6 +60,7 @@ return { grebe = {
       name                    = [[Grenade Launcher]],
       accuracy                = 200,
       areaOfEffect            = 96,
+      collideFriendly         = false, -- has a tendency to spawn projectiles in allies aside it
       craterBoost             = 1,
       craterMult              = 2,
 

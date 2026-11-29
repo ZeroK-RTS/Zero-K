@@ -1,6 +1,6 @@
 return { spideranarchid = {
   name                   = [[Anarchid]],
-  description            = [[Riot EMP Spider]],
+  description            = [[Light Laser Spider]],
   acceleration           = 0.78,
   brakeRate              = 4.68,
   buildPic               = [[spideremp.png]],
@@ -64,15 +64,23 @@ return { spideranarchid = {
   weaponDefs                    = {
 
     LASER = {
-      name                    = [[Laserbeam]],
+      name                    = [[Laser drone]],
       areaOfEffect            = 8,
       beamTime                = 0.1,
       coreThickness           = 0.4,
       craterBoost             = 0,
       craterMult              = 0,
 
+      customparams = {
+        stats_hide_damage = 1, -- continuous laser
+        stats_hide_reload = 1,
+
+        light_color = [[0.4 1.1 1.1]],
+        light_radius = 120,
+      },
+
       damage                  = {
-        default = 20,
+        default = 7.5,
       },
 
       explosionGenerator      = [[custom:FLASH1blue]],
@@ -85,7 +93,7 @@ return { spideranarchid = {
       laserFlareSize          = 2,
       minIntensity            = 1,
       noSelfDamage            = true,
-      range                   = 270,
+      range                   = 460,
       reloadtime              = 0.1,
       rgbColor                = [[0 1 1]],
       soundStart              = [[weapon/laser/laser_burn8]],

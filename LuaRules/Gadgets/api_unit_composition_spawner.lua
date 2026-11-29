@@ -14,7 +14,7 @@ function gadget:GetInfo()
 		author    = "Stiofan",
 		date      = "2026",
 		license   = "GNU GPL, v2 or later",
-		layer     = 0, -- Before terraforming gadget (I dont know when would be appropriate)
+		layer     = 0,
 		enabled   = true  --  loaded by default?
 	}
 end
@@ -27,7 +27,7 @@ local spGetGameFrame = Spring.GetGameFrame
 local modOptions = Spring.GetModOptions()
 local GaiaTeamID = Spring.GetGaiaTeamID()
 local mapSizeX, mapSizeZ = Game.mapSizeX, Game.mapSizeZ
-local classGroupings, sectionGroupings, taggedUnitDefNames , taggedUnitDefIDs = VFS.Include("LuaRules/Configs/unit_class_groupings.lua")
+local classGroupings, sectionGroupings, defaultTaggedUnitDefNames , taggedUnitDefIDs = VFS.Include("LuaRules/Configs/unit_class_groupings.lua")
 local allCompositions = VFS.Include("LuaRules/Configs/unit_compositions.lua")
 local SPACING_MIN = 0
 local SPACING_MAX = 96
@@ -54,7 +54,7 @@ local function AddCompositionLists(tableList)
 				returnList[#returnList +1] = {unitDefName = i, unitCount = v}
 			else
 				Spring.Echo("Input of AddCompositionLists unit_composition_spawner has error")
-				Spring.Utilities.TableEcho(table)
+				--Spring.Utilities.TableEcho(table)
 			end
 		end
 	end
@@ -202,22 +202,23 @@ You can define specific units, minimum unit counts, if we randomise multiple tim
 returns something akin to 
 { unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}
 ]]
-local function CompositionBuilder(budget,unitGroupAndParams,sectionGroups,movementGroups,customTaggedUnitDefNames)
+local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
+	
 	local returnComposition = {}
 	local typeComposition = {}
+	local defaultParams = defaultParams or {}
+	local defaultSectionGroups = defaultParams.sectionGroups or {"baseGame","extraUnits","planetWars"}
+	local defaultMovementGroups = defaultParams.movementGroups or {"veh","bot","amph","hover","spider"}
+	local defaultMultiRandomise =  true --math.random() > 0.3 -- guh false by default
+	if defaultParams["multiRandomise"] == false then defaultMultiRandomise = false end
+	local defaultMinUnits = defaultParams.minUnits or 0
+	local defaultWreckChance = defaultParams.wreckChance or 0
+	local defaultSpacing = defaultParams.defaulSpacing or 0
+	local defaultTaggedUnitList = defaultParams.taggedUnitDefNames or defaultTaggedUnitDefNames
+	
 	local budgetTotalFractions = 0
 	local excessBudget = 0
-	--Spring.Echo(unitTypeAndRatio)
-	if not sectionGroups then
-		sectionGroups = {"baseGame","extraUnits","planetWars"}
-	end
-	if not movementGroups then
-		movementGroups = {"veh","bot","amph","hover","spider"}
-	end
-	if not customTaggedUnitDefNames then --if wished one can modify the base configs somewhere and supply them again.
-		customTaggedUnitDefNames = taggedUnitDefNames
-	end
-	for index, data in pairs(unitGroupAndParams) do
+	for index, data in pairs(unitGroupingsWithParams) do
 		local budgetFraction = 1
 		if type(data) == "table" and data.classGroup then
 			budgetFraction = data.fraction or budgetFraction
@@ -234,16 +235,17 @@ local function CompositionBuilder(budget,unitGroupAndParams,sectionGroups,moveme
 	if budgetTotalFractions <= 0 then
 		error("the total budgetfraction ends up 0 or negative")
 	end
+	
 	--its meh that we loop twice but otherwise we can't get the total Fractions right? I suppose using % would work, but that is more math on the end user
-	for index, data in pairs(unitGroupAndParams) do
+	for index, data in pairs(unitGroupingsWithParams) do
 		--TODO consider forced building? with x,z offset to center so people can make specific bases?
 		local classGroups = nil
-		local sectionGroups = sectionGroups
+		local sectionGroups = defaultSectionGroups
 		local budgetFraction = 1
-		local multiRandomise = true --math.random() > 0.3
-		local minUnits = 0
-		local wreckChance = 0
-		local spacing = nil
+		local multiRandomise = defaultMultiRandomise
+		local minUnits = defaultMinUnits
+		local wreckChance = defaultWreckChance
+		local spacing = defaultSpacing
 		local unitCount
 		if type(data) == "table" and data.classGroup then
 			classGroups = data.classGroup or classGroups
@@ -286,7 +288,7 @@ local function CompositionBuilder(budget,unitGroupAndParams,sectionGroups,moveme
 				classGroups = {classGroups}
 				--Spring.Utilities.TableEcho(classGroups)
 			end
-			local selectedUnitDefList = GetUnitDefListByClassGroupGroupSectionAndMoveType(customTaggedUnitDefNames,classGroups,sectionGroups,movementGroups)
+			local selectedUnitDefList = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitList,classGroups,sectionGroups,defaultMovementGroups)
 			--Spring.Utilities.TableEcho(selectedUnitDefList)
 			typeComposition,excessBudget,unitCount = GetRandomUnitsFromDefListForCost(budgetToSpend,selectedUnitDefList,multiRandomise)
 			--Spring.Utilities.TableEcho(typeComposition)
@@ -345,6 +347,8 @@ local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput)
 			Spring.Echo("Content of composition list is faulty")
 			break
 		end
+		--Spring.Echo(unitDefName)
+		--Spring.Echo(spawnCount)
 		for i = 1, spawnCount, 1 do
 			local unitID = nil
 			--Spring.MarkerAddPoint(x, 0, z, "SearchStart")
@@ -514,7 +518,7 @@ local function CompositionBuilderTest()
 			skirm = 1,
 			turretLight = 1,
 			--energypylon = 1
-		},{"baseGame","extraUnits"},{"veh","bot","hover"}
+		},{sectionGroups = {"baseGame","extraUnits"},movementGroups = {"veh","bot","hover"}}
 	)
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
 	GG.UnitSpawnerQueueListSpawn(spawnList,x,z,GaiaTeamID)

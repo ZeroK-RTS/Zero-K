@@ -14,7 +14,7 @@ function gadget:GetInfo()
 		author    = "Stiofan",
 		date      = "2026",
 		license   = "GNU GPL, v2 or later",
-		layer     = 1, -- using 0 causes issues with units not animating among other things
+		layer     = 0.5, -- using 0 or less causes issues with units not animating among other things. using 1 or more causes CreateUnit to not return a usable unit ID it seems.
 		enabled   = true  --  loaded by default?
 	}
 end
@@ -196,35 +196,35 @@ local function GetGroupCompositionByBudgetAndType(budget,compositionType)
     return {assault = 1}
 end
 
-local function GetMixedComposition(staticValue,mobileValue,sectionGroups,moveGroups)
+local function GetMixedComposition(staticValue,mobileValue,defaultParams)
 	local mobileComposition = GetGroupCompositionByBudgetAndType(mobileValue,mobileCompositions)
-	local mobileUnitComposition = GG.UnitSpawnerCompositionBuilder(mobileValue,mobileComposition,sectionGroups,moveGroups)
+	local mobileUnitComposition = GG.UnitSpawnerCompositionBuilder(mobileValue,mobileComposition,defaultParams)
 	local staticComposition = GetGroupCompositionByBudgetAndType(staticValue,staticCompositions)
-	local staticUnitComposition = GG.UnitSpawnerCompositionBuilder(staticValue,staticComposition,sectionGroups,moveGroups)
+	local staticUnitComposition = GG.UnitSpawnerCompositionBuilder(staticValue,staticComposition,defaultParams)
 	return GG.UnitSpawnerAddCompositionLists({staticUnitComposition,mobileUnitComposition})
 end
 
 
-local function SetupUnitComposition(campValue,mobileRatio,sectionGroups,moveGroups)
+local function SetupUnitComposition(campValue,mobileRatio,defaultParams)
 	local unitComposition = {}
 	-- 1/6 budget goes to POI!
 	local poiBudget = campValue * 0.6
 	local remainingValue = campValue - campValue  * 0.6
 	
 	local poiGroupComposition = GetGroupCompositionByBudgetAndType(poiBudget,pointsOfInterestCompositions)
-	poiGroupComposition = GG.UnitSpawnerCompositionBuilder(poiBudget,poiGroupComposition,sectionGroups,moveGroups)
+	poiGroupComposition = GG.UnitSpawnerCompositionBuilder(poiBudget,poiGroupComposition,defaultParams)
 	
 	
 	if mobileRatio == 1 then
 		local mobileComposition = GetGroupCompositionByBudgetAndType(remainingValue,mobileCompositions)
-		unitComposition = GG.UnitSpawnerCompositionBuilder(remainingValue,mobileComposition,sectionGroups,moveGroups)
+		unitComposition = GG.UnitSpawnerCompositionBuilder(remainingValue,mobileComposition,defaultParams)
 	elseif mobileRatio == 0 then
 		local staticComposition = GetGroupCompositionByBudgetAndType(remainingValue,staticCompositions)
-		unitComposition = GG.UnitSpawnerCompositionBuilder(remainingValue,staticComposition,sectionGroups,moveGroups)
+		unitComposition = GG.UnitSpawnerCompositionBuilder(remainingValue,staticComposition,defaultParams)
 	else
 		local mobileBudget = remainingValue * mobileRatio
 		local staticBudget = remainingValue - mobileBudget
-		unitComposition = GetMixedComposition(staticBudget,mobileBudget,sectionGroups,moveGroups)
+		unitComposition = GetMixedComposition(staticBudget,mobileBudget,defaultParams)
 	end
 	local returnComposition = GG.UnitSpawnerAddCompositionLists({poiGroupComposition,unitComposition})
 	return returnComposition
@@ -296,7 +296,9 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 		wreckBudget = campBudget * additionalWreckRatio * WRECK_TO_UNIT_COST_MULT
 	end
 	
-	local unitComposition = SetupUnitComposition(campBudget,mobileRatio,sectionGroups,moveGroups)
+	local defaultParams = {moveGroups = moveGroups, sectionGroups = sectionGroups}
+	
+	local unitComposition = SetupUnitComposition(campBudget,mobileRatio,defaultParams)
 	if wreckBudget > 0 then
 		local wreckComposition = SetupUnitComposition(wreckBudget,mobileRatio)
 		for index, value in ipairs(wreckComposition) do
@@ -375,7 +377,8 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 			elseif height < -25 then -- we do amphibious things when theres not too much water
 				moveGroups = {"amph","hover"}
 			end
-			local unitComposition = SetupUnitComposition(campBudget,thisMobileRatio,sectionGroups,moveGroups)
+			local defaultParams = {moveGroups = moveGroups, sectionGroups = sectionGroups}
+			local unitComposition = SetupUnitComposition(campBudget,thisMobileRatio,defaultParams)
 			--Spring.Utilities.TableEcho(unitComposition)
 			local wreckBudget = 0
 			if additionalWreckRatio ~= 0 then
@@ -412,6 +415,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 	end
 end
 
+--TODO revisit this
 -- duplicate of spawning neutral camps without the startbox check
 local function SpawnWreckClump(wreckFieldCount,wreckFieldValue)
 	local unitIDs
@@ -436,8 +440,8 @@ local function SpawnWreckClump(wreckFieldCount,wreckFieldValue)
 	end
 	--uneven number results in big map center field
 	if wreckFieldCount % 2 == 1 then
-		unitValue = unitValue * CENTER_CAMP_MULT
-		local unitComposition = SetupUnitComposition(unitValue,0.5,1)
+		unitValue = unitValue * 3 
+		local unitComposition = SetupUnitComposition(unitValue,0.5)
 		for index, value in ipairs(unitComposition) do
 			value.wreckChance = 1
 			--value.spacing = math.random(0,64)
@@ -519,6 +523,7 @@ function gadget:Initialize()
 end
 
 function gadget:GameStart()
+	--SetupNeutralAndWreckSpawn()
 	
 	for unitID, _ in pairs(neutralUnitIds) do
 		

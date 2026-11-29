@@ -67,6 +67,9 @@ return { hovershotgun = {
     craterMult              = 0,
     
     customParams            = {
+        light_camera_height = 2000,
+        light_color = [[0.3 0.3 0.05]],
+        light_radius = 50,
         muzzleEffectFire = [[custom:HEAVY_CANNON_MUZZLE]],
         miscEffectFire = [[custom:RIOT_SHELL_L]],
     },
@@ -88,6 +91,9 @@ return { hovershotgun = {
     range                   = 235,
     reloadtime              = 3,
     rgbColor                = [[1 1 0]],
+    separation              = 1.2,
+    size                    = 2,
+    sizeDecay               = 0,
     soundHit                = [[weapon/laser/lasercannon_hit]],
     soundStart              = [[weapon/cannon/cannon_fire4]],
     soundStartVolume        = 0.6,
