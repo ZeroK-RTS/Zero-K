@@ -401,6 +401,7 @@ options = {
 			end
 		end,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 	},
 	leftsideofscreen = {
@@ -408,6 +409,7 @@ options = {
 		type = 'bool',
 		value = true,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 		OnChange = OptionsUpdateLayout,
 	},
@@ -1887,7 +1889,7 @@ function widget:UnitDestroyed(unitID, unitDefID, unitTeam)
 	end
 	-- transport carrying a constructor?
 	if fromTransportIDToCarriedConID[unitID] then
-		local conID = fromConIDToCarryingTransportID[unitID]
+		local conID = fromTransportIDToCarriedConID[unitID]
 		fromConIDToCarryingTransportID[conID] = nil
 		fromTransportIDToCarriedConID[unitID] = nil
 		idleTransports[unitID] = nil

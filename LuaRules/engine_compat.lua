@@ -827,7 +827,7 @@ if not math.normalize then -- BAR 105-2611
 			end
 		end
 
-		return ret
+		return unpack(ret)
 	end
 end
 
@@ -907,5 +907,15 @@ if Spring.UnitScript and not Spring.UnitScript.Scale then -- 2025.06
 		matrix[ 6] = scale
 		matrix[11] = scale
 		return spSetUnitPieceMatrix(spusGetActiveUnitID(), piece, matrix)
+	end
+end
+
+if not Engine.FeatureSupport.selfDTimeInSeconds then -- Recoil #3675, after 2026.09.02
+	local spGetUnitSelfDTime = Spring.GetUnitSelfDTime
+	Spring.GetUnitSelfDTime = function (unitID)
+		local halfSeconds = spGetUnitSelfDTime(unitID)
+		if halfSeconds and halfSeconds > 0 then
+			return halfSeconds * 0.5
+		end
 	end
 end
