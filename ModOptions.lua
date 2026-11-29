@@ -213,7 +213,7 @@ TODO would be nice to a seperate section but I think it needs lobby changes.
     desc   = "What % of budget spent exceeded in spawns attempts to roll a different unit. 0 to reroll after every spawn, 1 to not reroll.",
     section= 'silly',
     type   = "number",
-    def=0.3,
+    def=0.4,
     min=0,
     max=1,
     step=0.01,
