@@ -3,8 +3,8 @@
 
 function gadget:GetInfo()
 	return {
-		name     = "Show Shooter",
-		desc     = "Reveals a unit if it shoots its weapon while in air LOS.",
+		name     = "Show Shooter and Structure Radar",
+		desc     = "Reveals a unit if it shoots its weapon while in air LOS. Also shows structure radar dots permanently (if enabled).",
 		author	 = "Google Frog",
 		date     = "28 October 2015",
 		license	 = "GNU GPL, v2 or later",
@@ -23,19 +23,27 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+local GetMovetypeUnitDefID = Spring.Utilities.GetMovetypeUnitDefID
+
 local ALLYTEAM_COUNT = #(Spring.GetAllyTeamList()) - 1 -- Because allyTeams start at 0
 local SLOW_UPDATE = 15
 
-local STATIC_SHOW_TIME = 10 -- 5 seconds
+local STATIC_SHOW_TIME = 4.5 -- 2.5 seconds
 local MOBILE_SHOW_TIME = 4.5 -- 2.5 seconds
 
 local fakeWeapons = {} -- WeaponDefs which are for hax.
 local fakeWeaponByNum = {}
-local immobileUnits = {} -- Units which are static
+local immobileUnit = {} -- Units which are static
 local noDecloakUnits = {}
 local buildRevealUnitDef = {}
+local scoutedStructures = {} -- Structures that are permanent radar dots, by allyTeamID
+
+local setScoutedInGameFrame = false
 local pendingBuildRevealUnits = false
 local r = {}
+
+local DOT_SCOUTED_STRUCTURES = false
+local DOT_ALOS_STRUCTURES = true
 
 for i = 1, #WeaponDefs do
 	local wd = WeaponDefs[i]
@@ -48,7 +56,6 @@ for i = 1, #UnitDefs do
 	local ud = UnitDefs[i]
 	local weapons = ud.weapons
 	if weapons then
-		immobileUnits[i] = true
 		for j = 1, #weapons do
 			local weaponDefID = weapons[j].weaponDef
 			if fakeWeapons[weaponDefID] then
@@ -56,7 +63,6 @@ for i = 1, #UnitDefs do
 				fakeWeaponByNum[i][j] = true
 			end
 		end
-
 		if Spring.Utilities.tobool(ud.customParams.no_decloak_on_weapon_fire) then
 			noDecloakUnits[i] = true
 		end
@@ -71,6 +77,7 @@ local revealedUnits = {}
 
 for i = 0, ALLYTEAM_COUNT do
 	revealedUnits[i] = {}
+	scoutedStructures[i] = {}
 end
 
 -- Units which have already had their reveal state checked since last slow update.
@@ -86,14 +93,28 @@ local function CheckUnitRevealAllyTeam(unitID, unitDefID, x, z, allyTeamID)
 	local aLos = Spring.IsPosInAirLos(x, 0, z, allyTeamID)
 	local los = Spring.IsPosInLos(x, 0, z, allyTeamID)
 	
+	-- Only reveal units in air los
+	if not aLos then
+		return
+	end
+	if buildRevealUnitDef[unitDefID] or (noDecloakUnits[unitDefID] and Spring.GetUnitIsCloaked(unitID)) then
+		return
+	end
+	
 	-- Don't reveal units which are already in LOS. Waste of time to do so.
-	if aLos and not los then
-		if buildRevealUnitDef[unitDefID] or (noDecloakUnits[unitDefID] and Spring.GetUnitIsCloaked(unitID)) then
-			return
-		end
-		revealedUnits[allyTeamID][unitID] = immobileUnits[unitDefID] and STATIC_SHOW_TIME or MOBILE_SHOW_TIME
+	immobile = not GetMovetypeUnitDefID(unitDefID)
+	if not los then
+		revealedUnits[allyTeamID][unitID] = immobile and STATIC_SHOW_TIME or MOBILE_SHOW_TIME
 		Spring.SetUnitLosMask(unitID, allyTeamID, 15)  -- Prevents engine slow update from modifying state.
 		Spring.SetUnitLosState(unitID, allyTeamID, 15) -- Sets the unit to be fully visible.
+	end
+	
+	-- Immobile reveal still needs to keep the structure as a radar dot
+	if DOT_ALOS_STRUCTURES then
+		immobileUnit[unitID] = immobile
+		if los then
+			revealedUnits[allyTeamID][unitID] = immobile and STATIC_SHOW_TIME or MOBILE_SHOW_TIME
+		end
 	end
 end
 
@@ -154,6 +175,28 @@ end
 --------------------------------------------------------------------------------
 -- Updates
 
+local function UpdateRevealedUnit(unitID, allyTeamID)
+	if DOT_SCOUTED_STRUCTURES and scoutedStructures[allyTeamID][unitID] then
+		Spring.SetUnitLosMask(unitID, allyTeamID, 10)
+		revealedUnits[allyTeamID][unitID] = nil
+		return
+	end
+	if DOT_ALOS_STRUCTURES and immobileUnit[unitID] then
+		local x,_,z = Spring.GetUnitPosition(unitID)
+		if not x then
+			return false
+		end
+		local aLos = Spring.IsPosInAirLos(x, 0, z, allyTeamID)
+		if aLos then
+			Spring.SetUnitLosMask(unitID, allyTeamID, 10) -- Show as a radar dot
+			revealedUnits[allyTeamID][unitID] = 1 -- Update next slow update
+			return
+		end
+	end
+	Spring.SetUnitLosMask(unitID, allyTeamID, 0) -- Releasing mask reverts LOS to engine control.
+	revealedUnits[allyTeamID][unitID] = nil
+end
+
 local function RevealedUnitTimeout(n)
 	if n%SLOW_UPDATE == 0 then
 		for allyTeamID = 0, ALLYTEAM_COUNT do
@@ -161,8 +204,7 @@ local function RevealedUnitTimeout(n)
 				if data > 1 then
 					revealedUnits[allyTeamID][unitID] = data - 1
 				else
-					Spring.SetUnitLosMask(unitID, allyTeamID, 0) -- Releasing mask reverts LOS to engine control.
-					revealedUnits[allyTeamID][unitID] = nil
+					UpdateRevealedUnit(unitID, allyTeamID)
 				end
 			end
 		end
@@ -172,6 +214,16 @@ end
 local function ClearFiredUnits(n)
 	if n%SLOW_UPDATE == 1 then
 		firedUnits = {}
+	end
+end
+
+if DOT_SCOUTED_STRUCTURES then
+	function gadget:UnitEnteredLos(unitID, unitTeam, allyTeamID, unitDefID)
+		if unitDefID and not GetMovetypeUnitDefID(unitDefID) and not scoutedStructures[allyTeamID][unitID] then
+			setScoutedInGameFrame = setScoutedInGameFrame or {}
+			setScoutedInGameFrame[#setScoutedInGameFrame + 1] = {allyTeamID, unitID}
+			scoutedStructures[allyTeamID][unitID] = true
+		end
 	end
 end
 
@@ -185,6 +237,22 @@ function gadget:GameFrame(n)
 				i = i + 1
 			end
 		end
+	end
+	if setScoutedInGameFrame then
+		for i = 1, #setScoutedInGameFrame do
+			local allyTeamID, unitID = setScoutedInGameFrame[i][1], setScoutedInGameFrame[i][2]
+			if Spring.ValidUnitID(unitID) then
+				Spring.SetUnitLosMask(unitID, allyTeamID, 2)
+			end
+		end
+		setScoutedInGameFrame = false
+	end
+end
+
+function gadget:UnitDestroyed(unitID, unitDefID)
+	immobileUnit[unitID] = nil
+	for allyTeamID = 0, ALLYTEAM_COUNT do
+		scoutedStructures[allyTeamID][unitID] = nil
 	end
 end
 

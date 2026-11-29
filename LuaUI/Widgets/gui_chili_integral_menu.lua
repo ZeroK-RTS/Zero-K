@@ -470,6 +470,7 @@ options = {
 		type = 'bool',
 		value = false,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 	},
 	fancySkinning = {
@@ -477,6 +478,7 @@ options = {
 		type = 'bool',
 		value = false,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 	},
 	label_super_grid_config = {
@@ -1037,7 +1039,6 @@ local function MoveOrRemoveCommands(cmdID, factoryUnitID, commands, queuePositio
 				local coded = opts.coded
 				coded = Spring.Utilities.FilterOutBit(coded, CMD.OPT_SHIFT)
 				coded = Spring.Utilities.FilterOutBit(coded, CMD.OPT_CTRL)
-				Spring.Echo(coded, math.random())
 				spGiveOrderToUnit(factoryUnitID, CMD.INSERT, {reinsertPosition, cmdID, coded}, CMD.OPT_CTRL + CMD.OPT_ALT)
 			end
 			j = j + 1
@@ -1643,6 +1644,10 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 	
 	function externalFunctionsAndData.GetCommandID()
 		return cmdID
+	end
+	
+	function externalFunctionsAndData.IsDisabled()
+		return isDisabled
 	end
 	
 	function externalFunctionsAndData.SetBuildQueueCount(count)
@@ -2821,7 +2826,7 @@ function widget:KeyPress(key, modifier, isRepeat)
 	if pos then
 		local x, y = pos[2], pos[1]
 		local button = commandPanel.buttons.GetButton(x, y)
-		if button then
+		if button and not button.IsDisabled() then
 			return button.DoClick()
 		end
 	end
