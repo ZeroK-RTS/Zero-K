@@ -13,7 +13,7 @@ function gadget:GetInfo()
       author    = "KingRaptor (L.J. Lim) and GoogleFrog",
       date      = "12.7.2012",
       license   = "Public Domain",
-      layer     = 1, -- After unit_script (hitvolume changes can occur when units are created).
+      layer     = -1, -- Before unit_script (unit hitvolume changes should use GG.OverrideBaseColvol instead of Spring.SetUnitCollisionVolumeData).
       enabled   = true
    }
 end
