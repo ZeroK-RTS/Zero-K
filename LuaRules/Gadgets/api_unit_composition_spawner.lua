@@ -37,10 +37,6 @@ local Y_OFFSET = 0
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local function disSQ(x1,y1,x2,y2)
-	return (x1 - x2)^2 + (y1 - y2)^2
-end
-
 -- adds 2 Unit Lists together! accounts for different "spellings"
 local function AddCompositionLists(tableList)
 	local returnList = {}
@@ -208,16 +204,17 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 	local typeComposition = {}
 	local defaultParams = defaultParams or {}
 	local defaultSectionGroups = defaultParams.sectionGroups or {"baseGame","extraUnits","planetWars"}
-	local defaultMovementGroups = defaultParams.movementGroups or {"veh","bot","amph","hover","spider"}
+	local defaultMovementGroups = defaultParams.movementGroups or defaultParams.moveGroups or {"veh","bot","amph","hover","spider"}
 	local defaultMultiRandomise =  true --math.random() > 0.3 -- guh false by default
 	if defaultParams["multiRandomise"] == false then defaultMultiRandomise = false end
 	local defaultMinUnits = defaultParams.minUnits or 0
 	local defaultWreckChance = defaultParams.wreckChance or 0
-	local defaultSpacing = defaultParams.defaulSpacing or 0
+	local defaultSpacing = defaultParams.defaulSpacing or nil -- nil leads to slightly randomised spacing
 	local defaultTaggedUnitList = defaultParams.taggedUnitDefNames or defaultTaggedUnitDefNames
+	local defaultSpawnPattern = defaultParams.defaultSpawnPattern or nil
 	
 	local budgetTotalFractions = 0
-	local excessBudget = 0
+	local totalExcessBudget = 0
 	for index, data in pairs(unitGroupingsWithParams) do
 		local budgetFraction = 1
 		if type(data) == "table" and data.classGroup then
@@ -246,7 +243,9 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 		local minUnits = defaultMinUnits
 		local wreckChance = defaultWreckChance
 		local spacing = defaultSpacing
+		local spawnPattern = defaultSpawnPattern
 		local unitCount
+		local excessBudget = 0
 		if type(data) == "table" and data.classGroup then
 			classGroups = data.classGroup or classGroups
 			sectionGroups =  data.sectionGroups or sectionGroups
@@ -254,7 +253,8 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			multiRandomise = data.multiRandomise or multiRandomise
 			minUnits = data.minUnits or minUnits
 			wreckChance = data.wreckChance or wreckChance
-			spacing = data.spacing or nil
+			spacing = data.spacing or spacing
+			spawnPattern = data.spawnPattern or spawnPattern
 		elseif type(data) == "number" then
 			classGroups = index
 			budgetFraction = data or 1
@@ -262,7 +262,8 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			Spring.Echo("Input of Compositionbuilder in unit_composition_spawner has error")
 		end
 		--there is likely a more satisfying way to do the excess?
-		local budgetToSpend = budget*(budgetFraction/budgetTotalFractions) + excessBudget
+		-- for now, lets return it
+		local budgetToSpend = budget*(budgetFraction/budgetTotalFractions)
 		--Spring.Echo("budget for ".. classGroups)
 		--Spring.Echo(budgetToSpend)
 		--Spring.Echo(budgetFraction)
@@ -291,6 +292,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			local selectedUnitDefList = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitList,classGroups,sectionGroups,defaultMovementGroups)
 			--Spring.Utilities.TableEcho(selectedUnitDefList)
 			typeComposition,excessBudget,unitCount = GetRandomUnitsFromDefListForCost(budgetToSpend,selectedUnitDefList,multiRandomise)
+			totalExcessBudget = totalExcessBudget + excessBudget
 			--Spring.Utilities.TableEcho(typeComposition)
 			if unitCount < minUnits then
 				local unitsToMin = minUnits - unitCount
@@ -309,26 +311,28 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 		for index, value in ipairs(typeComposition) do
 			value.wreckChance = wreckChance
 			value.spacing = spacing
+			value.spawnPattern = spawnPattern
 		end
 		returnComposition = AddCompositionLists({returnComposition,typeComposition})
 	end
-	return returnComposition
+	return returnComposition, totalExcessBudget  -- Bandaid fix!! there must be a better way
 end
 
 -- { { unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
 -- alternate queue type {"vehriot" = 2, "cloakassault" = 3}
-local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput)
+local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesInput)
 	local theseNoGoZones = noGoZonesInput
 	local spawnedUnits = {}
 	local timeToGroundOffset = 5
 	local firstSearchSuccess = true
 	for index, data in pairs(unitDefParamTable) do -- { 1 ={ unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
+		local localX,localZ= xInput,zInput
 		local unitDefName = nil
 		local spawnCount = 1
 		local spawnAsWreckChance = 0 --TODO hmm chance vs ratio... I suppose we can have wrecks, and normal units defined, but a chance covers that too
 		local spacing = nil --if unset is randomised a little per spawn
 		local dropPod = true
-		local spawnPattern = "centered"
+		local spawnPattern = "theWorm" -- we take the position of the last spawned unit to start the next search
 		if type(data) == "table" and data.unitDefName then
 			unitDefName = data.unitDefName
 			spawnCount = data.unitCount or 1
@@ -349,6 +353,7 @@ local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput)
 		end
 		--Spring.Echo(unitDefName)
 		--Spring.Echo(spawnCount)
+
 		for i = 1, spawnCount, 1 do
 			local unitID = nil
 			--Spring.MarkerAddPoint(x, 0, z, "SearchStart")
@@ -356,9 +361,11 @@ local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput)
 				Spring.Echo("UnitdefName in spawnlist is faulty")
 				break
 			end
-			local localX,localZ,facing,sX,sZ,searchSuccess = GG.NoGoZonesGetValidSpawnPositionForUnit(UnitDefNames[unitDefName].id,{x,z},false,theseNoGoZones)
+			--Spring.MarkerAddPoint(localX, 0, localZ, "search Start")
+			local facing,sX,sZ,searchSuccess = 0,0,0,false -- no point but oh well
+			localX,localZ,facing,sX,sZ,searchSuccess = GG.NoGoZonesGetValidSpawnPositionForUnit(UnitDefNames[unitDefName].id,{localX,localZ},false,theseNoGoZones)
 			if spawnPattern == "centered" and firstSearchSuccess and searchSuccess then
-				x,z = localX,localZ --TODO there is a different spawnpattern possible by using the following point for the next spawn start
+				localX,localZ = xInput,zInput  --TODO there is a different spawnpattern possible by using the following point for the next spawn start
 				firstSearchSuccess = false
 			end
 			if searchSuccess then
@@ -378,6 +385,7 @@ local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput)
 				local localSpacing = spacing
 				if not localSpacing then
 					localSpacing = math.random (SPACING_MIN,SPACING_MAX)
+
 				end
 				theseNoGoZones = GG.NoGoZonesAddNoGoZone(localX,localZ,math.max(sX, sZ)+localSpacing,theseNoGoZones)
 				if spawnAsWreckChance == 1 or spawnAsWreckChance > math.random() then
@@ -397,84 +405,6 @@ local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput)
 	end
 	return spawnedUnits, theseNoGoZones
 end
-
-local function BuildMexInRadius (x,z,searchRadiusInElmo,teamID)
-	local metalSpots = GG.metalSpots
-	local builtMex = nil
-	if metalSpots then
-		for i = 1, #metalSpots do
-			local mexX = metalSpots[i].x
-			local mexZ = metalSpots[i].z
-			local distance = disSQ(x,z,mexX,mexZ)
-			if distance < searchRadiusInElmo then
-				-- this can build duplicate mex! but those dont actually make metal, so its fine sorta. Good enough.
-				-- I've tried to prevent this using this but it didnt seem to work as intended for it :c
-				--(Spring.TestBuildOrder(UnitDefNames["staticmex"].id, mexZ, 0 ,mexX, 0) == 0)
-				local mexY = Spring.GetGroundHeight(mexX,mexZ)
-				local unitID = Spring.CreateUnit("staticmex",mexX,mexY,mexZ,0,teamID or GaiaTeamID)
-				if not builtMex then
-					builtMex = {unitID}
-				else
-					table.insert(builtMex,unitID)
-				end
-			end
-		end
-	end
-	return builtMex
-end
-
-local function BuildGeosInRadius (x,z,searchRadiusInElmo,teamID,advancedGeo)
-	local builtGeos = nil
-	local features = Spring.GetAllFeatures()
-	for i = 1, #features do
-		local fID = features[i]
-		if FeatureDefs[Spring.GetFeatureDefID(fID)].geoThermal then
-			local geoX, geoY, geoZ = Spring.GetFeaturePosition(fID)
-			local distance = disSQ(x,z,geoX,geoZ)
-			if distance < searchRadiusInElmo then
-				local unitID
-				if advancedGeo then
-					unitID = Spring.CreateUnit("energyheavygeo",geoX, geoY, geoZ,0,teamID or GaiaTeamID)
-				else
-					unitID = Spring.CreateUnit("energygeo",geoX, geoY, geoZ,0,teamID or GaiaTeamID)
-				end
-				if not builtGeos then
-					builtGeos = {unitID}
-				else
-					table.insert(builtGeos,unitID)
-				end
-			end
-		end
-	end
-	return builtGeos
-end
-
-
-
-
---[[
-example comp building func
-local function GetGroupCompositionByBudgetAndType(budget,compositionType)
-    if not budget then
-        budget = 300
-    end
-    if not compositionType then
-        compositionType = allCompositions.mobileCompositions
-    end
-    if (budget < 500) then
-        return compositionType.tinyCost[math.random(#compositionType.tinyCost)]
-	elseif (budget < 1500) then
-        return compositionType.lowCost[math.random(#compositionType.lowCost)]
-    elseif (budget < 2000) then
-        return compositionType.mediumCost[math.random(#compositionType.mediumCost)]
-    elseif (budget < 7500) then
-        return compositionType.highCost[math.random(#compositionType.highCost)]
-    elseif (budget >= 7500) then
-        return compositionType.ludicrousCost[math.random(#compositionType.ludicrousCost)]
-    end
-    return {assault = 1}
-end
-]]
 
 -- TODO remove or keep functions that show off how stuff works?
 local function spawningTest()
@@ -541,8 +471,6 @@ function gadget:GameStart()
 	--CompositionBuilderTest()
 	
 end
-GG.UnitSpawnerBuildMexInRadius = BuildMexInRadius
-GG.UnitSpawnerBuildGeosInRadius =  BuildGeosInRadius
 
 GG.UnitSpawnerCheckTagInGroupMatch = CheckTagInGroupMatch
 GG.UnitSpawnerGetUnitDefListByGroupSectionAndMoveType = GetUnitDefListByClassGroupGroupSectionAndMoveType

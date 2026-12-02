@@ -196,11 +196,24 @@ local function GetGroupCompositionByBudgetAndType(budget,compositionType)
     return {assault = 1}
 end
 
+local function SpendAllBudget(budget,compositions,defaultParams)
+	local nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+	local previousUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+	local nextUnitComposition = {}
+	while budget > 200 do -- most things have something that will go under this
+		nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+		nextUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+		previousUnitComposition = GG.UnitSpawnerAddCompositionLists({previousUnitComposition,nextUnitComposition})
+	end
+	Spring.Echo(budget)
+	return previousUnitComposition
+end
+
+
+
 local function GetMixedComposition(staticValue,mobileValue,defaultParams)
-	local mobileComposition = GetGroupCompositionByBudgetAndType(mobileValue,mobileCompositions)
-	local mobileUnitComposition = GG.UnitSpawnerCompositionBuilder(mobileValue,mobileComposition,defaultParams)
-	local staticComposition = GetGroupCompositionByBudgetAndType(staticValue,staticCompositions)
-	local staticUnitComposition = GG.UnitSpawnerCompositionBuilder(staticValue,staticComposition,defaultParams)
+	local mobileUnitComposition = SpendAllBudget(mobileValue,mobileCompositions,defaultParams)
+	local staticUnitComposition = SpendAllBudget(staticValue,staticCompositions,defaultParams)
 	return GG.UnitSpawnerAddCompositionLists({staticUnitComposition,mobileUnitComposition})
 end
 
@@ -211,16 +224,12 @@ local function SetupUnitComposition(campValue,mobileRatio,defaultParams)
 	local poiBudget = campValue * 0.6
 	local remainingValue = campValue - campValue  * 0.6
 	
-	local poiGroupComposition = GetGroupCompositionByBudgetAndType(poiBudget,pointsOfInterestCompositions)
-	poiGroupComposition = GG.UnitSpawnerCompositionBuilder(poiBudget,poiGroupComposition,defaultParams)
-	
+	local poiGroupComposition = SpendAllBudget(poiBudget,pointsOfInterestCompositions,defaultParams)
 	
 	if mobileRatio == 1 then
-		local mobileComposition = GetGroupCompositionByBudgetAndType(remainingValue,mobileCompositions)
-		unitComposition = GG.UnitSpawnerCompositionBuilder(remainingValue,mobileComposition,defaultParams)
+		unitComposition = SpendAllBudget(remainingValue,mobileCompositions,defaultParams)
 	elseif mobileRatio == 0 then
-		local staticComposition = GetGroupCompositionByBudgetAndType(remainingValue,staticCompositions)
-		unitComposition = GG.UnitSpawnerCompositionBuilder(remainingValue,staticComposition,defaultParams)
+		unitComposition = SpendAllBudget(remainingValue,staticCompositions,defaultParams)
 	else
 		local mobileBudget = remainingValue * mobileRatio
 		local staticBudget = remainingValue - mobileBudget
@@ -240,7 +249,8 @@ local function HandleCampUnits(x,z,unitIDs)
 		local unitTeam = Spring.GetUnitTeam(unitID)
 		
 		if unitDef.isFactory and neutralAllyTeamID == GaiaAllyTeamID then -- factories
-			Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 2, 0) -- we set units to roam and attack nearby enemies!
+			Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 2, 0) -- we set units to roam and attack nearby enemies! full zombie behavior may be imbalanced/is counterproductive to their defencive intent
+			Spring.GiveOrderToUnit(unitID, CMD.FIRE_STATE, 2, 0)
 			GG.Zombies.SetRandomFactoryOrders(unitID, unitDefID) -- random queued units!
 		
 		elseif unitDef.name == "cloakbomb" or unitDef.name == "shieldbomb" then -- bombs that dont want to move get no orders
@@ -278,16 +288,16 @@ local function GetCampSpawnPairPositions(ignoreStartbox)
 	return x,z,x2,z2
 end
 
-local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWreckRatio)
+local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWreckRatio,mapWaterRatio)
 	--we mirror for an attempt at fairness.
 	local x,z,x2,z2 = GetCampSpawnPairPositions()
 	local heighPos1, heighPos2 = Spring.GetGroundHeight(x,z),Spring.GetGroundHeight(x2,z2)
 	
 	local moveGroups = nil
 	
-	if heighPos1 < -25 and heighPos2 < -25 then -- we do ship things if both camps are in water
+	if (heighPos1 < 0 and heighPos2 < 0) or mapWaterRatio > 0.9 then -- we do ship things if both camps are in water
 		moveGroups = {"amph","hover","sea"}
-	elseif heighPos1 < -25 or heighPos2 < -25 then -- we do amphibious things when only one is!
+	elseif heighPos1 < 0 or heighPos2 < 0 or mapWaterRatio > 0.3 then -- we do amphibious things when only one is! or there is alot of water
 		moveGroups = {"amph","hover"}
 	end
 	
@@ -296,7 +306,7 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 		wreckBudget = campBudget * additionalWreckRatio * WRECK_TO_UNIT_COST_MULT
 	end
 	
-	local defaultParams = {moveGroups = moveGroups, sectionGroups = sectionGroups}
+	local defaultParams = {movementGroups = moveGroups, sectionGroups = sectionGroups}
 	
 	local unitComposition = SetupUnitComposition(campBudget,mobileRatio,defaultParams)
 	if wreckBudget > 0 then
@@ -315,20 +325,20 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 	unitIDs1Pod,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,teamID,localNoGoZones)
 	HandleCampUnits(x,z,unitIDs1Pod)
 	if sectionGroups ~= CHICKEN_SECTION_GROUPS then
-		GG.UnitSpawnerBuildMexInRadius(x,z,MEX_SEARCH_RADIUS,teamID)
-		GG.UnitSpawnerBuildGeosInRadius(x,z,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
+		GG.MapUtilityBuildMexInRadius(x,z,MEX_SEARCH_RADIUS,teamID)
+		GG.MapUtilityBuildGeosInRadius(x,z,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
 	end
-	Spring.MarkerAddPoint(x, 0, z, "Reports of Remnants") -- important as they arent visible globaly
+	--Spring.MarkerAddPoint(x, 0, z, "Reports of Remnants") -- important as they arent visible globaly
 	
 	
 	teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
 	unitIDs2Pod,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,x2,z2,teamID,localNoGoZones)
 	HandleCampUnits(x2,z2,unitIDs2Pod)
 	if sectionGroups ~= CHICKEN_SECTION_GROUPS then -- nogozones make the order of opperations not matter for spawning these later, so thats neat!
-		GG.UnitSpawnerBuildMexInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID)
-		GG.UnitSpawnerBuildGeosInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
+		GG.MapUtilityBuildMexInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID)
+		GG.MapUtilityBuildGeosInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
 	end
-	Spring.MarkerAddPoint(x2, 0, z2, "Reports of Remnants")
+	--Spring.MarkerAddPoint(x2, 0, z2, "Reports of Remnants")
 end
 
 local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,additionalWreckRatio)
@@ -356,8 +366,6 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 	table.sort(budgetSplits)
 	
 	if thereBeUnevenCamps then
-		
-		
 		local campBudget = table.remove(budgetSplits,#budgetSplits)
 		local sectionGroups = nil
 		local thisMobileRatio = math.random(NEUTRAL_MOBILE_MIN,NEUTRAL_MOBILE_MAX)/100
@@ -369,15 +377,15 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 		local height = Spring.GetGroundHeight(mapSizeX/2,mapSizeZ/2)
 		--if the middle is too rough, or a pond on an otherwise non water map, we make 2 camps instead
 		if GG.MapUtilityCheckLavaOrRoughTerrain(mapSizeX/2,mapSizeZ/2) or (height < 0 and mapWaterRatio < 0.3) then			
-			unitIDs = SpawnCampPair(campBudget/2,sectionGroups,thisMobileRatio,additionalWreckRatio)
+			unitIDs = SpawnCampPair(campBudget/2,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
 		else
 			local moveGroups = nil
-			if height < -25  and mapWaterRatio > 0.3 then -- we do ship things if both camps are in water
+			if (height < 0  and mapWaterRatio > 0.3) or mapWaterRatio > 0.9 then -- we do ship things if were in water and theres a good bit of water
 				moveGroups = {"amph","hover","sea"}
-			elseif height < -25 then -- we do amphibious things when theres not too much water
+			elseif height < 0 or mapWaterRatio > 0.3 then -- we do amphibious things when were not in water but there is alot of water
 				moveGroups = {"amph","hover"}
 			end
-			local defaultParams = {moveGroups = moveGroups, sectionGroups = sectionGroups}
+			local defaultParams = {movementGroups = moveGroups, sectionGroups = sectionGroups}
 			local unitComposition = SetupUnitComposition(campBudget,thisMobileRatio,defaultParams)
 			--Spring.Utilities.TableEcho(unitComposition)
 			local wreckBudget = 0
@@ -396,10 +404,10 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 				unitIDs,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,mapSizeX/2,mapSizeZ/2,teamID,localNoGoZones)
 				HandleCampUnits(mapSizeX/2,mapSizeZ/2,unitIDs)
 				if not thereBeChickens then
-					GG.UnitSpawnerBuildMexInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID)
-					GG.UnitSpawnerBuildGeosInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID,(math.random()>0.5))
+					GG.MapUtilityBuildMexInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID)
+					GG.MapUtilityBuildGeosInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID,(math.random()>0.5))
 				end
-			Spring.MarkerAddPoint(mapSizeX/2, 0, mapSizeZ/2, "Reports of Remnants")
+			--Spring.MarkerAddPoint(mapSizeX/2, 0, mapSizeZ/2, "Reports of Remnants")
 		end
 	end
 	
@@ -411,7 +419,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 			sectionGroups = CHICKEN_SECTION_GROUPS
 			thisMobileRatio = 0.8
 		end
-		local theseUnitIDs = SpawnCampPair(budget,sectionGroups,thisMobileRatio,additionalWreckRatio)
+		local theseUnitIDs = SpawnCampPair(budget,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
 	end
 end
 
@@ -509,11 +517,16 @@ local function SetupNeutralAndWreckSpawn()
 	
 	-- todo modoption to show on init
 	for unitID, _ in pairs(neutralUnitIds) do
-		Spring.SetUnitAlwaysVisible(unitID, true)
-		local allyTeamList = Spring.GetAllyTeamList()
-		for i = 1, #allyTeamList do
-			local allyTeamID = allyTeamList[i]
-			Spring.SetUnitLosState(unitID, allyTeamID, 15)
+		local unitDefID = Spring.GetUnitDefID(unitID)
+		local unitDef = UnitDefs[unitDefID]
+		if unitDef.cloakCost > 0 or unitDef.customParams.idle_cloak then
+		else
+			Spring.SetUnitAlwaysVisible(unitID, true)
+			local allyTeamList = Spring.GetAllyTeamList()
+			for i = 1, #allyTeamList do
+				local allyTeamID = allyTeamList[i]
+				Spring.SetUnitLosState(unitID, allyTeamID, 15)
+			end
 		end
 	end
 end
@@ -531,6 +544,7 @@ function gadget:GameStart()
 		local unitDef = UnitDefs[unitDefId]
 		local unitTeam = Spring.GetUnitTeam(unitID)
 		
+		
 		-- TODO put this in spawner api
 		-- TODO something here causes energy storage to sometimes go to huge values
 		--manually add storage since it seems to break
@@ -539,9 +553,10 @@ function gadget:GameStart()
 			storage = storage + unitDef.metalStorage
 			Spring.SetTeamResource(unitTeam,"ms",storage)
 		end
+
 		if unitDef.energyStorage > 0 then
 			local _, storage = Spring.GetTeamResources(unitTeam,"energy")
-			storage = storage + storage
+			storage = storage + unitDef.energyStorage
 			Spring.SetTeamResource(unitTeam,"es",storage)
 		end
 		

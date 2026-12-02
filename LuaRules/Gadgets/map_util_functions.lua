@@ -29,10 +29,16 @@ local MAP_SIZE_UNIT = 512 --Elmo to lobby mapsize
 local STARTBOX_CIRCLE_CHECK_COUNT = 15
 local AREA_CHECK_UNIT_DEF_ID = UnitDefNames["energyfusion"].id
 
+local GaiaTeamID = Spring.GetGaiaTeamID()
+
 
 local maxStartboxcount -- filled on first occasion
 local usableMapArea,usableMapRatio,waterAreaRatio,startBoxAreaRatio -- filled on first occasion
 
+
+local function disSQ(x1,y1,x2,y2)
+	return (x1 - x2)^2 + (y1 - y2)^2
+end
 
 
 local function CheckAnyStartboxOverlap(x,z)
@@ -86,16 +92,15 @@ local function CheckLavaOrRoughTerrain(x,z,checkUnitDefID)
 	return false
 end
 
--- TODO would this be a useful util function?	
 --not all map area is useable!
---> we get a ratio of usable map area
+--> we get a ratio of usable map area by attempting to build fusions every so often
 --some maps are water maps!
 --> we get a ratio of how much of the usable area is water!
 --some maps have pretty big startboxes!
---> if startboxes are more than half the usable map, we ignore them from neutral immunity!
+--> if startboxes are more than half the usable map, we can ignore them from neutral immunity!
 local function GuesstimateUsableMapArea(resolution,checkUnitDefID) --optional Params
 	if not resolution then
-		resolution = 256-- biglag, is there an easier way to do this?
+		resolution = 256
 	end
 	local mapStepX = mapSizeX/resolution
 	local mapStepZ = mapSizeZ/resolution
@@ -139,6 +144,56 @@ local function GetMapArea()
 	
 end
 
+local function BuildMexInRadius (x,z,searchRadiusInElmo,teamID)
+	local metalSpots = GG.metalSpots
+	local builtMex = nil
+	if metalSpots then
+		for i = 1, #metalSpots do
+			local mexX = metalSpots[i].x
+			local mexZ = metalSpots[i].z
+			local distance = disSQ(x,z,mexX,mexZ)
+			if distance < searchRadiusInElmo and #Spring.GetUnitsInCylinder(mexX,mexZ,1) == 0 then -- a test via Spring.TestBuildOrder didnt work
+				local mexY = Spring.GetGroundHeight(mexX,mexZ)
+				local unitID = Spring.CreateUnit("staticmex",mexX,mexY,mexZ,0,teamID or GaiaTeamID)
+				if not builtMex then
+					builtMex = {unitID}
+				else
+					table.insert(builtMex,unitID)
+				end
+			end
+		end
+	end
+	return builtMex
+end
+
+local function BuildGeosInRadius (x,z,searchRadiusInElmo,teamID,advancedGeo)
+	local builtGeos = nil
+	local features = Spring.GetAllFeatures()
+	for i = 1, #features do
+		local fID = features[i]
+		if FeatureDefs[Spring.GetFeatureDefID(fID)].geoThermal then
+			local geoX, geoY, geoZ = Spring.GetFeaturePosition(fID)
+			local distance = disSQ(x,z,geoX,geoZ)
+			if distance < searchRadiusInElmo and #Spring.GetUnitsInCylinder(geoX,geoZ,1) == 0 then
+				local unitID
+				if advancedGeo then
+					unitID = Spring.CreateUnit("energyheavygeo",geoX, geoY, geoZ,0,teamID or GaiaTeamID)
+				else
+					unitID = Spring.CreateUnit("energygeo",geoX, geoY, geoZ,0,teamID or GaiaTeamID)
+				end
+				if not builtGeos then
+					builtGeos = {unitID}
+				else
+					table.insert(builtGeos,unitID)
+				end
+			end
+		end
+	end
+	return builtGeos
+end
+
+GG.MapUtilityBuildMexInRadius = BuildMexInRadius
+GG.MapUtilityBuildGeosInRadius =  BuildGeosInRadius
 GG.MapUtilityCheckAnyStartboxOverlap = CheckAnyStartboxOverlap
 GG.MapUtilityCheckAnyCircularStartboxOverlap = CheckAnyCircularStartboxOverlap
 GG.MapUtilityCheckLavaOrRoughTerrain = CheckLavaOrRoughTerrain

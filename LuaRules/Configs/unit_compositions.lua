@@ -60,8 +60,8 @@ local allCompositions = {
                --{factoryPlate = 1,{classGroup = "staticRadar", budgetFraction = 0, minUnits = 1}}
             },
             lowCost = { -- less than 1000 cost
-                {{classGroup = "striderDemi", budgetFraction = 0, minUnits = 1, wreckChance = 1},factory = 3,ecoSupport = 1, ecoLight = 1},
-                {{classGroup = "striderMedium", budgetFraction = 0, minUnits = 1, wreckChance = 1},staticSupport = 1,ecoSupport = 1, ecoLight = 1}
+                {factory = 1},
+                {turretSkirm = 1,staticSupport = 1,ecoSupport = 1, ecoLight = 1}
             },
             mediumCost = { --less than 3000 cost
                 {{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0, multiRandomise = false},factory = 1,ecoSupport = 1, ecoLight = 0.5},
@@ -77,6 +77,7 @@ local allCompositions = {
                 {staticStrategic = 1,{classGroup = "staticSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
                 {staticStrategic = 1,{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
                 {ecoHeavy = 1 ,factory = 1,turretsHeavy = 2,ecoSupport = 0.5,ecoLight = 0.5},
+                {staticStrategic = 1,ecoHeavy = 1 ,{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},factory = 1,turretsHeavy = 1,ecoSupport = 0.5, ecoLight = 0.5},
             },
             ludicrousCost = {-- 7500 or more
                 {{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
@@ -128,7 +129,7 @@ local allCompositions = {
                 {skirm = 1},
                 {bomb = 1},
                 {assault = 1},
-                {drone = 0.1,raider = 1},--unsure about drone...
+                --{drone = 0.1,raider = 1},--unsure about drone...
                 {scout = 1,raider = 1}
             },
             lowCost = { -- less than 1000 cost, light compositions, raider riot skirms and assault, and maybe support tools
@@ -139,8 +140,8 @@ local allCompositions = {
                 {assault = 1,raider = 1},
                 {assault = 1,skirm = 1,},
                 {assault = 1,bomb = 0.2,},
-                {transport = 0.3,raider = 1},
-                {drone = 0.3,riot = 1}, --unsure about drone...
+                {transport = 0.2,raider = 1,riot = 1},
+                --{drone = 0.3,riot = 1}, --unsure about drone...
             },
             mediumCost = { --less than 3000 cost, start for demis aswell as larger compositions with some support tools
                 {constructor = 0.1,assault = 1,skirm = 1,},
@@ -151,13 +152,13 @@ local allCompositions = {
                 {gunship = 1,skirm = 1},
                 {bomberLight = 1,raider = 1,assault = 1},
                 {striderDemi = 1,antiAir = 0.5,raider=0.5},
-                {riot = 1, transport = 0.5,},
+                {riot = 1, transport = 0.2,},
                 {antiHeavy = 1,raider = 1},
                 {aerialAA = 1, raider = 0.5, riot = 1}
             },
             highCost = { -- less than 7500 cost, demis and some light striders and big army comps
                 {assault = 1,artillery = 1,raider = 0.5,},
-                {striderDemi = 1,raider = 0.2,aerialAA = 1,},
+                {striderDemi = 1,raider = 1,aerialAA = 1,},
                 {striderDemi = 1,antiSub = 0.5,riot = 1},
                 {aerialAA = 1,bomberLight = 1, assault = 1},
                 {bomberHeavy = 1,striderDemi = 1,antiSub = 0.5,},
@@ -171,7 +172,7 @@ local allCompositions = {
                 {striderDemi = 1,bomberHeavy = 1,aerialAA = 1,constructor = 0.1,assault = 1,skirm = 1,},
                 {striderMedium = 3,assault = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
                 {striderMedium = 1,striderDemi = 1,antiAir = 0.5,raider=0.5,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
-                {striderDemi = 1,aerialAA = 1,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
+                {striderDemi = 1,antiAir = 0.4,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
                 {striderHeavy = 1, striderMedium = 1,aerialAA = 1,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}}
             }
         }
@@ -183,9 +184,9 @@ local allCompositions = {
             {raider = 1},
             {riot = 1},
             {skirm = 1},
-            {bomb = 1},
+            --{bomb = 1},
             {assault = 1},
-            {drone = 0.1,raider = 1},--unsure about drone...
+            --{drone = 0.1,raider = 1},--unsure about drone...
             {scout = 1,raider = 1}
         },
         lowCost = { -- less than 1000 cost, light compositions, raider riot skirms and assault, and maybe support tools
@@ -196,8 +197,8 @@ local allCompositions = {
             {assault = 1,raider = 1},
             {assault = 1,skirm = 1,},
             {assault = 1,bomb = 0.2,},
-            {transport = 0.3,raider = 1},
-            {drone = 0.3,riot = 1}, --unsure about drone...
+            --{transport = 0.3,raider = 1},
+            --{drone = 0.3,riot = 1}, --unsure about drone...
         },
         mediumCost = { --less than 3000 cost, start for demis aswell as larger compositions with some support tools
             {constructor = 0.1,assault = 1,skirm = 1,},
@@ -208,41 +209,42 @@ local allCompositions = {
             {gunship = 1,skirm = 1},
             {bomberLight = 1,raider = 1,assault = 1},
             {striderDemi = 1,antiAir = 0.5,raider=0.5},
-            {riot = 1, transport = 0.5,},
-            {antiHeavy = 1,raider = 1},
-            {aerialAA = 1, raider = 0.5, riot = 1},
+            --{riot = 1, transport = 0.5,},
+           -- {antiHeavy = 1,raider = 1},
+            --{aerialAA = 1, raider = 0.5, riot = 1},
             
             --bucky comps:
-            {vehsupport=15, riot=8, amphsupport=5, amphcon=2},
-            {shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
-            {arty=20, riot=8, planescout=1, planelightscout=1, constructor=2},
-            {vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
+            --{vehsupport=15, riot=8, amphsupport=5, amphcon=2},
+            --{shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
+            {arty=20, riot=8, planelightscout=1, constructor=2},
+            --{vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
             
         },
         highCost = { -- less than 7500 cost, demis and some light striders and big army comps
             {assault = 1,artillery = 1,raider = 0.5,},
-            {striderDemi = 1,raider = 0.2,aerialAA = 1,},
+            {striderDemi = 1,raider = 1,antiAir = 0.2,},
             {striderDemi = 1,antiSub = 0.5,riot = 1},
-            {aerialAA = 1,bomberLight = 1, assault = 1},
+            --{aerialAA = 1,bomberLight = 1, assault = 1},
             {bomberHeavy = 1,striderDemi = 1,antiSub = 0.5,},
             {striderMedium = 1,skirm =1,{classGroup = "support", budgetFraction = 0, minUnits = 1,},},
             {striderDemi = 1,assault = 1,skirm =1,},
-            {antiHeavy = 1,assault = 1,artillery = 1,raider = 0.5,},
+            --{antiHeavy = 1,assault = 1,artillery = 1,raider = 0.5,},
+            {assault = 1,artillery = 1,raider = 0.5,},
             
             --bucky comps:
-            {vehsupport=15, riot=8, amphsupport=5, amphcon=2},
-            {shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
+            --{vehsupport=15, riot=8, amphsupport=5, amphcon=2},
+            --{shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
             {arty=20, riot=8, planescout=1, planelightscout=1, constructor=2},
-            {vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
+            --{vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
         },
         ludicrousCost = {-- 7500 or more, anything goes! but we may want another tier
-            {antiHeavy = 1,assault = 1,artillery = 1,raider = 0.5,constructor = 0.1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
+            --{antiHeavy = 1,assault = 1,artillery = 1,raider = 0.5,constructor = 0.1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
             {stirderDemi = 1,assault = 1,artillery = 1,raider = 0.5,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
-            {striderDemi = 1,bomberHeavy = 1,aerialAA = 1,constructor = 0.1,assault = 1,skirm = 1,},
+            {striderDemi = 1,bomberHeavy = 1,antiAir = 0.5,constructor = 0.1,assault = 1,skirm = 1,},
             {striderMedium = 3,assault = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
             {striderMedium = 1,striderDemi = 1,antiAir = 0.5,raider=0.5,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
-            {striderDemi = 1,aerialAA = 1,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
-            {striderHeavy = 1, striderMedium = 1,aerialAA = 1,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}}
+            {striderDemi = 1,antiAir = 1,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
+            {striderHeavy = 1, striderMedium = 1, antiAir = 0.5,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}}
         }
     }
 }

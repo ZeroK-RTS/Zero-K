@@ -2,40 +2,12 @@
 -- bundled in a config file for ease of access and cross gadget sharing
 
 
---LETS THINK!!!
-
--- We can get amph and hover movetypes from their well, movetype, so dont necessarily need a category?
--- there is the category category, but I dont really want to do string befuddling or try to use a normal param
-    
--- [[AKBOT2]],[[AKBOT3]],[[AKBOT4]] are amph bot movetypes
--- 
--- [[BOAT2]],[[BOAT3]],[[BOAT4]],[[BOAT5]], --boats!
-
--- [[ATKBOT3]] spiders that can water? mostly chickens
-
--- no need for sea strider category if we can differentiate via movetypes
-
--- shield category may be doable with just shields mabi
-
--- gunships are weird o,o" I will likely need help with it
-
--- Dampner mine could be unique?
-
--- Morningstar and Punisher sort of double up...
-
--- Anarchid needs its legs fixed
-
--- Dozer and slicer have potential TM but are not ready really
-
--- Lancelet needs some stuff but then could be good
-
---What a handy thing to find!
--- only thing here thats iffy is the air movetype for atkbot3... but it fits I spose!
+-- What a handy thing to find! only thing here thats iffy is the air movetype for atkbot3... but it fits I spose!
 local staticUnits, movetypeDefID, movetypes = VFS.Include("LuaRules/Configs/CAI/unitMovetype.lua")
 
 local spTableMerge = Spring.Utilities.MergeTable
 
---Googlesearch vibed Table func! would be good to have as a util func?
+--Googlesearch vibed stringToTable func! I didnt know we had loadstring :O would be good to have as a util func?
 local function stringToTable(str)
     -- Wrap the string in a return statement
     local code = "return " .. str
@@ -104,20 +76,18 @@ for unitDefID = 1, #UnitDefs do
         -- TODO could also do this for factories they come from :o
         
         --TODO might be worth doing this in the unitMovetype.lua under cai?
-        if movementTags[1] == "static" and ud.minWaterDepth and ud.minWaterDepth > 0 then
-            movementTags = {"sea"}
-        end
-        
-        if movementTags[1] == "static" and (not ud.maxWaterDepth or ud.maxWaterDepth > 10) then
-            movementTags = {"amph","hover"}
-        end
-
-        if movementTags[1] == "static" then
-            movementTags = {"bot"}
-        end   
-        
         if unitClassTags and unitClassTags.movementtags then
             movementTags = unitClassTags.movementtags
+        else
+            if movementTags[1] == "static" and ud.minWaterDepth and ud.minWaterDepth > 0 then
+                movementTags = {"sea"}
+            end
+            if movementTags[1] == "static" and (not ud.maxWaterDepth or ud.maxWaterDepth > 10) then
+                movementTags = {"amph","hover"}
+            end
+            if movementTags[1] == "static" then
+                movementTags = {"bot"}
+            end
         end
         
         taggedUnitDefIDs[unitDefID] = {sectionTags = sectionTags, classTags = classTags, movementTags = movementTags}
@@ -125,18 +95,7 @@ for unitDefID = 1, #UnitDefs do
     end
 end
 
---TODO make into Spring util function!!
-local function Union2 (tables)
-    local returnTable = {}
-    for k,v in pairs(tables) do
-        for k,v in pairs(v) do 
-            returnTable[#returnTable+1] = v 
-        end
-    end
-    return returnTable
-end
-
--- Keeping these around as an atlas or if we do go back to this sort of system
+-- Keeping these around as an atlas or if we do go back to this sort of system instead of doing it via custom params
 local legacyGroups = {
     constructor = {
         [[amphcon]],
@@ -453,16 +412,16 @@ local legacyGroups = {
     }
 }
 
---TODO these might be usefull, or some generic one to merge 2 types or so.
-legacyGroups.turretsAll = Union2({
+--TODO it might be useful to merge some categories in overarching ones.
+legacyGroups.turretsAll = Spring.Utilities.ConcatArrays(
     legacyGroups.turretLight,
     legacyGroups.turretRiot,
     legacyGroups.turretRiot,
     legacyGroups.turretsHeavy,
     legacyGroups.turretAALight,
-    legacyGroups.turretAAHeavy,
-})
-legacyGroups.allStandardLandCombatants = Union2({
+    legacyGroups.turretAAHeavy
+)
+legacyGroups.allStandardLandCombatants = Spring.Utilities.ConcatArrays(
     legacyGroups.scout,
     legacyGroups.raider,
     legacyGroups.riot,
@@ -472,8 +431,8 @@ legacyGroups.allStandardLandCombatants = Union2({
     legacyGroups.antiAir,
     legacyGroups.striderDemi,
     legacyGroups.striderMedium,
-    legacyGroups.striderHeavy,
-})
+    legacyGroups.striderHeavy
+)
 
 
 

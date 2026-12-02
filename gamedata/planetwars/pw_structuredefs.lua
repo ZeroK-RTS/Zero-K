@@ -423,7 +423,7 @@ local structureConfig = {
 		unitDef.footprintz = 5
 		unitDef.metalcost = 1000
 		unitDef.metalstorage = 100000
-		unitDef.energystorage = 100000
+		unitDef.energystorage = 0
 
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"ecoSupport","greeble"}}]]
 		unitDef.customparams.soundselect = "shield_select"

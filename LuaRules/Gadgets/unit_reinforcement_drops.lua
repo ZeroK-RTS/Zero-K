@@ -71,8 +71,8 @@ local waveCount = 0
 
 local AUTO_WAVE_COUNT_BASE_MULT = 0.02
 local AUTO_WAVE_VALUE_BASE_MULT = 0.8 -- flattening the value curve
-local AUTO_WAVE_VALUE_OFFSET = -200
-local AUTO_WAVE_COUNT_OFFSET = 1
+local AUTO_WAVE_VALUE_OFFSET = -1000
+local AUTO_WAVE_COUNT_OFFSET = 2
 
 
 local function GetGroupCompositionByBudgetAndType(budget,compositionType)
@@ -96,6 +96,21 @@ local function GetGroupCompositionByBudgetAndType(budget,compositionType)
     return {assault = 1}
 end
 
+local function SpendAllBudget(budget,compositions,defaultParams)
+	local nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+	local previousUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+	local nextUnitComposition = {}
+	while budget > 200 do -- most things have something that will go under this
+		nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+		nextUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+		previousUnitComposition = GG.UnitSpawnerAddCompositionLists({previousUnitComposition,nextUnitComposition})
+	end
+	Spring.Echo(budget)
+	return previousUnitComposition
+end
+
+
+
 local function TeamReinforcements(allyTeamIDInput,budgetInput)
     
     if allyTeamIDInput == REINFORCE_TO_ALL_ID then
@@ -118,16 +133,15 @@ local function TeamReinforcements(allyTeamIDInput,budgetInput)
         local x,z = position[1],position[2]
         local height = Spring.GetGroundHeight(x,z)
         local moveGroups = nil
-        if height < 0  and waterAreaRatio > 0.3 then -- we do ship things if the spawn is in water and there is alot of water on the map
+        if (height < 0  and waterAreaRatio > 0.3) or waterAreaRatio > 0.9 then -- we do ship things if the spawn is in water and there is alot of water on the map
             moveGroups = {"amph","hover","sea"}
-        elseif height < 0 then -- we do amphibious things when theres not too much water
+        elseif height < 0 or waterAreaRatio > 0.5 then -- we do amphibious things when theres not too much water
             moveGroups = {"amph","hover"}
         end
         
         -- everyone gets their own comps! yay!
-        local unitTypeAndRatios = GetGroupCompositionByBudgetAndType(budgetPerPlayer)
-        local defaultParams = {moveGroups = moveGroups, multiRandomise = false}
-        local unitComposition = GG.UnitSpawnerCompositionBuilder(budgetPerPlayer,unitTypeAndRatios,defaultParams)
+        local defaultParams = {moveGroups = moveGroups, multiRandomise = false, spawnPattern = "centered"}
+        local unitComposition = SpendAllBudget(budgetPerPlayer,reinforceCompositions,defaultParams)
         local unitIDs = GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,teamID,nil)
 
         
@@ -142,7 +156,7 @@ end
 
 --TODO improve the spawning to prefer buildings, then mid
 local function GaiaReinforcements(budget)
-    local unitComposition = GG.UnitSpawnerCompositionBuilder(budget,GetGroupCompositionByBudgetAndType(budget))
+    local unitComposition = SpendAllBudget(budget,reinforceCompositions)
     --[[
     Spring.Echo("GaiaCompUnits")
     for key, value in pairs(unitComposition) do
@@ -237,11 +251,12 @@ function gadget:Initialize()
     if autoReinforceBudget ~= 0 then
         SetupAutoReinforcementBudgets()
     end
+    mexAndGeoNoGoZones = GG.NoGoZonesGetMexAndGeoNoGoZones
 end
 
 function gadget:GameStart()
     if reinforceWaveMaxCount > 0 and reinforceBudget > 0 then
         Spring.Echo("Wave count: ".. reinforceWaveMaxCount)
-        Spring.Echo("Wave count: ".. reinforceBudget)
+        Spring.Echo("Wave budget: ".. reinforceBudget)
     end
 end

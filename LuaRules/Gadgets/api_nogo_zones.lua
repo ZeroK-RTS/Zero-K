@@ -213,7 +213,7 @@ end
 
 
 local function GetValidSpawnPositionForUnit(unitDefID, position, allowFailure, noGoZones)
-	if not noGoZones then
+	if not noGoZones then --Does it make sense to do this or would it be better to provide empty or the mex/geo nogozones?
 		if not globalNoGoZones then
 			globalNoGoZones = InitialiseNoGoZones()
 		end
@@ -306,7 +306,7 @@ local function SpawnUnit(unitDefID, teamID, position, alwaysVisible, allowFailur
 		Spring.DestroyUnit(unitID,false,true)
 	else
 		returnID = unitID
-	-- TODO unsure if this is available for features, so it goes here
+	-- TODO unsure if this is available for features, so it goes here 
 		if alwaysVisible then
 			SetUnitAlwaysVisible(unitID)
 		end
@@ -331,13 +331,13 @@ end
 
 
 --TODO for some reason I cant get the gadget table to allow a subcategory for unit spawner?
-GG.NoGoZonesSetUnitAlwaysVisible = SetUnitAlwaysVisible --TODO this may be best elsewhere
+GG.NoGoZonesSetUnitAlwaysVisible = SetUnitAlwaysVisible --TODO this may be best elsewhere?
 GG.NoGoZonesIterateToValidPosition = IterateToValidPosition
 GG.NoGoZonesCheckOverlapWithNoGoZone = CheckOverlapWithNoGoZone
 GG.NoGoZonesAddNoGoZone = AddNoGoZone
 GG.NoGoZonesGetValidSpawnPositionForUnit = GetValidSpawnPositionForUnit
 GG.NoGoZonesGetMexAndGeoNoGoZones = GetMexAndGeoNoGoZones
-GG.NoGoZonesSpawnUnit = SpawnUnit --TODO leftover from before
+GG.NoGoZonesSpawnUnit = SpawnUnit --TODO leftover from before and if this replaces map_pregame_structures then it should remain for compat purposes
 
 function gadget:GameFrame(frame)
 	if flattenAreas then
