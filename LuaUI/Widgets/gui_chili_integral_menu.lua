@@ -45,9 +45,6 @@ local custom_cmd_actions = include("Configs/customCmdTypes.lua")
 local cullingSettingsList, commandCulling =  include("Configs/integral_menu_culling.lua")
 local transkey = include("Configs/transkey.lua")
 
-local iconTypesPath = LUAUI_DIRNAME.."Configs/icontypes.lua"
-local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
-
 -- Chili classes
 local Chili
 local Button
@@ -1217,18 +1214,6 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Button Panel
-local iconTypeCache = {}
-local function GetUnitIcon(unitDefID)
-	if unitDefID and iconTypeCache[unitDefID] then
-		return iconTypeCache[unitDefID]
-	end
-	local ud = UnitDefs[unitDefID]
-	if not ud then
-		return
-	end
-	iconTypeCache[unitDefID] = icontypes[ud.iconType].bitmap or ('icons/' .. ud.iconType .. iconFormat)
-	return iconTypeCache[unitDefID]
-end
 
 local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, height, buttonLayout, isStructure, onClick)
 	local cmdID
@@ -1489,9 +1474,8 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 	
 	
 	function externalFunctionsAndData.ApplyRadarIcon()
-		local ud = UnitDefs[-cmdID]
-		if ud ~= nil then
-			ApplyRadarIconTexture(GetUnitIcon(ud.id))
+		if cmdID then
+			ApplyRadarIconTexture(Spring.Utilities.GetUnitIcon(-cmdID))
 		end
 	end
 	

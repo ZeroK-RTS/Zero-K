@@ -105,9 +105,6 @@ local CURSOR_DRAW_NAME = "map_draw"
 
 local NO_TOOLTIP = "NONE"
 
-local iconTypesPath = LUAUI_DIRNAME .. "Configs/icontypes.lua"
-local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
-local _, iconFormat = VFS.Include(LUAUI_DIRNAME .. "Configs/chilitip_conf.lua" , nil, VFS.ZIP)
 local UNIT_BURST_DAMAGES = VFS.Include(LUAUI_DIRNAME .. "Configs/burst_damages.lua" , nil, VFS.ZIP)
 
 local terraformGeneralTip =
@@ -664,23 +661,6 @@ local function SetPanelSkin(targetPanel, className)
 		targetPanel:UpdateClientArea()
 	end
 	targetPanel:Invalidate()
-end
-
-local iconTypeCache = {}
-local function GetUnitIcon(unitDefID)
-	if unitDefID and iconTypeCache[unitDefID] then
-		return iconTypeCache[unitDefID]
-	end
-	local ud = UnitDefs[unitDefID]
-	if not ud then
-		return
-	end
-	local iconTypes = icontypes[(ud and ud.iconType or "default")]
-	if not iconTypes then
-		return
-	end
-	iconTypeCache[unitDefID] = iconTypes.bitmap or 'icons/' .. ud.iconType .. iconFormat
-	return iconTypeCache[unitDefID]
 end
 
 local function GetCurrentBuildSpeed(unitID, buildSpeed)
@@ -2436,7 +2416,7 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 			unitDesc:Invalidate()
 			
 			local unitName = (featureID and GetHumanNameForWreck or GetHumanName)(ud, unitID)
-			unitNameUpdate(true, unitName, GetUnitIcon(unitDefID))
+			unitNameUpdate(true, unitName, Spring.Utilities.GetUnitIcon(unitDefID))
 			
 			if unitID then
 				if playerNameLabel then

@@ -54,6 +54,33 @@ end
 -------------------------------------------------------------------------------------
 -------------------------------------------------------------------------------------
 
+if WG then
+	local iconTypesPath = LUAUI_DIRNAME.."Configs/icontypes.lua"
+	local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
+
+	local iconTypeCache = {}
+	function Spring.Utilities.GetUnitIcon(unitDefID)
+		if unitDefID and iconTypeCache[unitDefID] then
+			return iconTypeCache[unitDefID]
+		end
+		local ud = unitDefID and UnitDefs[unitDefID]
+		if not ud then
+			return
+		end
+		-- Every icon has a corresponding hidden icon
+		local iconName = string.gsub(ud and ud.iconType or "default", "_hidden$", "")
+		local iconTypes = icontypes[iconName]
+		if not iconTypes then
+			return
+		end
+		iconTypeCache[unitDefID] = iconTypes.bitmap or 'icons/' .. iconName .. '.dds'
+		return iconTypeCache[unitDefID]
+	end
+end
+
+-------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------
+
 local debugSent = false
 
 function Spring.Utilities.GetUnitCost(unitID, unitDefID)

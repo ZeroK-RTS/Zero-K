@@ -39,19 +39,19 @@ include("keysym.lua")
 VFS.Include("LuaRules/Utilities/numberfunctions.lua")
 VFS.Include("LuaRules/Utilities/versionCompare.lua")
 
-local spSendLuaRulesMsg			= Spring.SendLuaRulesMsg
-local spGetCurrentTooltip		= Spring.GetCurrentTooltip
-local spGetUnitDefID			= Spring.GetUnitDefID
-local spGetUnitAllyTeam			= Spring.GetUnitAllyTeam
-local spGetUnitTeam				= Spring.GetUnitTeam
-local spTraceScreenRay			= Spring.TraceScreenRay
-local spGetTeamInfo				= Spring.GetTeamInfo
-local spGetPlayerInfo			= Spring.GetPlayerInfo
-local spGetTeamColor			= Spring.GetTeamColor
-local spGetModKeyState			= Spring.GetModKeyState
+local spSendLuaRulesMsg      = Spring.SendLuaRulesMsg
+local spGetCurrentTooltip    = Spring.GetCurrentTooltip
+local spGetUnitDefID         = Spring.GetUnitDefID
+local spGetUnitAllyTeam      = Spring.GetUnitAllyTeam
+local spGetUnitTeam          = Spring.GetUnitTeam
+local spTraceScreenRay       = Spring.TraceScreenRay
+local spGetTeamInfo          = Spring.GetTeamInfo
+local spGetPlayerInfo        = Spring.GetPlayerInfo
+local spGetTeamColor         = Spring.GetTeamColor
+local spGetModKeyState       = Spring.GetModKeyState
 
-local abs						= math.abs
-local strFormat 				= string.format
+local abs                    = math.abs
+local strFormat              = string.format
 
 local echo = Spring.Echo
 
@@ -59,9 +59,6 @@ local VFSMODE      = VFS.RAW_FIRST
 local ignoreweapon, iconFormat = VFS.Include(LUAUI_DIRNAME .. "Configs/chilitip_conf.lua" , nil, VFSMODE)
 local confdata = VFS.Include(LUAUI_DIRNAME .. "Configs/epicmenu_conf.lua", nil, VFSMODE)
 local color = confdata.color
-
-local iconTypesPath = LUAUI_DIRNAME.."Configs/icontypes.lua"
-local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
 
 local emptyTable = {}
 
@@ -1521,8 +1518,7 @@ local function printunitinfo(ud, buttonWidth, unitID)
 	}
 	if ud.iconType ~= 'default' then
 		icons[#icons + 1] = Image:New{
-			file=icontypes and icontypes[(ud and ud.iconType or "default")].bitmap
-				or 'icons/'.. ud.iconType ..iconFormat,
+			file=Spring.Utilities.GetUnitIcon(ud.id),
 			x = 0,
 			y = 2,
 			height=32,

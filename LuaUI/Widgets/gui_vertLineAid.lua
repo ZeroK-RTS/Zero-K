@@ -31,11 +31,6 @@ local UPDATE_RATE = 18
 local ALLY_THROW_ALPHA = 0.5
 local WARN_TEXTURE  = "icons/kbotexclaim.dds"
 
-local iconTypesPath = LUAUI_DIRNAME.."Configs/icontypes.lua"
-local _, iconFormat = VFS.Include(LUAUI_DIRNAME .. "Configs/chilitip_conf.lua" , nil, VFSMODE)
-local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
-local iconCache = {}
-
 local spectating, fullview = Spring.GetSpectatingState()
 
 ----------------------------------------------------------------------------
@@ -49,11 +44,7 @@ local function GetUnitIcon(unitDefID)
 	if not unitDefID then
 		return WARN_TEXTURE
 	end
-	if not iconCache[unitDefID] then
-		ud = UnitDefs[unitDefID]
-		iconCache[unitDefID] = icontypes[(ud and ud.iconType or "default")].bitmap or 'icons/'.. ud.iconType ..iconFormat
-	end
-	return iconCache[unitDefID]
+	return Spring.Utilities.GetUnitIcon(unitDefID)
 end
 
 local wantDrawCache = {}
