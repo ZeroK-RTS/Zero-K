@@ -51,9 +51,14 @@ local lowMetalNanoframe = {}
 local neutralTimeoutFrame = {}
 
 local postCompleteGrowDefs = {}
+local factoryDefs = {}
 for i = 1, #UnitDefs do
-	if UnitDefs[i].customParams.dynamic_colvol then
+	local ud = UnitDefs[i]
+	if ud.customParams.dynamic_colvol then
 		postCompleteGrowDefs[i] = true
+	end
+	if ud.isFactory  then
+		factoryDefs[i] = true
 	end
 end
 
@@ -316,6 +321,10 @@ end
 
 local function CheckRecentBuilderTimeout(unitID, builderID)
 	if not builderID then
+		return
+	end
+	local builderDefID = Spring.GetUnitDefID(builderID)
+	if builderDefID and factoryDefs[builderDefID] then
 		return
 	end
 	if Spring.GetUnitRulesParam(unitID, "ploppee") == 1 then
