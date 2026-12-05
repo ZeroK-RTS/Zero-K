@@ -26,6 +26,8 @@ local spGetMyTeamID         = Spring.GetMyTeamID
 local spGetDrawFrame        = Spring.GetDrawFrame
 local spValidUnitID         = Spring.ValidUnitID
 
+local spGetMiniMapFlipped = Spring.Utilities.IsMinimapFlipped
+
 local LOS_INLOS = 1
 local LOS_INRADAR = 2
 local HEADING_TO_RAD = math.pi / 32768
@@ -233,6 +235,7 @@ void main()
 local minimapVS = commonVS .. [[
 uniform vec2 unitSize;
 uniform float ghostDim;
+uniform float flip;
 
 void main()
 {
@@ -242,7 +245,7 @@ void main()
 		return;
 	}
 	float size = (kind > 2.5) ? offset.w : params.x;
-	vec2 xz = UnitPos().xz + corner * vec2(1.0, -1.0) * size * unitSize;
+	vec2 xz = UnitPos().xz + corner * vec2(1.0, -1.0) * size * unitSize * flip;
 	gl_Position = gl_ModelViewProjectionMatrix * vec4(xz, 0.0, 1.0);
 	vUV = IconUV();
 	vColor = IconColor();
@@ -694,8 +697,13 @@ function widget:DrawInMiniMapBackground(sx, sy)
 	local dpr = mmUnitSize / math.pow(200 * 200, mmUnitExp) * math.pow(sx * sy, mmUnitExp) -- CMiniMap::UpdateGeometry
 	gl.PushMatrix()
 	gl.LoadIdentity()
-	gl.Translate(0, 1, 0)
-	gl.Scale(1 / Game.mapSizeX, -1 / Game.mapSizeZ, 1)
+	if spGetMiniMapFlipped() then
+		gl.Translate(1, 0, 0)
+		gl.Scale(-1 / Game.mapSizeX, 1 / Game.mapSizeZ, 1)
+	else
+		gl.Translate(0, 1, 0)
+		gl.Scale(1 / Game.mapSizeX, -1 / Game.mapSizeZ, 1)
+	end
 	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
 	gl.Texture(0, "$icons")
 	radarVBO:BindBufferRange(RADAR_BINDING)
@@ -703,6 +711,11 @@ function widget:DrawInMiniMapBackground(sx, sy)
 	minimapShader:SetUniform("unitSize", dpr * Game.mapSizeX / sx, dpr * Game.mapSizeZ / sy)
 	minimapShader:SetUniform("ghostDim", ghostDim)
 	minimapShader:SetUniform("exactMode", 2)
+	if spGetMiniMapFlipped() then
+		minimapShader:SetUniform("flip", -1)
+	else
+		minimapShader:SetUniform("flip", 1)
+	end
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	minimapShader:Deactivate()
 	radarVBO:UnbindBufferRange(RADAR_BINDING)
@@ -821,7 +834,7 @@ function widget:Initialize()
 		vertex = minimapVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
 		fragment = fsSrc,
 		uniformInt = {iconTex = 0},
-		uniformFloat = {exactMode = 2, ghostDim = 0.8},
+		uniformFloat = {exactMode = 2, ghostDim = 0.8, flip = 1},
 	}, "Radar Icons GL4 minimap")
 	if not iconShader:Initialize() or not minimapShader:Initialize() then
 		Spring.Echo("Radar Icons GL4: shader failed")

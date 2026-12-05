@@ -24,7 +24,7 @@ function widget:GetInfo()
   }
 end
 
-local GetMiniMapFlipped = Spring.Utilities.IsMinimapFlipped
+local spGetMiniMapFlipped = Spring.Utilities.IsMinimapFlipped
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
@@ -468,7 +468,7 @@ function widget:DrawInMiniMap(xSize, ySize)
 
   glLoadIdentity()
 
-  if GetMiniMapFlipped() then
+  if spGetMiniMapFlipped() then
     glTranslate(1, 0, 0)
     glScale(-1 / xMapSize, 1 / yMapSize,1)
   else
