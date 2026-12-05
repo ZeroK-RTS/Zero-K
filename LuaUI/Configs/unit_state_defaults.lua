@@ -9,7 +9,7 @@ local holdPosException = {
 }
 
 local dontFireAtRadarUnits = {
-	[UnitDefNames["cloaksnipe"].id] = true,
+	[UnitDefNames["cloaksnipe"].id] = false,
 	[UnitDefNames["hoverarty"].id] = true,
 	[UnitDefNames["turretantiheavy"].id] = true,
 	[UnitDefNames["vehheavyarty"].id] = true,
