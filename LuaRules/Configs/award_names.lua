@@ -25,4 +25,5 @@ return {
 	dragon  = 'Dragon Slayer',
 	heart   = 'Queen Heart Breaker',
 	sweeper = 'Land Sweeper',
+	sproink = 'Sproink!',
 }

@@ -25,4 +25,5 @@ return {
 	dragon  = 'Killed the most Chicken Dragons',
 	heart   = 'Killed the Chicken Queen',
 	sweeper = 'Destroyed the most Chicken Roosts',
+	sproink = 'Jumped around',
 }

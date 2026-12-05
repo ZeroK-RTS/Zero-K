@@ -382,7 +382,10 @@ local function Jump(unitID, goal, origCmdParams, mustJump)
 	Spring.SetUnitRulesParam(unitID, "is_jumping", 1)
 	Spring.SetUnitRulesParam(unitID, "jump_goal_x", goal[1], privateTable)
 	Spring.SetUnitRulesParam(unitID, "jump_goal_z", goal[3], privateTable)
-	
+
+	if GG.Awards and GG.Awards.AddAwardPoints then
+		GG.Awards.AddAwardPoints ('sproink', teamID, 1)
+	end
 
 	local env = Spring.UnitScript.GetScriptEnv(unitID) or emptyTable
 	
