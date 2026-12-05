@@ -83,9 +83,9 @@ local function SetScannedArea(scanType, teamID, ax, az, radius, duration)
 	spSetUnitSensorRadius(scanID, "sonarJammer", 0)
 	spSetUnitNeutral(scanID, true)
 	spSetUnitBlocking(scanID, false, false, false, false, false, false, false)
-	spSetUnitNoSelect (scanID, true)
-	spSetUnitNoDraw (scanID, true)
-	spSetUnitNoMinimap (scanID, true)
+	spSetUnitNoSelect(scanID, true)
+	spSetUnitNoDraw(scanID, true)
+	spSetUnitNoMinimap(scanID, true)
 	spSetUnitCollisionVolumeData(scanID
 		, 0, 0, 0
 		, 0, 0, 0

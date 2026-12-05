@@ -20,6 +20,7 @@ local icontypes = {
   
   none = {
     size=0,
+    bitmap='icons/empty.png',
     radiusadjust=0,
   },
   

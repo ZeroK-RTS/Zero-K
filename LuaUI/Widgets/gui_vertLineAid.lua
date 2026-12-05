@@ -342,6 +342,7 @@ local function DrawWarnings(warnings)
 	gl.DepthTest(false)
 	for i = 1, #warnings do
 		local data = warnings[i]
+		Spring.Echo("GetUnitIcon(data[5])", GetUnitIcon(data[5]))
 		gl.Texture(GetUnitIcon(data[5]))
 		gl.Color(data[6] or 1, data[7] or 1, data[8] or 1, 0.65*data[4])
 		gl.PushMatrix()
@@ -359,6 +360,9 @@ end
 
 local function DrawUnit(unitID, data, index, isEnemy)
 	if not (data and data[1]) then
+		return true
+	end
+	if Spring.GetUnitNoDraw(unitID) then
 		return true
 	end
 	UpdateUnit(unitID, data, index, isEnemy, true)
