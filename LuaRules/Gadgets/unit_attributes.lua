@@ -117,7 +117,7 @@ function UpdateUnitAttributes(unitID, frame)
 		attributesTable = attributesTable or {}
 		attributesTable.move = moveMult
 		attributesTable.turn = turnMult
-		attributesTable.accel = maxAccMult
+		attributesTable.accel = moveMult*maxAccMult
 	end
 	
 	if buildMult ~= 1 then
