@@ -63,13 +63,20 @@ local function HideCursor()
 	end
 end
 
+local function SetLos(newState)
+	local losEnabled = Spring.GetMapDrawMode() == "los"
+	if losEnabled ~= newState then
+		Spring.SendCommands('togglelos')
+	end
+end
+
 function widget:Update()
 	WG.crude.SetHotkey("HideInterface")
 	widgetHandler:RemoveCallIn("Update")
 end
 
 options_path = 'Settings/HUD Panels/Extras'
-
+options_order = {'hideinterfaceandcursor', 'screenshotToggle', 'cursor_animated', 'cursor_hide'}
 options = {
 	hideinterfaceandcursor = {
 		name = 'Hide Interface',
@@ -87,6 +94,46 @@ options = {
 				ShowCursor()
 			end
 		end,
+	},
+	screenshotToggle = {
+		name = 'Screenshot Toggle',
+		desc = 'Hide the interface and toggle a slew of settings that make for good screenshots. This overrides camera mode, icon distance, depth of field, map exterior visuals, and line of sight.',
+		hotkey = {key = 'f6', mod = 'C'},
+		type = 'button',
+		action = 'screenshottoggle',
+		noAutoControlFunc = true,
+		path = 'Hotkeys/Misc',
+		OnChange = function(self)
+			Spring.SendCommands("HideInterface")
+			if Spring.IsGUIHidden() then
+				if options.cursor_hide.value then
+					HideCursor()
+				end
+				Spring.SendCommands("disticon 5000")
+				Spring.SendCommands("viewrot")
+				SetLos(false)
+				WG.SetWidgetOption("Map Edge Extension", "Settings/Graphics/Map Exterior", "mapBorderStyle", "texture")
+				WG.SetWidgetOption("Map Edge Extension", "Settings/Graphics/Map Exterior", "textureBrightness3", 0.9)
+				WG.SetWidgetOption("Depth of Field Shader", "Settings/Graphics/Effects/Depth of Field", "useDoF", true)
+				WG.SetWidgetOption("Depth of Field Shader", "Settings/Graphics/Effects/Depth of Field", "mousefocus", true)
+			else
+				ShowCursor()
+				Spring.SendCommands("disticon 151")
+				Spring.SendCommands("viewta")
+				SetLos(true)
+				WG.SetWidgetOption("Map Edge Extension", "Settings/Graphics/Map Exterior", "mapBorderStyle", "grid")
+				WG.SetWidgetOption("Map Edge Extension", "Settings/Graphics/Map Exterior", "textureBrightness3", 0.29)
+				WG.SetWidgetOption("Depth of Field Shader", "Settings/Graphics/Effects/Depth of Field", "useDoF", false)
+				WG.SetWidgetOption("Depth of Field Shader", "Settings/Graphics/Effects/Depth of Field", "mousefocus", false)
+			end
+		end,
+	},
+	cursor_hide = {
+		name = 'Hide cursor in screenshot mode',
+		desc = 'Enable to hide the cursor alongside the UI. This is only required with unusual cursor settings, as cursors usually do not appear in screenshots.',
+		type = 'bool',
+		value = false,
+		path = 'Settings/Interface/Mouse Cursor'
 	},
 	cursor_animated = {
 		name = 'Large cursor',
