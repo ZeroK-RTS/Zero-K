@@ -12,6 +12,8 @@ function gadget:GetInfo()
 	}
 end
 
+local UnitTargetTypeID = 117
+
 local chainDefs = {}
 for i = 1,#WeaponDefs do
 	local wcp = WeaponDefs[i].customParams
@@ -19,7 +21,7 @@ for i = 1,#WeaponDefs do
 		chainDefs[i] = {
 			childDefID = WeaponDefNames[wcp.child_chain_projectile].id,
 			setSpeed = tonumber(wcp.child_chain_speed) or false,
-			setFlightTime = tonumber(wcp.child_chain_flight_time) or false, --*12 since ttl is in frames it seems
+			setFlightTime = tonumber(wcp.child_chain_flight_time) or false, -- in seconds
 			maxVerticalFactor = tonumber(wcp.child_max_vertical) or false,
 			childKeepTarget = wcp.child_chain_keep_target or false
 		}
@@ -74,23 +76,23 @@ function gadget:ProjectileDestroyed(proID, proOwnerID)
 	projectileParams.team = Spring.GetProjectileTeamID(proID)
 	
 	if chainDef.childKeepTarget then
-		local targetTypeInt,target = Spring.GetProjectileTarget(proID)
-		if targetTypeInt == 117 then -- unit targetTypeInt
-			projectileParams.tracking = 117 
+		local targetTypeID,target = Spring.GetProjectileTarget(proID)
+		if targetTypeID == UnitTargetTypeID then
+			projectileParams.tracking = UnitTargetTypeID
 		end
 	end
 	
 	if chainDef.setFlightTime then
-		projectileParams.ttl = chainDef.setFlightTime*12 -- framerate assumption?
-	end -- does not burnblow for some reason
+		projectileParams.ttl = chainDef.setFlightTime*30
+	end
 	
 	local newProID = Spring.SpawnProjectile(chainDef.childDefID, projectileParams)
 	Spring.SetProjectileVelocity(newProID, vx, vy, vz)
 
 	if chainDef.childKeepTarget then
-		local targetTypeInt,target = Spring.GetProjectileTarget(proID)
-		if targetTypeInt == 117 then -- unit targetTypeInt
-			Spring.SetProjectileTarget(newProID,target,117)
+		local targetTypeID,target = Spring.GetProjectileTarget(proID)
+		if targetTypeID == UnitTargetTypeID then
+			Spring.SetProjectileTarget(newProID,target,UnitTargetTypeID)
 		end
 	end	
 end
