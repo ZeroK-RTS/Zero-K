@@ -97,6 +97,12 @@ local ghostPos = {}
 local selectedUnits = {}
 local originalIcon = {} -- unitDefID -> icon type, while the unitDef has the "_hidden" type (gamedata/icontypes.lua)
 
+-- Icon Zoom Transition (gui_icontransition.lua) sets these every frame through WG.RadarIconsGL4.SetTransition while the
+-- camera is between its heights: LOS units the engine draws as models also get an icon, transitionSize elmos per unit
+-- of icon size, with alpha transitionAlpha. transitionBaseDefs: unitDefIDs whose transition icon sits at the base.
+local transitionSize, transitionAlpha
+local transitionBaseDefs = {}
+
 options_path = 'Settings/Graphics/Unit Visibility/Radar Icons'
 options_order = {'smooth'}
 options = {
@@ -116,7 +122,7 @@ local commonVS = [[
 #extension GL_ARB_shading_language_420pack: require
 
 layout (location = 0) in vec2 corner;
-layout (location = 1) in vec4 posSrc;     // w: 0 engine drawPos, 1 radarPos[x], 2 xyz
+layout (location = 1) in vec4 posSrc;     // w: 0 engine drawPos (x: 1 = transition icon at the base), 1 radarPos[x], 2 xyz
 layout (location = 2) in vec4 uvRect;     // atlas x0, y0, x1, y1
 layout (location = 3) in vec4 params;     // size, teamID, selected, kind
 layout (location = 4) in vec4 offset;     // mid offset at heading 0, size without radius (< 0: not on the minimap)
@@ -188,6 +194,7 @@ vec4 IconColor()
 
 local worldVS = commonVS .. [[
 uniform sampler2D heightTex;
+uniform vec2 transition; // x > 0: Icon Zoom Transition pass, icon size in elmos per unit of icon size; y: alpha
 
 float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightmap square
 {
@@ -209,6 +216,20 @@ float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightm
 void main()
 {
 	float kind = params.w;
+	if (transition.x > 0.0) { // like gl.DrawFuncAtUnit + gl.Billboard + gl.TexRect in gui_icontransition.lua
+		if (kind < 0.5 || kind > 1.5 || (uni[instData.y].composite & 128u) != 0u) {
+			Cull();
+			return;
+		}
+		vec3 pos = (posSrc.x > 0.5) ? uni[instData.y].drawPos.xyz : UnitPos();
+		float halfSize = 0.5 * transition.x * abs(offset.w);
+		vec3 world = pos + cameraViewInv[0].xyz * (corner.x * halfSize) + cameraViewInv[1].xyz * (corner.y * halfSize);
+		gl_Position = cameraViewProj * vec4(world, 1.0);
+		vUV = IconUV();
+		vColor = IconColor();
+		vColor.a *= transition.y;
+		return;
+	}
 	if (kind < 0.5 || kind > 2.5 || (kind < 1.5 && (uni[instData.y].composite & 128u) == 0u)) {
 		Cull();
 		return;
@@ -481,7 +502,7 @@ local function FillSlot(slot, unitID, kind)
 	local o = (slot - 1) * STEP
 	local ox, oy, oz = 0, 0, 0
 	if kind == KIND_LOS then
-		inst[o + 1], inst[o + 2], inst[o + 3], inst[o + 4] = 0, 0, 0, POS_UNIFORM
+		inst[o + 1], inst[o + 2], inst[o + 3], inst[o + 4] = transitionBaseDefs[unitDefID or -1] and 1 or 0, 0, 0, POS_UNIFORM
 		ox, oy, oz = MidOffset(unitID)
 	elseif kind == KIND_RADAR then
 		inst[o + 1], inst[o + 2], inst[o + 3], inst[o + 4] = radarIndexOf[unitID] - 1, 0, 0, POS_RADAR
@@ -678,6 +699,18 @@ function widget:DrawWorld()
 	gl.Texture(1, "$heightmap")
 	radarVBO:BindBufferRange(RADAR_BINDING)
 	iconShader:Activate()
+	if transitionSize then
+		gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
+		iconShader:SetUniform("exactMode", 2)
+		iconShader:SetUniform("transition", transitionSize, transitionAlpha)
+		iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
+		iconShader:SetUniform("transition", 0, 0)
+		if exact then
+			gl.Blending(false)
+		else
+			gl.Blending(GL.ONE, GL.ONE_MINUS_SRC_ALPHA)
+		end
+	end
 	iconShader:SetUniform("exactMode", exact and 1 or 0)
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	iconShader:Deactivate()
@@ -859,10 +892,21 @@ function widget:Initialize()
 		HideEngineIcons()
 		RefreshAll()
 	end
+	WG.RadarIconsGL4 = {
+		-- size: elmos per unit of icon size, alpha: 0..1; nil size: no transition icons. baseDefs: unitDefID -> true
+		SetTransition = function(size, alpha, baseDefs)
+			transitionSize, transitionAlpha = size, alpha
+			if baseDefs and baseDefs ~= transitionBaseDefs then
+				transitionBaseDefs = baseDefs
+				RefreshAll()
+			end
+		end,
+	}
 end
 
 function widget:Shutdown()
 	WG.UnitDefIconsChanged = nil
+	WG.RadarIconsGL4 = nil
 	RestoreEngineIcons()
 	if iconVAO then
 		iconVAO:Delete()

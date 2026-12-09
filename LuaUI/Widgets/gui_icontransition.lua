@@ -308,7 +308,8 @@ local function DrawUnitFunc(size)
 	glTexRect(-size*0.5, -size*0.5, size*0.5, size*0.5)
 end
 
-local function DrawWorldFunc()
+-- Icon size (elmos per unit of icon type size) and opacity at the current camera height, or nil when no icons are drawn.
+local function GetTransition()
 	if (not drawIcons) or (testHeight < options.icontransitionbottom.value) then
 		return
 	end
@@ -317,6 +318,28 @@ local function DrawWorldFunc()
 	scale = options.icontransitionminsize.value + (options.icontransitionmaxsize.value - options.icontransitionminsize.value) * (testHeight - options.icontransitionbottom.value) / (options.icontransitiontop.value - options.icontransitionbottom.value)
 	opacity = options.icontransitionminopacity.value + (options.icontransitionmaxopacity.value - options.icontransitionminopacity.value) * (testHeight - options.icontransitionbottom.value) / (options.icontransitiontop.value - options.icontransitionbottom.value)
 	opacity = opacity / 100
+	if scale > options.icontransitionmaxsize.value then
+		scale = options.icontransitionmaxsize.value
+	end
+	return scale, opacity
+end
+
+-- Radar Icons GL4 draws the icons in its instanced draw when it is on; this widget only gives it the size and opacity.
+local function PushTransition()
+	if WG.RadarIconsGL4 then
+		local scale, opacity = GetTransition()
+		WG.RadarIconsGL4.SetTransition(scale, opacity, renderAtPos)
+	end
+end
+
+local function DrawWorldFunc()
+	if WG.RadarIconsGL4 then
+		return
+	end
+	local scale, opacity = GetTransition()
+	if not scale then
+		return
+	end
 
 	gl.Color(1,1,1,1)
 	glDepthMask(true)
@@ -329,10 +352,6 @@ local function DrawWorldFunc()
 	local unitIsInView = {}
 	for k, v in pairs(unitsInView) do
 		unitIsInView[v] = true
-	end
-	
-	if scale > options.icontransitionmaxsize.value then
-		scale = options.icontransitionmaxsize.value
 	end
 	
 	for i, unitDefIDs in ipairs(renderOrders) do
@@ -391,6 +410,9 @@ function widget:addUnitIconsForAllUnits()
 end
 
 function widget:Shutdown()
+	if WG.RadarIconsGL4 then
+		WG.RadarIconsGL4.SetTransition(nil)
+	end
 	if WG.resetIconDist then
 		spSendCommands{"disticon " .. WG.resetIconDist}
 	end
@@ -401,6 +423,7 @@ function widget:Update()
 	if not waiting_on_double and current_mode ~= "Dynamic" then
 		-- We're not waiting, so there wasn't an earlier single keypress, so don't switch modes
 		-- And the current mode isn't dynamic, so don't check camera height
+		PushTransition()
 		return
 	end
 	
@@ -433,6 +456,7 @@ function widget:Update()
 	if current_mode == "Dynamic" then
 		UpdateDynamic()
 	end
+	PushTransition()
 end
 
 function widget:UnitCreated(unitID, unitDefID)
