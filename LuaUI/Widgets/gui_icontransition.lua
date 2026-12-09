@@ -238,7 +238,7 @@ local function addUnitIcon(unitID, unitDefID)
 	local teamcolor = team and {spGetTeamColor(team)}
 	if not unitDefsToRender[unitDefID] then
 		local ud = UnitDefs[unitDefID]
-		local texture = icontypes[(ud and ud.iconType or "default")].bitmap or 'icons/' .. ud.iconType .. iconFormat
+		local texture = Spring.Utilities.GetUnitIcon(unitDefID)
 		local size = icontypes[(ud and ud.iconType or "default")].size or 1.8
 		local render_order
 		local midPos
