@@ -50,6 +50,8 @@ local legBackwardSpeed = legBackwardAngle/PERIOD
 
 local restore_delay = 3000
 
+local turretHeight = 80
+
 
 -- four-stroke hexapedal walkscript
 local function Walk()
@@ -97,7 +99,7 @@ function script.AimWeapon(num, heading, pitch)
 	SetSignalMask(SIG_AIM)
 	Turn(turret, y_axis, heading, math.rad(450))
 	Turn(gun, x_axis, -pitch, math.rad(180))
-	Move(gun, y_axis, 130, 40)
+	Move(gun, y_axis, turretHeight, 40)
 	WaitForTurn(turret, y_axis)
 	WaitForTurn(gun, x_axis)
 	StartThread(RestoreAfterDelay)
