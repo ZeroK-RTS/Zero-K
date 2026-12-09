@@ -238,10 +238,8 @@ local function addUnitIcon(unitID, unitDefID)
 	local teamcolor = team and {spGetTeamColor(team)}
 	if not unitDefsToRender[unitDefID] then
 		local ud = UnitDefs[unitDefID]
-		-- Radar Icons GL4 switches units to "<name>_hidden" icon types, which have an empty bitmap.
-		local iconName = string.gsub(ud and ud.iconType or "default", "_hidden$", "")
-		local texture = icontypes[iconName].bitmap or 'icons/' .. iconName .. iconFormat
-		local size = icontypes[iconName].size or 1.8
+		local texture = Spring.Utilities.GetUnitIcon(unitDefID)
+		local size = icontypes[(ud and ud.iconType or "default")].size or 1.8
 		local render_order
 		local midPos
 		if ud and ud.isFactory then
