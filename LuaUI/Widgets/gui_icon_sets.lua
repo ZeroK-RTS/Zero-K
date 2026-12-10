@@ -7,7 +7,7 @@ function widget:GetInfo() return {
 	enabled   = true,
 } end
 
-options_path = 'Settings/Graphics/Unit Visibility/Radar Icons'
+options_path = 'Settings/Graphics/Radar Icons'
 options_order = { 'coniconchassis', 'ships' }
 options = {
 	coniconchassis = {

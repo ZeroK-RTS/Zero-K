@@ -3,7 +3,7 @@
 
 function widget:GetInfo()
   return {
-    name      = "Icon Zoom Transition",
+    name      = "Icon Zoom Transition 2",
     desc      = "Smoothly transitions between icon view and model view",
     author    = "CrazyEddie",
     date      = "2017-08-28",

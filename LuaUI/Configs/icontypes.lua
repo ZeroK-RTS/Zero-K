@@ -15,13 +15,11 @@
 local icontypes = {
   default = {
     size=1.3,
-    radiusadjust=1,
   },
   
   none = {
     size=0,
     bitmap='icons/empty.png',
-    radiusadjust=0,
   },
   
 -- commander egg
@@ -78,7 +76,6 @@ local icontypes = {
 
   building = {
     bitmap='icons/building.dds',
-    radiusadjust=1,
     size=1.7,
   },
 
@@ -1113,7 +1110,6 @@ local icontypes = {
   power = {
     bitmap='icons/power.dds',
     size=1,
-    radiusadjust=1,
   },
 
   --landmines
@@ -1132,124 +1128,100 @@ local icontypes = {
   factory = {
     bitmap='icons/factory.dds',
     size=2.6,
-    radiusadjust=1,
   },
   fact3 = {
     bitmap='icons/fact3.dds',
     size=2.6,
-    radiusadjust=0,
   },
   factank = {
     bitmap='icons/factank.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facair = {
     bitmap='icons/facair.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facgunship = {
     bitmap='icons/facgunship.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facvehicle = {
     bitmap='icons/facvehicle.dds',
      size=2.6,
-    radiusadjust=0,
   },
   fackbot = {
     bitmap='icons/fackbot.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facwalker = {
     bitmap='icons/facwalker.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facspider = {
     bitmap='icons/facspider.png',
     size=2.6,
-    radiusadjust=0,
   },
   facjumpjet = {
     bitmap='icons/facjumpjet.png',
     size=2.6,
-    radiusadjust=0,
   },
   facamph = {
     bitmap='icons/facamph.png',
     size=2.6,
-    radiusadjust=0,
   },
   facship = {
     bitmap='icons/facship.dds',
     size=2.6,
-    radiusadjust=0,
   },
   fachover = {
     bitmap='icons/fachover.dds',
     size=2.6,
-    radiusadjust=0,
   },
 
   --plates
   padair = {
     bitmap='icons/padair.png',
     size=2.15,
-    radiusadjust=0,
   },
   padamph = {
     bitmap='icons/padamph.png',
     size=2.15,
-    radiusadjust=0,
   },
   padbot = {
     bitmap='icons/padbot.png',
     size=2.15,
-    radiusadjust=0,
   },
   padgunship = {
     bitmap='icons/padgunship.png',
     size=2.15,
-    radiusadjust=0,
   },
   padhover = {
     bitmap='icons/padhover.png',
     size=2.15,
-    radiusadjust=0,
   },
   padjumpjet = {
     bitmap='icons/padjumpjet.png',
     size=2.15,
-    radiusadjust=0,
   },
   padship = {
     bitmap='icons/padship.png',
     size=2.15,
-    radiusadjust=0,
   },
   padspider = {
     bitmap='icons/padspider.png',
     size=2.15,
-    radiusadjust=0,
   },
   padtank = {
     bitmap='icons/padtank.png',
     size=2.15,
-    radiusadjust=0,
   },
   padveh = {
     bitmap='icons/padveh.png',
     size=2.15,
-    radiusadjust=0,
   },
   padwalker = {
     bitmap='icons/padwalker.png',
     size=2.15,
-    radiusadjust=0,
   },
 
   --chicken

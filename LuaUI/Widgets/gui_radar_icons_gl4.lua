@@ -31,6 +31,7 @@ local spGetMiniMapFlipped = Spring.Utilities.IsMinimapFlipped
 local LOS_INLOS = 1
 local LOS_INRADAR = 2
 local HEADING_TO_RAD = math.pi / 32768
+local ICON_DIST_TO_ELMO = math.sqrt(750) -- found in the engine
 
 local KIND_HIDDEN = 0
 local KIND_LOS = 1
@@ -97,15 +98,15 @@ local ghostPos = {}
 local selectedUnits = {}
 local originalIcon = {} -- unitDefID -> icon type, while the unitDef has the "_hidden" type (gamedata/icontypes.lua)
 
-options_path = 'Settings/Graphics/Unit Visibility/Radar Icons'
-options_order = {'smooth'}
+options_path = 'Settings/Graphics/Radar Icons'
+options_order = {'fadeRange'}
 options = {
-	smooth = {
-		name = 'Smooth icon edges',
-		desc = 'Blend the edges of unit icons. Off draws hard edges, like the engine icons without anti-aliasing.',
-		type = 'bool',
-		value = true,
-		noHotkey = true,
+	fadeRange = {
+		name = "Zoom fade range",
+		type = 'number',
+		advanced = true,
+		value = 0.35,
+		min=0, max=2, step=0.01,
 	},
 }
 
@@ -118,7 +119,7 @@ local commonVS = [[
 layout (location = 0) in vec2 corner;
 layout (location = 1) in vec4 posSrc;     // w: 0 engine drawPos, 1 radarPos[x], 2 xyz
 layout (location = 2) in vec4 uvRect;     // atlas x0, y0, x1, y1
-layout (location = 3) in vec4 params;     // size, teamID, selected, kind
+layout (location = 3) in vec4 params;     // distance scale, teamID, selected, kind
 layout (location = 4) in vec4 offset;     // mid offset at heading 0, size without radius (< 0: not on the minimap)
 layout (location = 5) in uvec4 instData;
 
@@ -188,6 +189,8 @@ vec4 IconColor()
 
 local worldVS = commonVS .. [[
 uniform sampler2D heightTex;
+uniform float iconDistance;
+uniform float fadeRange;
 
 float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightmap square
 {
@@ -209,7 +212,7 @@ float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightm
 void main()
 {
 	float kind = params.w;
-	if (kind < 0.5 || kind > 2.5 || (kind < 1.5 && (uni[instData.y].composite & 128u) == 0u)) {
+	if (kind < 0.5 || kind > 2.5) {
 		Cull();
 		return;
 	}
@@ -217,7 +220,19 @@ void main()
 	float h = GroundHeight(pos.xz);
 	pos.y = max(pos.y, h);
 	float dist = min(8000.0, length(cameraViewInv[3].xyz - pos));
-	float scale = params.x * 0.4 * sqrt(dist);
+	float scale = abs(offset.w) * 0.4 * sqrt(dist);
+	float alpha = 1.0;
+	float myDist = iconDistance * params.x;
+	// (uni[instData.y].composite & 128u) == 0u means the unit is not an engine-radar-icon, which is safety
+	// for mismatches with our distance and engine distance.
+	if (dist < myDist * (1.0 - fadeRange) && (uni[instData.y].composite & 128u) == 0u) {
+		Cull();
+		return;
+	}
+	if (dist < myDist && fadeRange > 0.0 && (uni[instData.y].composite & 128u) == 0u) {
+		alpha = (dist - myDist * (1.0 - fadeRange)) / (myDist * fadeRange);
+		scale = scale * (alpha*0.65 + 0.35);
+	}
 	pos.y = max(pos.y, h + scale);
 	vec3 world = pos + cameraViewInv[0].xyz * (corner.x * scale) + cameraViewInv[1].xyz * (corner.y * scale);
 	gl_Position = cameraViewProj * vec4(world, 1.0);
@@ -229,6 +244,7 @@ void main()
 		float simFrame = (timeInfo.x + timeInfo.w);
 		vColor = vColor * mix(1.0, ((sin(simFrame * 0.24) + 1.0) * 0.15 + 0.7), min(1.0, buildprogress*1000.0));
 	}
+	vColor.a = alpha;
 }
 ]]
 
@@ -244,7 +260,7 @@ void main()
 		Cull();
 		return;
 	}
-	float size = (kind > 2.5) ? offset.w : params.x;
+	float size = offset.w;
 	vec2 xz = UnitPos().xz + corner * vec2(1.0, -1.0) * size * unitSize * flip;
 	gl_Position = gl_ModelViewProjectionMatrix * vec4(xz, 0.0, 1.0);
 	vUV = IconUV();
@@ -278,6 +294,8 @@ void main()
 		if (fragColor.a <= 0.0) {
 			discard;
 		}
+		// Stronger border around the icon on the minimap
+		fragColor.a = 1.0 - (1.0 - fragColor.a)*(1.0 - fragColor.a)*(1.0 - fragColor.a);
 	} else if (exactMode > 0.5) {
 		fragColor = tex * vec4(vColor.rgb, 1.0);
 		if (fragColor.a <= 0.05) {
@@ -289,6 +307,7 @@ void main()
 			discard;
 		}
 	}
+	fragColor = vColor.a * fragColor;
 }
 ]]
 
@@ -309,7 +328,7 @@ local function GetIcon(name)
 	local tc = data.atlasTexCoords
 	icon = {
 		size = data.size or 1,
-		radiusAdjust = data.radiusAdjust and data.name ~= "default",
+		distance = data.distance or 1,
 		x0 = tc.x0, y0 = tc.y0, x1 = tc.x1, y1 = tc.y1,
 	}
 	iconCache[name] = icon
@@ -469,9 +488,8 @@ local function FillSlot(slot, unitID, kind)
 		radiusCache[unitID] = spGetUnitRadius(unitID) or radiusCache[unitID]
 	end
 	local size = icon.size
-	if icon.radiusAdjust and kind ~= KIND_GHOST then
-		size = size * (radiusCache[unitID] or (ud and ud.radius) or 30) / 30
-	end
+	local iconDistanceScale = icon.distance
+	-- icon.radiusAdjust is not supported
 	local team = spGetUnitTeam(unitID) or teamCache[unitID] or 0
 	teamCache[unitID] = team
 
@@ -493,7 +511,7 @@ local function FillSlot(slot, unitID, kind)
 		tombstones = tombstones + 1
 	end
 	inst[o + 5], inst[o + 6], inst[o + 7], inst[o + 8] = icon.x0, icon.y0, icon.x1, icon.y1
-	inst[o + 9], inst[o + 10], inst[o + 11], inst[o + 12] = size, team, spIsUnitSelected(unitID) and 1 or 0, kind
+	inst[o + 9], inst[o + 10], inst[o + 11], inst[o + 12] = iconDistanceScale, team, spIsUnitSelected(unitID) and 1 or 0, kind
 	inst[o + 13], inst[o + 14], inst[o + 15] = ox, oy, oz
 	inst[o + 16] = spGetUnitNoMinimap(unitID) and -icon.size or icon.size
 	inst[o + 17], inst[o + 18], inst[o + 19], inst[o + 20] = 0, 0, 0, 0
@@ -666,19 +684,16 @@ function widget:DrawWorld()
 	if count == 0 then
 		return
 	end
-	local exact = not options.smooth.value
 	gl.DepthTest(false)
 	gl.DepthMask(false)
-	if exact then
-		gl.Blending(false)
-	else
-		gl.Blending(GL.ONE, GL.ONE_MINUS_SRC_ALPHA)
-	end
+	gl.Blending(GL.ONE, GL.ONE_MINUS_SRC_ALPHA)
 	gl.Texture(0, "$icons")
 	gl.Texture(1, "$heightmap")
 	radarVBO:BindBufferRange(RADAR_BINDING)
 	iconShader:Activate()
-	iconShader:SetUniform("exactMode", exact and 1 or 0)
+	iconShader:SetUniform("exactMode", 0)
+	iconShader:SetUniform("iconDistance", (Spring.GetConfigInt("UnitIconDist", 151) or 151) * ICON_DIST_TO_ELMO)
+	iconShader:SetUniform("fadeRange", options.fadeRange.value)
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	iconShader:Deactivate()
 	radarVBO:UnbindBufferRange(RADAR_BINDING)
@@ -704,7 +719,7 @@ function widget:DrawInMiniMapBackground(sx, sy)
 		gl.Translate(0, 1, 0)
 		gl.Scale(1 / Game.mapSizeX, -1 / Game.mapSizeZ, 1)
 	end
-	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
+	gl.Blending(GL.ONE, GL.ONE_MINUS_SRC_ALPHA)
 	gl.Texture(0, "$icons")
 	radarVBO:BindBufferRange(RADAR_BINDING)
 	minimapShader:Activate()
@@ -828,7 +843,7 @@ function widget:Initialize()
 		vertex = worldVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
 		fragment = fsSrc,
 		uniformInt = {iconTex = 0, heightTex = 1},
-		uniformFloat = {exactMode = 0},
+		uniformFloat = {exactMode = 0, iconDistance = 150, fadeRange = 0.6},
 	}, "Radar Icons GL4")
 	minimapShader = LuaShader({
 		vertex = minimapVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
