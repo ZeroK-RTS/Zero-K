@@ -118,7 +118,7 @@ options = {
 				WG.SetWidgetOption("Depth of Field Shader", "Settings/Graphics/Effects/Depth of Field", "mousefocus", true)
 			else
 				ShowCursor()
-				Spring.SendCommands("disticon 151")
+				Spring.SendCommands("disticon 165")
 				Spring.SendCommands("viewta")
 				SetLos(true)
 				WG.SetWidgetOption("Map Edge Extension", "Settings/Graphics/Map Exterior", "mapBorderStyle", "grid")

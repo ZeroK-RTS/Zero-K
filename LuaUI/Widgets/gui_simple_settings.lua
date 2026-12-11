@@ -135,8 +135,8 @@ local optionGenerationTable = {
 	{
 		optionWidget = "Settings/Graphics/Radar Icons", -- Special hax for epicmenu options
 		optionPath = "Settings/Graphics/Radar Icons",
-		optionName = "Icon Distance",
-		name = "Icon Distance",
+		optionName = "Icon distance",
+		name = "Icon distance",
 		min = 1,
 		max = 500,
 		default = 151,

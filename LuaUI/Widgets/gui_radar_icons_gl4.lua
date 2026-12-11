@@ -99,14 +99,21 @@ local selectedUnits = {}
 local originalIcon = {} -- unitDefID -> icon type, while the unitDef has the "_hidden" type (gamedata/icontypes.lua)
 
 options_path = 'Settings/Graphics/Radar Icons'
-options_order = {'fadeRange'}
+options_order = {'fadeRange', 'fadeSize'}
 options = {
 	fadeRange = {
 		name = "Zoom fade range",
 		type = 'number',
-		advanced = true,
+		desc = "How much you have to zoom in before the radar icons fade completely. Values greater than one cause icons to never fully fade.",
 		value = 0.35,
 		min=0, max=2, step=0.01,
+	},
+	fadeSize = {
+		name = "Minimum fade size",
+		type = 'number',
+		desc = "The minimum size of radar icons as the fade away.",
+		value = 0.75,
+		min=0, max=1, step=0.01,
 	},
 }
 
@@ -191,6 +198,7 @@ local worldVS = commonVS .. [[
 uniform sampler2D heightTex;
 uniform float iconDistance;
 uniform float fadeRange;
+uniform float fadeSize;
 
 float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightmap square
 {
@@ -231,7 +239,7 @@ void main()
 	}
 	if (dist < myDist && fadeRange > 0.0 && (uni[instData.y].composite & 128u) == 0u) {
 		alpha = (dist - myDist * (1.0 - fadeRange)) / (myDist * fadeRange);
-		scale = scale * (alpha*0.65 + 0.35);
+		scale = scale * (alpha*(1 - fadeSize) + fadeSize);
 	}
 	pos.y = max(pos.y, h + scale);
 	vec3 world = pos + cameraViewInv[0].xyz * (corner.x * scale) + cameraViewInv[1].xyz * (corner.y * scale);
@@ -694,6 +702,7 @@ function widget:DrawWorld()
 	iconShader:SetUniform("exactMode", 0)
 	iconShader:SetUniform("iconDistance", (Spring.GetConfigInt("UnitIconDist", 151) or 151) * ICON_DIST_TO_ELMO)
 	iconShader:SetUniform("fadeRange", options.fadeRange.value)
+	iconShader:SetUniform("fadeSize", options.fadeSize.value)
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	iconShader:Deactivate()
 	radarVBO:UnbindBufferRange(RADAR_BINDING)
@@ -843,7 +852,7 @@ function widget:Initialize()
 		vertex = worldVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
 		fragment = fsSrc,
 		uniformInt = {iconTex = 0, heightTex = 1},
-		uniformFloat = {exactMode = 0, iconDistance = 150, fadeRange = 0.6},
+		uniformFloat = {exactMode = 0, iconDistance = 150, fadeRange = 0.6, fadeSize = 0.35},
 	}, "Radar Icons GL4")
 	minimapShader = LuaShader({
 		vertex = minimapVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),

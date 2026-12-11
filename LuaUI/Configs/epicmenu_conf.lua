@@ -627,10 +627,11 @@ local pathGraphicsExtras = 'Settings/Graphics/Effects'
 local pathUnitVisiblity = 'Settings/Graphics/Unit Visibility'
 	AddOption('Settings/Graphics/Radar Icons',
 	{
-		name = 'Icon Distance',
+		name = 'Icon distance',
 		type = 'number',
 		min = 1,
 		max = 500,
+		value = 151,
 		springsetting = 'UnitIconDist',
 		OnChange = function(self)
 			spSendCommands{"disticon " .. self.value}
