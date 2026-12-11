@@ -112,7 +112,7 @@ options = {
 		name = "Minimum fade size",
 		type = 'number',
 		desc = "The minimum size of radar icons as the fade away.",
-		value = 0.75,
+		value = 0.4,
 		min=0, max=1, step=0.01,
 	},
 }
@@ -239,7 +239,7 @@ void main()
 	}
 	if (dist < myDist && fadeRange > 0.0 && (uni[instData.y].composite & 128u) == 0u) {
 		alpha = (dist - myDist * (1.0 - fadeRange)) / (myDist * fadeRange);
-		scale = scale * (alpha*(1 - fadeSize) + fadeSize);
+		scale = scale * ((1.0 - (1.0 - alpha)*(1.0 - alpha))*(1.0 - fadeSize) + fadeSize);
 	}
 	pos.y = max(pos.y, h + scale);
 	vec3 world = pos + cameraViewInv[0].xyz * (corner.x * scale) + cameraViewInv[1].xyz * (corner.y * scale);
