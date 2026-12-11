@@ -230,16 +230,19 @@ void main()
 	float dist = min(8000.0, length(cameraViewInv[3].xyz - pos));
 	float scale = abs(offset.w) * 0.4 * sqrt(dist);
 	float alpha = 1.0;
-	float myDist = iconDistance * params.x;
-	// (uni[instData.y].composite & 128u) == 0u means the unit is not an engine-radar-icon, which is safety
-	// for mismatches with our distance and engine distance.
-	if (dist < myDist * (1.0 - fadeRange) && (uni[instData.y].composite & 128u) == 0u) {
-		Cull();
-		return;
-	}
-	if (dist < myDist && fadeRange > 0.0 && (uni[instData.y].composite & 128u) == 0u) {
-		alpha = (dist - myDist * (1.0 - fadeRange)) / (myDist * fadeRange);
-		scale = scale * ((1.0 - (1.0 - alpha)*(1.0 - alpha))*(1.0 - fadeSize) + fadeSize);
+	if (kind < 1.5) {
+		// Fade in radar icons for units in LOS
+		float myDist = iconDistance * params.x;
+		// (uni[instData.y].composite & 128u) == 0u means the unit is not an engine-radar-icon, which is safety
+		// for mismatches with our distance and engine distance.
+		if (dist < myDist * (1.0 - fadeRange) && (uni[instData.y].composite & 128u) == 0u) {
+			Cull();
+			return;
+		}
+		if (dist < myDist && fadeRange > 0.0 && (uni[instData.y].composite & 128u) == 0u) {
+			alpha = (dist - myDist * (1.0 - fadeRange)) / (myDist * fadeRange);
+			scale = scale * ((1.0 - (1.0 - alpha)*(1.0 - alpha))*(1.0 - fadeSize) + fadeSize);
+		}
 	}
 	pos.y = max(pos.y, h + scale);
 	vec3 world = pos + cameraViewInv[0].xyz * (corner.x * scale) + cameraViewInv[1].xyz * (corner.y * scale);
