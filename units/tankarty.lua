@@ -17,6 +17,7 @@ return { tankarty = {
   customParams        = {
     aim_lookahead      = 200,
     bait_level_default = 1,
+    friendly_fire_prevention_default = 0,
     unstick_leeway    = 30, -- Don't lose move orders if stuck while packing.
   },
 

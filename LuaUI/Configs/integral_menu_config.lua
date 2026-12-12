@@ -32,6 +32,7 @@ local tooltips = {
 	PUSH_PULL = "Impulse Mode (_STATE_)\n  Set whether gravity guns push or pull.",
 	DONT_FIRE_AT_RADAR = "Fire At Radar State (_STATE_)\n  Set whether precise units with high reload time fire on uncertain enemy positions within radar.",
 	PREVENT_BAIT = "Avoid Bad Targets (_STATE_)\n  _DESC_",
+	FRIENDLY_FIRE_PREVENTION = "Friendly Fire Prevention (_STATE_)\n  Do not fire at positions with allied units within the chosen radius. Force Fire ignores this.",
 	PREVENT_OVERKILL = "Overkill Prevention (_STATE_)\n  Prevents units from shooting at already doomed enemies.",
 	TRAJECTORY = "Trajectory (_STATE_)\n  Set whether units fire at a high or low arc.",
 	AIR_STRAFE = "Gunship Strafe (_STATE_)\n  Set whether gunships circle their target when fighting.",
@@ -219,6 +220,20 @@ local commandDisplayConfig = {
 			tooltips.PREVENT_BAIT:gsub("_STATE_", "Light"):gsub("_DESC_", "Avoid targets cheaper than 90, Razor, Sparrow, unknown radar dots and armoured targets."),
 			tooltips.PREVENT_BAIT:gsub("_STATE_", "Medium"):gsub("_DESC_", "Avoid targets cheaper than 240 (except Stardust), Raptor, unknown radar dots and armoured targets."),
 			tooltips.PREVENT_BAIT:gsub("_STATE_", "Heavy"):gsub("_DESC_", "Avoid targets cheaper than 420, unknown radar dots and armoured targets."),
+		}
+	},
+	[CMD_FRIENDLY_FIRE_PREVENTION] = {
+		texture = {
+			imageDir .. 'states/friendly_fire_protection_disabled.png',
+			imageDir .. 'states/friendly_fire_protection_r1.png',
+			imageDir .. 'states/friendly_fire_protection_r2.png',
+			imageDir .. 'states/friendly_fire_protection_r3.png',
+		},
+		stateTooltip = {
+			tooltips.FRIENDLY_FIRE_PREVENTION:gsub("_STATE_", "Disabled"),
+			tooltips.FRIENDLY_FIRE_PREVENTION:gsub("_STATE_", "100 radius"),
+			tooltips.FRIENDLY_FIRE_PREVENTION:gsub("_STATE_", "200 radius"),
+			tooltips.FRIENDLY_FIRE_PREVENTION:gsub("_STATE_", "400 radius"),
 		}
 	},
 	[CMD_RETREAT] = {

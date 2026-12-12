@@ -59,6 +59,10 @@ function script.AimWeapon(num, heading, pitch)
 	return (spGetUnitRulesParam(unitID, "lowpower") == 0) --checks for sufficient energy in grid
 end
 
+function script.BlockShot(num, targetID)
+	return GG.FriendlyFirePrevention_CheckBlock(unitID, num)
+end
+
 function script.Shot(num)
 	gun_1 = gun_1 + 1
 	if gun_1 > 3 then

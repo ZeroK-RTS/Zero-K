@@ -28,6 +28,7 @@ local stateData = {
 	[SUC.UNIT_KILL_SUBORDINATES] = 2,
 	[SUC.PREVENT_OVERKILL] = 5,
 	[SUC.PREVENT_BAIT] = 5,
+	[SUC.FRIENDLY_FIRE_PREVENTION] = 4,
 	[SUC.FIRE_AT_SHIELD] = 2,
 	[SUC.FIRE_TOWARDS_ENEMY] = 2,
 	--[SUC.SELECTION_RANK] = 2, -- Handled entirely in luaUI so not included here.
@@ -62,6 +63,7 @@ local gadgetReverse = {
 	[SUC.MISC_PRIORITY] = true,
 	[SUC.UNIT_BOMBER_DIVE_STATE] = true,
 	[SUC.PREVENT_BAIT] = true,
+	[SUC.FRIENDLY_FIRE_PREVENTION] = true,
 	[SUC.PREVENT_OVERKILL] = true,
 	[SUC.GOO_GATHER] = true,
 }

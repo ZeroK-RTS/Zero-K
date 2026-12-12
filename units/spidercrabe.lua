@@ -16,6 +16,7 @@ return { spidercrabe = {
   customParams           = {
     aim_lookahead  = 160,
     bait_level_default = 0,
+    friendly_fire_prevention_default = 0,
     aimposoffset   = [[0 0 0]],
     midposoffset   = [[0 -10 0]],
     modelradius    = [[30]],

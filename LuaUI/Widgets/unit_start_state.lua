@@ -21,6 +21,13 @@ VFS.Include("LuaRules/Configs/customcmds.h.lua")
 
 local overkillPrevention, overkillPreventionBlackHole, _, overkillPreventionLobster, OVERKILL_STATES = include("LuaRules/Configs/overkill_prevention_defs.lua")
 local baitPreventionDefault = include("LuaRules/Configs/bait_prevention_defs.lua")
+local friendlyFirePreventionDefault = {}
+for unitDefID = 1, #UnitDefs do
+	local value = UnitDefs[unitDefID].customParams.friendly_fire_prevention_default
+	if value then
+		friendlyFirePreventionDefault[unitDefID] = tonumber(value) or 0
+	end
+end
 local alwaysHoldPos, holdPosException, dontFireAtRadarUnits, factoryDefs = VFS.Include("LuaUI/Configs/unit_state_defaults.lua")
 local defaultSelectionRank = VFS.Include(LUAUI_DIRNAME .. "Configs/selection_rank.lua")
 local spectatingState = select(1, Spring.GetSpectatingState())
@@ -125,6 +132,12 @@ local tooltips = {
 		[0] = "Disabled.",
 		[1] = "Shoot at the shields of Thugs, Felons and Convicts when nothing else is in range.",
 	},
+	friendly_fire_prevention = {
+		[0] = "Disabled.",
+		[1] = "Do not fire at positions with allied units within 100 elmos. Force Fire ignores this.",
+		[2] = "Do not fire at positions with allied units within 200 elmos. Force Fire ignores this.",
+		[3] = "Do not fire at positions with allied units within 400 elmos. Force Fire ignores this.",
+	},
 	fire_towards_enemy = {
 		[0] = "Disabled.",
 		[1] = "Shoot towards the closest enemy when nothing else is in range.",
@@ -186,6 +199,7 @@ local stateItems = {
 	formationrank = StateItems({"formation_rank_0.png", "formation_rank_1.png", "formation_rank_2.png", "formation_rank_3.png"}, tooltips.formationrank),
 	overkill_prevention = StateItems({"overkill_off.png", "overkill_auto_target.png", "overkill_fire_at_will.png", "overkill_on_except_single.png", "overkill_on.png"}, tooltips.overkill_prevention),
 	prevent_bait = StateItems({"bait_off_alternate.png", "bait_1.png", "bait_2.png", "bait_3.png" ,"bait_4.png"}, tooltips.prevent_bait),
+	friendly_fire_prevention = StateItems({"friendly_fire_protection_disabled.png", "friendly_fire_protection_r1.png", "friendly_fire_protection_r2.png", "friendly_fire_protection_r3.png"}, tooltips.friendly_fire_prevention),
 	flylandstate = StateItems({"fly_on.png", "fly_off.png"}, tooltips.flylandstate),
 
 	repeat_queue = BoolStateItems('Repeat', "repeat_off.png", "repeat_on.png"),
@@ -1118,6 +1132,19 @@ local function addUnit(defName, path)
 		options_order[#options_order+1] = defName .. "_prevent_bait"
 	end
 
+	if friendlyFirePreventionDefault[unitDefID] then
+		options[defName .. "_friendly_fire_prevention"] = {
+			name = "  Friendly Fire Prevention",
+			desc = "Do not fire at positions with allied units within the chosen radius. Force Fire ignores this.",
+			type = 'iconButtonRow',
+			value = friendlyFirePreventionDefault[unitDefID],
+			path = path,
+			items = stateItems.friendly_fire_prevention,
+			tooltipFunction = tooltipFunc.friendly_fire_prevention,
+		}
+		options_order[#options_order+1] = defName .. "_friendly_fire_prevention"
+	end
+
 	if ud.canCloak then
 		options[defName .. "_personal_cloak_0"] = {
 			name = "  Personal Cloak",
@@ -1569,6 +1596,8 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		if value then
 			orderArray[#orderArray + 1] = {CMD_PREVENT_BAIT, {value}, CMD.OPT_SHIFT}
 		end
+		
+		QueueState(name, "friendly_fire_prevention", CMD_FRIENDLY_FIRE_PREVENTION, orderArray)
 		
 		value = GetStateValue(name, "fire_at_shield")
 		if value ~= nil then
