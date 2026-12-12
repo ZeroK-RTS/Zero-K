@@ -663,7 +663,8 @@ function gadget:RecvLuaMsg(message, playerID) -- Entry points for widgets to int
 		if debugMode then
 			spEcho("team is afk: " .. tostring(afk))
 		end
-		if not afk and #spGetPlayerList(playerID) > 1 then
+		local plist = spGetPlayerList(playerID)
+		if plist and not afk and #plist > 1 then
 			UnmergePlayer(playerID)
 			return
 		else
