@@ -266,6 +266,9 @@ function script.QueryWeapon(num)
 end
 
 function script.BlockShot(num, targetID)
+	if GG.FriendlyFirePrevention_CheckBlock(unitID, num) then
+		return true
+	end
 	if GG.OverkillPrevention_CheckBlock(unitID, targetID, 1200.1, 95, false, false, true) then
 		return true
 	end

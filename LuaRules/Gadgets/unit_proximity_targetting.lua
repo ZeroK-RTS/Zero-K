@@ -74,7 +74,8 @@ local function GetTargetToClosest(unitID, slowAimer)
 		if (spGetUnitAllyTeam(targetID) ~= aimerAllyTeam) then
 			local losState = spGetUnitLosState(targetID, aimerAllyTeam, true)
 			if (losState % 2 == 1) or ((not precise) and losState % 4 == 2) or (immobileDefs[spGetUnitDefID(targetID)] and losState >= 8) then
-				if (not GG.baitPrevention_ChaffShootingBlock) or not GG.baitPrevention_ChaffShootingBlock(unitID, targetID) then
+				if ((not GG.baitPrevention_ChaffShootingBlock) or not GG.baitPrevention_ChaffShootingBlock(unitID, targetID)) and
+						((not GG.FriendlyFirePrevention_IsTargetBlocked) or not GG.FriendlyFirePrevention_IsTargetBlocked(unitID, targetID, 1)) then
 					local x, y, z = CallAsTeam(aimerTeam, spGetUnitPosition, targetID)
 					if x and y and z then -- Fixes #4704, still don't know why it happens
 						local distSq = DistanceSq(tX, tY, tZ, x, y, z)

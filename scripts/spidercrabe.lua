@@ -287,6 +287,9 @@ end
 
 local spGetUnitSeparation = Spring.GetUnitSeparation
 function script.BlockShot(num, targetID)
+	if GG.FriendlyFirePrevention_CheckBlock(unitID, num) then
+		return true
+	end
 	if Spring.ValidUnitID(targetID) then
 		-- TTL at max range determined to be 60f empirically
 		-- at projectile speed 290 elmo/s and 600 range, but

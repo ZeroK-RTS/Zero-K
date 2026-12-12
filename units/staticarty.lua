@@ -22,6 +22,7 @@ return { staticarty = {
     aimposoffset       = [[0 26 0]],
     midposoffset       = [[0 10 0]],
     bait_level_default = 1,
+    friendly_fire_prevention_default = 0,
     normaltex          = [[unittextures/Core_normals.dds]],
   },
 

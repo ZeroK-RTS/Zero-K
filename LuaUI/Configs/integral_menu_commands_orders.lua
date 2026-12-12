@@ -80,6 +80,7 @@ local cmdPosDef = {
 	[CMD_PREVENT_OVERKILL]    = {pos = 1, priority = 13.2},
 	[CMD_FIRE_TOWARDS_ENEMY]  = {pos = 1, priority = 13.25},
 	[CMD_FIRE_AT_SHIELD]      = {pos = 1, priority = 13.3},
+	[CMD_FRIENDLY_FIRE_PREVENTION] = {pos = 1, priority = 13.6},
 	[CMD.TRAJECTORY]          = {pos = 1, priority = 14},
 	[CMD_UNIT_FLOAT_STATE]    = {pos = 1, priority = 15},
 	[CMD_TOGGLE_DRONES]       = {pos = 1, priority = 16},

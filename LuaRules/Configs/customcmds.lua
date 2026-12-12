@@ -91,6 +91,7 @@ local commands = {
 	TRANSFER_UNIT = 38292,
 	PREVENT_BAIT = 38293,
 	DONT_FIRE_AT_RADAR = 38372, -- fire at radar toggle gadget
+	FRIENDLY_FIRE_PREVENTION = 38373, -- unit_friendly_fire_prevention
 	JUMP = 38521,
 	TIMEWARP = 38522,
 	TURN = 38530,

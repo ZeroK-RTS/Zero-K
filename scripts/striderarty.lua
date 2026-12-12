@@ -178,6 +178,10 @@ function script.StopMoving()
 	StartThread(RestoreLegs)
 end
 
+function script.BlockShot(num, targetID)
+	return GG.FriendlyFirePrevention_CheckBlock(unitID, num)
+end
+
 function script.AimFromWeapon(num)
 	return launchers
 end

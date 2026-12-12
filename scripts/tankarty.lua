@@ -212,6 +212,9 @@ function script.FireWeapon()
 end
 
 function script.BlockShot(num, targetID)
+	if GG.FriendlyFirePrevention_CheckBlock(unitID, num) then
+		return true
+	end
 	if Spring.ValidUnitID(targetID) then
 		local distMult = (Spring.GetUnitSeparation(unitID, targetID) or 0)/1120
 		return GG.OverkillPrevention_CheckBlock(unitID, targetID, 600, 120 * distMult, false, false, true)

@@ -18,6 +18,7 @@ return { shipheavyarty = {
   customParams           = {
     aim_lookahead      = 120,
     bait_level_default = 1,
+    friendly_fire_prevention_default = 0,
     modelradius        = [[80]],
 
     outline_x = 340,

@@ -59,6 +59,10 @@ function script.AimWeapon(num, heading, pitch)
 	return (spGetUnitRulesParam(unitID, "lowpower") == 0)
 end
 
+function script.BlockShot(num, targetID)
+	return GG.FriendlyFirePrevention_CheckBlock(unitID, num)
+end
+
 function script.FireWeapon(num)
 	GG.UnitScriptDistortion(unitID, unitDefID, "basestomp")
 	GG.UnitScriptDistortion(unitID, unitDefID, "shotheat")
