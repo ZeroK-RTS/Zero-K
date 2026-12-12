@@ -194,6 +194,10 @@ end
 -----------------------------------------------------------------------------------------------------------------
 
 function ShieldSphereParticle:Update(n)
+	if self.life_incr == 0 and self.sizeGrowth == 0 and #self.colormap1 == 1 and #self.colormap2 == 1 then
+		-- Permanent effect with a fixed size and colours: nothing to update.
+		return
+	end
 	if (self.life<1) then
 		self.life     = self.life + n*self.life_incr
 		self.size     = self.size + n*self.sizeGrowth
