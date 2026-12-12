@@ -157,7 +157,11 @@ end
 
 local function MousePress(x, y, right)
 	Reset()
-	
+
+	if not options.unitTargetHelper.value then
+		return
+	end
+
 	if Spring.GetSelectedUnitsCount() == 0 then
 		return
 	end
