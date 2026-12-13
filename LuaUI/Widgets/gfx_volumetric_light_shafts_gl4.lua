@@ -186,11 +186,16 @@ void main() {
 	float rayMod = mix(1.0, rayModRaw, smoothstep(0.10, 0.42, rLocal));
 
 	// Outward 3D-depth-occluded radial shadow-ray march from emitter core (t=1) to pixel (t=0).
-	// Geometry closer to the camera than the 3D core (spinning rings, emitter paddles,
-	// foreground striders/units, terrain hills) carves crisp shadow gaps through the rays.
+	// Uses a low-discrepancy transverse spread across the finite glowing core width so
+	// occluders (paddles, spinning rings, foreground striders) cast soft volumetric penumbras
+	// instead of razor-sharp pinhole shadow lines.
 	const int SAMPLES = 32;
 	float jitter = IGN(gl_FragCoord.xy);
 	vec2 rayVec = (uCenterUV - vUV);
+	float rayLen = max(length(vLocal), 1e-4);
+	// Unit perpendicular vector in local quad space, converted to UV space
+	vec2 perpLocal = vec2(-vLocal.y, vLocal.x) / rayLen;
+	vec2 perpUV = perpLocal * uHalfSizeUV;
 
 	float trans    = 1.0;
 	float shaftSum = 0.0;
@@ -198,17 +203,23 @@ void main() {
 
 	for (int i = 0; i < SAMPLES; ++i) {
 		float t = 1.0 - (float(i) + jitter) / float(SAMPLES);
-		vec2 sUV = vUV + rayVec * t;
+
+		// Finite area-light cone spread: widens smoothly with distance from core (1 - t)
+		// Golden-ratio quasirandom offset gives a smooth, noise-free penumbra across 32 steps
+		float lateral = (fract(jitter + float(i) * 0.61803398875) - 0.5) * 2.0;
+		float coneWidth = uCoreScreenR * (0.28 + 0.55 * (1.0 - t));
+		vec2 sUV = vUV + rayVec * t + perpUV * (lateral * coneWidth);
+
 		if (any(lessThan(sUV, vec2(0.002))) || any(greaterThan(sUV, vec2(0.998)))) {
 			break;
 		}
 
 		float sDist = SampleLinearDist(sUV);
-		float occ = 1.0 - smoothstep(uCoreViewZ - uOcclBias - 14.0, uCoreViewZ - uOcclBias + 6.0, sDist);
+		float occ = 1.0 - smoothstep(uCoreViewZ - uOcclBias - 24.0, uCoreViewZ - uOcclBias + 10.0, sDist);
 
 		float distToCore = rLocal * (1.0 - t);
-		float selfClear = smoothstep(uCoreScreenR * 0.35, uCoreScreenR * 0.90, distToCore);
-		trans *= (1.0 - occ * selfClear * 0.36);
+		float selfClear = smoothstep(uCoreScreenR * 0.35, uCoreScreenR * 0.95, distToCore);
+		trans *= (1.0 - occ * selfClear * 0.24);
 
 		float w = 1.0 - 0.55 * t;
 		shaftSum += trans * w;
