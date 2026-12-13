@@ -263,9 +263,31 @@ local function RescanUnits()
 	end
 end
 
+local function DestroyResources()
+	if shaftShader then
+		shaftShader:Finalize()
+		shaftShader = nil
+	end
+	if quadVAO then
+		quadVAO:Delete()
+		quadVAO = nil
+	end
+	if quadVBO then
+		quadVBO:Delete()
+		quadVBO = nil
+	end
+end
+
+local function IsSupported()
+	return Platform and Platform.glHaveGL4 and LuaShader.isDeferredShadingEnabled and LuaShader.GetAdvShadingActive()
+end
+
 local function InitResources()
 	if shaftShader and quadVAO then
 		return true
+	end
+	if not IsSupported() then
+		return false
 	end
 
 	local depthClip01 = (Platform and Platform.glSupportClipSpaceControl) and 1 or 0
@@ -285,31 +307,24 @@ local function InitResources()
 	end
 
 	quadVBO = glGetVBO(GL_ARRAY_BUFFER, false)
+	if not quadVBO then
+		DestroyResources()
+		return false
+	end
 	quadVBO:Define(6, { { id = 0, name = "aCorner", size = 2 } })
 	quadVBO:Upload({
 		-1, -1,   1, -1,   1,  1,
 		-1, -1,   1,  1,  -1,  1,
 	})
 	quadVAO = glGetVAO()
+	if not quadVAO then
+		DestroyResources()
+		return false
+	end
 	quadVAO:AttachVertexBuffer(quadVBO)
 
 	RefreshViewport()
 	return true
-end
-
-local function DestroyResources()
-	if shaftShader then
-		shaftShader:Finalize()
-		shaftShader = nil
-	end
-	if quadVAO then
-		quadVAO:Delete()
-		quadVAO = nil
-	end
-	if quadVBO then
-		quadVBO:Delete()
-		quadVBO = nil
-	end
 end
 
 local wantEnabled = true
@@ -420,6 +435,11 @@ end
 --------------------------------------------------------------------------------
 
 function widget:Initialize()
+	if not IsSupported() then
+		widgetHandler:RemoveWidget()
+		return
+	end
+
 	for name, spec in pairs(UNIT_SPECS) do
 		local ud = UnitDefNames[name]
 		if ud then
