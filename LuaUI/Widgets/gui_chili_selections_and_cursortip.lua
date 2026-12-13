@@ -1503,10 +1503,9 @@ local function UpdateManualFireReload(reloadBar, parentImage, unitID, weaponNum,
 		if negate then
 			reloadFraction = 1 - reloadFraction
 		end
+		local oldTop = reloadBar._relativeBounds.top
 		if charges == 1 then
 			reloadBar._relativeBounds.top = 5
-			reloadBar:UpdateClientArea()
-			reloadBar:Invalidate()
 		elseif reloadFraction < charges then
 			if math.floor(reloadFraction) == 0 then
 				reloadBar._relativeBounds.top = 5
@@ -1514,8 +1513,9 @@ local function UpdateManualFireReload(reloadBar, parentImage, unitID, weaponNum,
 				reloadBar._relativeBounds.top = string.format("%i%%", 100 * math.floor(reloadFraction) / charges)
 			end
 			reloadFraction = 1 - (charges - reloadFraction) / math.ceil(charges - reloadFraction)
+		end
+		if oldTop ~= reloadBar._relativeBounds.top then
 			reloadBar:UpdateClientArea()
-			reloadBar:Invalidate()
 		end
 	end
 	if reloadFraction and reloadFraction < 1 then
