@@ -16,8 +16,8 @@ local spGetUnitDefID        = Spring.GetUnitDefID
 local spGetUnitTeam         = Spring.GetUnitTeam
 local spGetUnitRadius       = Spring.GetUnitRadius
 local spGetUnitHeading      = Spring.GetUnitHeading
+local spGetUnitIsDead       = Spring.GetUnitIsDead
 local spGetUnitNoMinimap    = Spring.GetUnitNoMinimap
-local spIsUnitSelected      = Spring.IsUnitSelected
 local spIsPosInLos          = Spring.IsPosInLos
 local spGetMyAllyTeamID     = Spring.GetMyAllyTeamID
 local spGetSpectatingState  = Spring.GetSpectatingState
@@ -95,7 +95,7 @@ local seenBy = {} -- unitID -> set of ally teams that saw it in LOS (the engine'
 local defCache = {}
 local teamCache = {}
 local ghostPos = {}
-local selectedUnits = {}
+local selectedUnits = {} -- the settled selection, read in CommandsChanged
 local originalIcon = {} -- unitDefID -> icon type, while the unitDef has the "_hidden" type (gamedata/icontypes.lua)
 
 options_path = 'Settings/Graphics/Radar Icons'
@@ -522,7 +522,7 @@ local function FillSlot(slot, unitID, kind)
 		tombstones = tombstones + 1
 	end
 	inst[o + 5], inst[o + 6], inst[o + 7], inst[o + 8] = icon.x0, icon.y0, icon.x1, icon.y1
-	inst[o + 9], inst[o + 10], inst[o + 11], inst[o + 12] = iconDistanceScale, team, spIsUnitSelected(unitID) and 1 or 0, kind
+	inst[o + 9], inst[o + 10], inst[o + 11], inst[o + 12] = iconDistanceScale, team, selectedUnits[unitID] and 1 or 0, kind
 	inst[o + 13], inst[o + 14], inst[o + 15] = ox, oy, oz
 	inst[o + 16] = spGetUnitNoMinimap(unitID) and -icon.size or icon.size
 	inst[o + 17], inst[o + 18], inst[o + 19], inst[o + 20] = 0, 0, 0, 0
@@ -601,6 +601,9 @@ local function RefreshUnit(unitID)
 		tombstones = tombstones - 1
 	end
 	FillSlot(slot, unitID, kind)
+	if kind == KIND_LOS and not dying[unitID] and spGetUnitIsDead(unitID) then
+		widget:UnitDestroyed(unitID) -- it died out of our LOS, so the Widget Events gadget sent no UnitDestroyed
+	end
 end
 
 local function RefreshAll()
@@ -758,9 +761,12 @@ local function SetSelected(unitID, selected)
 	end
 end
 
-function widget:SelectionChanged(newSelection)
+-- Not SelectionChanged: widgets above this layer (Selection Modkeys) can replace the selection there, and the widget
+-- handler skips the SelectionChanged for the result if it equals the selection before.
+function widget:CommandsChanged()
+	local newSelection = Spring.GetSelectedUnits()
 	local newSet = {}
-	for i = 1, #(newSelection or {}) do
+	for i = 1, #newSelection do
 		newSet[newSelection[i]] = true
 		if not selectedUnits[newSelection[i]] then
 			SetSelected(newSelection[i], 1)
