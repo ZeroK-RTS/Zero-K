@@ -2113,10 +2113,16 @@ local needsRebuild = false
 -- ghost itself retires after a re-scout-clear pass).
 -- (ghostEdges and ghostNeedsRebuild are forward-declared near the top of
 -- the file so CableTreeCmd can reach them.)
-local ghostVAO
-local ghostVBO              -- reused across RebuildGhostVBO calls; capacity grows as needed
-local ghostVBOCapacity = 0  -- elements the current ghostVBO was last Defined for
-local numGhostVerts = 0
+local MAX_CABLE_SEGMENTS = 22
+local TENT_STATIONS      = MAX_CABLE_SEGMENTS + 1
+local VERTS_PER_EDGE     = TENT_STATIONS * 3 + 9  -- 23 * 3 tent verts + 3 twigs * 3 verts
+local CABLE_INDEX_COUNT  = MAX_CABLE_SEGMENTS * 12 + 9
+
+local ghostEdgeSSBO
+local ghostBakedSSBO
+local ghostSSBOCapacity = 0
+local numGhostEdges     = 0
+local lastGhostBakeFrame = -1
 
 -- Rolling cleanup cursor: each tick we scan a small slice of ghostEdges
 -- (3-point IsPosInLos) instead of scanning all of them every 30 frames.
@@ -2124,27 +2130,67 @@ local numGhostVerts = 0
 local ghostCleanupCursor = nil   -- next key to start at; nil = restart from head
 local GHOST_CLEANUP_PER_FRAME = 32
 
+local cableBakeShader     -- compute shader: bakes per-edge tent+twig geometry into SSBO
 local cableShader         -- forward shader for cable rendering
 local cableShadowShader   -- depth-only SHADOW_PASS variant, drawn in the shadow map pass
 local cableDeferredShader -- model-gbuffer DEFERRED_PASS variant, drawn in DrawOpaqueUnitsLua
-local cableVAO          -- live cable geometry
-local numCableVerts = 0
+local cableTemplateVBO    -- static 78-vert per-cable template (uvY, isBranch)
+local cableIndexVBO       -- static 273-index triangle list for 1 cable
+local cableDrawVAO        -- shared VAO used for instanced live & ghost draws
+local liveEdgeSSBO
+local liveBakedSSBO
+local liveSSBOCapacity  = 0
+local numCableEdges     = 0
+local lastLiveBakeFrame = -1
 -- (drawPerf collapsed into cablePerf at the top of the file; flowMode
 -- collapsed into cableFlowMode. Both names live in the topology block above.)
 
+local function EnsureEdgeBuffers(edgeSSBO, bakedSSBO, curCap, neededEdges)
+	if neededEdges <= curCap and edgeSSBO and bakedSSBO then
+		return edgeSSBO, bakedSSBO, curCap
+	end
+	local newCap = math.max(256, curCap)
+	while newCap < neededEdges do
+		newCap = newCap * 2
+	end
+	if edgeSSBO then edgeSSBO:Delete() end
+	if bakedSSBO then bakedSSBO:Delete() end
+
+	local newEdge = gl.GetVBO(GL.SHADER_STORAGE_BUFFER, true)
+	local newBaked = gl.GetVBO(GL.SHADER_STORAGE_BUFFER, true)
+	if not newEdge or not newBaked then
+		if newEdge then newEdge:Delete() end
+		if newBaked then newBaked:Delete() end
+		return nil, nil, 0
+	end
+	-- 3 vec4s per edge (endpoints, cableData, gridData).
+	-- Note: for GL.SHADER_STORAGE_BUFFER, default type is GL_FLOAT_VEC4 and
+	-- size counts vec4s (default 1), so size=1 gives 1 vec4 = 4 floats per attr.
+	newEdge:Define(newCap, {
+		{ id = 0, name = "endpoints", size = 1 },
+		{ id = 1, name = "cableData", size = 1 },
+		{ id = 2, name = "gridData",  size = 1 },
+	})
+	-- 2 vec4s per baked vertex (posAlong, tanSpawn)
+	newBaked:Define(newCap * VERTS_PER_EDGE, {
+		{ id = 0, name = "posAlong", size = 1 },
+		{ id = 1, name = "tanSpawn", size = 1 },
+	})
+	return newEdge, newBaked, newCap
+end
+
 -------------------------------------------------------------------------------------
--- Per-edge VBO build
+-- Per-edge SSBO build
 -------------------------------------------------------------------------------------
 
--- Emit two vertices per cable (the two endpoints), each carrying the same
--- per-edge payload. The geometry shader expands each line into the wiggly
--- ribbon and its twigs at draw time; the CPU side just iterates edges.
+-- Emit one packed CableEdge record per cable (12 floats = 3 vec4s). The compute
+-- shader expands each edge into its wiggly tent ribbon and twigs once per frame.
 local function GenerateOrganicTree()
 	local _, fullview = spGetSpectatingState()
 	local n = #renderEdges
 	if n == 0 then return {}, 0 end
 
-	local verts = {}
+	local edges = {}
 	local k = 0
 	for i = 1, n do
 		local e = renderEdges[i]
@@ -2154,84 +2200,62 @@ local function GenerateOrganicTree()
 		local eff = (e.eff or 0) * (e.maxxed and -1 or 1)
 		local flow = e.flow or 0
 		local isOwn = (fullview and 2) or (e.isOwnAlly and 1) or 0
-		-- Coverage SSBO slot index, or -1 to disable bit updates / lookups
-		-- on the GS side. Stored as float here for VBO layout simplicity;
-		-- VS casts to int for the GS to consume. Negative values fit fine
-		-- through the float<-int round-trip for any reasonable slot count.
 		local slot = e.slot or -1
 
-		-- Vertex 0: parent end (9 floats: pos2 + data3 + grid3 + slot)
-		verts[k+1] = e.px;          verts[k+2] = e.pz
-		verts[k+3] = cap;           verts[k+4] = appearTime;  verts[k+5] = witherTime
-		verts[k+6] = eff;           verts[k+7] = flow;        verts[k+8] = isOwn
-		verts[k+9] = slot
-		-- Vertex 1: child end (same per-edge payload)
-		verts[k+10] = e.cx;         verts[k+11] = e.cz
-		verts[k+12] = cap;          verts[k+13] = appearTime; verts[k+14] = witherTime
-		verts[k+15] = eff;          verts[k+16] = flow;       verts[k+17] = isOwn
-		verts[k+18] = slot
-		k = k + 18
+		edges[k+1]  = e.px;  edges[k+2]  = e.pz;         edges[k+3]  = e.cx;        edges[k+4]  = e.cz
+		edges[k+5]  = cap;   edges[k+6]  = appearTime;   edges[k+7]  = witherTime;  edges[k+8]  = slot
+		edges[k+9]  = eff;   edges[k+10] = flow;         edges[k+11] = isOwn;       edges[k+12] = 0
+		k = k + 12
 	end
-	return verts, n * 2
+	return edges, n
 end
 
--- Build verts for the ghost VBO from `ghostEdges`. Same per-vertex layout as
--- the live pass (9 floats), so the same VS/GS/FS chain handles both. The FS
--- distinguishes ghosts via gridData.z = -1.0 (sentinel; live edges send 0/1/2).
+-- Build CableEdge records for the ghost SSBO from `ghostEdges`. Same 12-float
+-- layout as the live pass, with gridData.z = -1.0 telling the shaders "ghost".
 local function GenerateGhostTree()
-	local verts = {}
+	local edges = {}
 	local k = 0
 	local count = 0
 	for _, e in pairs(ghostEdges) do
 		local cap = max(1, e.capacity or 1) * (e.maxxed and -1 or 1)
-		local slot  = e.slot or -1
-		-- Ghost edges have no temporal animation: appear=0, wither=0, no flow.
-		-- gridData.z = -1.0 tells the FS "always ghost".
-		local apT, wiT  = 0.0, 0.0
-		local eff, flow = 0.0, 0.0
-		local ghostFlag = -1.0
+		local slot = e.slot or -1
 
-		verts[k+1]  = e.px;  verts[k+2]  = e.pz
-		verts[k+3]  = cap;   verts[k+4]  = apT;       verts[k+5]  = wiT
-		verts[k+6]  = eff;   verts[k+7]  = flow;      verts[k+8]  = ghostFlag
-		verts[k+9]  = slot
-		verts[k+10] = e.cx;  verts[k+11] = e.cz
-		verts[k+12] = cap;   verts[k+13] = apT;       verts[k+14] = wiT
-		verts[k+15] = eff;   verts[k+16] = flow;      verts[k+17] = ghostFlag
-		verts[k+18] = slot
-		k = k + 18
+		edges[k+1]  = e.px;  edges[k+2]  = e.pz;   edges[k+3]  = e.cx;   edges[k+4]  = e.cz
+		edges[k+5]  = cap;   edges[k+6]  = 0.0;    edges[k+7]  = 0.0;    edges[k+8]  = slot
+		edges[k+9]  = 0.0;   edges[k+10] = 0.0;    edges[k+11] = -1.0;   edges[k+12] = 0.0
+		k = k + 12
 		count = count + 1
 	end
-	return verts, count * 2
+	return edges, count
 end
 
 local function RebuildGhostVBO()
 	ghostNeedsRebuild = false
-	local verts, vertCount = GenerateGhostTree()
-	numGhostVerts = vertCount
-	if vertCount == 0 or not ghostVBO then return end
-	-- VBO is pre-Defined to COVERAGE_MAX_SLOTS*2 verts in gadget:Initialize
-	-- (Spring's Define is immutable so we can't grow it later). Just stream
-	-- the current vert payload in.
-	ghostVBO:Upload(verts)
+	local edges, edgeCount = GenerateGhostTree()
+	numGhostEdges = edgeCount
+	lastGhostBakeFrame = -1
+	if edgeCount == 0 then return end
+	ghostEdgeSSBO, ghostBakedSSBO, ghostSSBOCapacity =
+		EnsureEdgeBuffers(ghostEdgeSSBO, ghostBakedSSBO, ghostSSBOCapacity, edgeCount)
+	if not ghostEdgeSSBO then
+		numGhostEdges = 0
+		return
+	end
+	ghostEdgeSSBO:Upload(edges, nil, 0, 1, edgeCount * 12)
 end
 
 -------------------------------------------------------------------------------------
 -- Forward cable rendering via DrawWorldPreUnit.
--- Vertex shader resamples heightmap each frame so cables follow terraform.
+-- Compute shader resamples heightmap once per frame so cables follow terraform,
+-- baking vertices into an SSBO reused across shadow, deferred, and forward passes.
 -- Fragment shader does its own diffuse+specular lighting on a synthesized
 -- cylinder normal, plus traveling energy pulses gated by LOS ($info).
 -------------------------------------------------------------------------------------
 
--- Cable shader sources live in dedicated .glsl files alongside the gadget
--- (LuaRules/Gadgets/Shaders/) so they get proper editor syntax highlighting
--- and the gadget itself stays focused on Lua state. The placeholder
--- '//__ENGINEUNIFORMBUFFERDEFS__' inside the GS/FS files is substituted at
--- shader-compile time in gadget:Initialize below.
-local SHADER_DIR = 'LuaRules/Gadgets/Shaders/'
-local cableVSSrc = VFS.LoadFile(SHADER_DIR .. 'gfx_overdrive_cables.vert.glsl')
-local cableGSSrc = VFS.LoadFile(SHADER_DIR .. 'gfx_overdrive_cables.geom.glsl')
-local cableFSSrc = VFS.LoadFile(SHADER_DIR .. 'gfx_overdrive_cables.frag.glsl')
+local SHADER_DIR   = 'LuaRules/Gadgets/Shaders/'
+local cableCompSrc = VFS.LoadFile(SHADER_DIR .. 'gfx_overdrive_cables.comp.glsl')
+local cableVSSrc   = VFS.LoadFile(SHADER_DIR .. 'gfx_overdrive_cables.vert.glsl')
+local cableFSSrc   = VFS.LoadFile(SHADER_DIR .. 'gfx_overdrive_cables.frag.glsl')
 
 -------------------------------------------------------------------------------------
 -- Receive data from synced
@@ -2455,40 +2479,86 @@ end
 
 local function RebuildVBO()
 	local tStart = cablePerf and Spring.GetTimer() or nil
-	local verts, vertCount = GenerateOrganicTree()
-	if vertCount == 0 then
-		numCableVerts = 0
+	local edges, edgeCount = GenerateOrganicTree()
+	lastLiveBakeFrame = -1
+	if edgeCount == 0 then
+		numCableEdges = 0
 		needsRebuild = false
 		return
 	end
 
-	cableVAO = nil
-	local vbo = gl.GetVBO(GL.ARRAY_BUFFER, false)
-	if not vbo then return end
-	-- Per-vertex layout (9 floats): vertPos(2) + vertData(3) + vertGrid(3)
-	-- + vertSlot(1). Two vertices per cable form one GL_LINES primitive; the
-	-- geometry shader expands each line into a wiggly ribbon at draw time.
-	vbo:Define(vertCount, {
-		{ id = 0, name = "vertPos",   size = 2 },
-		{ id = 1, name = "vertData",  size = 3 },  -- (capacity, appearTime, witherTime)
-		{ id = 2, name = "vertGrid",  size = 3 },  -- (efficiency, flow E/s, isOwnAlly / ghost flag)
-		{ id = 3, name = "vertSlot",  size = 1 },  -- coverage SSBO slot, or -1
-	})
+	liveEdgeSSBO, liveBakedSSBO, liveSSBOCapacity =
+		EnsureEdgeBuffers(liveEdgeSSBO, liveBakedSSBO, liveSSBOCapacity, edgeCount)
+	if not liveEdgeSSBO then
+		numCableEdges = 0
+		needsRebuild = false
+		return
+	end
+
 	local tUp0 = cablePerf and Spring.GetTimer() or nil
-	vbo:Upload(verts)
-	cableVAO = gl.GetVAO()
-	if cableVAO then cableVAO:AttachVertexBuffer(vbo) end
-	numCableVerts = vertCount
+	liveEdgeSSBO:Upload(edges, nil, 0, 1, edgeCount * 12)
+	numCableEdges = edgeCount
 	needsRebuild = false
 
 	if cablePerf then
 		local tEnd = Spring.GetTimer()
 		Spring.Echo(string.format(
-			"[CableTree] draw rebuild: build=%.2f ms  upload=%.2f ms  verts=%d edges=%d",
+			"[CableTree] draw rebuild: build=%.2f ms  upload=%.2f ms  edges=%d",
 			Spring.DiffTimers(tUp0, tStart) * 1000,
 			Spring.DiffTimers(tEnd, tUp0)   * 1000,
-			vertCount, vertCount / 2))
+			edgeCount))
 	end
+end
+
+local function BakeEdges(edgeSSBO, bakedSSBO, edgeCount)
+	if edgeCount <= 0 or not cableBakeShader or not edgeSSBO or not bakedSSBO then
+		return
+	end
+	local groups = math.ceil(edgeCount / 64)
+	gl.Texture(0, "$info:los")
+	gl.Texture(1, "$heightmap")
+	edgeSSBO:BindBufferRange(4)
+	if coverageSSBO then
+		coverageSSBO:BindBufferRange(6)
+	end
+	bakedSSBO:BindBufferRange(7)
+
+	cableBakeShader:Activate()
+	cableBakeShader:SetUniformInt("numEdges", edgeCount)
+	cableBakeShader:SetUniform("ghostsEnabled", (cableGhosts and coverageSSBO) and 1.0 or 0.0)
+	local barrier = GL.SHADER_STORAGE_BARRIER_BIT + (GL.BUFFER_UPDATE_BARRIER_BIT or 0)
+	gl.DispatchCompute(groups, 1, 1, barrier)
+	cableBakeShader:Deactivate()
+
+	edgeSSBO:UnbindBufferRange(4)
+	if coverageSSBO then
+		coverageSSBO:UnbindBufferRange(6)
+	end
+	bakedSSBO:UnbindBufferRange(7)
+	gl.Texture(0, false)
+	gl.Texture(1, false)
+end
+
+-- Bake live cable geometry at most once per rendered frame and reuse the baked
+-- SSBO across DrawShadowUnitsLua, DrawOpaqueUnitsLua (deferred), and DrawWorldPreUnit.
+local function EnsureLiveCablesBaked()
+	if numCableEdges <= 0 or not liveEdgeSSBO or not liveBakedSSBO then return false end
+	local df = Spring.GetDrawFrame()
+	if lastLiveBakeFrame ~= df then
+		BakeEdges(liveEdgeSSBO, liveBakedSSBO, numCableEdges)
+		lastLiveBakeFrame = df
+	end
+	return true
+end
+
+local function EnsureGhostCablesBaked()
+	if numGhostEdges <= 0 or not ghostEdgeSSBO or not ghostBakedSSBO then return false end
+	local df = Spring.GetDrawFrame()
+	if lastGhostBakeFrame ~= df then
+		BakeEdges(ghostEdgeSSBO, ghostBakedSSBO, numGhostEdges)
+		lastGhostBakeFrame = df
+	end
+	return true
 end
 
 -------------------------------------------------------------------------------------
@@ -2584,34 +2654,29 @@ function gadget:DrawWorldPreUnit()
 	-- only fires from GameFrame, which doesn't tick during pause; without
 	-- this gate the cables would linger on screen until unpause).
 	if not cableEnabled then return end
-	if not cableVAO or numCableVerts == 0 or not cableShader then return end
+	if not cableDrawVAO or not cableShader then return end
+	local drawLive  = numCableEdges > 0
+	local drawGhost = cableGhosts and numGhostEdges > 0
+	if not drawLive and not drawGhost then return end
+
+	if drawLive then
+		drawLive = EnsureLiveCablesBaked()
+	end
+	if drawGhost then
+		drawGhost = EnsureGhostCablesBaked()
+	end
+	if not drawLive and not drawGhost then return end
 
 	cableShader:Activate()
-	-- Smooth gameTime: GetGameSeconds() ticks at the sim rate (GAME_SPEED).
-	-- At higher game speeds each sim step covers more game-time, so the
-	-- per-frame phase delta the FS sees gets bigger and bubbles visibly jump
-	-- between sim ticks. Adding GetFrameTimeOffset() (the [0,1] fraction
-	-- through the current sim interval, used by the engine for visual interp)
-	-- divided by GAME_SPEED gives a continuous time that advances smoothly
-	-- between sim ticks on all game speeds.
 	local frameOff = Spring.GetFrameTimeOffset and Spring.GetFrameTimeOffset() or 0
 	cableShader:SetUniform("gameTime", Spring.GetGameSeconds() + frameOff / GAME_SPEED)
 	cableShader:SetUniform("enableFlow", cableFlowMode and 1.0 or 0.0)
 	cableShader:SetUniform("ghostsEnabled", cableGhosts and 1.0 or 0.0)
-	-- Shadow reception: only sample the shadow map when the engine actually has
-	-- one this frame, so the FS never reads a stale/absent $shadow (it returns
-	-- "fully lit" when disabled). The texture is bound below at unit 3.
 	local haveShadows = (Spring.HaveShadows and Spring.HaveShadows()) or false
 	cableShader:SetUniform("shadowsEnabled", haveShadows and 1.0 or 0.0)
-	-- LOS-overlay state: out-of-LOS dimming on own/ally cables is a LOS-view
-	-- affordance. With the overlay off (normal view) it reads as a stray shadow
-	-- on the player's own grid, so the FS lifts those cables to full brightness
-	-- when this is 0. Drives only the bark dim; enemy cables are unaffected.
 	local losView = (Spring.GetMapDrawMode and Spring.GetMapDrawMode() == "los") or false
 	cableShader:SetUniform("losViewEnabled", losView and 1.0 or 0.0)
 
-	-- Bind the per-edge coverage SSBO at binding=6. Both the live and ghost
-	-- VBO draws use the same shader program so a single binding covers them.
 	if coverageSSBO then
 		local b = coverageSSBO:BindBufferRange(6)
 		if cablePerf and Spring.GetGameFrame() % 30 == 0 then
@@ -2619,49 +2684,38 @@ function gadget:DrawWorldPreUnit()
 		end
 	end
 
-	-- $info:los is the actual game-logic LOS texture (single-channel red), NOT
-	-- the user's visual LOS-overlay (which is what plain $info samples and which
-	-- becomes a height-map view when the overlay is toggled off — defeating any
-	-- LOS gating done against it).
 	gl.Texture(0, "$info:los")
-	gl.Texture(1, "$heightmap")
 	gl.Texture(2, CABLE_TEXTURE)
 	if haveShadows then gl.Texture(3, "$shadow") end
 	gl.Culling(false)
 	gl.DepthTest(GL.LEQUAL)
 	gl.DepthMask(true)
-	-- Pull cables toward the camera so they win the z-fight against ROAM-
-	-- simplified terrain (see CABLE_DEPTH_BIAS_* notes). Covers both the live
-	-- and ghost draws below; disabled in the cleanup block. Applies to the GS's
-	-- emitted triangles (fill primitives), not the GL.LINES input.
 	gl.PolygonOffset(CABLE_DEPTH_BIAS_FACTOR, CABLE_DEPTH_BIAS_UNITS)
-	-- Live cable pass: opaque (FS writes alpha=1.0). Blending enabled
-	-- globally is harmless here since src=1, dst=0 → identity.
 	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
-	cableVAO:DrawArrays(GL.LINES, numCableVerts)
 
-	-- Ghost pass: orphaned enemy edges, semi-transparent flat-gray render.
-	-- DepthMask off so ghosts don't occlude live cables behind them and so
-	-- the alpha-blend composes against terrain without writing depth that
-	-- would clamp later geometry.
-	if cableGhosts and ghostVAO and numGhostVerts > 0 then
+	if drawLive then
+		liveEdgeSSBO:BindBufferRange(4)
+		liveBakedSSBO:BindBufferRange(7)
+		cableDrawVAO:DrawElements(GL.TRIANGLES, CABLE_INDEX_COUNT, 0, numCableEdges)
+		liveEdgeSSBO:UnbindBufferRange(4)
+		liveBakedSSBO:UnbindBufferRange(7)
+	end
+
+	if drawGhost then
 		gl.DepthMask(false)
-		ghostVAO:DrawArrays(GL.LINES, numGhostVerts)
+		ghostEdgeSSBO:BindBufferRange(4)
+		ghostBakedSSBO:BindBufferRange(7)
+		cableDrawVAO:DrawElements(GL.TRIANGLES, CABLE_INDEX_COUNT, 0, numGhostEdges)
+		ghostEdgeSSBO:UnbindBufferRange(4)
+		ghostBakedSSBO:UnbindBufferRange(7)
 		gl.DepthMask(true)
 	end
 
-	-- Make the GS atomicOr/atomicAnd writes visible to subsequent SSBO
-	-- consumers (the ghost pass on the next frame, plus any Download from
-	-- chat handlers). Without this barrier the writes live in the
-	-- shader-store cache and never become coherent with later map/read
-	-- operations on the same buffer.
-	if gl.MemoryBarrier and GL.SHADER_STORAGE_BARRIER_BIT then
-		gl.MemoryBarrier(GL.SHADER_STORAGE_BARRIER_BIT + GL.BUFFER_UPDATE_BARRIER_BIT)
-	end
-
 	cableShader:Deactivate()
+	if coverageSSBO then
+		coverageSSBO:UnbindBufferRange(6)
+	end
 	gl.Texture(0, false)
-	gl.Texture(1, false)
 	gl.Texture(2, false)
 	if haveShadows then gl.Texture(3, false) end
 	gl.PolygonOffset(false)
@@ -2672,90 +2726,60 @@ end
 
 -------------------------------------------------------------------------------------
 -- Shadow casting. DrawShadowUnitsLua fires inside the engine's unit shadow-map
--- pass (same callin cus_gl4 uses to shadow units), once per gadget. We re-draw
--- the live cable VAO through the SHADOW_PASS shader variant: identical tent
--- geometry, but positions go through shadowViewProj and the FS writes depth
--- only. The engine has the shadow FBO + depth state bound around this call, so
--- we touch as little GL state as possible. Ghosts (separate VAO) are not drawn,
--- so they don't cast shadows.
+-- pass. Reuses the per-frame baked SSBO through the SHADOW_PASS shader variant.
 -------------------------------------------------------------------------------------
 function gadget:DrawShadowUnitsLua()
 	if not cableEnabled then return end
-	if not cableShadowShader or not cableVAO or numCableVerts == 0 then return end
+	if not cableShadowShader or not cableDrawVAO or numCableEdges == 0 then return end
+	if not EnsureLiveCablesBaked() then return end
 
 	cableShadowShader:Activate()
-	-- Match the forward pass's smooth game-time so a growing/withering cable
-	-- casts a shadow trimmed to exactly the visible extent (FS reads gameTime).
 	local frameOff = Spring.GetFrameTimeOffset and Spring.GetFrameTimeOffset() or 0
 	cableShadowShader:SetUniform("gameTime", Spring.GetGameSeconds() + frameOff / GAME_SPEED)
 
-	-- $info:los gates enemy cables to LOS so their shadow matches their in-LOS
-	-- visibility; the GS samples the heightmap to place vertices.
 	gl.Texture(0, "$info:los")
-	gl.Texture(1, "$heightmap")
-	-- Thin tent → let both faces cast (mirror the forward pass's Culling(false)).
+	liveEdgeSSBO:BindBufferRange(4)
+	liveBakedSSBO:BindBufferRange(7)
 	gl.Culling(false)
-	-- Force depth write — the whole point of the shadow pass is populating the
-	-- shadow depth map; don't assume the engine left DepthMask on for us.
 	gl.DepthTest(true)
 	gl.DepthMask(true)
-	cableVAO:DrawArrays(GL.LINES, numCableVerts)
+	cableDrawVAO:DrawElements(GL.TRIANGLES, CABLE_INDEX_COUNT, 0, numCableEdges)
 
+	liveEdgeSSBO:UnbindBufferRange(4)
+	liveBakedSSBO:UnbindBufferRange(7)
 	gl.Texture(0, false)
-	gl.Texture(1, false)
-	gl.Culling(GL.BACK)   -- restore engine default for subsequent shadow draws
+	gl.Culling(GL.BACK)
 	cableShadowShader:Deactivate()
 end
 
 -------------------------------------------------------------------------------------
--- Deferred lighting. DrawOpaqueUnitsLua fires once per opaque-unit pass; the
--- engine passes deferredPass=true on the invocation that fills the *model
--- gbuffer* (the same MRT cus_gl4 writes for units). We re-draw the live cable
--- VAO through the DEFERRED_PASS variant: identical tent geometry via
--- cameraViewProj, but the FS writes normal/diffuse into the gbuffer instead of
--- a lit colour. This makes deferred projectile lights shade the cable's own
--- cylinder normal rather than bleeding the terrain underneath through it.
---
--- The forward visible cable still comes from DrawWorldPreUnit (FS unchanged,
--- bubbles intact) — the gbuffer is purely auxiliary geometry for the light
--- pass, exactly as it is for units (which also draw forward AND deferred). So
--- this should NOT double-light the cable; if it ever looks double-bright, the
--- assumption that the gbuffer isn't separately resolved would be wrong.
+-- Deferred lighting. DrawOpaqueUnitsLua fills the model gbuffer so deferred
+-- projectile lights shade the cable's cylinder normal. Reuses the baked SSBO.
 -------------------------------------------------------------------------------------
 function gadget:DrawOpaqueUnitsLua(deferredPass, drawReflection, drawRefraction)
-	-- Only the genuine deferred gbuffer fill. The forward-opaque invocation is
-	-- already covered by DrawWorldPreUnit; reflection/refraction don't need
-	-- cables in the gbuffer.
 	if not deferredPass or drawReflection or drawRefraction then return end
 	if not cableEnabled then return end
-	if not cableDeferredShader or not cableVAO or numCableVerts == 0 then return end
+	if not cableDeferredShader or not cableDrawVAO or numCableEdges == 0 then return end
+	if not EnsureLiveCablesBaked() then return end
 
 	cableDeferredShader:Activate()
-	-- Match the forward pass's smooth game-time so the gbuffer silhouette tracks
-	-- the growing/withering visible extent (FS shares the grow/wither discards).
 	local frameOff = Spring.GetFrameTimeOffset and Spring.GetFrameTimeOffset() or 0
 	cableDeferredShader:SetUniform("gameTime", Spring.GetGameSeconds() + frameOff / GAME_SPEED)
 
-	-- $info:los gates enemy cables to LOS (matching their forward visibility);
-	-- $heightmap places the GS vertices.
 	gl.Texture(0, "$info:los")
-	gl.Texture(1, "$heightmap")
-	-- Thin tent → both faces contribute. Opaque replace into the MRT (no blend),
-	-- depth-test against units already in the gbuffer, and write our own depth so
-	-- the light pass reconstructs the cable surface and occludes correctly.
+	liveEdgeSSBO:BindBufferRange(4)
+	liveBakedSSBO:BindBufferRange(7)
 	gl.Culling(false)
 	gl.Blending(false)
 	gl.DepthTest(GL.LEQUAL)
 	gl.DepthMask(true)
-	-- Same camera-ward bias as the forward pass so the gbuffer depth/normals the
-	-- light pass reconstructs match the visible cable surface — otherwise ROAM
-	-- poke-through would shade the terrain under the cable instead of the cable.
 	gl.PolygonOffset(CABLE_DEPTH_BIAS_FACTOR, CABLE_DEPTH_BIAS_UNITS)
-	cableVAO:DrawArrays(GL.LINES, numCableVerts)
+	cableDrawVAO:DrawElements(GL.TRIANGLES, CABLE_INDEX_COUNT, 0, numCableEdges)
 
+	liveEdgeSSBO:UnbindBufferRange(4)
+	liveBakedSSBO:UnbindBufferRange(7)
 	gl.PolygonOffset(false)
 	gl.Texture(0, false)
-	gl.Texture(1, false)
 	gl.Blending(true)
 	gl.Culling(GL.BACK)
 	cableDeferredShader:Deactivate()
@@ -2765,41 +2789,107 @@ end
 -- Lifecycle
 -------------------------------------------------------------------------------------
 
-local function GetCableDetailSettings()
-	if Platform.gpuVendor == "AMD" or Platform.gpuVendor == "ATI" or (not Platform.gpuVendor) then
-		return {
-			vertices = 28,
-			segments = 13,
-		}
+local function BuildCableTemplateVAO()
+	local vbo = gl.GetVBO(GL.ARRAY_BUFFER, false)
+	local ibo = gl.GetVBO(GL.ELEMENT_ARRAY_BUFFER, false)
+	if not vbo or not ibo then
+		if vbo then vbo:Delete() end
+		if ibo then ibo:Delete() end
+		return nil, nil, nil
 	end
-	return {
-		vertices = 46,
-		segments = 22,
-	}
+
+	-- Static per-vertex attributes: (uvY, isBranch) for 23*3 tent verts + 3*3 twig verts.
+	local vData = {}
+	local vi = 0
+	for _ = 0, MAX_CABLE_SEGMENTS do
+		vData[vi+1] = -1.0; vData[vi+2] = 0.0  -- outerL
+		vData[vi+3] =  0.0; vData[vi+4] = 0.0  -- apex
+		vData[vi+5] =  1.0; vData[vi+6] = 0.0  -- outerR
+		vi = vi + 6
+	end
+	for _ = 1, 3 do
+		vData[vi+1] = -1.0; vData[vi+2] = 1.0  -- rootL
+		vData[vi+3] =  1.0; vData[vi+4] = 1.0  -- rootR
+		vData[vi+5] = -1.0; vData[vi+6] = 1.0  -- tip3D
+		vi = vi + 6
+	end
+	vbo:Define(VERTS_PER_EDGE, {
+		{ id = 0, name = "vInfo", size = 2 },
+	})
+	vbo:Upload(vData)
+
+	-- Static triangle index list matching the two tent slopes + 3 twig triangles.
+	local iData = {}
+	local ii = 0
+	for k = 0, MAX_CABLE_SEGMENTS - 1 do
+		local b0 = k * 3
+		local b1 = (k + 1) * 3
+		-- Left slope: (apex0, outerL0, apex1), (outerL0, outerL1, apex1)
+		iData[ii+1] = b0 + 1; iData[ii+2] = b0 + 0; iData[ii+3] = b1 + 1
+		iData[ii+4] = b0 + 0; iData[ii+5] = b1 + 0; iData[ii+6] = b1 + 1
+		-- Right slope: (apex0, outerR0, apex1), (outerR0, outerR1, apex1)
+		iData[ii+7]  = b0 + 1; iData[ii+8]  = b0 + 2; iData[ii+9]  = b1 + 1
+		iData[ii+10] = b0 + 2; iData[ii+11] = b1 + 2; iData[ii+12] = b1 + 1
+		ii = ii + 12
+	end
+	local twigBase = TENT_STATIONS * 3
+	for t = 0, 2 do
+		local tb = twigBase + t * 3
+		iData[ii+1] = tb + 0; iData[ii+2] = tb + 1; iData[ii+3] = tb + 2
+		ii = ii + 3
+	end
+	ibo:Define(#iData)
+	ibo:Upload(iData)
+
+	local vao = gl.GetVAO()
+	if not vao then
+		vbo:Delete()
+		ibo:Delete()
+		return nil, nil, nil
+	end
+	vao:AttachVertexBuffer(vbo)
+	vao:AttachIndexBuffer(ibo)
+	return vbo, ibo, vao
 end
 
 function gadget:Initialize()
-	if not gl.CreateShader or not gl.GetVBO or not gl.GetVAO then
+	if not gl.CreateShader or not gl.GetVBO or not gl.GetVAO or not gl.DispatchCompute then
 		gadgetHandler:RemoveGadget()
 		return
 	end
 
 	local engineUniformBufferDefs = LuaShader.GetEngineUniformBufferDefs()
-	local vsSrc = cableVSSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
-	local gsSrc = cableGSSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
+	local compSrc = cableCompSrc
+		:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
+		:gsub("__MAX_CABLE_SEGMENTS__", MAX_CABLE_SEGMENTS)
+	local vsSrc = cableVSSrc
+		:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
+		:gsub("__MAX_CABLE_SEGMENTS__", MAX_CABLE_SEGMENTS)
 	local fsSrc = cableFSSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
 
-	local detail = GetCableDetailSettings()
-	local gsSrc = gsSrc:gsub("__MAX_CABLE_VERTICES__", detail.vertices)
-	local gsSrc = gsSrc:gsub("__MAX_CABLE_SEGMENTS__", detail.segments)
-
-	cableShader = LuaShader({
-		vertex = vsSrc,
-		geometry = gsSrc,
-		fragment = fsSrc,
+	cableBakeShader = LuaShader({
+		compute = compSrc,
 		uniformInt = {
 			infoTex = 0,
 			heightmapTex = 1,
+			numEdges = 0,
+		},
+		uniformFloat = {
+			ghostsEnabled = cableGhosts and 1.0 or 0.0,
+		},
+	}, "Cable Bake Compute Shader")
+
+	if not cableBakeShader:Initialize() then
+		Spring.Echo("[CableTree] Compute shader compile failed")
+		gadgetHandler:RemoveGadget()
+		return
+	end
+
+	cableShader = LuaShader({
+		vertex = vsSrc,
+		fragment = fsSrc,
+		uniformInt = {
+			infoTex = 0,
 			cableTex = 2,
 			shadowTex = 3,
 		},
@@ -2813,25 +2903,20 @@ function gadget:Initialize()
 	}, "Cable Forward Shader")
 
 	if not cableShader:Initialize() then
-		Spring.Echo("[CableTree] Shader compile failed")
+		Spring.Echo("[CableTree] Forward shader compile failed")
+		cableBakeShader:Finalize()
+		cableBakeShader = nil
 		gadgetHandler:RemoveGadget()
 		return
 	end
 
-	-- Shadow-caster variant: the same VS/GS/FS compiled with SHADOW_PASS
-	-- defined. The GS swaps cameraViewProj -> shadowViewProj and skips the
-	-- coverage SSBO update; the FS trims to own/spectator cables and writes
-	-- depth only (no lighting). Drawn from gadget:DrawShadowUnitsLua so the
-	-- cables drop shadows in the same shadow-map pass as units. If it fails to
-	-- compile we just skip shadow casting (the forward pass is unaffected).
 	local function injectDefine(src, define)
 		return (src:gsub("(#version%s+%d+)", "%1\n#define " .. define .. " 1", 1))
 	end
 	cableShadowShader = LuaShader({
-		vertex   = vsSrc,
-		geometry = injectDefine(gsSrc, "SHADOW_PASS"),
+		vertex   = injectDefine(vsSrc, "SHADOW_PASS"),
 		fragment = injectDefine(fsSrc, "SHADOW_PASS"),
-		uniformInt   = { heightmapTex = 1, infoTex = 0 },
+		uniformInt   = { infoTex = 0 },
 		uniformFloat = { gameTime = 0 },
 	}, "Cable Shadow Shader")
 	if not cableShadowShader:Initialize() then
@@ -2839,18 +2924,10 @@ function gadget:Initialize()
 		cableShadowShader = nil
 	end
 
-	-- Deferred-lighting variant: same VS/GS/FS compiled with DEFERRED_PASS. The
-	-- GS uses the normal cameraViewProj path (not shadow) and skips the coverage
-	-- SSBO update (the forward pass owns it); the FS writes cus_gl4's model
-	-- gbuffer MRT (normal/diffuse) instead of a lit colour, so deferred
-	-- projectile lights illuminate the cable's own cylinder surface instead of
-	-- the terrain underneath. Drawn from gadget:DrawOpaqueUnitsLua's deferred
-	-- pass. Compile failure just disables the integration (forward unaffected).
 	cableDeferredShader = LuaShader({
 		vertex   = vsSrc,
-		geometry = injectDefine(gsSrc, "DEFERRED_PASS"),
 		fragment = injectDefine(fsSrc, "DEFERRED_PASS"),
-		uniformInt   = { heightmapTex = 1, infoTex = 0 },
+		uniformInt   = { infoTex = 0 },
 		uniformFloat = { gameTime = 0 },
 	}, "Cable Deferred Shader")
 	if not cableDeferredShader:Initialize() then
@@ -2858,13 +2935,13 @@ function gadget:Initialize()
 		cableDeferredShader = nil
 	end
 
-	-- Per-edge coverage SSBO. Spring's VBO API requires vec4-aligned attribs,
-	-- so each slot is one 4-float row; we only use .x (the coverage uint).
-	-- Bit `i` of slot[s].x = "segment i of the cable in slot s has been in LOS
-	-- at least once". Persistent across frames; initial values zero.
-	-- gl.GetVBO(target, freqUpdated_bool). freqUpdated=true → GL_DYNAMIC_DRAW
-	-- on the underlying buffer, suitable for shader writes. Defaulting to
-	-- false marks it static, which on some drivers traps shader stores.
+	cableTemplateVBO, cableIndexVBO, cableDrawVAO = BuildCableTemplateVAO()
+	if not cableDrawVAO then
+		Spring.Echo("[CableTree] Failed to create cable template VAO")
+		gadgetHandler:RemoveGadget()
+		return
+	end
+
 	coverageSSBO = gl.GetVBO(GL.SHADER_STORAGE_BUFFER, true)
 	if coverageSSBO then
 		coverageSSBO:Define(COVERAGE_MAX_SLOTS, {
@@ -2876,22 +2953,6 @@ function gadget:Initialize()
 	else
 		Spring.Echo("[CableTree] SSBO unsupported; ghosting disabled")
 		cableGhosts = false
-	end
-
-	-- Pre-allocate the ghost VBO at max plausible capacity (2 verts per
-	-- ghost edge, capped at COVERAGE_MAX_SLOTS edges). Spring's VBO Define
-	-- is immutable — call it once here, then RebuildGhostVBO only Uploads.
-	ghostVBO = gl.GetVBO(GL.ARRAY_BUFFER, true)
-	if ghostVBO then
-		ghostVBOCapacity = COVERAGE_MAX_SLOTS * 2
-		ghostVBO:Define(ghostVBOCapacity, {
-			{ id = 0, name = "vertPos",   size = 2 },
-			{ id = 1, name = "vertData",  size = 3 },
-			{ id = 2, name = "vertGrid",  size = 3 },
-			{ id = 3, name = "vertSlot",  size = 1 },
-		})
-		ghostVAO = gl.GetVAO()
-		if ghostVAO then ghostVAO:AttachVertexBuffer(ghostVBO) end
 	end
 
 	-- Topology side: register chat command + scan existing pylons.
@@ -2932,9 +2993,17 @@ function gadget:PlayerChanged(playerID)
 end
 
 function gadget:Shutdown()
-	if cableShader then cableShader:Finalize() end
-	if cableShadowShader then cableShadowShader:Finalize() end
-	if cableDeferredShader then cableDeferredShader:Finalize() end
-	cableVAO = nil
+	if cableBakeShader then cableBakeShader:Finalize(); cableBakeShader = nil end
+	if cableShader then cableShader:Finalize(); cableShader = nil end
+	if cableShadowShader then cableShadowShader:Finalize(); cableShadowShader = nil end
+	if cableDeferredShader then cableDeferredShader:Finalize(); cableDeferredShader = nil end
+	if cableDrawVAO then cableDrawVAO:Delete(); cableDrawVAO = nil end
+	if cableTemplateVBO then cableTemplateVBO:Delete(); cableTemplateVBO = nil end
+	if cableIndexVBO then cableIndexVBO:Delete(); cableIndexVBO = nil end
+	if liveEdgeSSBO then liveEdgeSSBO:Delete(); liveEdgeSSBO = nil end
+	if liveBakedSSBO then liveBakedSSBO:Delete(); liveBakedSSBO = nil end
+	if ghostEdgeSSBO then ghostEdgeSSBO:Delete(); ghostEdgeSSBO = nil end
+	if ghostBakedSSBO then ghostBakedSSBO:Delete(); ghostBakedSSBO = nil end
+	if coverageSSBO then coverageSSBO:Delete(); coverageSSBO = nil end
 end
 
