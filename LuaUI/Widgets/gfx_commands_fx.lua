@@ -21,9 +21,8 @@ VFS.Include("LuaRules/Configs/customcmds.h.lua")
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local commandHistory			= {}
-local commandHistoryCoords		= {}	-- this table is used to count cmd´s with same coordinates
-local commandCoordsRendered		= {}	-- this table is used to skip cmd´s that have the same coordinates
+local commandHistoryCoords		= {}	-- this table is used to count cmd's with same coordinates
+local commandCoordsRendered		= {}	-- this table is used to skip cmd's that have the same coordinates
 local mapDrawNicknameTime		= {}	-- this table is used to filter out previous map drawing nicknames if user has drawn something new
 local mapEraseNicknameTime		= {}	--
 local ownPlayerID				= Spring.GetMyPlayerID()
@@ -31,12 +30,12 @@ local ownPlayerID				= Spring.GetMyPlayerID()
 local commandCount = 0
 local commandList = {}
 
-local spGetUnitPosition			= Spring.GetUnitPosition
-local spGetCameraPosition		= Spring.GetCameraPosition
 local spGetPlayerInfo			= Spring.GetPlayerInfo
 local spTraceScreenRay			= Spring.TraceScreenRay
-local spLoadCmdColorsConfig		= Spring.LoadCmdColorsConfig
 local spGetTeamColor			= Spring.GetTeamColor
+
+local math_max = math.max
+local os_clock = os.clock
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -182,14 +181,187 @@ local OPTIONS = {
 }
 
 --------------------------------------------------------------------------------
+-- GL4 Instanced Renderer (falls back to legacy GL2 if GL4 is unavailable)
 --------------------------------------------------------------------------------
 
+local GL_TRIANGLES           = GL.TRIANGLES
+local GL_SRC_ALPHA           = GL.SRC_ALPHA
+local GL_ONE_MINUS_SRC_ALPHA = GL.ONE_MINUS_SRC_ALPHA
 
-function Round(num, idp)
-    local mult = 10^(idp or 0)
-    return math.floor(num * mult + 0.5) / mult
+local useGL4 = false
+local pulseShader = nil
+local quadTemplateVBO = nil
+local quadIndexVBO = nil
+local pulseInstVBO = nil
+local pulseVAO = nil
+local pulseCapacity = 0
+
+local PULSE_FLOATS = 16 -- posQuad(4) + baseColor(4) + ringColor(4) + radii(4)
+local pulseBuf = {}
+
+local pulseVsSrc = [[
+#version 420
+#extension GL_ARB_uniform_buffer_object : require
+#extension GL_ARB_shading_language_420pack : require
+
+layout (location = 0) in vec2 corner;     // -1..1 ground quad
+layout (location = 1) in vec4 posQuad;    // xyz world pos, w quad half-extent
+layout (location = 2) in vec4 baseColor;  // rgba center glow
+layout (location = 3) in vec4 ringColor;  // rgba expanding ring
+layout (location = 4) in vec4 radii;      // x: glowSize, y: ringRadius, z: ringWidthPx, w: unused
+
+//__ENGINEUNIFORMBUFFERDEFS__
+
+out DataVS {
+	vec2 vLocalXZ;
+	vec4 vBaseColor;
+	vec4 vRingColor;
+	vec4 vRadii;
+};
+
+void main()
+{
+	vec2 localXZ = corner * posQuad.w;
+	vec3 worldPos = vec3(posQuad.x + localXZ.x, posQuad.y, posQuad.z + localXZ.y);
+	gl_Position = cameraViewProj * vec4(worldPos, 1.0);
+	vLocalXZ = localXZ;
+	vBaseColor = baseColor;
+	vRingColor = ringColor;
+	vRadii = radii;
+}
+]]
+
+local pulseFsSrc = [[
+#version 420
+#extension GL_ARB_shading_language_420pack : require
+
+in DataVS {
+	vec2 vLocalXZ;
+	vec4 vBaseColor;
+	vec4 vRingColor;
+	vec4 vRadii;
+};
+
+out vec4 fragColor;
+
+void main()
+{
+	float dist = length(vLocalXZ);
+
+	float glowA = 0.0;
+	if (vBaseColor.a > 0.0 && vRadii.x > 0.0) {
+		glowA = clamp(vBaseColor.a, 0.0, 1.0) * clamp(1.0 - dist / vRadii.x, 0.0, 1.0);
+	}
+
+	float ringA = 0.0;
+	if (vRingColor.a > 0.0 && vRadii.y > 0.0) {
+		float fw = max(length(vec2(dFdx(dist), dFdy(dist))), 0.001);
+		float halfW = fw * (vRadii.z * 0.5);
+		float ringDist = abs(dist - vRadii.y);
+		float ringMask = 1.0 - smoothstep(max(halfW - fw * 0.5, 0.0), halfW + fw * 0.5, ringDist);
+		ringA = clamp(vRingColor.a, 0.0, 1.0) * ringMask;
+	}
+
+	// Exact Porter-Duff "ring over glow" matching two SRC_ALPHA/ONE_MINUS_SRC_ALPHA draws
+	float outA = ringA + glowA * (1.0 - ringA);
+	if (outA <= 0.001) {
+		discard;
+	}
+	vec3 outRGB = (vRingColor.rgb * ringA + vBaseColor.rgb * glowA * (1.0 - ringA)) / outA;
+	fragColor = vec4(outRGB, outA);
+}
+]]
+
+local function ShutdownGL4()
+	if pulseVAO then pulseVAO:Delete(); pulseVAO = nil end
+	if pulseInstVBO then pulseInstVBO:Delete(); pulseInstVBO = nil end
+	if quadIndexVBO then quadIndexVBO:Delete(); quadIndexVBO = nil end
+	if quadTemplateVBO then quadTemplateVBO:Delete(); quadTemplateVBO = nil end
+	if pulseShader then pulseShader:Finalize(); pulseShader = nil end
+	pulseCapacity = 0
+	useGL4 = false
 end
 
+local function EnsurePulseVBO(needed)
+	if needed <= pulseCapacity and pulseInstVBO and pulseVAO then
+		return true
+	end
+	local newCap = math_max(64, pulseCapacity * 2)
+	while newCap < needed do
+		newCap = newCap * 2
+	end
+	if pulseVAO then pulseVAO:Delete(); pulseVAO = nil end
+	if pulseInstVBO then pulseInstVBO:Delete(); pulseInstVBO = nil end
+
+	pulseInstVBO = gl.GetVBO(GL.ARRAY_BUFFER, true)
+	if not pulseInstVBO then
+		return false
+	end
+	pulseInstVBO:Define(newCap, {
+		{ id = 1, name = "posQuad",   size = 4 },
+		{ id = 2, name = "baseColor", size = 4 },
+		{ id = 3, name = "ringColor", size = 4 },
+		{ id = 4, name = "radii",     size = 4 },
+	})
+	pulseVAO = gl.GetVAO()
+	if not pulseVAO then
+		return false
+	end
+	pulseVAO:AttachVertexBuffer(quadTemplateVBO)
+	pulseVAO:AttachInstanceBuffer(pulseInstVBO)
+	pulseVAO:AttachIndexBuffer(quadIndexVBO)
+	pulseCapacity = newCap
+	return true
+end
+
+local function InitGL4()
+	if not (Platform and Platform.glHaveGL4 and gl.CreateShader and gl.GetVBO and gl.GetVAO) then
+		return false
+	end
+	local LuaShader = VFS.Include("LuaUI/Widgets/Include/LuaShader.lua")
+	if not LuaShader then
+		return false
+	end
+
+	local eubDefs = LuaShader.GetEngineUniformBufferDefs()
+	pulseShader = LuaShader({
+		vertex = pulseVsSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", eubDefs),
+		fragment = pulseFsSrc,
+	}, "CommandsFXShader GL4")
+
+	if not pulseShader or not pulseShader:Initialize() then
+		ShutdownGL4()
+		return false
+	end
+
+	quadTemplateVBO = gl.GetVBO(GL.ARRAY_BUFFER, false)
+	quadIndexVBO = gl.GetVBO(GL.ELEMENT_ARRAY_BUFFER, false)
+	if not quadTemplateVBO or not quadIndexVBO then
+		ShutdownGL4()
+		return false
+	end
+	quadTemplateVBO:Define(4, { { id = 0, name = "corner", size = 2 } })
+	quadTemplateVBO:Upload({
+		-1.0, -1.0,
+		-1.0,  1.0,
+		 1.0,  1.0,
+		 1.0, -1.0,
+	})
+	quadIndexVBO:Define(6)
+	quadIndexVBO:Upload({ 0, 1, 2, 0, 2, 3 })
+
+	if not EnsurePulseVBO(256) then
+		ShutdownGL4()
+		return false
+	end
+
+	useGL4 = true
+	return true
+end
+
+--------------------------------------------------------------------------------
+-- Legacy GL2 Helpers
+--------------------------------------------------------------------------------
 
 local function DrawBaseGlow(parts, size, r,g,b,a)
 	gl.Color(r,g,b,a)
@@ -199,39 +371,6 @@ local function DrawBaseGlow(parts, size, r,g,b,a)
 	for i = 0, parts do
 		local a1 = (i * radstep)
 		gl.Vertex(math.sin(a1)*size, 0, math.cos(a1)*size)
-	end
-end
-
-
-local function DrawRingCircle(parts, ringSize, ringInnerSize, ringOuterSize, rRing,gRing,bRing,aRing)
-	local radstep = (2.0 * math.pi) / parts
-	for i = 1, parts do
-		local a1 = (i * radstep)
-		local a2 = ((i+1) * radstep)
-		
-		local a1Sin = math.sin(a1)
-		local a2Sin = math.sin(a2)
-		
-		a1 = math.cos(a1)
-		a2 = math.cos(a2)
-		
-		--(fadefrom)
-		gl.Color(rRing,gRing,bRing,0)
-		gl.Vertex(a2Sin*ringInnerSize, 0, a2*ringInnerSize)
-		gl.Vertex(a1Sin*ringInnerSize, 0, a1*ringInnerSize)
-		--(fadeto)
-		gl.Color(rRing,gRing,bRing,aRing)
-		gl.Vertex(a1Sin*ringSize, 0, a1*ringSize)
-		gl.Vertex(a2Sin*ringSize, 0, a2*ringSize)
-		
-		--(fadefrom)
-		gl.Color(rRing,gRing,bRing,aRing)
-		gl.Vertex(a1Sin*ringSize, 0, a1*ringSize)
-		gl.Vertex(a2Sin*ringSize, 0, a2*ringSize)
-		--(fadeto)
-		gl.Color(rRing,gRing,bRing,0)
-		gl.Vertex(a2Sin*ringOuterSize, 0, a2*ringOuterSize)
-		gl.Vertex(a1Sin*ringOuterSize, 0, a1*ringOuterSize)
 	end
 end
 
@@ -254,22 +393,11 @@ local function DrawGroundquad(wx,gy,wz,size)
 end
 
 local function AddCommandSpotter(cmdType, x, y, z, osClock, unitID, playerID)
-	if not unitID then
-		unitID = 0
-	end
 	if not playerID then
 		playerID = false
 	end
-	--local uniqueNumber = unitID..'_'..osClock .. math.random()
-	--commandHistory[uniqueNumber] = {
-	--	cmdType		= cmdType,
-	--	x			= x,
-	--	y			= y,
-	--	z			= z,
-	--	osClock		= osClock,
-	--	playerID	= playerID
-	--}
-	
+	local coordKey = cmdType .. "_" .. x .. "_" .. y .. "_" .. z
+
 	commandCount = commandCount + 1
 	commandList[commandCount] = {
 		cmdType		= cmdType,
@@ -277,32 +405,39 @@ local function AddCommandSpotter(cmdType, x, y, z, osClock, unitID, playerID)
 		y			= y,
 		z			= z,
 		osClock		= osClock,
-		playerID	= playerID
+		playerID	= playerID,
+		coordKey	= coordKey,
 	}
-	
-	if commandHistoryCoords[cmdType..x..y..z] then
-		commandHistoryCoords[cmdType..x..y..z] = commandHistoryCoords[cmdType..x..y..z] + 1
+
+	if commandHistoryCoords[coordKey] then
+		commandHistoryCoords[coordKey] = commandHistoryCoords[coordKey] + 1
 	else
-		commandHistoryCoords[cmdType..x..y..z] = 1
+		commandHistoryCoords[coordKey] = 1
 	end
 end
 
 ------------------------------------------------------------------------------------
-------------------------------------------------------------------------------------
-
 --	Engine Triggers
-
-------------------------------------------------------------------------------------
 ------------------------------------------------------------------------------------
 
 local circleDrawList
 
 function widget:Initialize()
-	circleDrawList = gl.CreateList(gl.BeginEnd, GL.LINE_LOOP, CircleVerticies, 18)
+	if not InitGL4() then
+		circleDrawList = gl.CreateList(gl.BeginEnd, GL.LINE_LOOP, CircleVerticies, 18)
+	end
+end
+
+function widget:Shutdown()
+	ShutdownGL4()
+	if circleDrawList then
+		gl.DeleteList(circleDrawList)
+		circleDrawList = nil
+	end
 end
 
 function widget:MapDrawCmd(playerID, cmdType, x, y, z, a, b, c)
-	local osClock = os.clock()
+	local osClock = os_clock()
 	if OPTIONS.showMapmarkFx then
 		if cmdType == 'point' then
 			AddCommandSpotter('map_mark', x, y, z, osClock, false, playerID)
@@ -320,180 +455,229 @@ function widget:MousePress(x, y, button)
 	if options.onClick.value then
 		local traceType, tracedScreenRay = spTraceScreenRay(x, y, true)
 		if button == 1 and tracedScreenRay  and tracedScreenRay[3] then
-			AddCommandSpotter('leftclick', tracedScreenRay[1], tracedScreenRay[2], tracedScreenRay[3], os.clock())
+			AddCommandSpotter('leftclick', tracedScreenRay[1], tracedScreenRay[2], tracedScreenRay[3], os_clock())
 		end
 		if button == 3 and tracedScreenRay  and tracedScreenRay[3] then
-			AddCommandSpotter('rightclick', tracedScreenRay[1], tracedScreenRay[2], tracedScreenRay[3], os.clock())
+			AddCommandSpotter('rightclick', tracedScreenRay[1], tracedScreenRay[2], tracedScreenRay[3], os_clock())
 		end
 	end
 end
 
 function widget:CommandNotify(cmdID, cmdParams, options)
 	if type(cmdParams) == 'table' and #cmdParams >= 3 and OPTIONS.types[cmdID] then
-		AddCommandSpotter(cmdID, cmdParams[1], cmdParams[2], cmdParams[3], os.clock())
+		AddCommandSpotter(cmdID, cmdParams[1], cmdParams[2], cmdParams[3], os_clock())
 	end
 end
 
 function widget:UnitCommandNotify(unitID, cmdID, cmdParams, cmdOptions)
 	if options.indicate_cf_v2.value then
 		if type(cmdParams) == 'table' and #cmdParams >= 3 and OPTIONS.types[cmdID] then
-			AddCommandSpotter(cmdID, cmdParams[1], cmdParams[2], cmdParams[3], os.clock(), unitID)
+			AddCommandSpotter(cmdID, cmdParams[1], cmdParams[2], cmdParams[3], os_clock(), unitID)
 		end
 	end
 end
 
---function widget:GameFrame(f)
---	AddCommandSpotter(CMD.MOVE, (f%25)*40+40, 48, (math.floor(f/25)%25)*40+40, os.clock())
---end
+local function DrawSpecLabel(x, y, z, cmdType, r, g, b, a, nickname)
+	gl.PushMatrix()
+	gl.Translate(x, y, z)
+	gl.Color(r, g, b, a * OPTIONS.nicknameOpacityMultiplier)
+	if OPTIONS.showMapmarkSpecIcons then
+		if cmdType == 'map_draw' then
+			gl.Texture('LuaUI/Images/commandsfx/pencil.png')
+		else
+			gl.Texture('LuaUI/Images/commandsfx/eraser.png')
+		end
+		local iconSize = 11
+		gl.BeginEnd(GL.QUADS, DrawGroundquad, iconSize, -iconSize, -iconSize, iconSize)
+		gl.Texture(false)
+	end
+	gl.Billboard()
+	gl.Text(nickname, 0, -28, 20, "cn")
+	gl.PopMatrix()
+end
 
 function widget:DrawWorldPreUnit()
-	if Spring.IsGUIHidden() then
+	if commandCount == 0 or Spring.IsGUIHidden() then
 		return
 	end
-	
-	local osClock = os.clock()
-	--local camX, camY, camZ = spGetCameraPosition()
-	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
-	gl.DepthTest(false)
-	
-	commandCoordsRendered = {}
-	
+
+	local osClock = os_clock()
+	for k in pairs(commandCoordsRendered) do
+		commandCoordsRendered[k] = nil
+	end
+
+	local pulseCount = 0
+	local specLabels = nil
+	local ringWidth = OPTIONS.ringWidth
+	local ringStartSize = OPTIONS.ringStartSize
+	local ringScale = OPTIONS.ringScale
+	local baseSizeOpt = OPTIONS.size
+	local opacityOpt = OPTIONS.opacity
+	local durationOpt = OPTIONS.duration
+	local reduceOverlap = OPTIONS.reduceOverlapEffect
+	local showSpecNames = OPTIONS.showMapmarkSpecNames
+	local useGL4Pass = useGL4
+
+	if not useGL4Pass then
+		gl.Blending(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+		gl.DepthTest(false)
+	end
+
 	local index = 1
 	while index <= commandCount do
 		local cmdValue = commandList[index]
-	--for cmdKey, cmdValue in pairs(commandHistory) do
-	
-		local clickOsClock	= cmdValue.osClock
-		local cmdType		= cmdValue.cmdType
-		local playerID		= cmdValue.playerID
-		local duration		= OPTIONS.types[cmdType].duration * OPTIONS.duration
-		
+		local clickOsClock = cmdValue.osClock
+		local cmdType      = cmdValue.cmdType
+		local playerID     = cmdValue.playerID
+		local coordKey     = cmdValue.coordKey
+		local typeCfg      = OPTIONS.types[cmdType]
+		local duration     = typeCfg.duration * durationOpt
+		local age          = osClock - clickOsClock
+
 		-- remove when duration has passed
-		if osClock - clickOsClock > duration  then
-			if commandHistoryCoords[cmdType..cmdValue.x..cmdValue.y..cmdValue.z] <= 1 then
-				commandHistoryCoords[cmdType..cmdValue.x..cmdValue.y..cmdValue.z] = nil
+		if age > duration then
+			local prevCnt = commandHistoryCoords[coordKey]
+			if not prevCnt or prevCnt <= 1 then
+				commandHistoryCoords[coordKey] = nil
 			else
-				commandHistoryCoords[cmdType..cmdValue.x..cmdValue.y..cmdValue.z] = commandHistoryCoords[cmdType..cmdValue.x..cmdValue.y..cmdValue.z] - 1
+				commandHistoryCoords[coordKey] = prevCnt - 1
 			end
-			--commandHistory[cmdKey] = nil
-			
 			commandList[index] = commandList[commandCount]
 			commandList[commandCount] = nil
 			commandCount = commandCount - 1
-			
+
 		-- remove nicknames when user has drawn something new
-		elseif  OPTIONS.showMapmarkSpecNames  and  cmdType == 'map_draw'  and  mapDrawNicknameTime[playerID] ~= nil  and  clickOsClock < mapDrawNicknameTime[playerID] then
-			
-			--commandHistory[cmdKey] = nil
+		elseif showSpecNames and cmdType == 'map_draw' and mapDrawNicknameTime[playerID] ~= nil and clickOsClock < mapDrawNicknameTime[playerID] then
+			local prevCnt = commandHistoryCoords[coordKey]
+			if not prevCnt or prevCnt <= 1 then
+				commandHistoryCoords[coordKey] = nil
+			else
+				commandHistoryCoords[coordKey] = prevCnt - 1
+			end
 			commandList[index] = commandList[commandCount]
 			commandList[commandCount] = nil
 			commandCount = commandCount - 1
-			
-		-- draw all
-		elseif  OPTIONS.types[cmdType].baseColor[4] > 0  or  OPTIONS.types[cmdType].ringColor[4] > 0  then
+
+		elseif typeCfg.baseColor[4] > 0 or typeCfg.ringColor[4] > 0 then
 			index = index + 1
-			
-			if commandCoordsRendered[cmdType..cmdValue.x..cmdValue.y..cmdValue.z] == nil then
-				commandCoordsRendered[cmdType..cmdValue.x..cmdValue.y..cmdValue.z] = true
-				local alphaMultiplier = 1 + (OPTIONS.reduceOverlapEffect * (commandHistoryCoords[cmdType..cmdValue.x..cmdValue.y..cmdValue.z] - 1))	 -- add a bit to the multiplier for each cmd issued on the same coords
-				
-				local size	= OPTIONS.size * OPTIONS.types[cmdType].size
-				local a		= (1 - ((osClock - clickOsClock) / duration)) * OPTIONS.opacity * alphaMultiplier
-				
-				local baseColor = OPTIONS.types[cmdType].baseColor
-				local ringColor = OPTIONS.types[cmdType].ringColor
-				
+
+			if commandCoordsRendered[coordKey] == nil then
+				commandCoordsRendered[coordKey] = true
+				local coordCnt = commandHistoryCoords[coordKey] or 1
+				local alphaMultiplier = 1 + (reduceOverlap * (coordCnt - 1))
+
+				local progress = age / duration
+				local size = baseSizeOpt * typeCfg.size
+				local a = (1 - progress) * opacityOpt * alphaMultiplier
+
+				local baseColor = typeCfg.baseColor
+				local ringColor = typeCfg.ringColor
+				local rBase, gBase, bBase = baseColor[1], baseColor[2], baseColor[3]
+				local rRing, gRing, bRing = ringColor[1], ringColor[2], ringColor[3]
+
 				-- use player colors
-				if  cmdType == 'map_mark'   or   cmdType == 'map_draw'  or  cmdType == 'map_erase'  then
-					local _,_,spec,teamID = spGetPlayerInfo(playerID, false)
-					local r,g,b = 1,1,1
-					if not spec then
-						r,g,b = spGetTeamColor(teamID)
+				if cmdType == 'map_mark' or cmdType == 'map_draw' or cmdType == 'map_erase' then
+					local _, _, spec, teamID = spGetPlayerInfo(playerID, false)
+					local pr, pg, pb = 1, 1, 1
+					if not spec and teamID then
+						pr, pg, pb = spGetTeamColor(teamID)
 					end
-					baseColor = {1,1,1,baseColor[4]}
-					ringColor = {r,g,b,ringColor[4]}
+					rBase, gBase, bBase = 1, 1, 1
+					rRing, gRing, bRing = pr, pg, pb
 				end
-				
-				local rRing	= ringColor[1]
-				local gRing	= ringColor[2]
-				local bRing	= ringColor[3]
-				local aRing	= a * ringColor[4]
-				local r		= baseColor[1]
-				local g		= baseColor[2]
-				local b		= baseColor[3]
-				a			= a * baseColor[4]
-					
-				local ringSize = OPTIONS.ringStartSize + (size * OPTIONS.ringScale) * ((osClock - clickOsClock) / duration)
-				--local ringInnerSize = ringSize - OPTIONS.ringWidth
-				--local ringOuterSize = ringSize + OPTIONS.ringWidth
-				
-				gl.PushMatrix()
-				gl.Translate(cmdValue.x, cmdValue.y, cmdValue.z)
-				
-				--local xDifference = camX - cmdValue.x
-				--local yDifference = camY - cmdValue.y
-				--local zDifference = camZ - cmdValue.z
-				--local camDistance = math.sqrt(xDifference*xDifference + yDifference*yDifference + zDifference*zDifference)
-				local camDistance = 4000
-				
-				-- set scale (based on camera distance)
-				local scale = 1
-				if OPTIONS.scaleWithCamera and camZ then
-					scale = 0.82 + camDistance / 7500
-					gl.Scale(scale,scale,scale)
-				end
-				local parts = 8
-						
-				-- base glow
-				if baseColor[4] > 0 then
-					--local parts = Round(((OPTIONS.baseParts - (camDistance / 800)) + (size / 20)) * scale)
-					--if parts < 6 then parts = 6 end
-					gl.BeginEnd(GL.TRIANGLE_FAN, DrawBaseGlow, parts, size, r,g,b,a)
-				end
-				
-				-- ring circle:
-				if aRing > 0 then
-					--local parts = Round(((OPTIONS.ringParts - (camDistance / 800)) + (ringSize / 10)) * scale)
-					----parts = parts * (ringSize / (size*OPTIONS.ringScale))		-- this reduces parts when ring is little, but introduces temporary gaps when a part is added
-					--if parts < 6 then parts = 6 end
-					gl.Color(rRing,gRing,bRing,aRing)
-					gl.Scale(ringSize,ringSize,ringSize)
-					gl.LineWidth(OPTIONS.ringWidth)
-					gl.CallList(circleDrawList)
-					--gl.BeginEnd(GL.QUADS, DrawRingCircle, parts, ringSize, ringInnerSize, ringOuterSize, rRing,gRing,bRing,aRing)
-				end
-				
-				-- draw + erase:   nickname / draw icon
-				if  playerID  and  playerID ~= ownPlayerID  and  OPTIONS.showMapmarkSpecNames  and   (cmdType == 'map_draw'  or    cmdType == 'map_erase' and  clickOsClock >= mapEraseNicknameTime[playerID]) then
-					
-					local nickname,_,spec = spGetPlayerInfo(playerID, false)
-					if (spec) then
-						gl.Color(r,g,b, a * OPTIONS.nicknameOpacityMultiplier)
-							
-						if OPTIONS.showMapmarkSpecIcons then
-							if cmdType == 'map_draw' then
-								gl.Texture('LuaUI/Images/commandsfx/pencil.png')
-							else
-								gl.Texture('LuaUI/Images/commandsfx/eraser.png')
-							end
-							local iconSize = 11
-							gl.BeginEnd(GL.QUADS,DrawGroundquad,iconSize,-iconSize,-iconSize,iconSize)
-							gl.Texture(false)
+
+				local aRing = a * ringColor[4]
+				local aBase = a * baseColor[4]
+				local ringSize = ringStartSize + (size * ringScale) * progress
+
+				if useGL4Pass then
+					local base = pulseCount * PULSE_FLOATS
+					local quadRadius = math_max(size, ringSize) * 1.15 + 12.0
+					pulseBuf[base + 1]  = cmdValue.x
+					pulseBuf[base + 2]  = cmdValue.y
+					pulseBuf[base + 3]  = cmdValue.z
+					pulseBuf[base + 4]  = quadRadius
+					pulseBuf[base + 5]  = rBase
+					pulseBuf[base + 6]  = gBase
+					pulseBuf[base + 7]  = bBase
+					pulseBuf[base + 8]  = aBase
+					pulseBuf[base + 9]  = rRing
+					pulseBuf[base + 10] = gRing
+					pulseBuf[base + 11] = bRing
+					pulseBuf[base + 12] = aRing
+					pulseBuf[base + 13] = size
+					pulseBuf[base + 14] = ringSize
+					pulseBuf[base + 15] = ringWidth
+					pulseBuf[base + 16] = 0.0
+					pulseCount = pulseCount + 1
+
+					if playerID and playerID ~= ownPlayerID and showSpecNames and (cmdType == 'map_draw' or (cmdType == 'map_erase' and clickOsClock >= (mapEraseNicknameTime[playerID] or 0))) then
+						local nickname, _, spec = spGetPlayerInfo(playerID, false)
+						if spec and nickname then
+							if not specLabels then specLabels = {} end
+							specLabels[#specLabels + 1] = { cmdValue.x, cmdValue.y, cmdValue.z, cmdType, rBase, gBase, bBase, aBase, nickname }
 						end
-						
-						gl.Billboard()
-						gl.Text(nickname, 0, -28, 20, "cn")
-						
 					end
+				else
+					gl.PushMatrix()
+					gl.Translate(cmdValue.x, cmdValue.y, cmdValue.z)
+					if baseColor[4] > 0 then
+						gl.BeginEnd(GL.TRIANGLE_FAN, DrawBaseGlow, 8, size, rBase, gBase, bBase, aBase)
+					end
+					if aRing > 0 and circleDrawList then
+						gl.Color(rRing, gRing, bRing, aRing)
+						gl.Scale(ringSize, ringSize, ringSize)
+						gl.LineWidth(ringWidth)
+						gl.CallList(circleDrawList)
+					end
+					if playerID and playerID ~= ownPlayerID and showSpecNames and (cmdType == 'map_draw' or (cmdType == 'map_erase' and clickOsClock >= (mapEraseNicknameTime[playerID] or 0))) then
+						local nickname, _, spec = spGetPlayerInfo(playerID, false)
+						if spec and nickname then
+							gl.Color(rBase, gBase, bBase, aBase * OPTIONS.nicknameOpacityMultiplier)
+							if OPTIONS.showMapmarkSpecIcons then
+								if cmdType == 'map_draw' then
+									gl.Texture('LuaUI/Images/commandsfx/pencil.png')
+								else
+									gl.Texture('LuaUI/Images/commandsfx/eraser.png')
+								end
+								local iconSize = 11
+								gl.BeginEnd(GL.QUADS, DrawGroundquad, iconSize, -iconSize, -iconSize, iconSize)
+								gl.Texture(false)
+							end
+							gl.Billboard()
+							gl.Text(nickname, 0, -28, 20, "cn")
+						end
+					end
+					gl.PopMatrix()
 				end
-				gl.PopMatrix()
-				
 			end
+		else
+			index = index + 1
 		end
 	end
-	
-	gl.LineWidth(1)
-	gl.Scale(1,1,1)
-	gl.Color(1,1,1,1)
-end
 
+	if useGL4Pass then
+		if pulseCount > 0 and EnsurePulseVBO(pulseCount) then
+			pulseInstVBO:Upload(pulseBuf, nil, 0, 1, pulseCount * PULSE_FLOATS)
+			gl.Blending(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+			gl.DepthTest(false)
+			gl.Culling(false)
+			pulseShader:Activate()
+			pulseVAO:DrawElements(GL_TRIANGLES, 6, 0, pulseCount)
+			pulseShader:Deactivate()
+		end
+		if specLabels then
+			gl.Blending(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+			gl.DepthTest(false)
+			for i = 1, #specLabels do
+				local l = specLabels[i]
+				DrawSpecLabel(l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8], l[9])
+			end
+			gl.Color(1, 1, 1, 1)
+		end
+	else
+		gl.LineWidth(1)
+		gl.Scale(1, 1, 1)
+		gl.Color(1, 1, 1, 1)
+	end
+end
