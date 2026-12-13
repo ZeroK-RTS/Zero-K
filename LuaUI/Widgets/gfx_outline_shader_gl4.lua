@@ -276,6 +276,7 @@ layout(std140, binding=1) readonly buffer UniformsBuffer {
 #line 10000
 
 uniform float iconDistance;
+uniform float expandY;
 
 out DataVS {
 	vec2 v_uv;
@@ -323,7 +324,12 @@ void main()
 		cameraViewInv[1].xyz * (cornerUV.y * rectSizeHeight.y);
 
 	gl_Position = cameraViewProj * vec4(centerpos + worldOffset, 1.0);
-	gl_Position.z = gl_Position.z - 256.0 / gl_Position.w;
+	if (expandY > 0.0) {
+		gl_Position.y += sign(cornerUV.y) * (expandY * 2.0 / viewGeometry.y) * gl_Position.w;
+		gl_Position.z = 0.5 * gl_Position.w;
+	} else {
+		gl_Position.z = gl_Position.z - 256.0 / gl_Position.w;
+	}
 	v_uv = cornerUV.zw;
 }
 ]]
@@ -345,81 +351,132 @@ in DataVS {
 uniform sampler2D mapDepths;
 uniform sampler2D modelDepths;
 uniform sampler2D modelMisc;
+uniform sampler2D horizDistTex;
 
-uniform float stencilPass = 0.0; // 1 if we are stenciling
+// 0 = stencil mark, 1 = single-pass 2D circle (small radius),
+// 2 = horizontal 1D nearest-unit pass (into R8 FBO),
+// 3 = vertical 1D exact Euclidean distance pass (reads horizDistTex)
+uniform int passMode = 0;
 out vec4 fragColor;
+
+bool isVisibleUnit(vec2 uv) {
+	if (textureLod(modelMisc, uv, 0.0).g > 0.5) {
+		return textureLod(mapDepths, uv, 0.0).x > textureLod(modelDepths, uv, 0.0).x;
+	}
+	return false;
+}
 
 void main(void)
 {
-	if (stencilPass <= 0.5) {
+	if (passMode == 0) {
 		fragColor = vec4(1.0);
 		return;
 	}
 
 	int resolution = int(ceil(outlineWidth)) + 3;
 	float sqrtdist = outlineWidth * 1.4241;
-	
-	vec2 screenUV = gl_FragCoord.xy/ viewGeometry.xy;
-	float mapdepth = texture(mapDepths, screenUV).x;
-	float modeldepth = texture(modelDepths, screenUV).x;
-	
-	float my_misctexvalue = texture(modelMisc, screenUV).g;
-	float deltadepth = max(mapdepth - modeldepth, 0.0);
-	
-	float nearest = (outlineWidth*20 + 1) * (outlineWidth*20 + 1) ;
+	int searchRadius = min(int(ceil(sqrtdist)), resolution);
+
+	vec2 screenUV = gl_FragCoord.xy / viewGeometry.xy;
 	vec2 viewGeometryInv = 1.0 / viewGeometry.xy;
-	
+
+	if (passMode == 2) {
+		// Exact 1D horizontal nearest-unit distance (0..searchRadius, or 255 if none).
+		if (isVisibleUnit(screenUV)) {
+			fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+			return;
+		}
+		for (int dx = 1; dx <= searchRadius; dx++) {
+			float offX = float(dx) * viewGeometryInv.x;
+			if (isVisibleUnit(vec2(screenUV.x - offX, screenUV.y)) ||
+			    isVisibleUnit(vec2(screenUV.x + offX, screenUV.y))) {
+				fragColor = vec4(float(dx) * (1.0 / 255.0), 0.0, 0.0, 1.0);
+				return;
+			}
+		}
+		fragColor = vec4(1.0, 0.0, 0.0, 1.0);
+		return;
+	}
+
+	float mapdepth = textureLod(mapDepths, screenUV, 0.0).x;
+	float modeldepth = textureLod(modelDepths, screenUV, 0.0).x;
+	float my_misctexvalue = textureLod(modelMisc, screenUV, 0.0).g;
+	float deltadepth = max(mapdepth - modeldepth, 0.0);
+
 	if (deltadepth > 0.0 && my_misctexvalue > 0.5) {
-		for (int x = -1; x <= 1; x++){
-			vec2 pixeloffset = vec2(float(x), float(0));
-			vec2 screendelta = pixeloffset * viewGeometryInv;
-			
-			float misctexvalue = texture(modelMisc, screenUV+ screendelta).g;
-			float mapd = texture(mapDepths, screenUV+ screendelta).x;
-			float modd = texture(modelDepths, screenUV + screendelta).x;
-			float dd = max(mapd - modd, 0.0);
-			if (misctexvalue > 0.5 && dd == 0) {
-				nearest = min(nearest, abs(x)); 
-			}
-		}
-		for (int y = -1; y <= 1; y++){
-			vec2 pixeloffset = vec2(float(0), float(y));
-			vec2 screendelta = pixeloffset * viewGeometryInv;
-			
-			float misctexvalue = texture(modelMisc, screenUV+ screendelta).g;
-			float mapd = texture(mapDepths, screenUV+ screendelta).x;
-			float modd = texture(modelDepths, screenUV + screendelta).x;
-			float dd = max(mapd - modd, 0.0);
-			if (misctexvalue > 0.5 && dd == 0) {
-				nearest = min(nearest, abs(y)); 
-			}
-		}
-		nearest = sqrt(nearest);
-		
-		fragColor.rgba = vec4(vec3(0.0), (1.0 - nearest * 1.5 / outlineWidth));
-	} else {
-		// alpha = 1 - (sqrt(nearest)/sqrtdist)^k is <= 0 for any tap with distSq >= sqrtdist^2,
-		// and the UNORM target clamps alpha to 0 before blending -> such taps never change the output.
-		int searchRadius = min(int(ceil(sqrtdist)), resolution);
-		float maxDistSq = sqrtdist * sqrtdist;
-		for (int x = -searchRadius; x <= searchRadius; x++){
-			for (int y = -searchRadius; y <= searchRadius; y++){
-				vec2 pixeloffset = vec2(float(x), float(y));
-				float distSq = dot(pixeloffset, pixeloffset);
-				if (distSq >= maxDistSq) continue;
-				vec2 screendelta = pixeloffset * viewGeometryInv;
-				
-				float misctexvalue = textureLod(modelMisc, screenUV + screendelta, 0.0).g;
-				if (misctexvalue > 0.5) {
-					float mapd = textureLod(mapDepths, screenUV + screendelta, 0.0).x;
-					float modd = textureLod(modelDepths, screenUV + screendelta, 0.0).x;
-					if (mapd > modd) nearest = min(nearest, distSq);
+		float nearest = (outlineWidth * 20.0 + 1.0) * (outlineWidth * 20.0 + 1.0);
+		vec2 offsets[4] = vec2[4](
+			vec2(-viewGeometryInv.x, 0.0),
+			vec2( viewGeometryInv.x, 0.0),
+			vec2(0.0, -viewGeometryInv.y),
+			vec2(0.0,  viewGeometryInv.y)
+		);
+		for (int i = 0; i < 4; i++) {
+			vec2 uv = screenUV + offsets[i];
+			if (textureLod(modelMisc, uv, 0.0).g > 0.5) {
+				if (textureLod(mapDepths, uv, 0.0).x <= textureLod(modelDepths, uv, 0.0).x) {
+					nearest = 1.0;
+					break;
 				}
 			}
 		}
 		nearest = sqrt(nearest);
-
-		fragColor.rgba = vec4(vec3(0.0), (1.0 - pow((nearest/(sqrtdist)), 1 + int(outlineWidth / 2))));
+		fragColor.rgba = vec4(vec3(0.0), (1.0 - nearest * 1.5 / outlineWidth));
+	} else if (passMode == 3) {
+		// Exact 1D vertical reduction over horizontal distances:
+		// min_{dy} (dx(x, y+dy)^2 + dy^2) == exact 2D min_{dx,dy} (dx^2 + dy^2).
+		float maxDistSq = sqrtdist * sqrtdist;
+		float dx0 = floor(textureLod(horizDistTex, screenUV, 0.0).r * 255.0 + 0.5);
+		float minDistSq = min(maxDistSq, dx0 * dx0);
+		for (int dy = 1; dy <= searchRadius; dy++) {
+			float dySq = float(dy * dy);
+			if (dySq >= minDistSq) break;
+			float offY = float(dy) * viewGeometryInv.y;
+			float dxU = floor(textureLod(horizDistTex, vec2(screenUV.x, screenUV.y + offY), 0.0).r * 255.0 + 0.5);
+			float dxD = floor(textureLod(horizDistTex, vec2(screenUV.x, screenUV.y - offY), 0.0).r * 255.0 + 0.5);
+			float dxMin = min(dxU, dxD);
+			minDistSq = min(minDistSq, dxMin * dxMin + dySq);
+		}
+		if (minDistSq >= maxDistSq) {
+			fragColor = vec4(0.0);
+		} else {
+			float nearest = sqrt(minDistSq);
+			fragColor.rgba = vec4(vec3(0.0), (1.0 - pow((nearest / sqrtdist), 1 + int(outlineWidth / 2))));
+		}
+	} else {
+		float maxDistSq = sqrtdist * sqrtdist;
+		float minDistSq = maxDistSq;
+		for (int dx = 0; dx <= searchRadius; dx++) {
+			float dxSq = float(dx * dx);
+			if (dxSq >= minDistSq) break;
+			float offX = float(dx) * viewGeometryInv.x;
+			for (int dy = 0; dy <= searchRadius; dy++) {
+				if (dx == 0 && dy == 0) continue;
+				float distSq = dxSq + float(dy * dy);
+				if (distSq >= minDistSq) break;
+				float offY = float(dy) * viewGeometryInv.y;
+				bool hit = isVisibleUnit(vec2(screenUV.x + offX, screenUV.y + offY));
+				if (!hit && dx > 0) {
+					hit = isVisibleUnit(vec2(screenUV.x - offX, screenUV.y + offY));
+				}
+				if (!hit && dy > 0) {
+					hit = isVisibleUnit(vec2(screenUV.x + offX, screenUV.y - offY));
+				}
+				if (!hit && dx > 0 && dy > 0) {
+					hit = isVisibleUnit(vec2(screenUV.x - offX, screenUV.y - offY));
+				}
+				if (hit) {
+					minDistSq = distSq;
+					break;
+				}
+			}
+		}
+		if (minDistSq >= maxDistSq) {
+			fragColor = vec4(0.0);
+		} else {
+			float nearest = sqrt(minDistSq);
+			fragColor.rgba = vec4(vec3(0.0), (1.0 - pow((nearest / sqrtdist), 1 + int(outlineWidth / 2))));
+		}
 	}
 	#ifdef DEBUGEDGES
 		// For debuging draw size
@@ -459,10 +516,13 @@ local function InitDrawPrimitiveAtUnit(modifiedShaderConf, DPATname)
 				mapDepths = 1,
 				modelDepths = 2,
 				modelMisc = 3,
+				horizDistTex = 4,
+				passMode = 0,
 			},
 			uniformFloat = {
 				iconDistance = 1,
 				outlineWidth = 1,
+				expandY = 0,
 			},
 		},
 		DPATname .. "Shader GL4"
@@ -586,12 +646,106 @@ end
 
 local GL_ALWAYS             = GL.ALWAYS
 local GL_EQUAL              = GL.EQUAL
+local GL_LESS               = GL.LESS
 local GL_KEEP               = 0x1E00 --GL.KEEP
 local GL_REPLACE            = GL.REPLACE
 local GL_DECR               = 0x1E03
+local GL_R8                 = 0x8229
+local GL_DEPTH_COMPONENT24  = 0x81A6
+local GL_COLOR_ATTACHMENT0  = 0x8CE0
 
 local useStencil = true
 local STENCILOPPASS = GL_DECR -- KEEP OR DECR
+local SEPARABLE_MIN_RADIUS = 5
+
+local horizDistTex = nil
+local horizDepthTex = nil
+local horizFBO = nil
+local fboWidth = 0
+local fboHeight = 0
+local fboFailed = false
+
+local function DeleteHorizFBO()
+	if horizFBO then
+		gl.DeleteFBO(horizFBO)
+		horizFBO = nil
+	end
+	if horizDistTex then
+		gl.DeleteTexture(horizDistTex)
+		horizDistTex = nil
+	end
+	if horizDepthTex then
+		gl.DeleteTexture(horizDepthTex)
+		horizDepthTex = nil
+	end
+	fboWidth = 0
+	fboHeight = 0
+end
+
+local function EnsureHorizFBO()
+	if fboFailed or not gl.CreateFBO or not gl.ActiveFBO then
+		return false
+	end
+	local vsx, vsy = gl.GetViewSizes()
+	if vsx <= 0 or vsy <= 0 then
+		return false
+	end
+	if horizFBO and fboWidth == vsx and fboHeight == vsy then
+		return true
+	end
+	DeleteHorizFBO()
+	horizDistTex = gl.CreateTexture(vsx, vsy, {
+		format = GL_R8,
+		border = false,
+		min_filter = GL.NEAREST,
+		mag_filter = GL.NEAREST,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
+	})
+	horizDepthTex = gl.CreateTexture(vsx, vsy, {
+		format = GL_DEPTH_COMPONENT24,
+		border = false,
+		min_filter = GL.NEAREST,
+		mag_filter = GL.NEAREST,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
+	})
+	if not horizDistTex or not horizDepthTex then
+		DeleteHorizFBO()
+		fboFailed = true
+		return false
+	end
+	horizFBO = gl.CreateFBO({
+		color0 = horizDistTex,
+		depth = horizDepthTex,
+		drawbuffers = { GL_COLOR_ATTACHMENT0 },
+	})
+	if not horizFBO or not gl.IsValidFBO(horizFBO) then
+		DeleteHorizFBO()
+		fboFailed = true
+		return false
+	end
+	fboWidth = vsx
+	fboHeight = vsy
+	return true
+end
+
+local function DrawHorizPass(expandY)
+	gl.ColorMask(true, true, true, true)
+	gl.DepthMask(true)
+	gl.Clear(GL.COLOR_BUFFER_BIT, 1.0, 0.0, 0.0, 1.0)
+	gl.Clear(GL.DEPTH_BUFFER_BIT)
+
+	gl.Blending(false)
+	gl.StencilTest(false)
+	-- All quads write constant clip depth (0.5 * w) with GL.LESS so hardware
+	-- early-Z deduplicates overlapping quads in a single draw call.
+	gl.DepthTest(GL_LESS)
+
+	resurrectionHalosShader:SetUniform("expandY", expandY)
+	resurrectionHalosShader:SetUniformInt("passMode", 2)
+	resurrectionHalosVBO.VAO:DrawElements(GL.TRIANGLES, 6, 0, resurrectionHalosVBO.usedElements)
+end
 
 function widget:DrawWorld()
 	if (options.disableWithUi.value and Spring.IsGUIHidden()) or internalDisabled then
@@ -599,13 +753,24 @@ function widget:DrawWorld()
 	end
 
 	if resurrectionHalosVBO.usedElements > 0 then
-		gl.Texture(1, "$map_gbuffer_zvaltex")-- Texture file
-		gl.Texture(2, "$model_gbuffer_zvaltex")-- Texture file
-		gl.Texture(3, "$model_gbuffer_misctex")-- Texture file
+		local outlineWidth = GetThicknessWithZoomScale()
+		local searchRadius = math.min(math.ceil(outlineWidth * 1.4241), math.ceil(outlineWidth) + 3)
+		local useSeparable = useStencil and (searchRadius >= SEPARABLE_MIN_RADIUS) and EnsureHorizFBO()
+
+		gl.Texture(1, "$map_gbuffer_zvaltex")
+		gl.Texture(2, "$model_gbuffer_zvaltex")
+		gl.Texture(3, "$model_gbuffer_misctex")
 		resurrectionHalosShader:Activate()
-			resurrectionHalosShader:SetUniform("iconDistance", 99999) -- pass
-			resurrectionHalosShader:SetUniform("outlineWidth", GetThicknessWithZoomScale())
-		
+		resurrectionHalosShader:SetUniform("iconDistance", 99999)
+		resurrectionHalosShader:SetUniform("outlineWidth", outlineWidth)
+
+		if useSeparable then
+			gl.ActiveFBO(horizFBO, DrawHorizPass, searchRadius + 1)
+			gl.Texture(4, horizDistTex)
+		end
+
+		resurrectionHalosShader:SetUniform("expandY", 0.0)
+
 		if useStencil then -- https://learnopengl.com/Advanced-OpenGL/Stencil-testing
 			gl.DepthMask(false)
 			
@@ -617,32 +782,41 @@ function widget:DrawWorld()
 			
 			gl.StencilFunc(GL_ALWAYS, 1, 1) -- Always Passes, 1 Bit Plane, 1 As Mask
 			gl.StencilOp(GL_KEEP, GL_KEEP, GL_REPLACE) -- Set The Stencil Buffer To 1 Where Draw Any Polygon
-			--glStencilOp(GLenum sfail, GLenum dpfail, GLenum dppass) 
 			
-			resurrectionHalosShader:SetUniform("stencilPass", 0)
+			resurrectionHalosShader:SetUniformInt("passMode", 0)
 			resurrectionHalosVBO.VAO:DrawElements(GL.TRIANGLES, 6, 0, resurrectionHalosVBO.usedElements)
 		
 			-- SECOND PASS
 			gl.ColorMask(true, true, true, true)
 		
 			gl.StencilFunc(GL_EQUAL, 1, 1)
-			gl.StencilOp(GL_KEEP, STENCILOPPASS, STENCILOPPASS	)
-			resurrectionHalosShader:SetUniform("stencilPass", 1.0)
+			gl.StencilOp(GL_KEEP, STENCILOPPASS, STENCILOPPASS)
+			resurrectionHalosShader:SetUniformInt("passMode", useSeparable and 3 or 1)
 			resurrectionHalosVBO.VAO:DrawElements(GL.TRIANGLES, 6, 0, resurrectionHalosVBO.usedElements)
 		else
-			gl.DepthTest(false) -- dont do depth testing either
+			gl.DepthTest(false)
 			gl.DepthMask(false)
-			resurrectionHalosShader:SetUniform("stencilPass", 1.0)
+			resurrectionHalosShader:SetUniformInt("passMode", 1)
 			resurrectionHalosVBO.VAO:DrawElements(GL.TRIANGLES, 6, 0, resurrectionHalosVBO.usedElements)
 		end
 		
-		gl.Clear( GL.STENCIL_BUFFER_BIT)
+		gl.Clear(GL.STENCIL_BUFFER_BIT)
 		resurrectionHalosShader:Deactivate()
-		gl.Texture(1, false)-- Texture file
-		gl.Texture(2, false)-- Texture file
-		gl.Texture(3, false)-- Texture file
+		if useSeparable then
+			gl.Texture(4, false)
+		end
+		gl.Texture(1, false)
+		gl.Texture(2, false)
+		gl.Texture(3, false)
 		
 		gl.StencilTest(false)
+	end
+end
+
+function widget:ViewResize()
+	fboFailed = false
+	if horizFBO then
+		EnsureHorizFBO()
 	end
 end
 
@@ -666,6 +840,7 @@ function widget:Initialize()
 end
 
 function widget:Shutdown()
+	DeleteHorizFBO()
 	if resurrectionHalosVBO then
 		if resurrectionHalosVBO.vertexVBO then
 			resurrectionHalosVBO.vertexVBO:Delete()
