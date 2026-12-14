@@ -290,25 +290,18 @@ end
 
 local function updateDrawing()
 	local drawSelected, drawAll = GetDrawLevel()
-	if drawAll then
-		local count = drawUnit.count
-		local units = drawUnit.data
+	if drawAll or (drawSelected and not options.includeallies.value) then
+		local count = drawAll and drawUnit.count or selectedUnitCount
+		local units = drawAll and drawUnit.data or selectedUnits
 		for i = 1, count do
 			drawUnitCommands(units[i])
 		end
-		spDrawUnitCommands(units)
-	elseif drawSelected then
-		local sel = selectedUnits
-		if not options.includeallies.value then
-			-- Only ally selections need the tables below.
-			for i = 1, selectedUnitCount do
-				drawUnitCommands(sel[i])
-			end
-			if selectedUnitCount > 0 then
-				spDrawUnitCommands(sel)
-			end
-			return
+		if drawAll or count > 0 then
+			spDrawUnitCommands(units)
 		end
+	elseif drawSelected then
+		-- Only merging allied selections needs a new list and a duplicate check.
+		local sel = selectedUnits
 		local alreadyDrawn = {}
 		local toDraw = {}
 		for i = 1, selectedUnitCount do
@@ -318,16 +311,14 @@ local function updateDrawing()
 				toDraw[#toDraw + 1] = sel[i]
 			end
 		end
-		if options.includeallies.value then
-			local count = drawUnit.count
-			local units = drawUnit.data
-			for i = 1, count do
-				local unitID = units[i]
-				if unitID and WG.allySelUnits[unitID] and not alreadyDrawn[unitID] then
-					drawUnitCommands(unitID)
-					alreadyDrawn[unitID] = true
-					toDraw[#toDraw + 1] = unitID
-				end
+		local count = drawUnit.count
+		local units = drawUnit.data
+		for i = 1, count do
+			local unitID = units[i]
+			if unitID and WG.allySelUnits[unitID] and not alreadyDrawn[unitID] then
+				drawUnitCommands(unitID)
+				alreadyDrawn[unitID] = true
+				toDraw[#toDraw + 1] = unitID
 			end
 		end
 		if #toDraw > 0 then
