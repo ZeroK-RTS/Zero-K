@@ -621,7 +621,7 @@ getEngineArrays = function(statNameData, labelCaption)
 	local teams = Spring.GetTeamList()
 	local spectating, specFullView = Spring.GetSpectatingState()
 	local graphLength = Spring.GetGameRulesParam("gameover_historyframe") or (Spring.GetTeamStatsHistory(Spring.GetMyTeamID()) - 1)
-	local generalHistory = Spring.GetTeamStatsHistory(0, 0, graphLength)
+	local generalHistory = Spring.GetTeamStatsHistory(Spring.GetMyTeamID(), 0, graphLength)
 	local totalTime = Spring.GetGameRulesParam("gameover_second")
 		or (generalHistory and generalHistory[graphLength] and generalHistory[graphLength]["time"])
 		or 0
