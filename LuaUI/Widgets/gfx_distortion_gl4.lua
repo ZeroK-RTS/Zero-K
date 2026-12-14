@@ -1604,7 +1604,7 @@ function widget:DrawWorld() -- We are drawing in world space, probably a bad ide
 		widget:ViewResize()
 	end
 	lastDrawWorldTimer = now
-	if skipdraw then
+	if skipdraw or not ScreenCopy or not DistortionTexture then
 		return
 	end
 	if autoupdate then
