@@ -51,16 +51,8 @@ end
 --//=============================================================================
 
 local function NotEqual(v1, v2)
-	local t1 = type(v1)
-	local t2 = type(v2)
-
-	if (t1 ~= t2) then
-		return true
-	end
-
-	local isindexable = (t1=="table")or(t1=="metatable")or(t1=="userdata")
-	if (not isindexable) then
-		return (v1 ~= v2)
+	if type(v1) ~= "table" or type(v2) ~= "table" then
+		return v1 ~= v2
 	end
 
 	for i,v in pairs(v1) do
