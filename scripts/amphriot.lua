@@ -103,29 +103,10 @@ local function ResetLegs()
 	Turn(rbfoot, x_axis, 0, math.rad(80))
 end
 
-local longRange = false
-local torpRange = WeaponDefNames["amphriot_torpedo"].range
-local shotRange = WeaponDefNames["amphriot_flechette"].range
+--local longRange = false
+--local torpRange = WeaponDefNames["amphriot_torpedo"].range
+--local shotRange = WeaponDefNames["amphriot_flechette"].range
 
---[[
-local function WeaponRangeUpdate()
-	while true do
-		local height = select(2, Spring.GetUnitPosition(unitID))
-		if height < -35 then
-			if not longRange then
-				Spring.SetUnitWeaponState(unitID, 1, {range = torpRange})
-				Spring.SetUnitMaxRange(unitID, torpRange)
-				longRange = true
-			end
-		elseif longRange then
-			Spring.SetUnitWeaponState(unitID, 1, {range = shotRange})
-			Spring.SetUnitMaxRange(unitID, shotRange)
-			longRange = false
-		end
-		Sleep(200)
-	end
-end
-]]
 --------------------------------------------------------------------------------------
 --------------------------------------------------------------------------------------
 -- Swim functions
@@ -327,19 +308,7 @@ end
 --------------------------------------------------------------------------------------
 
 function script.Create()
-	--StartThread(Walk)
 	StartThread(GG.Script.SmokeUnit, unitID, smokePiece)
-	--StartThread(WeaponRangeUpdate) -- Equal range so not required
-	--local height = select(2, Spring.GetUnitPosition(unitID))
-	--if height < -20 then
-	--	if not longRange then
-	--		Spring.SetUnitWeaponState(unitID, 1, {range = torpRange})
-	--		longRange = true
-	--	end
-	--elseif longRange then
-	--	Spring.SetUnitWeaponState(unitID, 1, {range = shotRange})
-	--	longRange = false
-	--end
 end
 
 function script.StartMoving()
@@ -368,8 +337,8 @@ function script.AimWeapon(num, heading, pitch)
 		Signal(SIG_AIM1)
 		SetSignalMask(SIG_AIM1)
 		
-		Turn(torso, y_axis, heading, math.rad(360))
-		Turn(mainturret, x_axis, -pitch, math.rad(180))
+		Turn(torso, y_axis, heading, math.rad(480))
+		Turn(mainturret, x_axis, -pitch, math.rad(240))
 		WaitForTurn(torso, y_axis)
 		WaitForTurn(mainturret, x_axis)
 		
@@ -385,7 +354,7 @@ function script.AimWeapon(num, heading, pitch)
 			pitch = math.rad(10)
 		end
 		
-		Turn(torso, y_axis, heading, math.rad(360))
+		Turn(torso, y_axis, heading, math.rad(480))
 		Turn(lturret1, x_axis, -pitch, math.rad(180))
 		Turn(rturret1, x_axis, -pitch, math.rad(180))
 		Turn(lturret2, x_axis, -pitch, math.rad(180))
@@ -406,9 +375,9 @@ function script.FireWeapon(num)
 	elseif num == 2 then
 		local px, py, pz = Spring.GetUnitPosition(unitID)
 		if py < -8 then
-			Spring.PlaySoundFile("sounds/weapon/torpedofast.wav", 8, px, py, pz)
+			Spring.PlaySoundFile("sounds/weapon/torpedofast.wav", 8, px, py, pz, "battle")
 		else
-			Spring.PlaySoundFile("sounds/weapon/torp_land.wav", 8, px, py, pz)
+			Spring.PlaySoundFile("sounds/weapon/torp_land.wav", 8, px, py, pz, "battle")
 		end
 	end
 end
@@ -423,7 +392,12 @@ function script.Shot(num)
 end
 
 function script.BlockShot(num, targetID)
-	if num == 2 and targetID then -- torpedoes
+	if not targetID then
+		return false
+	end
+	if num == 1 then -- Shotgun
+		return GG.OverkillPrevention_CheckBlock(unitID, targetID, 200, 8)
+	elseif num == 2 then -- torpedoes
 		-- Lower than real damage (104) to help against Duck regen case.
 		return GG.OverkillPrevention_CheckBlock(unitID, targetID, 92, 40)
 	end

@@ -17,7 +17,8 @@ end
 include("keysym.lua")
 include("Widgets/COFCTools/ExportUtilities.lua")
 
-local missionMode = Spring.GetModOptions().singleplayercampaignbattleid
+-- Chat is hidden in campaign battles until the player chats, except in coop so that allies' messages show.
+local missionMode = Spring.GetModOptions().singleplayercampaignbattleid and Spring.Utilities.Gametype.IsSinglePlayer()
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -289,7 +290,6 @@ options = {
 		path = filter_path ,
 		advanced = true,
 	},
-	
 	enableConsole = {
 		name = "Enable the debug console",
 		type = 'bool',
@@ -913,6 +913,10 @@ local function detectHighlight(msg)
 	end
 end
 
+local function SanitizeNick(name)
+	return name:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
+end
+
 local function formatMessage(msg)
 	local format = getOutputFormat(msg.msgtype) or getOutputFormat("other")
 
@@ -931,7 +935,8 @@ local function formatMessage(msg)
 		-- we get all the usernames by iterating it and just ignoring the #[aehos] control codes
 		for name, colour in pairs(incolors) do
 			if name:sub(1,1) ~= '#' then
-				local pattern = '([^%w_])(' .. name .. ')([^%w_])'
+				local sanitized = SanitizeNick(name)
+				local pattern = '([^%w_])(' .. sanitized .. ')([^%w_])'
 				local sub = '%1'..colour..'%2'..message_colour..'%3'
 				formatted_arg, _ = formatted_arg:gsub(pattern, sub)
 			end
@@ -1056,7 +1061,7 @@ local function AddMessage(msg, target, remake)
 		autoObeyLineHeight=true,
 		--]]
 		objectOverrideFont = WG.GetSpecialFont(size, "proconsole", {
-			outlineWidth = 3,
+			outlineWidth = 2,
 			outlineWeight = 10,
 			outline = true,
 		})
@@ -1486,7 +1491,6 @@ function widget:AddConsoleMessage(msg)
 		if options.error_opengl_source.value and (msg.argument):find('Error: OpenGL: source') then
 			return
 		end
-		
 		if (msg.argument):find('added point') then
 			return
 		end
@@ -1605,7 +1609,7 @@ function widget:Update(s)
 			SwapBacklog()
 		end
 		firstUpdate = false
-		SetInputFontSize(15)
+		SetInputFontSize(18)
 		if missionMode then
 			SetHidden(true)
 		end
@@ -1828,7 +1832,7 @@ function widget:Shutdown()
 	if (window_chat) then
 		window_chat:Dispose()
 	end
-	SetInputFontSize(20)
+	SetInputFontSize(18)
 	Spring.SendCommands({"console 1", "inputtextgeo default"}) -- not saved to spring's config file on exit
 	Spring.SetConfigString("InputTextGeo", "0.26 0.73 0.02 0.028") -- spring default values
 	

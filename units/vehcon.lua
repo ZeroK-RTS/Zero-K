@@ -3,7 +3,7 @@ return { vehcon = {
   description            = [[Construction Rover]],
   acceleration           = 0.4,
   brakeRate              = 18.0,
-  buildDistance          = 180,
+  buildDistance          = 210,
   builder                = true,
 
   buildoptions           = {
@@ -23,6 +23,7 @@ return { vehcon = {
     modelradius    = [[20]],
     selection_scale = 1.2,
     cus_noflashlight = 1,
+    normaltex = [[unittextures/corcv_normals.dds]],
   },
 
   explodeAs              = [[BIG_UNITEX]],

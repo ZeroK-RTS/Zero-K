@@ -17,7 +17,6 @@ local spSendCommands = Spring.SendCommands
 
 local specOld = false
 local spec = false
-local team
 
 local SelectNextPlayer = function() end
 
@@ -73,30 +72,36 @@ function widget:PlayerChanged()
 end
 
 function widget:SelectionChanged(selection)
-  if selection and #selection > 0 then
-    -- I cannot read users mind, use first unit
-    team = spGetUnitTeam(selection[1])
-    local lastTeam = spGetMyTeamID()
-    if team and team ~= lastTeam then
-      spSendCommands("specteam "..team)
-    end
-  end
+	if selection and #selection > 0 then
+		-- I cannot read users mind, use first valid unit
+		local lastTeam = spGetMyTeamID()
+		for i, id in ipairs(selection) do
+			local team = spGetUnitTeam(id)
+
+			-- with specfullview 0, you can still unknowingly
+			-- select enemy units, but they won't look valid,
+			-- i.e. nil team. Skip those
+			if team then
+
+				if team ~= lastTeam then
+					spSendCommands("specteam "..team)
+				end
+				break
+			end
+		end
+	end
 end
 ----------------------------------------------------
 --code for "SelectNextPlayer" button----
 --pressing the button will cycle view thru available teams flawlessly--
---code compatibility note: Spring 91's PlayerRoster return "isSpec" as number 1 or 0, but in Spring 93.2 it return it as boolean.
 
 SelectNextPlayer = function ()
 	local currentTeam = Spring.GetLocalTeamID()
 	local playerTableSortTeamID = Spring.GetPlayerRoster(2)
-	local isSpring91 = type(playerTableSortTeamID[1][5])=='number'
 	local currentTeamIndex, firstPlayerIndex, teamIndexGoto = -1,nil,nil
 	for i=1, #playerTableSortTeamID do
 		local teamID = playerTableSortTeamID[i][3]
 		local isSpec = playerTableSortTeamID[i][5]
-		if ( isSpring91 ) then isSpec = ( isSpec==1 )
-		end
 		if (not isSpec ) then
 			if not firstPlayerIndex then --if spectator portion has finished: mark this index
 				firstPlayerIndex = i
@@ -117,21 +122,14 @@ SelectNextPlayer = function ()
 					teamIndexGoto = firstPlayerIndex
 				end
 				local isSpec = playerTableSortTeamID[teamIndexGoto][5]
-				if ( isSpring91 ) then isSpec = ( isSpec==1 )
-				end
 				if (not isSpec ) then --not spectator
 					break
 				end
 				teamIndexGoto = teamIndexGoto + 1
 			end
 		end
+		Spring.SelectUnit(nil)
 		spSendCommands("specteam "..playerTableSortTeamID[teamIndexGoto][3])
 		Spring.Echo("game_message:Spectating team: " .. playerTableSortTeamID[teamIndexGoto][1]) --player's name
-		local teamsUnit = Spring.GetTeamUnits(playerTableSortTeamID[teamIndexGoto][3])
-		if teamsUnit and teamsUnit[1] then
-			Spring.SelectUnitArray({teamsUnit[math.random(1,#teamsUnit)],}) --select this player's unit
-		else
-			Spring.SelectUnitArray({nil,})
-		end
 	end
 end

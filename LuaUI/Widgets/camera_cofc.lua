@@ -62,6 +62,7 @@ options_order = {
 	-- 'zoomoutfromcursor',
 	'zoominfactor',
 	'zoomin',
+	'minzoomdistance',
 	'zoomoutfactor',
 	'zoomout',
 	'drifttocenter',
@@ -317,6 +318,14 @@ Complete Overhead/Free Camera has six actions:
 		value = 1.0,
 		OnChange = function(self) SetFOV(options.fov.value) end,
 		path = zoomPath,
+	},
+
+	minzoomdistance = {
+		name = "Minimum zoom distance",
+		type =  'number',
+		min = 10, max = 1500, step=10,
+		value = 20,
+		path = zoomPath
 	},
 
 	rotatefactor = {
@@ -1579,7 +1588,7 @@ local function Zoom(zoomin, shift, forceCenter)
 		local new_pz = cs.pz + zoz
 		-- Spring.Echo("Zoom Speed Vector: ("..zox..", "..zoy..", "..zoz..")")
 
-		local groundMinimum = GetMapBoundedGroundHeight(new_px, new_pz) + 20
+		local groundMinimum = GetMapBoundedGroundHeight(new_px, new_pz) + options.minzoomdistance.value
 
 		if not options.freemode.value then
 			if new_py < groundMinimum then --zooming underground?
@@ -1802,7 +1811,7 @@ OverviewAction = function()
 		if thirdperson_trackunit then
 			local selUnits = spGetSelectedUnits() --player's new unit to track
 			if not (selUnits and selUnits[1]) then --if player has no new unit to track
-				Spring.SelectUnitArray({thirdperson_trackunit}) --select the original unit
+				Spring.SelectUnit(thirdperson_trackunit) --select the original unit
 				selUnits = spGetSelectedUnits()
 			end
 			thirdperson_trackunit = false
@@ -2010,11 +2019,11 @@ local function ThirdPersonScrollCam(cs) --3rd person mode that allow you to jump
 		local lowestStructureSeparation = 9999
 		for i=1, #sphUnits do
 			local unitID = sphUnits[i]
-			Spring.SelectUnitArray({unitID}) --test select unit (in case its not selectable)
+			Spring.SelectUnit(unitID) --test select unit (in case its not selectable)
 			local selUnits = spGetSelectedUnits()
 			if selUnits and selUnits[1] then --find unit in that area
 				local defID = spGetUnitDefID(unitID)
-				local unitSeparation = spGetUnitSeparation (unitID, thirdperson_trackunit, true)
+				local unitSeparation = spGetUnitSeparation(unitID, thirdperson_trackunit, true)
 				if UnitDefs[defID] and not UnitDefs[defID].isImmobile then
 					if lowestUnitSeparation > unitSeparation then
 						foundUnit = selUnits[1]
@@ -2038,7 +2047,7 @@ local function ThirdPersonScrollCam(cs) --3rd person mode that allow you to jump
 		foundUnit = thirdperson_trackunit
 		Spring.Echo("COFC: no unit in that direction to jump to!")
 	end
-	Spring.SelectUnitArray({foundUnit}) --give selection order to player
+	Spring.SelectUnit(foundUnit) --give selection order to player
 	spSendCommands('viewfps')
 	spSendCommands('track')
 	thirdperson_trackunit = foundUnit --remember current unitID
@@ -2462,7 +2471,7 @@ function widget:MouseMove(x, y, dx, dy, button)
 		end
 		oldDx = oldDx*0.8 + dx*0.2
 		oldDy = oldDy*0.8 + dy*0.2
-		if abs(oldDx) > 1 or abs(oldDy) > 1 then
+		if oldDx ~= 0 or oldDy ~= 0 then
 			RotateCamera(x, y, oldDx, oldDy, true, ls_have, false)
 		end
 
@@ -2880,14 +2889,14 @@ function widget:UnitDestroyed(unitID) --transfer 3rd person trackmode to other u
 			return
 		end
 		if Spring.ValidUnitID(attackerID) then --shift tracking toward attacker if it is alive (cinematic).
-			Spring.SelectUnitArray({attackerID})
+			Spring.SelectUnit(attackerID)
 		end
 		local selUnits = spGetSelectedUnits()--test select unit
 		if not (selUnits and selUnits[1]) then --if can't select, then, check any unit in vicinity
 			local x,_,z = spGetUnitPosition(unitID)
 			local units = Spring.GetUnitsInCylinder(x,z, 100)
 			if units and units[1] then
-				Spring.SelectUnitArray({units[1]})
+				Spring.SelectUnit(units[1])
 			end
 		end
 		selUnits = spGetSelectedUnits()--test select unit

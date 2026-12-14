@@ -259,11 +259,22 @@ local function CanBurrow(udid)
 	return (canBurrowCache[udid] == 1)
 end
 
-local function GetUnitDefCloakTimeMult(udid)
+local function GetUnitDefCloakTimeMult(unitID, udid)
 	if not decloakTimeMultCache[udid] then
 		decloakTimeMultCache[udid] = 1/UnitDefs[udid].mass -- or build time?
 	end
+	local massOverride = Spring.GetUnitRulesParam(unitID, "massOverride")
+	if massOverride then
+		return 1 / massOverride
+	end
 	return decloakTimeMultCache[udid]
+end
+
+local function UpdateMoveSpeedMult(unitID, data, enabled)
+	if data.moveSpeedMult then
+		Spring.SetUnitRulesParam(unitID, "selfMoveSpeedChange", (enabled and data.moveSpeedMult) or 1)
+		GG.UpdateUnitAttributes(unitID)
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -326,6 +337,7 @@ function gadget:UnitTaken(unitID, unitDefID, oldTeamID, teamID)
 	if (newAllyTeam ~= oldAllyTeam) then
 		if (cloakShieldUnits[unitID]) then
 			cloakShieldUnits[unitID].radius = 0
+			UpdateMoveSpeedMult(unitID, cloakShieldUnits[unitID].def, false)
 		end
 		cloakers[unitID] = nil
 		cloakees[unitID] = nil
@@ -444,10 +456,10 @@ local function UpdateCloakees(data, frameNum)
 
 	if activeCloakee then
 		-- Spend energy on recloak
-		local recloakPower = data.recloakRate * (GG.att_ReloadChange[unitID] or 1)
+		local recloakPower = data.recloakRate * (GG.att_ReloadChange[unitID] or 1) * (GG.att_ProjMult[unitID] or 1)
 		while activeCloakee do
 			local udid = GetUnitDefID(activeCloakee)
-			local costMult = GetUnitDefCloakTimeMult(udid)
+			local costMult = GetUnitDefCloakTimeMult(activeCloakee, udid)
 			cloakProgress[activeCloakee] = (cloakProgress[activeCloakee] or 0) + recloakPower * costMult
 			if cloakProgress[activeCloakee] > 1 then
 				-- Spend overflow on next-closest unit
@@ -474,13 +486,6 @@ end
 
 function GG.AreaCloakFinishedCharging(unitID)
 	return cloakees[unitID] and (cloakees[unitID] == 1)
-end
-
-local function UpdateMoveSpeedMult(unitID, data, enabled)
-	if data.moveSpeedMult then
-		Spring.SetUnitRulesParam(unitID, "selfMoveSpeedChange", (enabled and data.moveSpeedMult) or 1)
-		GG.UpdateUnitAttributes(unitID)
-	end
 end
 
 local function GrowRadius(cloaker)
@@ -647,7 +652,6 @@ else
 
 local GetUnitTeam         = Spring.GetUnitTeam
 local GetUnitRadius       = Spring.GetUnitRadius
-local GetUnitHeading      = Spring.GetUnitHeading
 local GetUnitViewPosition = Spring.GetUnitViewPosition
 
 local GetGameFrame        = Spring.GetGameFrame

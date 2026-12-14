@@ -30,6 +30,7 @@ return { dynsupport1 = {
     soundselect_vol = [[0.5]],
     soundbuild = [[builder_start]],
     commtype = [[4]],
+    field_factory = [[1]],
     modelradius    = [[25]],
     aimposoffset   = [[0 15 0]],
     dynamic_comm   = 1,
@@ -42,7 +43,7 @@ return { dynsupport1 = {
   },
 
   energyStorage       = 500,
-  explodeAs           = [[ESTOR_BUILDINGEX]],
+  explodeAs           = [[COMM_EX]],
   footprintX          = 2,
   footprintZ          = 2,
   health              = 3800,
@@ -56,7 +57,7 @@ return { dynsupport1 = {
   noChaseCategory     = [[TERRAFORM FIXEDWING GUNSHIP HOVER SHIP SWIM SUB LAND FLOAT SINK TURRET]],
   objectName          = [[commsupport.s3o]],
   script              = [[dynsupport.lua]],
-  selfDestructAs      = [[ESTOR_BUILDINGEX]],
+  selfDestructAs      = [[COMM_EX]],
 
   sfxtypes            = {
 

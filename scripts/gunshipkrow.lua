@@ -79,7 +79,7 @@ local isLanded = true
 local SPECIAL_FIRE_COUNT = 75
 
 local SLOWDOWN_FACTOR = 0.75
-local ACCEL_FACTOR = 1.25
+local ACCEL_FACTOR = 1.1
 local UNIT_SPEED = UnitDefNames["gunshipkrow"].speed*SLOWDOWN_FACTOR/30
 
 local sound_index = 0
@@ -88,11 +88,17 @@ local sound_index = 0
 --------------------------------------------------------------------------------
 
 function script.Activate()
- isLanded = false
+	Show(jetleft)
+	Show(jetright)
+	Show(jetrear)
+	isLanded = false
 end
 
 function script.Deactivate()
- isLanded = true
+	Hide(jetleft)
+	Hide(jetright)
+	Hide(jetrear)
+	isLanded = true
 end
 
 local function IsCrashing()
@@ -205,10 +211,16 @@ function script.Create()
 	end
 	
 	--StartThread(updateAllVectors)
+	Hide(jetleft)
+	Hide(jetright)
+	Hide(jetrear)
 	
-	Turn(jetleft, x_axis, math.rad(90))
-	Turn(jetright, x_axis, math.rad(90))
-	Turn(jetrear, x_axis, math.rad(90))
+	Move(jetleft, y_axis, 7)
+	Move(jetright, y_axis, 7)
+	Move(jetrear, y_axis, 7)
+	Turn(jetleft, x_axis, math.rad(-90))
+	Turn(jetright, x_axis, math.rad(-90))
+	Turn(jetrear, x_axis, math.rad(-90))
 	
 	--Move(LeftTurretSeat,x_axis,-2)
 	--Move(LeftTurretSeat,y_axis,-1.1)
@@ -258,11 +270,14 @@ end
 local function ClusterBombThread()
 	local sleepTime = 70
 	local index = 1
+	local projectileCount = (Spring.GetUnitRulesParam(unitID, "projectilesMult") or 1)
 	while index <= SPECIAL_FIRE_COUNT do
 		local stunned_or_inbuild = Spring.GetUnitIsStunned(unitID) or (Spring.GetUnitRulesParam(unitID,"disarmed") == 1)
 		if not stunned_or_inbuild then
 			GG.PokeDecloakUnit(unitID, unitDefID)
-			EmitSfx(subemit[0], GG.Script.FIRE_W3)
+			for i = 1, projectileCount do
+				EmitSfx(subemit[0], GG.Script.FIRE_W3)
+			end
 			index = index + 1
 		end
 		local slowState = (Spring.GetUnitRulesParam(unitID,"baseSpeedMult") or 1)

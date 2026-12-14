@@ -25,6 +25,7 @@ local gun_1 = 0
 local function Walk()
 	Signal(SIG_WALK)
 	SetSignalMask(SIG_WALK)
+	local zeroSpeedCount = 0
 	while true do
 		--/RIGHT LEG
 		Turn(lshoulder, x_axis, math.rad(45), math.rad(22.5)*RUN_SPEED_FAST)
@@ -78,7 +79,38 @@ local function Walk()
 		Turn(rfoot, x_axis, math.rad(-5), math.rad(21)*RUN_SPEED_FAST)
 		
 		Sleep(1000 / RUN_SPEED_FAST)
+		
+		local _,_,_, speed = Spring.GetUnitVelocity(unitID)
+		if speed == 0 then
+			zeroSpeedCount = zeroSpeedCount + 1
+			if zeroSpeedCount > 2 then
+				return
+			end
+		else
+			zeroSpeedCount = 0
+		end
 	end
+end
+
+local function StopWalk()
+	Signal(SIG_WALK)
+
+	Turn(rshoulder, x_axis, math.rad(22.5), RUN_SPEED_FAST*0.3)
+	Turn(ruarm, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(rlarm, x_axis, math.rad(-45), RUN_SPEED_FAST*0.3)
+
+	Turn(lshoulder, x_axis, math.rad(22.5), RUN_SPEED_FAST*0.3)
+	Turn(luarm, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(llarm, x_axis, math.rad(-45), RUN_SPEED_FAST*0.3)
+
+	Turn(rthigh, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(rshin, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(rfoot, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+
+	Turn(lthigh, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(lshin, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(lfoot, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+
 end
 
 function script.StartMoving()
@@ -86,7 +118,7 @@ function script.StartMoving()
 end
 
 function script.StopMoving()
-	Signal(SIG_WALK)
+	StartThread(StopWalk)
 end
 
 function script.Create()
@@ -186,6 +218,22 @@ function halfJump()
 	
 	Turn(rshin, x_axis, 0, math.rad(200))
 	Turn(rfoot, x_axis, 0, math.rad(80))
+end
+
+function endJump()
+	Turn(rshoulder, x_axis, math.rad(22.5), RUN_SPEED_FAST*0.3)
+	Turn(rlarm, x_axis, math.rad(-45), RUN_SPEED_FAST*0.3)
+
+	Turn(lshoulder, x_axis, math.rad(22.5), RUN_SPEED_FAST*0.3)
+	Turn(llarm, x_axis, math.rad(-45), RUN_SPEED_FAST*0.3)
+
+	Turn(rthigh, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(rshin, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(rfoot, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+
+	Turn(lthigh, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(lshin, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
+	Turn(lfoot, x_axis, math.rad(0), RUN_SPEED_FAST*0.3)
 end
 
 function script.Killed(recentDamage, maxHealth)

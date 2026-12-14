@@ -23,7 +23,7 @@ end
 --	its active players have units left.
 --------------------------------------------------------------------------------
 
-local isScriptMission = VFS.FileExists("mission.lua")
+local isScriptMission = VFS.FileExists("mission.lua") or GG.MOD_MISSION
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -786,7 +786,7 @@ function gadget:GameOver()
 		Spring.Echo("gadget:GameOver")
 	end
 	gameIsOver = true
-	if noElo then
+	if noElo or Spring.Utilities.Gametype.isFFA() then
 		Spring.SendCommands("wbynum 255 SPRINGIE:noElo")
 	end
 	Spring.Log(gadget:GetInfo().name, LOG.INFO, "GAME OVER!!")

@@ -4,12 +4,12 @@ local gpuMem = (Platform.gpuMemorySize and Platform.gpuMemorySize or 1000) / 100
 if Platform ~= nil and Platform.gpuVendor == 'Intel' then
 	isPotatoGpu = true
 end
-if gpuMem and gpuMem > 0 and gpuMem < 1800 then
+if gpuMem and gpuMem > 0 and gpuMem < 3000 then
 	isPotatoGpu = true
 end
 
 
-local widgetName = "SSAO"
+local widgetName = "ssao 6"
 function widget:GetInfo()
     return {
         name      = widgetName,
@@ -19,7 +19,7 @@ function widget:GetInfo()
         date      = "2019",
         license   = "GPL",
         layer     = 999999,
-        enabled   = not isPotatoGpu,
+        enabled   = false, -- Costs too much performance to be default, and can send potato FPS < 20.
     }
 end
 
@@ -258,13 +258,32 @@ end
 -- Widget Functions
 -----------------------------------------------------------------
 
+local function SSAO_DeferredRenderingDisabled()
+	if WG.SSAO_RequireDeferredRendering then
+		Spring.Echo("SSAO: Deferred rendering disabled, disabling.")
+		widgetHandler:RemoveWidget()
+	end
+end
+
 function widget:ViewResize()
 	widget:Shutdown()
 	widget:Initialize()
 end
 
 function widget:Initialize()
-	if not gl.CreateShader then -- no shader support, so just remove the widget itself, especially for headless
+	if isPotatoGpu then
+		Spring.Echo("SSAO: Unsupported hardware.")
+		widgetHandler:RemoveWidget()
+		return
+	end
+	WG.SSAO_DeferredRenderingDisabled = SSAO_DeferredRenderingDisabled
+	if not gl.CreateShader or not gl.RawBindFBO then -- no shader support, so just remove the widget itself, especially for headless
+		Spring.Echo("SSAO: gl.CreateShader or gl.RawBindFBO not found, disabling.")
+		widgetHandler:RemoveWidget()
+		return
+	end
+	if WG.SSAO_RequireDeferredRendering and WG.WidgetEnabledAndActive and not (WG.WidgetEnabledAndActive("Deferred rendering") or WG.WidgetEnabledAndActive("Deferred rendering GL4")) then
+		Spring.Echo("SSAO: Deferred rendering not found, disabling.")
 		widgetHandler:RemoveWidget()
 		return
 	end
@@ -283,6 +302,10 @@ function widget:Initialize()
 
 	firstTime = true
 	vsx, vsy, vpx, vpy = Spring.GetViewGeometry()
+	if WG.uiScale then
+		vsx = vsx * WG.uiScale
+		vsy = vsy * WG.uiScale
+	end
 
 	local commonTexOpts = {
 		target = GL_TEXTURE_2D,
@@ -419,7 +442,6 @@ function widget:Initialize()
 		end
 	end)
 
-
 	local gaussianBlurVert = VFS.LoadFile(shadersDir.."identity.vert.glsl")
 	local gaussianBlurFrag = VFS.LoadFile(shadersDir.."gaussianBlur.frag.glsl")
 
@@ -447,7 +469,6 @@ function widget:Initialize()
 end
 
 function widget:Shutdown()
-
 	-- restore unit lighting settings
 	if presets[preset].tonemapA then
 		Spring.SetConfigFloat("tonemapA", initialTonemapA)
@@ -494,7 +515,6 @@ local function DoDrawSSAO(isScreenSpace)
 	gl.DepthTest(false)
 	gl.DepthMask(false) --"BK OpenGL state resets", default is already false, could remove
 	gl.Blending(false)
-
 
 	if firstTime then
 		screenQuadList = gl.CreateList(gl.TexRect, -1, -1, 1, 1)
@@ -618,6 +638,11 @@ local function DoDrawSSAO(isScreenSpace)
 end
 
 function widget:DrawWorld()
+	gl.Texture(0, false)
+	gl.Texture(1, false)
+	gl.UseShader(0)
+	gl.Blending(false)
+
 	gl.MatrixMode(GL.MODELVIEW)
 	gl.PushMatrix()
 	gl.LoadIdentity()

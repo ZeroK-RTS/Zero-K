@@ -38,6 +38,7 @@ return { planefighter = {
     outline_x = 85,
     outline_y = 85,
     outline_yoff = 16,
+    selection_scale = 1.12,
   },
 
   explodeAs              = [[GUNSHIPEX]],
@@ -100,6 +101,7 @@ return { planefighter = {
     SWIFT_GUN  = {
       name                    = [[Mini Laser Blaster]],
       areaOfEffect            = 8,
+      cegTag                  = [[laser_cannon_trail]],
       collideFriendly         = false,
       coreThickness           = 0.5,
       craterBoost             = 0,
@@ -167,6 +169,7 @@ return { planefighter = {
       impulseBoost            = 0,
       impulseFactor           = 0.4,
       interceptedByShieldType = 2,
+      leadlimit               = 0,
       metalpershot            = 0,
       model                   = [[wep_m_fury.s3o]], -- Model radius 150 for QuadField fix.
       noSelfDamage            = true,

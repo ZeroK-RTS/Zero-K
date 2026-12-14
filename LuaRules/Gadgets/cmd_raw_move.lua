@@ -23,7 +23,7 @@ if gadgetHandler:IsSyncedCode() then
 local spGetUnitPosition   = Spring.GetUnitPosition
 local spInsertUnitCmdDesc = Spring.InsertUnitCmdDesc
 local spMoveCtrlGetTag    = Spring.MoveCtrl.GetTag
-local spGetCommandQueue   = Spring.GetCommandQueue
+local spGetUnitCommands   = Spring.GetUnitCommands
 local spGiveOrderToUnit   = Spring.GiveOrderToUnit
 local spGetUnitCurrentCommand = Spring.GetUnitCurrentCommand
 
@@ -106,7 +106,9 @@ for i = 1, #UnitDefs do
 		else
 			turnPeriods[i] = 8
 		end
-		if (ud.moveDef.maxSlope or 0) > 0.8 and ud.speed < 60 then
+		if ud.speed == 0 or ud.customParams.no_move_speed then -- Structures with move commands
+			startMovingTime[i] = 10000000 -- Never cancel orders due to no progress
+		elseif (ud.moveDef.maxSlope or 0) > 0.8 and ud.speed < 60 then
 			-- Slow spiders need a lot of leeway when climing cliffs.
 			stuckTravelOverride[i] = 5
 			startMovingTime[i] = 18 -- May take longer to start moving
@@ -182,7 +184,7 @@ local COMMON_STOP_RADIUS_ACTIVE_DIST_SQ = 120^2 -- Commands shorter than this do
 local CONSTRUCTOR_UPDATE_RATE = 30
 local CONSTRUCTOR_TIMEOUT_RATE = 2
 
-local STOPPING_HAX = not Spring.Utilities.IsCurrentVersionNewerThan(104, 271)
+local STOPPING_HAX = not Script.IsEngineMinVersion(104, 0, 272)
 
 ----------------------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------
@@ -279,6 +281,16 @@ local function ResetUnitData(unitData)
 	unitData.doingRawMove = nil
 	unitData.possiblyTurning = nil
 	unitData.stuckCheckCount = nil
+	unitData.moveComplete = nil
+end
+
+local function WaitWaitMoveUnit(unitID)
+	local unitData = unitID and rawMoveUnit[unitID]
+	if unitData then
+		ResetUnitData(unitData)
+	end
+	Spring.GiveOrderToUnit(unitID, CMD.WAIT, 0, 0)
+	Spring.GiveOrderToUnit(unitID, CMD.WAIT, 0, 0)
 end
 
 ----------------------------------------------------------------------------------------------
@@ -367,7 +379,7 @@ local function HandleRawMove(unitID, unitDefID, cmdParams, canGiveUp, canFinish)
 		myStopDistSq = myStopDistSq + commonStopRadius[unitData.commandString]
 	end
 
-	if distSq < myStopDistSq then
+	if distSq < myStopDistSq or unitData.moveComplete then
 		if unitData.preventGoalClumping then
 			commonStopRadius[unitData.commandString] = (commonStopRadius[unitData.commandString] or 0) + stoppingRadiusIncrease[unitDefID]
 			if commonStopRadius[unitData.commandString] > MAX_COMM_STOP_RADIUS then
@@ -575,6 +587,12 @@ function gadget:AllowCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdO
 	return true
 end
 
+function gadget:UnitArrivedAtGoal(unitID, unitDefID)
+	if rawMoveUnit[unitID] then
+		rawMoveUnit[unitID].moveComplete = true
+	end
+end
+
 ----------------------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------
 -- Constructor Handling
@@ -724,8 +742,9 @@ local function UpdateConstructors(n)
 
 	local count = 0
 	while constructors[constructorIndex] and count < constructorsPerFrame do
+		local unitID = constructors[constructorIndex]
 		if not (fastUpdates and fastUpdates[unitID]) then
-			CheckConstructorBuild(constructors[constructorIndex])
+			CheckConstructorBuild(unitID)
 		end
 		constructorIndex = constructorIndex + 1
 		count = count + 1
@@ -745,6 +764,7 @@ local function ReplaceMoveCommand(unitID)
 			spGiveOrderToUnit(unitID, CMD_INSERT, {0, CMD_RAW_MOVE, 0, cmdParam_1, cmdParam_2, cmdParam_3}, CMD_OPT_ALT)
 		end
 		spGiveOrderToUnit(unitID, CMD_REMOVE, cmdTag, 0)
+		WaitWaitMoveUnit(unitID)
 	end
 end
 
@@ -765,7 +785,7 @@ local function UpdateMoveReplacement()
 end
 
 local function DoFactoryWaypointManually(unitID)
-	local cQueue = spGetCommandQueue(unitID, -1)
+	local cQueue = spGetUnitCommands(unitID, -1)
 	local foundRightOpts = false
 	for i = 1, #cQueue do
 		if cQueue[i].id ~= CMD_MOVE then
@@ -782,7 +802,7 @@ local function DoFactoryWaypointManually(unitID)
 	if not Spring.ValidUnitID(facID) then
 		return
 	end
-	local factoryQueue = spGetCommandQueue(facID, -1)
+	local factoryQueue = spGetUnitCommands(facID, -1)
 	local orderArray = {}
 	for i = 1, #factoryQueue do
 		orderArray[i] = {
@@ -857,15 +877,6 @@ end
 ----------------------------------------------------------------------------------------------
 ----------------------------------------------------------------------------------------------
 -- Gadget Interface
-
-local function WaitWaitMoveUnit(unitID)
-	local unitData = unitID and rawMoveUnit[unitID]
-	if unitData then
-		ResetUnitData(unitData)
-	end
-	Spring.GiveOrderToUnit(unitID, CMD.WAIT, 0, 0)
-	Spring.GiveOrderToUnit(unitID, CMD.WAIT, 0, 0)
-end
 
 local function AddRawMoveUnit(unitID)
 	rawMoveUnit[unitID] = true

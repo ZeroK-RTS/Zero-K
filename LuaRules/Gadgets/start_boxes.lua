@@ -353,6 +353,10 @@ local function GetTeamNames (allyTeamID)
 end
 
 function gadget:Initialize()
+	if GG.MOD_MISSION then
+		gadgetHandler:RemoveGadget()
+		return
+	end
 	if shuffleMode == "auto" then
 		if Spring.Utilities.GetTeamCount() > 2 then
 			shuffleMode = "shuffle"
@@ -396,7 +400,7 @@ function gadget:Initialize()
 	end
 
 	for id, rawbox in pairs(startboxConfig) do
-		rawbox.boxes = math.triangulate(rawbox.boxes)
+		rawbox.boxes = math.triangulate(rawbox.boxes, "Start box " .. id)
 	end
 
 	-- filter out fake teams (empty or Gaia)

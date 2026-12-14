@@ -1,0 +1,23 @@
+{
+	"shield_bar" : "щит",
+	"health_bar" : "здоров'я",
+	"building_bar" : "будівництво",
+	"morph_bar" : "трансформація",
+	"stockpile_bar" : "запас",
+	"paralyze_bar" : "паралізувати ",
+	"disarm_bar" : "роззброєння",
+	"capture_bar" : "захоплення",
+	"capture_reload_bar" : "перезарядка захоплення",
+	"teleport_bar" : "телепорт",
+	"teleport_pw_bar" : "евакуація",
+	"ability_bar" : "вміння",
+	"heat_bar" : "перегрів",
+	"speed_bar" : "швидкість",
+	"reammo_bar" : "переозброєння",
+	"reload_bar" : "перезарядка",
+	"slow_bar" : "сповільнення",
+	"goo_bar" : "розмноження",
+	"jump_bar" : "стрибок",
+	"resurrect_bar" : "воскресіння",
+	"reclaim_bar" : "переробка"
+}

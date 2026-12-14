@@ -144,16 +144,19 @@ local function RemoveAction(cmd, types)
 	return widgetHandler.actionHandler:RemoveAction(widget, cmd, types)
 end
 
-
 -- returns whether widget is enabled
 local function WidgetEnabled(wname)
 	local order = widgetHandler.orderList[wname]
 	return order and (order > 0)
 end
-			
 
-
-
+function WG.WidgetEnabledAndActive(wname)
+	if not WidgetEnabled(wname) then
+		return false
+	end
+	local wdata = widgetHandler.knownWidgets[wname]
+	return wdata and wdata.active
+end
 
 -- Update colors for labels of widget checkboxes in widgetlist window
 local function checkWidget(widget)
@@ -211,9 +214,9 @@ MakeWidgetList = function()
 			local lowercase_desc = data.desc:lower()
 			
 			if filterUserInsertedTerm == "" or
-			lowercase_name:find(filterUserInsertedTerm) or
-			lowercase_desc:find(filterUserInsertedTerm) or
-			lowercase_category:find(filterUserInsertedTerm)
+			lowercase_name:find(filterUserInsertedTerm, 1, true) or
+			lowercase_desc:find(filterUserInsertedTerm, 1, true) or
+			lowercase_category:find(filterUserInsertedTerm, 1, true)
 			then
 			
 				if not data.fromZip then

@@ -85,8 +85,8 @@ return { hoveraa = {
       },
 
       damage                  = {
-        default = 37.5,
-        planes  = 375,
+        default = 47.5,
+        planes  = 475,
       },
 
       edgeEffectiveness       = 0.5,
@@ -98,10 +98,11 @@ return { hoveraa = {
       impulseBoost            = 0,
       impulseFactor           = 0.4,
       interceptedByShieldType = 2,
+      leadlimit               = 0,
       model                   = [[hovermissile.s3o]],
       noSelfDamage            = true,
-      range                   = 800,
-      reloadtime              = 5.2,
+      range                   = 820,
+      reloadtime              = 5.4,
       smokeTrail              = true,
       soundHit                = [[weapon/missile/vlaunch_hit]],
       soundStart              = [[weapon/missile/missile_fire8]],

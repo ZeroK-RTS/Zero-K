@@ -14,12 +14,13 @@ return { cloakskirm = {
   corpse                 = [[DEAD]],
 
   customParams           = {
-    aim_lookahead  = 60,
+    aim_lookahead  = 120,
     modelradius    = [[18]],
     midposoffset   = [[0 6 0]],
     reload_move_penalty = 0.66,
     cus_noflashlight = 1,
     bait_level_default = 0,
+    normaltex = [[unittextures/spherebot_normals.dds]],
   },
 
   explodeAs              = [[BIG_UNITEX]],
@@ -49,7 +50,7 @@ return { cloakskirm = {
   speed                  = 84,
   trackOffset            = 0,
   trackStrength          = 8,
-  trackStretch           = 0.8,
+  trackStretch           = 1.25,
   trackType              = [[ComTrack]],
   trackWidth             = 16,
   turnRate               = 2244,
@@ -59,6 +60,7 @@ return { cloakskirm = {
 
     {
       def                = [[BOT_ROCKET]],
+      accurateLeading    = 1,
       badTargetCategory  = [[FIXEDWING]],
       onlyTargetCategory = [[FIXEDWING LAND SINK TURRET SHIP SWIM FLOAT GUNSHIP HOVER]],
     },

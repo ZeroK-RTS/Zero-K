@@ -5,7 +5,7 @@ function widget:GetInfo()
 		author  = "fiendicus_prime",
 		date    = "2023-11-29",
 		license = "GNU GPL, v2 or later",
-		layer   = -9,
+		layer   = -12, -- above unit_healthbars, below unit_icons
 		enabled = false
 	}
 end
@@ -62,14 +62,13 @@ local unitsByTeam           = {}
 local teamAvatars           = {}
 local teamCheckDelays       = {}
 
+i18nPrefix = 'playernametags_'
 options_path                = "Settings/Interface/Player Name Tags"
 options_order               = { "onlyComms" }
 options                     = {
 	onlyComms = {
-		name = "Only tag Commanders",
 		type = "bool",
 		value = false,
-		desc = "Name tags will only be shown on Commanders",
 		OnChange = function(self)
 			onlyComms = self.value
 			teamAvatars = {}
@@ -181,8 +180,8 @@ local function _GetScreenCoords(unitID)
 	return spWorldToScreenCoords(ux, uy, uz)
 end
 
-local function _DrawTeamName(unitID, attributes)
-	local teamID, _, height, scale = unpack(attributes)
+local function _DrawTeamName(teamID, attributes, scale)
+	local unitID, height = unpack(attributes)
 	glTranslate(0, height, 0)
 	glScale(scale, scale, scale)
 	glBillboard()
@@ -229,19 +228,18 @@ local function _DrawTeamNames()
 				end
 			end
 			if bestUnitID ~= nil and bestHeight ~= nil then
-				teamAvatars[teamID] = { teamID, bestUnitID, bestHeight }
+				teamAvatars[teamID] = { bestUnitID, bestHeight }
 			end
 		end
 	end
 
 	local cx, cy, cz = spGetCameraPosition()
-	for _, attributes in pairs(teamAvatars) do
+	for teamID, attributes in pairs(teamAvatars) do
 		-- Log scale the text so that it's readable over a wider range whilst still being world rendered
-		local unitID = attributes[2]
+		local unitID = attributes[1]
 		local ux, uy, uz = spGetUnitPosition(unitID)
 		local cDistance = _length(cx - ux, cy - uy, cz - uz)
-		attributes[4] = log(cDistance / 32, 2)
-		glDrawFuncAtUnit(unitID, false, _DrawTeamName, unitID, attributes)
+		glDrawFuncAtUnit(unitID, false, _DrawTeamName, teamID, attributes, log(cDistance / 32, 2))
 	end
 
 	glColor(1, 1, 1, 1)
@@ -262,13 +260,13 @@ function widget:UnitDestroyed(unitID, unitDefID, unitTeam)
 	_removeUnit(unitTeam, unitID)
 end
 
-function widget:UnitGiven(unitID, unitDefID, unitTeam, oldTeam)
+function widget:UnitGiven(unitID, unitDefID, newTeam, oldTeam)
 	_removeUnit(oldTeam, unitID)
-	_addUnit(unitTeam, unitID, unitDefID)
+	_addUnit(newTeam, unitID, unitDefID)
 end
 
-function widget:UnitTaken(unitID, unitDefID, unitTeam, newTeam)
-	_removeUnit(unitTeam, unitID)
+function widget:UnitTaken(unitID, unitDefID, oldTeam, newTeam)
+	_removeUnit(oldTeam, unitID)
 	_addUnit(newTeam, unitID, unitDefID)
 end
 

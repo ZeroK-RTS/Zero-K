@@ -42,7 +42,7 @@ local custom_cmd_actions = {
 	firestate =       {cmdType = 2, cmdID = CMD.FIRE_STATE, name = "Fire State", states = {'Hold Fire', 'Return Fire', 'Fire At Will'}},
 	idlemode =        {cmdType = 2, cmdID = CMD.IDLEMODE, name = "Air Idle State", states = {'Land', 'Fly'}},
 	autorepairlevel = {cmdType = 2, name = "Air Retreat Threshold", states = {'Off', '30%', '50%', '80%'}},
-	preventoverkill = {cmdType = 2, cmdID = CMD_PREVENT_OVERKILL, name = "Prevent Overkill", states = {'Off', 'When automatically targeting', 'When set to Fire At Will', 'On'}},
+	preventoverkill = {cmdType = 2, cmdID = CMD_PREVENT_OVERKILL, name = "Prevent Overkill", states = {'Off', 'When automatically targeting', 'When set to Fire At Will', "Enabled except for single target on Hold Fire", 'On'}},
 	preventbait     = {cmdType = 2, cmdID = CMD_PREVENT_BAIT, name = "Avoid Bad Targets", states = {'Disabled', '35', '90', '240', '420'}},
 	fireatshields   = {cmdType = 2, cmdID = CMD_FIRE_AT_SHIELD, name = "Fire at Shields", states = {'Off', 'On'}},
 	firetowards     = {cmdType = 2, cmdID = CMD_FIRE_TOWARDS_ENEMY, name = "Fire Towards Enemies", states = {'Off', 'On'}},
@@ -59,6 +59,8 @@ local custom_cmd_actions = {
 	jump = {cmdType = 1, name = "Jump"},
 	find_pad = {cmdType = 3, name = "Return to Airbase"},
 	exclude_pad = {cmdType = 1, name = "Exclude Airpad"},
+	field_fac_select = {cmdType = 1, name = "Copy Factory Blueprint"},
+	build_field_unit = {cmdType = 1, name = "Build Copied Blueprint"},
 	embark = {cmdType = 3, name = "Embark"},
 	disembark = {cmdType = 3, name = "Disembark"},
 	loadselected = {cmdType = 3, name = "Load Selected Units"},
@@ -110,6 +112,7 @@ local custom_cmd_actions = {
 	dontfireatradar =   {cmdType = 2, cmdID = CMD_DONT_FIRE_AT_RADAR, name = "Firing at Radar Dots", states = {'Off', 'On'}},
 	antinukezone =      {cmdType = 2, name = "Ceasefire Antinuke Zone", states = {'Off', 'On'}},
 	unitai =            {cmdType = 2, cmdID = CMD_UNIT_AI, name = "Unit AI", states = {'Off', 'On'}},
+	loopattack =        {cmdType = 2, cmdID = CMD_LOOP_ATTACK, name = "Attack Style", states = {'Strafe', 'Loopback'}},
 	selection_rank =    {cmdType = 2, name = "Selection Rank", states = {'0', '1', '2', '3'}},
 	formation_rank =    {cmdType = 2, name = "Formation Rank", states = {'0', '1', '2', '3'}},
 	autocalltransport = {cmdType = 2, name = "Auto Call Transport", states = {'Off', 'On'}},
@@ -149,6 +152,8 @@ local usedActions = {
 	["preventbait"] = true,
 	["retreat"] = true,
 	["unitai"] = true,
+	["loopattack"] = true,
+	["loopattack"] = true,
 	["settarget"] = true,
 	["settargetcircle"] = true,
 	["canceltarget"] = true,
@@ -202,6 +207,8 @@ local usedActions = {
 	["setferry"] = true,
 	["sethaven"] = true,
 	["exclude_pad"] = true,
+	["field_fac_select"] = true,
+	["build_field_unit"] = true,
 	["setfirezone"] = true,
 	["cancelfirezone"] = true,
 	["selection_rank"] = true,
@@ -243,5 +250,22 @@ for name, data in pairs(custom_cmd_actions) do
 	end
 	fullCustomCmdActions[name] = data
 end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+local modCommands = VFS.Include("LuaRules/Configs/modCommandsDefs.lua")
+for i = 1, #modCommands do
+	local cmd = modCommands[i]
+	fullCustomCmdActions[cmd.actionName] = {
+		cmdType = (cmd.isState and 2) or (cmd.isInstant and 3) or 1,
+		cmdID = cmd.cmdID,
+		name = cmd.humanName,
+		states = cmd.stateNames,
+	}
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
 
 return fullCustomCmdActions

@@ -39,7 +39,7 @@ local CMD_STOP				= CMD.STOP
 local spGiveOrderToUnit		= Spring.GiveOrderToUnit
 local spGetTeamUnits		= Spring.GetTeamUnits
 local spGetUnitTeam			= Spring.GetUnitTeam
-local spGetCommandQueue		= Spring.GetCommandQueue
+local spGetUnitCommands		= Spring.GetUnitCommands
 local spGetGameSeconds		= Spring.GetGameSeconds
 local spGetGroundBlocked	= Spring.GetGroundBlocked
 local spCreateUnit			= Spring.CreateUnit
@@ -220,7 +220,8 @@ computerTeams[gaiaTeamID] = nil
 humanTeams[gaiaTeamID] = nil
 
 local humanTeamsOrdered = {}
-for id,_ in ipairs(humanTeams) do humanTeamsOrdered[#humanTeamsOrdered+1] = id end
+for id in pairs(humanTeams) do humanTeamsOrdered[#humanTeamsOrdered+1] = id end
+table.sort(humanTeamsOrdered)
 for i=1, #humanTeamsOrdered do
 	if humanTeamsOrdered[i+1] and not Spring.AreTeamsAllied(humanTeamsOrdered[i], humanTeamsOrdered[i+1]) then
 		pvp = true
@@ -892,8 +893,8 @@ local function Wave()
 		data.endMiniQueenNum = data.endMiniQueenNum + 1
 		if data.endMiniQueenNum == endMiniQueenWaves then
 			for i=1,playerCount do SpawnMiniQueen() end
-				endMiniQueenNum = 0
-			end
+			data.endMiniQueenNum = 0
+		end
 	end
 	data.specialPowerCooldown = data.specialPowerCooldown - 1
 	ProcessSpecialPowers()
@@ -994,7 +995,7 @@ local function MorphQueen()
 	local oldHealth,oldMaxHealth,paralyzeDamage,captureProgress,buildProgress = Spring.GetUnitHealth(tempID)
 	local xp = Spring.GetUnitExperience(tempID)
 	local heading = Spring.GetUnitHeading(tempID)
-	local cmdQueue = spGetCommandQueue(tempID, -1)
+	local cmdQueue = spGetUnitCommands(tempID, -1)
 	local queenOwner = spGetUnitTeam(tempID)
 	
 	if Spring.GetUnitIsStunned(tempID) or (Spring.GetUnitRulesParam(tempID, "disarmed") == 1) then	-- postpone morph

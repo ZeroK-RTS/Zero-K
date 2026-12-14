@@ -26,6 +26,7 @@ if (System == nil) then
 		--
 		VFS = VFS,
 		Script = Script,
+		tracy = tracy,
 		Spring = Spring,
 		Engine = Engine,
 		Platform = Platform,
@@ -36,6 +37,7 @@ if (System == nil) then
 		CMD = CMD,
 		CMDTYPE = CMDTYPE,
 		LOG = LOG,
+		RmlUi = RmlUi,
 
 		UnitDefs        = UnitDefs,
 		UnitDefNames    = UnitDefNames,

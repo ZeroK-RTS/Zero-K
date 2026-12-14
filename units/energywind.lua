@@ -12,11 +12,14 @@ return { energywind = {
   collisionVolumeOffsets        = [[0 5 0]],
   collisionVolumeScales         = [[30 80 30]],
   collisionVolumeType           = [[CylY]],
+  selectionVolumeOffsets        = [[0 0 0]],
+  selectionVolumeScales         = [[35 80 35]],
+  selectionVolumeType           = [[CylY]],
   corpse                        = [[DEAD]],
 
   customParams                  = {
     bait_level_target = 1,
-    pylonrange     = 60,
+    pylonrange     = 63,
     windgen        = true,
     modelradius    = [[12]],
     removewait     = 1,

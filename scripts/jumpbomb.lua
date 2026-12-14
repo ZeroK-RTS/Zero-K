@@ -15,6 +15,7 @@ include "constants.lua"
 local smokePiece = { Hump }
 
 local moving = false
+local jumpActive = false
 local SIG_MOVE = 1
 
 local spGetUnitRulesParam = Spring.GetUnitRulesParam
@@ -26,6 +27,8 @@ local pi12 = math.rad(15)
 
 local function WalkThread ()
 	SetSignalMask (SIG_MOVE)
+	local zeroSpeedCount = 0
+	
 	while true do
 
 		local slow_mult = (spGetUnitRulesParam(unitID,"baseSpeedMult") or 1)
@@ -44,11 +47,21 @@ local function WalkThread ()
 		Turn (Right_Front_Leg, y_axis, pi6, anim_speed)
 		Turn (Tail, y_axis, pi18, anim_speed / 3)
 		Sleep (400 / slow_mult)
+		
+		local _,_,_, speed = Spring.GetUnitVelocity(unitID)
+		if speed == 0 then
+			zeroSpeedCount = zeroSpeedCount + 1
+			if zeroSpeedCount > 2 then
+				return
+			end
+		else
+			zeroSpeedCount = 0
+		end
 	end
 end
 
 function script.StartMoving()
-	if not moving then
+	if not (moving or jumpActive) then
 		moving = true
 		StartThread (WalkThread)
 	end
@@ -65,7 +78,9 @@ function script.StopMoving()
 	Turn (Tail, y_axis, 0, math.rad(20))
 end
 
-function beginJump ()
+function beginJump()
+	jumpActive = true
+	script.StopMoving()
 	Turn (base, x_axis, math.rad(-40), pi3)
 	Turn (Left_Back_Leg, y_axis, -pi6, pi3)
 	Turn (Right_Back_Leg, y_axis, pi6, pi3)
@@ -78,7 +93,7 @@ function beginJump ()
 	Turn (Right_Front_Leg, z_axis, pi12, pi3)
 end
 
-function halfJump ()
+function halfJump()
 	Turn (base, x_axis, 0, pi3)
 	Turn (Left_Back_Leg, z_axis, 0, pi3)
 	Turn (Right_Back_Leg, z_axis, 0, pi3)
@@ -86,7 +101,8 @@ function halfJump ()
 	Turn (Right_Front_Leg, z_axis, 0, pi3)
 end
 
-function endJump ()
+function endJump()
+	jumpActive = false
 	Turn (Left_Back_Leg, y_axis, 0, pi3)
 	Turn (Right_Back_Leg, y_axis, 0, pi3)
 	Turn (Left_Front_Leg, y_axis, 0, pi3)

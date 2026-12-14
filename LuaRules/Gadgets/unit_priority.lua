@@ -242,7 +242,7 @@ local function CheckReserveResourceUse(teamID, onlyEnergy, resTable)
 	local energyReserve = effectiveTeamEnergyReserved[teamID] or 0
 	if energyReserve ~= 0 then
 		local eCurr = spGetTeamResources(teamID, "energy")
-		if eCurr <= energyReserve - ((resTable and resTable.e) or 0) then
+		if eCurr <= energyReserve or (resTable and eCurr - (resTable.e or 0) < energyReserve) then
 			return false
 		end
 	end
@@ -254,7 +254,7 @@ local function CheckReserveResourceUse(teamID, onlyEnergy, resTable)
 	local metalReserve = effectiveTeamMetalReserved[teamID] or 0
 	if metalReserve ~= 0 then
 		local mCurr = spGetTeamResources(teamID, "metal")
-		if mCurr <= metalReserve - ((resTable and resTable.m) or 0) then
+		if mCurr <= metalReserve or (resTable and mCurr - (resTable.m or 0) < metalReserve) then
 			return false
 		end
 	end
@@ -385,7 +385,7 @@ function gadget:GameFrame(n)
 				local unitDefID = spGetUnitDefID(unitID)
 				if unitDefID ~= nil then
 					if UnitOnlyEnergy[unitID] then
-						local buildSpeed = GG.att_out_buildSpeed[unitID] or buildSpeedUnitDef[unitDefID] or 0
+						local buildSpeed = GG.attRaw_BuildSpeed[unitID] or buildSpeedUnitDef[unitDefID] or 0
 						energySpending[pri] = energySpending[pri] + buildSpeed*UnitOnlyEnergy[unitID]
 						if scaleEnergy and scaleEnergy[pri] then
 							realEnergyOnlyPull = realEnergyOnlyPull + buildSpeed*UnitOnlyEnergy[unitID]*scaleEnergy[pri]
@@ -398,7 +398,7 @@ function gadget:GameFrame(n)
 							end
 						end
 					else
-						local buildSpeed = GG.att_out_buildSpeed[unitID] or buildSpeedUnitDef[unitDefID] or 0
+						local buildSpeed = GG.attRaw_BuildSpeed[unitID] or buildSpeedUnitDef[unitDefID] or 0
 						spending[pri] = spending[pri] + buildSpeed
 						
 						if debugMode and debugOnUnits then
@@ -451,8 +451,7 @@ function gadget:GameFrame(n)
 			
 			-- Take away the constant income which was gained this frame (innate, reclaim)
 			-- This is to ensure that level + total income is exactly what will be gained in the next second (if nothing is spent).
-			local lumpIncome = (spGetTeamRulesParam(teamID, "OD_metalBase") or 0) +
-				(spGetTeamRulesParam(teamID, "OD_metalOverdrive") or 0) + (spGetTeamRulesParam(teamID, "OD_metalMisc") or 0)
+			local lumpIncome = (GG.Overdrive_priorityMetalIncome and GG.Overdrive_priorityMetalIncome[teamID]) or 0
 			level = level - (income - lumpIncome)/30
 			
 			-- Make sure the misc resoucing is constantly pulling the same value regardless of whether resources are spent
@@ -649,6 +648,7 @@ function RemoveMiscPriorityUnit(unitID) --remotely remove a forced priority comm
 			spSetUnitRulesParam(unitID, "miscpriority", 1) --reset to normal priority so that overhead icon doesn't show wrench
 		end
 	end
+	UnitMiscPriority[unitID] = nil
 end
 
 function gadget:UnitTaken(unitID, unitDefID, oldTeamID, teamID)
@@ -743,6 +743,23 @@ function gadget:RecvLuaMsg(msg, playerID)
 			return
 		end
 		SetEnergyReserved(teamID, amount)
+	end
+end
+
+function gadget:RecvSkirmishAIMessage(aiTeam, dataStr)
+	if dataStr:find("mreserve:",1,true) then
+		local amount = tonumber(dataStr:sub(10))
+		if not amount then
+			return
+		end
+		SetMetalReserved(aiTeam, amount)
+	end
+	if dataStr:find("ereserve:",1,true) then
+		local amount = tonumber(dataStr:sub(10))
+		if not amount then
+			return
+		end
+		SetEnergyReserved(aiTeam, amount)
 	end
 end
 

@@ -39,8 +39,8 @@ local fixedStartPos = (modOptions.fixedstartpos == "1")
 
 local modStartMetal = START_METAL
 local modStartEnergy = START_ENERGY
-local modInnateMetal = INNATE_INC_METAL
-local modInnateEnergy = INNATE_INC_ENERGY
+local modInnateMetal = INNATE_INC_METAL * (tonumber(Spring.GetModOptions().metalmult) or 1)
+local modInnateEnergy = INNATE_INC_ENERGY * (tonumber(Spring.GetModOptions().energymult) or 1)
 
 local storageUnits = {
 	{
@@ -69,6 +69,7 @@ local function CheckFacplopUse(unitID, unitDefID, teamID, builderID)
 		Spring.SetUnitHealth(unitID, {health = maxHealth, build = 1})
 		local x,y,z = Spring.GetUnitPosition(unitID)
 		Spring.SpawnCEG("gate", x, y, z)
+		GG.CustomExplosionLight("teleport_big_in", x, y, z, unitID)
 
 		-- Stats collection (acuelly not, see below)
 		if GG.mod_stats_AddFactoryPlop then
@@ -95,7 +96,7 @@ end
 --------------------------------------------------------------------------------
 -- Mission Handling
 
-if VFS.FileExists("mission.lua") then -- this is a mission, we just want to set starting storage (and enable facplopping)
+if VFS.FileExists("mission.lua") or GG.MOD_MISSION then -- this is a mission, we just want to set starting storage (and enable facplopping)
 	function gadget:Initialize()
 		for _, teamID in ipairs(Spring.GetTeamList()) do
 			Spring.SetTeamResource(teamID, "es", START_STORAGE + HIDDEN_STORAGE)
@@ -130,6 +131,8 @@ local teamSides = {} -- sides selected ingame from widgets - per teams
 local playerIDsByName = {}
 local commChoice = {}
 local allyTeamCommanderCount = {}
+local teamCommanderCount = {}
+local playerCommanderCount = {}
 
 --local prespawnedCommIDs = {}	-- [teamID] = unitID
 
@@ -247,7 +250,7 @@ end
 
 local function GetStartPos(teamID, teamInfo, isAI)
 	if luaSetStartPositions[teamID] then
-		return luaSetStartPositions[teamID].x, luaSetStartPositions[teamID].y, luaSetStartPositions[teamID].z
+		return luaSetStartPositions[teamID].x, luaSetStartPositions[teamID].y, luaSetStartPositions[teamID].z, true
 	end
 	
 	if fixedStartPos then
@@ -260,7 +263,7 @@ local function GetStartPos(teamID, teamInfo, isAI)
 		else
 			x, y, z = Spring.GetTeamStartPosition(teamID)
 		end
-		return x, y, z
+		return x, y, z, true
 	end
 	local allyTeamID = select(6, Spring.GetTeamInfo(teamID))
 	if not (Spring.GetTeamRulesParam(teamID, "valid_startpos") or isAI) then
@@ -338,7 +341,7 @@ local function GetClosestValidSpawnSpot(teamID, unitDefID, facing, x, z)
 	until canDropHere or aborted
 	return x, Spring.GetGroundHeight(x, z), z -- aborted, return original position.
 end
-	
+
 local function SpawnStartUnit(teamID, playerID, isAI, bonusSpawn, notAtTheStartOfTheGame)
 	if not teamID then
 		return
@@ -376,11 +379,13 @@ local function SpawnStartUnit(teamID, playerID, isAI, bonusSpawn, notAtTheStartO
 
 	if startUnit then
 		-- replace with shuffled position
-		local x,y,z = GetStartPos(teamID, teamInfo, isAI)
+		local x, y, z, fixedStartPos = GetStartPos(teamID, teamInfo, isAI)
 		
 		-- get facing direction
 		local facing = GetFacingDirection(x, z, teamID)
-		x, y, z = GetClosestValidSpawnSpot(teamID, startUnit, facing, x, z) -- adjust for new location.
+		if not fixedStartPos then
+			x, y, z = GetClosestValidSpawnSpot(teamID, startUnit, facing, x, z) -- adjust for new location.
+		end
 
 		if CAMPAIGN_SPAWN_DEBUG then
 			local _, aiName = Spring.GetAIInfo(teamID)
@@ -408,6 +413,7 @@ local function SpawnStartUnit(teamID, playerID, isAI, bonusSpawn, notAtTheStartO
 		
 		if Spring.GetGameFrame() <= 1 then
 			Spring.SpawnCEG("gate", x, y, z)
+			GG.CustomExplosionLight("teleport_big_in", x, y, z, unitID)
 			-- Spring.PlaySoundFile("sounds/misc/teleport2.wav", 10, x, y, z) -- performance loss
 		end
 
@@ -440,13 +446,11 @@ local function SpawnStartUnit(teamID, playerID, isAI, bonusSpawn, notAtTheStartO
 			Spring.SetUnitRulesParam(unitID, "facplop", 1, {inlos = true})
 		end
 		
-		local name = "noname" -- Backup for when player does not choose a commander and then resigns.
-		if isAI then
-			name = select(2, Spring.GetAIInfo(teamID))
-		else
-			name = Spring.GetPlayerInfo(playerID, false)
+		-- track starting commander count per team (for egg morph limiting)
+		teamCommanderCount[teamID] = (teamCommanderCount[teamID] or 0) + 1
+		if playerID then
+			playerCommanderCount[playerID] = (playerCommanderCount[playerID] or 0) + 1
 		end
-		Spring.SetUnitRulesParam(unitID, "commander_owner", name, {inlos = true})
 		return true
 	end
 	return false
@@ -482,7 +486,7 @@ local function StartUnitPicked(playerID, name)
 			if startUnit then
 				local newCommID = Spring.CreateUnit(startUnit, pos.x, pos.y, pos.z , "s", 0)
 				if oldCommID then
-					local cmds = Spring.GetCommandQueue(oldCommID, -1)
+					local cmds = Spring.GetUnitCommands(oldCommID, -1)
 					--//transfer command queue
 					for i = 1, #cmds do
 						local cmd = cmds[i]
@@ -577,6 +581,27 @@ local function SpawnAllyTeamExtraCommanders(allyTeamID, wanted)
 	end
 end
 
+local function WriteRulesParams()
+	local players = Spring.GetPlayerList()
+	for i = 1, #players do
+		if playerCommanderCount[players[i]] then
+			Spring.SetPlayerRulesParam(players[i], "initial_commanders", playerCommanderCount[players[i]])
+		end
+	end
+	local teams = Spring.GetTeamList()
+	for i = 1, #teams do
+		if teamCommanderCount[teams[i]] then
+			Spring.SetTeamRulesParam(teams[i], "initial_commanders", teamCommanderCount[teams[i]])
+		end
+	end
+	local allyTeams = Spring.GetAllyTeamList()
+	for i = 1, #allyTeams do
+		if allyTeamCommanderCount[allyTeams[i]] then
+			Spring.SetAllyTeamRulesParam(allyTeams[i], "initial_commanders", allyTeamCommanderCount[allyTeams[i]])
+		end
+	end
+end
+
 function gadget:GameStart()
 	gamestart = true
 	
@@ -601,7 +626,6 @@ function gadget:GameStart()
 
 	-- spawn units
 	for teamNum, team in ipairs(Spring.GetTeamList()) do
-		
 		-- clear resources
 		-- actual resources are set depending on spawned unit and setup
 		if not loadGame then
@@ -667,6 +691,8 @@ function gadget:GameStart()
 			end
 		end
 	end
+	
+	WriteRulesParams()
 end
 
 function gadget:RecvSkirmishAIMessage(aiTeam, dataStr)
@@ -681,7 +707,7 @@ function gadget:RecvSkirmishAIMessage(aiTeam, dataStr)
 end
 
 local function SetStartLocation(teamID, x, z)
-    luaSetStartPositions[teamID] = {x = x, y = Spring.GetGroundHeight(x,z), z = z}
+	luaSetStartPositions[teamID] = {x = x, y = Spring.GetGroundHeight(x,z), z = z}
 end
 GG.SetStartLocation = SetStartLocation
 

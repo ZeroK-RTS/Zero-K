@@ -12,8 +12,8 @@ return { bomberheavy = {
   canSubmerge         = false,
   category            = [[FIXEDWING]],
   collide             = false,
-  collisionVolumeOffsets = [[-2 0 0]],
-  collisionVolumeScales  = [[32 12 40]],
+  collisionVolumeOffsets = [[0 0 0]],
+  collisionVolumeScales  = [[32 8 40]],
   collisionVolumeType    = [[box]],
   selectionVolumeOffsets = [[0 0 0]],
   selectionVolumeScales  = [[88 34 88]],
@@ -28,6 +28,7 @@ return { bomberheavy = {
     refuelturnradius = [[150]],
     reallyabomber    = [[1]],
     fighter_pullup_dist = 800, -- pullup at the end of attack dive to avoid hitting terrain
+    normaltex = [[unittextures/bomberheavy_normals.dds]],
   },
 
   explodeAs           = [[GUNSHIPEX]],
@@ -44,7 +45,7 @@ return { bomberheavy = {
   mygravity           = 1,
   noAutoFire          = false,
   noChaseCategory     = [[TERRAFORM FIXEDWING SATELLITE GUNSHIP SUB]],
-  objectName          = [[armcybr.s3o]],
+  objectName          = [[bomberheavy.dae]],
   refuelTime          = 20,
   script              = [[bomberheavy.lua]],
   selfDestructAs      = [[GUNSHIPEX]],
@@ -72,7 +73,7 @@ return { bomberheavy = {
       avoidFeature            = false,
       avoidFriendly           = false,
       burnblow                = true,
-      cegTag                  = [[raventrail]],
+      cegTag                  = [[likhotrail]],
       collideFriendly         = false,
    
       craterBoost             = 1,
@@ -99,7 +100,7 @@ return { bomberheavy = {
       impulseBoost            = 0,
       impulseFactor           = -0.8,
       interceptedByShieldType = 2,
-      model                   = [[wep_m_deathblow.s3o]],
+      model                   = [[wep_bomberheavy.dae]],
       range                   = 500,
       reloadtime              = 1,
       smokeTrail              = false,
@@ -124,7 +125,7 @@ return { bomberheavy = {
       featureDead      = [[HEAP]],
       footprintX       = 2,
       footprintZ       = 2,
-      object           = [[licho_d.s3o]],
+      object           = [[bomberheavy_dead.dae]], -- not mangled, just retextured to wreck
     },
 
     HEAP  = {

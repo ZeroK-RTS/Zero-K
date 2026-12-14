@@ -81,7 +81,7 @@ end
 local bomberDefs = {}
 for i = 1, #UnitDefs do
 	local ud = UnitDefs[i]
-	bomberDefs[i] = (ud.isBomber or ud.isBomberAirUnit or ud.customParams.reallyabomber)
+	bomberDefs[i] = (ud.isBomber or ud.isBomberAirUnit or ud.customParams.reammoseconds)
 end
 
 if (gadgetHandler:IsSyncedCode()) then
@@ -96,7 +96,7 @@ local spGetUnitPosition       = Spring.GetUnitPosition
 local spGetUnitPiecePosition  = Spring.GetUnitPiecePosition
 local spGetUnitVectors        = Spring.GetUnitVectors
 local spGetUnitIsStunned      = Spring.GetUnitIsStunned
-local spGetCommandQueue       = Spring.GetCommandQueue
+local spGetUnitCommands       = Spring.GetUnitCommands
 local spGetUnitCurrentCommand = Spring.GetUnitCurrentCommand
 
 --------------------------------------------------------------------------------
@@ -155,8 +155,6 @@ local rearmRemove = {}
 local cmdIgnoreSelf = false
 -- local totalReservedPad = 0
 
-_G.airpadsData = airpadsData
-
 function gadget:Initialize()
 	local allyteams = Spring.GetAllyTeamList()
 	local teams = Spring.GetTeamList()
@@ -195,7 +193,7 @@ local function InsertCommand(unitID, index, cmdID, params, opts, toReplace)
 	
 	-- workaround for STOP not clearing attack order due to auto-attack
 	-- we set it to hold fire temporarily, revert once commands have been reset
-	local queue = spGetCommandQueue(unitID, -1)
+	local queue = spGetUnitCommands(unitID, -1)
 	local firestate = Spring.Utilities.GetUnitFireState(unitID)
 	spGiveOrderToUnit(unitID, CMD_FIRE_STATE, 0, 0)
 	spGiveOrderToUnit(unitID, CMD_STOP, 0, 0)
@@ -216,7 +214,7 @@ local function InsertCommand(unitID, index, cmdID, params, opts, toReplace)
 				spGiveOrderToUnit(unitID, cmd.id, cmd.params, MakeOptsWithShift(cmd.options))
 				i = i + 1
 			end
-			--local cq = spGetCommandQueue(unitID) for i = 1, #cq do Spring.Echo(cq[i].id) end
+			--local cq = spGetUnitCommands(unitID) for i = 1, #cq do Spring.Echo(cq[i].id) end
 		end
 		if toInsert or index < 0 then
 			spGiveOrderToUnit(unitID, cmdID, params, cmdOpt)
@@ -308,10 +306,7 @@ local function FindNearestAirpad(unitID, team)
 	end
 	-- first go through all the pads to see which ones are unbooked
 	for airpadID,airpadDefID in pairs(airpadsPerAllyteam[allyTeam]) do
-		if spGetUnitIsDead(airpadID) or (not airpadsData[airpadID]) then --rare case. Can happen if airpad is built & die in same frame
-			if (not airpadsData[airpadID]) then
-				Spring.Echo("Warning: airpadsData for " .. airpadID .. " is NIL")
-			end
+		if spGetUnitIsDead(airpadID) then --rare case. Can happen if airpad is built & die in same frame
 			airpadsPerAllyteam[allyTeam][airpadID] = nil
 		else
 		-- Need to ensure that excludedairpad[teamid][padID] is not nil before running!
@@ -334,7 +329,7 @@ local function FindNearestAirpad(unitID, team)
 		local dist = Spring.GetUnitSeparation(unitID, airpadID, true)
 		dist = dist + (50*excessReservation)^2
 		dist = math.min(999998, dist) --clamp to avoid crazy value
-		if (dist < minDist) then
+		if (dist < minDist) and not excludedPads[teamID][airpadID] then
 			minDist = dist
 			closestPad = airpadID
 		end
@@ -372,7 +367,7 @@ local function RequestRearm(unitID, team, forceNow, replaceExisting, followMove)
 	team = team or spGetUnitTeam(unitID)
 	if spGetUnitRulesParam(unitID, "noammo") ~= 1 then
 		local health, maxHealth = Spring.GetUnitHealth(unitID)
-		if health and maxHealth and health > maxHealth - 1 then
+		if (health and maxHealth and health > maxHealth - 1) and ((Spring.GetUnitRulesParam(unitID, "ammoFraction") or 1) >= 1) then
 			return false
 		end
 	end
@@ -392,7 +387,7 @@ local function RequestRearm(unitID, team, forceNow, replaceExisting, followMove)
 	
 	--Spring.Utilities.UnitEcho(unitID, "requesting rearm")
 	local detectedRearm = false
-	local queue = spGetCommandQueue(unitID, -1) or emptyTable
+	local queue = spGetUnitCommands(unitID, -1) or emptyTable
 	local index = #queue + 1
 	for i = 1, #queue do
 		if combatCommands[queue[i].id] then
@@ -513,6 +508,29 @@ local function CancelAirpadReservation(unitID)
 	end
 end
 
+function gadget:UnitReverseBuilt(unitID, unitDefID)
+	local airpadData = airpadsData[unitID]
+	if not airpadData then
+		return
+	end
+
+	local bombers, count = {}, 0
+	for bomberID in pairs(airpadData.reservations.units) do
+		count = count + 1
+		bombers[count] = bomberID
+	end
+
+	for i = 1, count do
+		CancelAirpadReservation(bombers[i])
+	end
+	airpadsData[unitID] = nil
+	airpadsPerAllyteam[Spring.GetUnitAllyTeam(unitID)][unitID] = nil
+
+	for i = 1, count do
+		RequestRearm(bombers[i], nil, false, true)
+	end
+end
+
 function ReserveAirpad(bomberID,airpadID)
 	spSetUnitRulesParam(bomberID, "airpadReservation",1)
 	local reservations = airpadsData[airpadID].reservations
@@ -589,21 +607,6 @@ function gadget:GameFrame(n)
 		RequestRearm(bomberID, nil, true)
 		rearmRequest[bomberID] = nil
 	end
-	
-	if n%120 == 0 then
-		for airpadID, data in pairs(airpadsData) do
-			local _,_,inbuild = spGetUnitIsStunned(airpadID)
-			if inbuild then --if user reclaim airpad, send airplane elsewhere
-				local allyTeam = spGetUnitAllyTeam(airpadID)
-				airpadsPerAllyteam[allyTeam][airpadID] = nil
-				for bomberID in pairs(airpadsData[airpadID].reservations.units) do
-					CancelAirpadReservation(bomberID) -- send anyone who was going here elsewhere
-					RequestRearm(bomberID, nil, false, true) --argument: (bomberID, team, forceNow, replaceExisting)
-				end
-				airpadsData[airpadID] = nil
-			end
-		end
-	end
 	-- track bomber-airpad distance
 	if n%10 == 0 then
 		local airpadRefreshEmptyspot = nil;
@@ -656,6 +659,10 @@ function gadget:GameFrame(n)
 	end
 end
 
+function GG.SetRequireRefuelRaw(bomberID)
+	spSetUnitRulesParam(bomberID, "noammo", 2)
+end
+
 function GG.RequireRefuel(bomberID)
 	return (spGetUnitRulesParam(bomberID, "noammo") == 2)
 end
@@ -674,13 +681,13 @@ function GG.LandComplete(bomberID)
 	spGiveOrderToUnit(bomberID,CMD.WAIT, 0, 0)
 	
 	-- Check queue inheritence
-	local queueLength = spGetCommandQueue(bomberID, 0)
+	local queueLength = Spring.GetUnitCommandCount(bomberID)
 	local cmdID = Spring.GetUnitCurrentCommand(bomberID)
 	if (queueLength == 0 or (queueLength == 1 and (cmdID == CMD_REARM or cmdID == 0))) and
 			(padID and airpadsData[padID] and not airpadsData[padID].mobile) then
-		local padQueueLength = spGetCommandQueue(padID, 0)
+		local padQueueLength = Spring.GetUnitCommandCount(padID)
 		if padQueueLength > 0 then
-			local padQueue = spGetCommandQueue(padID, -1)
+			local padQueue = spGetUnitCommands(padID, -1)
 			for i = 1, #padQueue do
 				padQueue[i][1] = padQueue[i].id
 				padQueue[i][2] = padQueue[i].params
@@ -759,7 +766,8 @@ function gadget:AllowCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdO
 	local noAmmo = spGetUnitRulesParam(unitID, "noammo")
 	if not noAmmo or noAmmo == 0 then
 		local health, maxHealth = Spring.GetUnitHealth(unitID)
-		if ((cmdID == CMD_REARM or cmdID == CMD_FIND_PAD) and not cmdOptions.shift and health > maxHealth - 1) then
+		if (cmdID == CMD_REARM or cmdID == CMD_FIND_PAD) and ((not cmdOptions.shift and health > maxHealth - 1) and
+				((Spring.GetUnitRulesParam(unitID, "ammoFraction") or 1) >= 1)) then
 			return false  -- don't rearm unless damaged or need ammo
 		end
 	elseif noAmmo == 2 or noAmmo==3 then

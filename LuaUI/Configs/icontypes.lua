@@ -15,14 +15,19 @@
 local icontypes = {
   default = {
     size=1.3,
-    radiusadjust=1,
   },
   
   none = {
     size=0,
-    radiusadjust=0,
+    bitmap='icons/empty.png',
   },
   
+-- commander egg
+  commander_egg = {
+    bitmap='icons/commander_egg_icon.dds',
+    size=1.9,
+  },
+
 -- commanders
   commander0 = {
     bitmap='icons/armcommander.dds',
@@ -71,8 +76,7 @@ local icontypes = {
 
   building = {
     bitmap='icons/building.dds',
-    radiusadjust=1,
-    size=0.8,
+    size=1.7,
   },
 
   --------------------------------------------------------------------------------
@@ -795,6 +799,10 @@ local icontypes = {
     bitmap='icons/stealthfighter.dds',
     size=1.7,
   },
+  supportfighter = {
+    bitmap='icons/supportfighter.dds',
+    size=1.7,
+  },
   bomber = {
     bitmap='icons/bomber.dds',
     size=1.8,
@@ -1102,7 +1110,6 @@ local icontypes = {
   power = {
     bitmap='icons/power.dds',
     size=1,
-    radiusadjust=1,
   },
 
   --landmines
@@ -1121,124 +1128,100 @@ local icontypes = {
   factory = {
     bitmap='icons/factory.dds',
     size=2.6,
-    radiusadjust=1,
   },
   fact3 = {
     bitmap='icons/fact3.dds',
     size=2.6,
-    radiusadjust=0,
   },
   factank = {
     bitmap='icons/factank.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facair = {
     bitmap='icons/facair.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facgunship = {
     bitmap='icons/facgunship.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facvehicle = {
     bitmap='icons/facvehicle.dds',
      size=2.6,
-    radiusadjust=0,
   },
   fackbot = {
     bitmap='icons/fackbot.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facwalker = {
     bitmap='icons/facwalker.dds',
     size=2.6,
-    radiusadjust=0,
   },
   facspider = {
     bitmap='icons/facspider.png',
     size=2.6,
-    radiusadjust=0,
   },
   facjumpjet = {
     bitmap='icons/facjumpjet.png',
     size=2.6,
-    radiusadjust=0,
   },
   facamph = {
     bitmap='icons/facamph.png',
     size=2.6,
-    radiusadjust=0,
   },
   facship = {
     bitmap='icons/facship.dds',
     size=2.6,
-    radiusadjust=0,
   },
   fachover = {
     bitmap='icons/fachover.dds',
     size=2.6,
-    radiusadjust=0,
   },
 
   --plates
   padair = {
     bitmap='icons/padair.png',
     size=2.15,
-    radiusadjust=0,
   },
   padamph = {
     bitmap='icons/padamph.png',
     size=2.15,
-    radiusadjust=0,
   },
   padbot = {
     bitmap='icons/padbot.png',
     size=2.15,
-    radiusadjust=0,
   },
   padgunship = {
     bitmap='icons/padgunship.png',
     size=2.15,
-    radiusadjust=0,
   },
   padhover = {
     bitmap='icons/padhover.png',
     size=2.15,
-    radiusadjust=0,
   },
   padjumpjet = {
     bitmap='icons/padjumpjet.png',
     size=2.15,
-    radiusadjust=0,
   },
   padship = {
     bitmap='icons/padship.png',
     size=2.15,
-    radiusadjust=0,
   },
   padspider = {
     bitmap='icons/padspider.png',
     size=2.15,
-    radiusadjust=0,
   },
   padtank = {
     bitmap='icons/padtank.png',
     size=2.15,
-    radiusadjust=0,
   },
   padveh = {
     bitmap='icons/padveh.png',
     size=2.15,
-    radiusadjust=0,
   },
   padwalker = {
     bitmap='icons/padwalker.png',
     size=2.15,
-    radiusadjust=0,
   },
 
   --chicken
@@ -1298,6 +1281,11 @@ local icontypes = {
     bitmap='icons/pw_assault.png',
 	distance = 1.3,
     size = 3.0,
+  },
+  pw_assault_small = {
+    bitmap='icons/pw_assault.png',
+	distance = 1.3,
+    size = 2.1,
   },
   pw_bomberfac = {
     bitmap='icons/pw_bomberfac.png',
@@ -1375,6 +1363,25 @@ local icontypes = {
     size = 3.0,
   },
 }
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- Empty versions of icons for Radar Icons GL4. We set these to preserve size and distance.
+
+local EMPTY_ICON = "icons/empty.png"
+local hiddenIcons = {}
+for name, icon in pairs(icontypes) do
+	local copy = {}
+	for k, v in pairs(icon) do
+		copy[k] = v
+	end
+	copy.bitmap = EMPTY_ICON
+	hiddenIcons[name .. "_hidden"] = copy 
+end
+
+for k, v in pairs(hiddenIcons) do
+	icontypes[k] = v
+end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------

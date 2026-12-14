@@ -33,6 +33,7 @@ return { jumpsumo = {
     midposoffset   = [[0 6 0]],
     modelradius    = [[32]],
     lookahead      = 120,
+    selection_scale = 1.22,
   },
 
   explodeAs           = [[BIG_UNIT]],
@@ -256,6 +257,7 @@ return { jumpsumo = {
     LANDING = {
       name                    = [[Jugglenaut Landing]],
       areaOfEffect            = 340,
+      scarDiameter            = 340,
       canattackground         = false,
       craterBoost             = 4,
       craterMult              = 6,
@@ -266,13 +268,14 @@ return { jumpsumo = {
       },
 
       edgeEffectiveness       = 0,
-      explosionGenerator      = [[custom:FLASH64]],
+      explosionGenerator      = [[custom:land_small]],
       impulseBoost            = 0.5,
       impulseFactor           = 1,
       interceptedByShieldType = 1,
       noSelfDamage            = true,
       range                   = 5,
       reloadtime              = 13,
+      scarIndices             = Shared.SCAR_SET.SUMO,
       soundHit                = [[krog_stomp]],
       soundStart              = [[krog_stomp]],
       soundStartVolume        = 3,

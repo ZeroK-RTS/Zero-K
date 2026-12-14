@@ -122,13 +122,16 @@ local Sounds = {
 			gainmod = 0,
 			pitch = 0.9,
 		},
+		HeatrayQuieter = {
+			file = "sounds/weapon/heatray_fire.wav",
+			gain = 0.5,
+		}
 	},
 }
 
 --------------------------------------------------------------------------------
 -- Automagical sound handling
 --------------------------------------------------------------------------------
-local VFSUtils = VFS.Include('gamedata/VFSUtils.lua')
 
 local optionOverrides = {
 	["weapon/missile/missile_launch_short"] = {
@@ -172,7 +175,7 @@ local ignoredExtensions = {
 local function AutoAdd(subDir, generalOpts)
 	generalOpts = generalOpts or {}
 
-	local dirList = RecursiveFileSearch("sounds/" .. subDir)
+	local dirList = VFS.DirList("sounds/" .. subDir, nil, nil, true)
 	for i = 1, #dirList do
 		local fullPath = dirList[i]
 		local pathPart, ext = fullPath:match("sounds/(.*)%.(.*)")

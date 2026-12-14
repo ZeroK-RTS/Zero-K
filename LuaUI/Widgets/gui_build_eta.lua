@@ -32,24 +32,21 @@ local fontSize = 8
 local displayETA = true
 local previousFullview = false
 
+i18nPrefix = 'buildeta_'
 options_path = 'Settings/Interface/Build ETA'
 options_order = { 'showonlyonshift', 'showforicons', 'fontsize', 'drawHeight'}
 options = {
 	showonlyonshift = {
-		name = 'Show only on shift',
 		type = 'bool',
 		value = false,
 		noHotkey = true,
 	},
 	showforicons = {
-		name = 'Show for icons',
-		desc = 'Whether to show for radar icons during strategic zoom.',
 		type = 'bool',
 		value = false,
 		noHotkey = true,
 	},
 	fontsize = {
-		name = 'Size',
 		type = 'number',
 		value = 9,
 		min = 2, max = 100, step = 1,
@@ -58,7 +55,6 @@ options = {
 		end,
 	},
 	drawHeight = {
-		name = 'Display Height',
 		type = 'number',
 		value = 1500,
 		min = 0, max = 5000, step = 1,
@@ -93,7 +89,7 @@ local function MakeETA(unitID,unitDefID)
 		rate     = nil,
 		lastNewTime = nil,
 		timeLeft = nil,
-		yoffset  = Spring.Utilities.GetUnitHeight(ud) + 14,
+		yoffset  = Spring.Utilities.GetUnitHeight(ud) + 14 + (tonumber(ud.customParams.health_bar_height) or 0),
 	}
 end
 
@@ -323,7 +319,7 @@ end
 local spGetUnitViewPosition = Spring.GetUnitViewPosition
 local spIsUnitIcon = Spring.IsUnitIcon
 local function DrawEtaText(unitID, timeLeft,yoffset, negative)
-	if not options.showforicons.value and spIsUnitIcon(unitID) then
+	if not options.showforicons.value and spIsUnitIcon(unitID) or Spring.GetUnitRulesParam(unitID, "no_eta_display") then
 		return
 	end
 
@@ -337,8 +333,15 @@ local function DrawEtaText(unitID, timeLeft,yoffset, negative)
 	local x, y, z = spGetUnitViewPosition(unitID)
 	
 	if x and y and z then
+		local heightMult = Spring.GetUnitRulesParam(unitID, "currentModelScale") or 1
+		-- Include the raised anchor, billboard offset, text and outline.
+		-- Keep a loose bound so labels at the screen edge still draw.
+		local radius = 5 + fontSize*(#etaStr + 2)
+		if not Spring.IsSphereInView(x, y + yoffset*heightMult, z, radius) then
+			return
+		end
 		gl.PushMatrix()
-			gl.Translate(x, y + yoffset, z)
+			gl.Translate(x, y + yoffset*heightMult, z)
 			gl.Billboard()
 			gl.Translate(0, 5 ,0)
 			gl.Text(etaStr, 0, 0, fontSize, "co")

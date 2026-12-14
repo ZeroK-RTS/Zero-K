@@ -2,16 +2,16 @@
 --------------------------------------------------------------------------------
 
 function widget:GetInfo()
-  return {
-    name      = "Unit Start State",
-    desc      = "Configurable starting unit states for units",
-    author    = "GoogleFrog",
-    date      = "13 April 2011", --last update: 29 January 2014
-    license   = "GNU GPL, v2 or later",
-	handler   = false,
-    layer     = 1,
-    enabled   = true,  --  loaded by default?
-  }
+	return {
+		name      = "Unit Start State",
+		desc      = "Configurable starting unit states for units",
+		author    = "GoogleFrog",
+		date      = "13 April 2011", --last update: 29 January 2014
+		license   = "GNU GPL, v2 or later",
+		handler   = false,
+		layer     = 1,
+		enabled   = true,  --  loaded by default?
+	}
 end
 
 --------------------------------------------------------------------------------
@@ -19,7 +19,7 @@ end
 
 VFS.Include("LuaRules/Configs/customcmds.h.lua")
 
-local overkillPrevention, overkillPreventionBlackHole, _, overkillPreventionLobster = include("LuaRules/Configs/overkill_prevention_defs.lua")
+local overkillPrevention, overkillPreventionBlackHole, _, overkillPreventionLobster, OVERKILL_STATES = include("LuaRules/Configs/overkill_prevention_defs.lua")
 local baitPreventionDefault = include("LuaRules/Configs/bait_prevention_defs.lua")
 local alwaysHoldPos, holdPosException, dontFireAtRadarUnits, factoryDefs = VFS.Include("LuaUI/Configs/unit_state_defaults.lua")
 local defaultSelectionRank = VFS.Include(LUAUI_DIRNAME .. "Configs/selection_rank.lua")
@@ -33,46 +33,59 @@ local unitsToFactory = {} -- [unitDefName] = factoryDefName
 local preventBaitTip = "\nAvoidance is disabled for units with Force Fire (only for the target), Attack Move or Patrol commands."
 local badTargetDescStr = "\n\nAvoid Bad Targets prevents auto-aim at low value targets. It is disabled for units with Force Fire (only for the target), Attack Move or Patrol commands. The lowest level avoids armoured targets (excluding Crab) while levels Light to Heavy ignore unidentified radar dots."
 
+local blueprintCopyDefaults = {
+	{[[factoryplane]],   2},
+	{[[factoryamph]],    2},
+	{[[factorycloak]],   2},
+	{[[factorygunship]], 4},
+	{[[factoryhover]],   2},
+	{[[factoryjump]],    3},
+	{[[factoryveh]],     3},
+	{[[factoryshield]],  3},
+	{[[factoryship]],    3},
+	{[[factoryspider]],  4},
+	{[[factorytank]],    2},
+}
 
 local tooltipFunc = {}
 local tooltips = {
 	movestate = {
-		[-1] = "Inherit from factory",
+		[-1] = "Inherit Movestate from factory",
 		[0] = "Hold position",
 		[1] = "Maneuver",
 		[2] = "Roam",
 	},
 	firestate = {
-		[-1] = "Inherit from factory",
+		[-1] = "Inherit Firestate from factory",
 		[0] = "Hold fire",
 		[1] = "Return fire",
 		[2] = "Fire at will",
 	},
 	priority = {
-		[-1] = "Inherit from factory",
+		[-1] = "Inherit Nanoframe Build Priority from factory",
 		[0] = "Low priority",
 		[1] = "Normal priority",
 		[2] = "High priority",
 	},
 	retreat = {
-		[-1] = "Inherit from factory",
+		[-1] = "Inherit Retreat State from factory",
 		[0] = "Never Retreat",
 		[1] = "Retreat at 30% health",
 		[2] = "Retreat at 65% health",
 		[3] = "Retreat at 99% health",
 	},
 	auto_call_transport = {
-		[-1] = "Inherit from factory",
+		[-1] = "Inherit Auto-Call Transport from factory",
 		[0] = "Disabled",
 		[1] = "Enabled",
 	},
 	flylandstate = {
-		[-1] = "Inherit from factory",
+		[-1] = "Inherit Fly/Land State from factory",
 		[0] = "Fly when idle",
 		[1] = "Land when idle",
 	},
 	floatstate = {
-		[-1] = "Inherit from factory",
+		[-1] = "Inherit Water Float State from factory",
 		[0] = "Never float",
 		[1] = "Float to attack",
 		[2] = "Float to attack or when idle",
@@ -83,16 +96,16 @@ local tooltips = {
 		[2] = "Always Gather",
 	},
 	selectionrank = {
-		[0] = "0",
-		[1] = "1",
-		[2] = "2",
-		[3] = "3",
+		[0] = "Selection Rank 0",
+		[1] = "Selection Rank 1",
+		[2] = "Selection Rank 2",
+		[3] = "Selection Rank 3",
 	},
 	formationrank = {
-		[0] = "0",
-		[1] = "1",
-		[2] = "2",
-		[3] = "3",
+		[0] = "Formation Rank 0",
+		[1] = "Formation Rank 1",
+		[2] = "Formation Rank 2",
+		[3] = "Formation Rank 3",
 	},
 	prevent_bait = {
 		[0] = "Disable target avoidance.",
@@ -103,9 +116,10 @@ local tooltips = {
 	},
 	overkill_prevention = {
 		[0] = "Disabled.",
-		[1] = "Enabled only for automatically aquired targets when set to Fire At Will.",
-		[2] = "Enabled when the unit is set to Fire At Will.",
-		[3] = "Always enabled.",
+		[1] = "Enabled only for automatically aquired targets.",
+		[2] = "Enabled when set to fire Fire At Will for all target.",
+		[3] = "Enabled except when manually queued with a single attack command.",
+		[4] = "Always enabled."
 	},
 	fire_at_shield = {
 		[0] = "Disabled.",
@@ -123,6 +137,79 @@ for name, values in pairs(tooltips) do
 	end
 end
 
+-- The command panel's own icons for each state, so the settings show the same
+-- picture the player clicks in-game. Each list is the items of an Epic Menu
+-- 'iconButtonRow' option: key is the stored value, icon is the button's
+-- picture and desc its tooltip.
+local STATE_IMAGE_DIR = 'LuaUI/Images/commands/states/'
+-- generate a table of multiple {key, icon, desc} that iconButtonRow is looking for.
+-- 'key' gets coppied to 'value' gui_epicmenu.lua AddOption
+local function StateItems(images, tooltipList)
+	local items = {}
+	for i = 1, #images do
+		items[i] = {key = i - 1, icon = STATE_IMAGE_DIR .. images[i], desc = tooltipList[i - 1]}
+	end
+	return items
+end
+-- generate a table of multiple {key, icon, desc} that iconButtonRow is looking for.
+-- 'key' gets coppied to 'value' gui_epicmenu.lua AddOption
+local function BoolStateItems(statename, imagefalse, imagetrue)
+	return {
+		{key = false, icon = STATE_IMAGE_DIR .. imagefalse, desc = statename .. ": Disabled"},
+		{key = true , icon = STATE_IMAGE_DIR .. imagetrue, desc = statename .. ": Enabled"}
+	}
+end
+
+-- -1 is "inherit from factory": shown with the factory plate icon in front of
+-- the state icons.
+-- TODO: replace the icon for "inherit from Factory"
+local INHERIT_ICON = 'LuaUI/Images/factoryarrow.png'
+-- Takes an iconButtonRow items table and tacks on the "inherit from factory" button to the front.
+local function WithInherit(items, tooltipList)
+	local withInherit = {{key = -1, icon = INHERIT_ICON, name = "Factory", desc = tooltipList[-1]}}
+	for i = 1, #items do
+		withInherit[i + 1] = items[i]
+	end
+	return withInherit
+end
+
+local stateItems = {
+	firestate = StateItems({"fire_hold.png", "fire_return.png", "fire_atwill.png"}, tooltips.firestate),
+	movestate = StateItems({"move_hold.png", "move_engage.png", "move_roam.png"}, tooltips.movestate),
+	priority = StateItems({"wrench_low.png", "wrench_med.png", "wrench_high.png"}, tooltips.priority),
+	misc_priority = StateItems({"wrench_low_other.png", "wrench_med_other.png", "wrench_high_other.png"}, tooltips.priority),
+	retreat = StateItems({"retreat_off.png", "retreat_30.png", "retreat_60.png", "retreat_90.png"}, tooltips.retreat),
+	auto_call_transport = StateItems({"auto_call_off.png", "auto_call_on.png"}, tooltips.auto_call_transport),
+	selectionrank = StateItems({"selection_rank_0.png", "selection_rank_1.png", "selection_rank_2.png", "selection_rank_3.png"}, tooltips.selectionrank),
+	floatstate = StateItems({"amph_sink.png", "amph_attack.png", "amph_float.png"}, tooltips.floatstate),
+	grey_goo = StateItems({"goo_off.png", "goo_on.png", "goo_cloak.png"}, tooltips.goostate),
+	formationrank = StateItems({"formation_rank_0.png", "formation_rank_1.png", "formation_rank_2.png", "formation_rank_3.png"}, tooltips.formationrank),
+	overkill_prevention = StateItems({"overkill_off.png", "overkill_auto_target.png", "overkill_fire_at_will.png", "overkill_on_except_single.png", "overkill_on.png"}, tooltips.overkill_prevention),
+	prevent_bait = StateItems({"bait_off_alternate.png", "bait_1.png", "bait_2.png", "bait_3.png" ,"bait_4.png"}, tooltips.prevent_bait),
+	flylandstate = StateItems({"fly_on.png", "fly_off.png"}, tooltips.flylandstate),
+
+	repeat_queue = BoolStateItems('Repeat', "repeat_off.png", "repeat_on.png"),
+	auto_assist = BoolStateItems('Auto Assist', "autoassist_off.png", "autoassist_on.png"),
+	highTrajectoryType = BoolStateItems("High Trajectory Fire", "traj_low.png", "traj_high.png" ),
+	airstrafecontrol = BoolStateItems("Airstrafe Control", "strafe_off.png", "strafe_on.png"),
+	smartai = BoolStateItems("Smart AI", "bulb_off.png", "bulb_on.png"),
+	loopback_attack = BoolStateItems("Fighter Loopback", "plane_strafe_on.png", "plane_strafe_off.png"),
+	tactical_ai_transport = BoolStateItems("Transport AI", "auto_call_off.png", "auto_call_on.png"),
+	fire_at_radar = BoolStateItems("Fire at Radar", "stealth_off.png", "stealth_on.png"),
+	wardshield = BoolStateItems("Fire at Shields", "ward_off.png", "ward_on.png"),
+	wardenemies = BoolStateItems("Fire Towards Enemies ", "shoot_towards_off.png", "shoot_towards_on.png"),
+	personalcloak = BoolStateItems("Personal Cloak", "cloak_off.png", "cloak_on.png"), -- TODO:  Something wrong with this (no option highlighed under default settings)
+	areacloak = BoolStateItems("Area Cloak", "areacloak_off.png", "areacloak_on.png"),
+	gravity = BoolStateItems("Gravity Push/Pull", "pull_alt.png", "push_alt.png"),
+	on_off = BoolStateItems("Set On/Off", "off.png", "on.png"),
+	enableattack = BoolStateItems("Enable Force Attack", "disableattack_off.png", "disableattack_on.png"),
+}
+stateItems.firestate_with_inherit = WithInherit(stateItems.firestate, tooltips.firestate)
+stateItems.movestate_with_inherit = WithInherit(stateItems.movestate, tooltips.movestate)
+stateItems.priority_with_inherit = WithInherit(stateItems.priority, tooltips.priority)
+stateItems.retreat_with_inherit = WithInherit(stateItems.retreat, tooltips.retreat)
+stateItems.flylandstate_with_inherit = WithInherit(stateItems.flylandstate, tooltips.flylandstate)
+stateItems.auto_call_transport_with_inherit = WithInherit(stateItems.auto_call_transport, tooltips.auto_call_transport)
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
@@ -167,6 +254,7 @@ options_order = {
 	'commander_auto_call_transport_2',
 	'commander_selection_rank',
 	'commander_formation_rank',
+	'commander_blueprint_copy_text',
 }
 
 options = {
@@ -533,99 +621,115 @@ options = {
 	commander_firestate0 = {
 		name = "  Firestate",
 		desc = "Values: hold fire, return fire, fire at will",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = 2, -- commander are fire@will by default
-		min = 0, -- most firestates are -1 but no factory/unit build comm (yet)
-		max = 2,
-		step = 1,
 		path = "Settings/Unit Behaviour/Default States/Misc",
-		tooltipFunction = tooltipFunc.firestate,
+		items = stateItems.firestate, -- most firestates can inherit but no factory/unit build comm (yet)
 	},
 
 	commander_movestate1 = {
 		name = "  Movestate",
 		desc = "Values: hold position, maneuver, roam",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = 1,
-		min = 0,-- no factory/unit build comm (yet)
-		max = 2,
-		step = 1,
 		path = "Settings/Unit Behaviour/Default States/Misc",
-		tooltipFunction = tooltipFunc.movestate,
+		items = stateItems.movestate, -- no factory/unit build comm (yet)
 	},
 
 	commander_constructor_buildpriority = {
 		name = "  Constructor Build Priority",
 		desc = "Values: Low, Normal, High",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = 1,
-		min = 0,
-		max = 2,
-		step = 1,
 		path = "Settings/Unit Behaviour/Default States/Misc",
-		tooltipFunction = tooltipFunc.priority,
+		items = stateItems.priority,
 	},
 
 	commander_misc_priority = {
 		name = "  Miscellaneous Priority",
 		desc = "Values: Low, Normal, High",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = 1,
-		min = 0,
-		max = 2,
-		step = 1,
 		path = "Settings/Unit Behaviour/Default States/Misc",
-		tooltipFunction = tooltipFunc.priority,
+		items = stateItems.misc_priority,
 	},
 
 	commander_retreat = {
 		name = "  Retreat At Value",
 		desc = "Values: no retreat, 30%, 65%, 99% health remaining",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = 0,
-		min = 0,
-		max = 3,
-		step = 1,
 		path = "Settings/Unit Behaviour/Default States/Misc",
-		tooltipFunction = tooltipFunc.retreat,
+		items = stateItems.retreat,
 	},
 	
 	commander_auto_call_transport_2 = {
 		name = "  Auto Call Transport",
 		desc = "Values: Disabled, Enabled",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = 0,
-		min = 0,
-		max = 1,
-		step = 1,
 		path = "Settings/Unit Behaviour/Default States/Misc",
+		items = stateItems.auto_call_transport,
 		tooltipFunction = tooltipFunc.auto_call_transport,
 	},
 
 	commander_selection_rank = {
 		name = "  Selection Rank",
 		desc = "Selection Rank: when selecting multiple units only those of highest rank are selected. Hold shift to ignore rank.",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = 3,
-		min = 0,
-		max = 3,
-		step = 1,
 		path = "Settings/Unit Behaviour/Default States/Misc",
-		tooltipFunction = tooltipFunc.selectionrank,
+		items = stateItems.selectionrank,
 	},
 
 	commander_formation_rank = {
 		name = "  Formation Rank",
 		desc = "Formation Rank: units of lower rank line up in front of units of higher rank when given line movement orders.",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = 2,
-		min = 0,
-		max = 3,
-		step = 1,
 		path = "Settings/Unit Behaviour/Default States/Misc",
+		items = stateItems.auto_call_transport,
 		tooltipFunction = tooltipFunc.formationrank,
 	},
+	
+	commander_blueprint_copy_text = {
+		name = 'Enginner Plop Blueprint Copy',
+		type = 'text',
+		value = "Engineer commanders automatically copy a build option from the factory they plop at the start of the game. The default can be changed below. Also, blueprints can be changed during the game with the Copy Factory Blueprint command.",
+		path = "Settings/Unit Behaviour/Default States/Misc/Blueprint",
+	},
 }
+
+do
+	for i = 1, #blueprintCopyDefaults do
+		local factoryName = blueprintCopyDefaults[i][1]
+		local defaultBuildIndex = blueprintCopyDefaults[i][2]
+		local ud = UnitDefNames[factoryName]
+		if ud then
+			local buildList = ud.buildOptions
+			local defName = "blueprint_copy_" .. factoryName
+			local items = {}
+			local default
+			for j = 1, #buildList do
+				local bud = UnitDefs[buildList[j]]
+				if bud then
+					items[#items + 1] = {key = bud.name, name = Spring.Utilities.GetHumanName(bud)}
+					if #items == defaultBuildIndex then
+						default = bud.name
+					end
+				end
+			end
+			options[defName] = {
+				name = Spring.Utilities.GetHumanName(ud),
+				type = 'radioButton',
+				items = items,
+				value = default,
+				path = "Settings/Unit Behaviour/Default States/Misc/Blueprint",
+			}
+			options_order[#options_order+1] = defName
+		end
+	end
+end
 
 local tacticalAIUnits = {}
 local wardFireUnits = {}
@@ -637,7 +741,10 @@ do
 			local unitDefName = unitDefID and UnitDefs[unitDefID]
 			unitDefName = unitDefName and unitDefName.name
 			if unitDefName then
-				tacticalAIUnits[unitDefName] = {value = (behaviourData.defaultAIState or behaviourDefaults.defaultState) == 1}
+				tacticalAIUnits[unitDefName] = {
+					value = (behaviourData.defaultAIState or behaviourDefaults.defaultState) == 1,
+					commandType = behaviourData.alternateStateToggle or "default",
+				}
 			end
 			if behaviourData.hasWardFire then
 				wardFireUnits[unitDefName] = (behaviourData.wardFireDefault and 1) or 0
@@ -661,7 +768,6 @@ local function addLabel(text, path) -- doesn't work with order
 end
 
 local function addUnit(defName, path)
-
 	if unitAlreadyAdded[defName] then
 		return
 	end
@@ -678,7 +784,9 @@ local function addUnit(defName, path)
 
 	options[defName .. "_label"] = {
 		name = "label",
-		type = 'label',
+		type = 'iconlabel',
+		margin = {0, 30, 0, 0},
+		icon = "unitpics/" .. UnitDefNames[defName].buildpicname,
 		value = Spring.Utilities.GetHumanName(ud),
 		path = path,
 	}
@@ -688,13 +796,10 @@ local function addUnit(defName, path)
 		options[defName .. "_firestate0"] = {
 			name = "  Firestate",
 			desc = "Values: inherit from factory, hold fire, return fire, fire at will",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = ud.fireState, -- most firestates are -1
-			min = -1,
-			max = 2,
-			step = 1,
 			path = path,
-			tooltipFunction = tooltipFunc.firestate,
+			items = stateItems.firestate_with_inherit,
 		}
 		options_order[#options_order+1] = defName .. "_firestate0"
 	end
@@ -703,27 +808,34 @@ local function addUnit(defName, path)
 		options[defName .. "_movestate1"] = {
 			name = "  Movestate",
 			desc = "Values: inherit from factory, hold position, maneuver, roam",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = ud.moveState,
-			min = -1,
-			max = 2,
-			step = 1,
 			path = path,
-			tooltipFunction = tooltipFunc.movestate,
+			items = stateItems.movestate_with_inherit,
 		}
 		options_order[#options_order+1] = defName .. "_movestate1"
+	end
+
+	if ud.highTrajectoryType == 2 then
+		options[defName .. "_high_trajectory_1"] = {
+			name = "  Shoot High Trajectory",
+			desc = "Shoot High Trajectory: check box to turn it on",
+			type = 'iconButtonRow',
+			value = false,
+			path = path,
+			items = stateItems.highTrajectoryType,
+		}
+		options_order[#options_order+1] = defName .. "_high_trajectory_1"
 	end
 
 	if (ud.canFly) then
 		options[defName .. "_flylandstate_1"] = {
 			name = "  Fly/Land State",
 			desc = "Values: inherit from factory, fly, land",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = (ud.customParams and ud.customParams.landflystate and ((ud.customParams.landflystate == "1" and 1) or 0)) or -1,
-			min = -1,
-			max = 1,
-			step = 1,
 			path = path,
+			items = stateItems.flylandstate_with_inherit,
 			tooltipFunction = tooltipFunc.flylandstate,
 		}
 		options_order[#options_order+1] = defName .. "_flylandstate_1"
@@ -731,12 +843,10 @@ local function addUnit(defName, path)
 		options[defName .. "_flylandstate_1_factory"] = {
 			name = "  Fly/Land State for factory",
 			desc = "Values: fly, land",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = (ud.customParams and ud.customParams.landflystate and ud.customParams.landflystate == "1" and 1) or 0,
-			min = 0,
-			max = 1,
-			step = 1,
 			path = path,
+			items = stateItems.flylandstate,
 			tooltipFunction = tooltipFunc.flylandstate,
 		}
 		options_order[#options_order+1] = defName .. "_flylandstate_1_factory"
@@ -746,20 +856,22 @@ local function addUnit(defName, path)
 		options[defName .. "_repeat"] = {
 			name = "  Repeat",
 			desc = "Repeat construction queue.",
-			type = 'bool',
+			type = 'iconButtonRow',
 			value = false,
 			path = path,
+			items = stateItems.repeat_queue,
 		}
 		options_order[#options_order+1] = defName .. "_repeat"
 	end
-	
+
 	if factoryDefs[unitDefID] then
 		options[defName .. "_auto_assist"] = {
 			name = "  Auto Assist",
 			desc = "Newly built constructors assist the factory",
-			type = 'bool',
+			type = 'iconButtonRow',
 			value = false,
 			path = path,
+			items = stateItems.auto_assist,
 		}
 		options_order[#options_order+1] = defName .. "_auto_assist"
 	end
@@ -768,9 +880,10 @@ local function addUnit(defName, path)
 		options[defName .. "_airstrafe1"] = {
 			name = "  Air Strafe",
 			desc = "Air Strafe: check box to turn it on",
-			type = 'bool',
+			type = 'iconButtonRow',
 			value = ud.customParams.airstrafecontrol == "1",
 			path = path,
+			items = stateItems.airstrafecontrol,
 		}
 		options_order[#options_order+1] = defName .. "_airstrafe1"
 	end
@@ -779,12 +892,10 @@ local function addUnit(defName, path)
 		options[defName .. "_floattoggle"] = {
 			name = "  Float State",
 			desc = "Values: Never float, float to attack, float to attack or when idle",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = (ud.customParams and ud.customParams.floattoggle) or 1,
-			min = 0,
-			max = 2,
-			step = 1,
 			path = path,
+			items = stateItems.floatstate,
 			tooltipFunction = tooltipFunc.floatstate,
 		}
 		options_order[#options_order+1] = defName .. "_floattoggle"
@@ -794,12 +905,10 @@ local function addUnit(defName, path)
 		options[defName .. "_goostate"] = {
 			name = "  Puppy Goo",
 			desc = "Values: Never gather, Gather when not cloaked, Always Gather",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = (ud.customParams and ud.customParams.grey_goo) or 1,
-			min = 0,
-			max = 2,
-			step = 1,
 			path = path,
+			items = stateItems.grey_goo,
 			tooltipFunction = tooltipFunc.goostate,
 		}
 		options_order[#options_order+1] = defName .. "_goostate"
@@ -808,13 +917,10 @@ local function addUnit(defName, path)
 	options[defName .. "_buildpriority_0"] = {
 		name = "  Nanoframe Build Priority",
 		desc = "Values: Inherit, Low, Normal, High",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = -1,
-		min = -1,
-		max = 2,
-		step = 1,
 		path = path,
-		tooltipFunction = tooltipFunc.priority,
+		items = stateItems.priority_with_inherit,
 	}
 	options_order[#options_order+1] = defName .. "_buildpriority_0"
 
@@ -822,17 +928,15 @@ local function addUnit(defName, path)
 		options[defName .. "_buildpriority_0"].value = 1
 	end
 
-	if ud.canAssist and ud.buildSpeed ~= 0 then
+	-- The engine sets canAssist = false for every factory, plates included.
+	if (ud.canAssist or (ud.isFactory and not ud.customParams.nobuildpower)) and ud.buildSpeed ~= 0 then
 		options[defName .. "_constructor_buildpriority"] = {
 			name = "  Constructor Build Priority",
 			desc = "Values: Low, Normal, High",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = 1,
-			min = 0,
-			max = 2,
-			step = 1,
 			path = path,
-			tooltipFunction = tooltipFunc.priority,
+			items = stateItems.priority,
 		}
 		options_order[#options_order+1] = defName .. "_constructor_buildpriority"
 	end
@@ -841,27 +945,22 @@ local function addUnit(defName, path)
 		options[defName .. "_misc_priority"] = {
 			name = "  Miscellaneous Priority",
 			desc = "Values: Low, Normal, High",
-			type = 'number',
-			value = ud.customParams.priority_misc,
-			min = 0,
-			max = 2,
-			step = 1,
+			type = 'iconButtonRow',
+			value = tonumber(ud.customParams.priority_misc), -- customParams are strings, item keys are numbers
 			path = path,
-			tooltipFunction = tooltipFunc.priority,
+			items = stateItems.misc_priority,
 		}
 		options_order[#options_order+1] = defName .. "_misc_priority"
 	end
-	
+
 	if ud.isMobileBuilder and not ud.isAirUnit and not ud.cantBeTransported then
 		options[defName .. "_auto_call_transport_2"] = {
 			name = "  Auto Call Transport",
 			desc = "Values: Inherit, Disabled, Enabled",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = -1,
-			min = -1,
-			max = 1,
-			step = 1,
 			path = path,
+			items = stateItems.auto_call_transport_with_inherit,
 			tooltipFunction = tooltipFunc.auto_call_transport,
 		}
 		options_order[#options_order+1] = defName .. "_auto_call_transport_2"
@@ -869,28 +968,23 @@ local function addUnit(defName, path)
 		options[defName .. "_auto_call_transport_2"] = {
 			name = "  Auto Call Transport",
 			desc = "Values: Disabled, Enabled",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = 0,
-			min = 0,
-			max = 1,
-			step = 1,
 			path = path,
+			items = stateItems.auto_call_transport,
 			tooltipFunction = tooltipFunc.auto_call_transport,
 		}
 		options_order[#options_order+1] = defName .. "_auto_call_transport_2"
 	end
-	
+
 	if (ud.canMove or ud.isFactory) then
 		options[defName .. "_retreatpercent"] = {
 			name = "  Retreat at value",
-			desc = "Values: inherit from factory, no retreat, 33%, 65%, 99% health remaining",
-			type = 'number',
-			value = -1,
-			min = -1,
-			max = 3,
-			step = 1,
+			desc = "Values: inherit from factory, no retreat, 30%, 65%, 99% health remaining",
+			type = 'iconButtonRow',
+			value = (ud.isFactory and 0) or -1,
 			path = path,
-			tooltipFunction = tooltipFunc.retreat,
+			items = stateItems.retreat_with_inherit,
 		}
 		options_order[#options_order+1] = defName .. "_retreatpercent"
 	end
@@ -898,49 +992,57 @@ local function addUnit(defName, path)
 	options[defName .. "_selection_rank"] = {
 		name = "  Selection Rank",
 		desc = "Selection Rank: when selecting multiple units only those of highest rank are selected. Hold shift to ignore rank.",
-		type = 'number',
+		type = 'iconButtonRow',
 		value = defaultSelectionRank[unitDefID] or 3,
-		min = 0,
-		max = 3,
-		step = 1,
 		path = path,
-		tooltipFunction = tooltipFunc.selectionrank,
+		items = stateItems.selectionrank,
 	}
 	options_order[#options_order+1] = defName .. "_selection_rank"
-	
+
 	if ud.canMove and not ud.isFactory and not (ud.springCategories.fixedwing) then
 		options[defName .. "_formation_rank"] = {
 			name = "  Formation Rank",
 			desc = "Formation Rank: set rank in formation",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = 2,
-			min = 0,
-			max = 3,
-			step = 1,
 			path = path,
+			items = stateItems.formationrank,
 			tooltipFunction = tooltipFunc.formationrank,
 		}
 		options_order[#options_order+1] = defName .. "_formation_rank"
 	end
-	
+
 	if tacticalAIUnits[defName] then
-		options[defName .. "_tactical_ai_2"] = {
-			name = "  Smart AI",
-			desc = "Smart AI: check box to turn it on",
-			type = 'bool',
-			value = tacticalAIUnits[defName].value,
-			path = path,
-		}
-		options_order[#options_order+1] = defName .. "_tactical_ai_2"
+		if tacticalAIUnits[defName].commandType == "default" then
+			options[defName .. "_tactical_ai_2"] = {
+				name = "  Smart AI",
+				desc = "Smart AI: check box to turn it on",
+				type = 'iconButtonRow',
+				value = tacticalAIUnits[defName].value,
+				path = path,
+				items = stateItems.smartai,
+			}
+			options_order[#options_order+1] = defName .. "_tactical_ai_2"
+		elseif tacticalAIUnits[defName].commandType == "loopAttack" then
+			options[defName .. "_loop_attack"] = {
+				name = "  Attack Style: check the box to have the plane loop attack and uncheck for strafe.",
+				type = 'iconButtonRow',
+				value = true,
+				path = path,
+				items = stateItems.loopback_attack
+			}
+			options_order[#options_order+1] = defName .. "_loop_attack"
+		end
 	end
-	
+
 	if (ud.transportCapacity >= 1) and ud.canFly then
 		options[defName .. "_tactical_ai_transport"] = {
 			name = "  Transport AI",
 			desc = "Transport AI: check box to have transports ferry units automatically.",
-			type = 'bool',
+			type = 'iconButtonRow',
 			value = ud.metalCost < 200, -- Automatically enabled for light transports.
 			path = path,
+			items = stateItems.tactical_ai_transport
 		}
 		options_order[#options_order+1] = defName .. "_tactical_ai_transport"
 	end
@@ -948,10 +1050,11 @@ local function addUnit(defName, path)
 	if dontFireAtRadarUnits[unitDefID] ~= nil then
 		options[defName .. "_fire_at_radar"] = {
 			name = "  Fire at radar",
-			desc = "Check box to make these units fire at radar. All other units fire at radar but these have the option not to.",
-			type = 'bool',
+			desc = "Fire at radar: Set whether precise units with high reload time fire on uncertain enemy positions within radar",
+			type = 'iconButtonRow',
 			value = dontFireAtRadarUnits[unitDefID],
 			path = path,
+			items = stateItems.fire_at_radar,
 		}
 		options_order[#options_order+1] = defName .. "_fire_at_radar"
 	end
@@ -960,13 +1063,14 @@ local function addUnit(defName, path)
 	if overkillPrevention then
 		options[defName .. "_overkill_prevention0"] = {
 			name = "  Overkill Prevention",
-			desc = "Control when the unit tries to prevent overkill. This is done by not shooting at units that are already likely to die due to incoming fire.",
-			type = 'number',
+			desc = "Control when the unit tries to prevent overkill. This causes units to not shoot at targets that are already likely to die due to incoming fire.",
+			type = 'iconButtonRow',
 			value = overkillPrevention,
-			min = 0,
-			max = 3,
-			step = 1,
+			-- min = 0,
+			-- max = OVERKILL_STATES - 1,
+			-- step = 1,
 			path = path,
+			items = stateItems.overkill_prevention,
 			tooltipFunction = tooltipFunc.overkill_prevention,
 		}
 		options_order[#options_order+1] = defName .. "_overkill_prevention0"
@@ -975,14 +1079,15 @@ local function addUnit(defName, path)
 	if wardFireUnits[defName] then
 		local def = wardFireUnits[defName]
 		local wardCmd = wardFireCmdID[defName]
-		
+
 		if wardCmd == CMD_FIRE_AT_SHIELD then
 			options[defName .. "_fire_at_shield"] = {
 				name = "  Fire at Shields",
 				desc = "Shoot at the shields of Thugs, Felons and Convicts when nothing else is in range.",
-				type = 'bool',
+				type = 'iconButtonRow',
 				value = (wardFireUnits[defName] == 1),
 				path = path,
+				items = stateItems.wardshield,
 				tooltipFunction = tooltipFunc.prevent_bait,
 			}
 			options_order[#options_order+1] = defName .. "_fire_at_shield"
@@ -990,9 +1095,10 @@ local function addUnit(defName, path)
 			options[defName .. "_fire_towards_enemy"] = {
 				name = "  Fire Towards Enemies",
 				desc = "Shoot towards the closest enemy when nothing else is in range.",
-				type = 'bool',
+				type = 'iconButtonRow',
 				value = (wardFireUnits[defName] == 1),
 				path = path,
+				items = stateItems.wardenemies,
 				tooltipFunction = tooltipFunc.prevent_bait,
 			}
 			options_order[#options_order+1] = defName .. "_fire_towards_enemy"
@@ -1003,12 +1109,10 @@ local function addUnit(defName, path)
 		options[defName .. "_prevent_bait"] = {
 			name = "  Avoid bad targets",
 			desc = "Avoid shooting at low value targets, set by a threshold.",
-			type = 'number',
+			type = 'iconButtonRow',
 			value = baitPreventionDefault[unitDefID],
-			min = 0,
-			max = 4,
-			step = 1,
 			path = path,
+			items = stateItems.prevent_bait,
 			tooltipFunction = tooltipFunc.prevent_bait,
 		}
 		options_order[#options_order+1] = defName .. "_prevent_bait"
@@ -1018,11 +1122,24 @@ local function addUnit(defName, path)
 		options[defName .. "_personal_cloak_0"] = {
 			name = "  Personal Cloak",
 			desc = "Personal Cloak: check box to turn it on",
-			type = 'bool',
-			value = ud.customParams.initcloaked,
+			type = 'iconButtonRow',
+			-- value = ud.customParams.initcloaked,
 			path = path,
+			items = stateItems.personalcloak
 		}
 		options_order[#options_order+1] = defName .. "_personal_cloak_0"
+	end
+
+	if ud.customParams.area_cloak and (ud.customParams.area_cloak ~= "0") then
+		options[defName .. "_area_cloak"] = {
+			name = "  Area Cloak",
+			desc = "Area Cloak: check box to turn it on",
+			type = 'iconButtonRow',
+			value = (ud.customParams.area_cloak_init ~= "0"),
+			path = path,
+			items = stateItems.areacloak,
+		}
+		options_order[#options_order+1] = defName .. "_area_cloak"
 	end
 
 	if ud.onOffable then
@@ -1030,34 +1147,37 @@ local function addUnit(defName, path)
 			options[defName .. "_impulseMode"] = {
 				name = "  Gravity Gun Push/Pull",
 				desc = "Check box to default to Push.",
-				type = 'bool',
+				type = 'iconButtonRow',
 				value = true,
 				path = path,
+				items = stateItems.gravity,
 			}
 			options_order[#options_order+1] = defName .. "_impulseMode"
 		else
 			options[defName .. "_activateWhenBuilt"] = {
 				name = "  On/Off State",
 				desc = "Check box to set the unit to On when built.",
-				type = 'bool',
+				type = 'iconButtonRow',
 				value = ud.activateWhenBuilt,
 				path = path,
+				items = stateItems.on_off,
 			}
 			options_order[#options_order+1] = defName .. "_activateWhenBuilt"
 		end
 	end
-	
+
 	if ud.customParams.attack_toggle then
 		options[defName .. "_enableattack_1"] = {
 			name = "  Enable Force Fire Command",
 			desc = "Make the unit respond to Force Fire commands as well as Fire Special Weapon.",
-			type = 'bool',
+			type = 'iconButtonRow',
 			value = false,
 			path = path,
+			items = stateItems.enableattack,
 		}
 		options_order[#options_order+1] = defName .. "_enableattack_1"
 	end
-	
+
 	if ud.canStockpile then
 		options[defName .. "_stockpile"] = {
 			name = "  Initial Stockpile",
@@ -1084,8 +1204,16 @@ local function AddFactoryOfUnits(defName, plateDefName)
 		addUnit(plateDefName, name)
 	end
 	for i = 1, #ud.buildOptions do
-		addUnit(UnitDefs[ud.buildOptions[i]].name, name)
-		unitsToFactory[UnitDefs[ud.buildOptions[i]].name] = defName
+		local buildeeDef = UnitDefs[ud.buildOptions[i]]
+		local buildeeDefName = buildeeDef.name
+		addUnit(buildeeDefName, name)
+
+		-- sufficiently insane mods can have factories build each other,
+		-- leading to infinite recursion with "inherit from fac" states
+		if not buildeeDef.isFactory then
+
+			unitsToFactory[buildeeDefName] = defName
+		end
 	end
 end
 
@@ -1222,6 +1350,32 @@ local function StockpileUnit(unitID, wanted, orderArray)
 	end
 end
 
+local function CheckBlueprintDefault(unitID, unitDefID, ud, builderID)
+	local _,_,inbuild = Spring.GetUnitIsStunned(unitID)
+	if inbuild then
+		return
+	end
+	local builderDefID = Spring.GetUnitDefID(builderID)
+	local bud = builderDefID and UnitDefs[builderDefID]
+	if not bud and bud.customParams.field_factory then
+		return
+	end
+	local confValue = options["blueprint_copy_" .. ud.name]
+	confValue = confValue and confValue.value
+	if not confValue then
+		return
+	end
+	local copyId = UnitDefNames[confValue]
+	copyId = copyId and copyId.id
+	if not copyId then
+		return
+	end
+	if Spring.GetUnitRulesParam(builderID, "fieldFactoryUnit") then
+		return
+	end
+	Spring.GiveOrderToUnit(builderID, CMD_FIELD_FAC_QUEUELESS, {unitID, copyId}, 0)
+end
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
@@ -1261,6 +1415,10 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		if options.commander_formation_rank and WG.SetFormationRank then
 			WG.SetFormationRank(unitID, options.commander_formation_rank.value)
 		end
+	end
+
+	if ud.isFactory and builderID then
+		CheckBlueprintDefault(unitID, unitDefID, ud, builderID)
 	end
 
 	local name = ud.name
@@ -1335,6 +1493,7 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 			orderArray[#orderArray + 1] = {CMD.IDLEMODE, {value}, CMD.OPT_SHIFT}
 		end
 		
+		QueueState(name, "high_trajectory_1", CMD.TRAJECTORY, orderArray)
 		QueueState(name, "repeat", CMD.REPEAT, orderArray)
 		QueueState(name, "flylandstate_1_factory", CMD_AP_FLY_STATE, orderArray)
 		QueueState(name, "auto_assist", CMD_FACTORY_GUARD, orderArray)
@@ -1412,12 +1571,12 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		end
 		
 		value = GetStateValue(name, "fire_at_shield")
-		if value then
+		if value ~= nil then
 			orderArray[#orderArray + 1] = {CMD_FIRE_AT_SHIELD, {(value and 1) or 0}, CMD.OPT_SHIFT}
 		end
 		
 		value = GetStateValue(name, "fire_towards_enemy")
-		if value then
+		if value ~= nil then
 			orderArray[#orderArray + 1] = {CMD_FIRE_TOWARDS_ENEMY, {(value and 1) or 0}, CMD.OPT_SHIFT}
 		end
 		
@@ -1432,6 +1591,7 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		end
 	
 		QueueState(name, "tactical_ai_2", CMD_UNIT_AI, orderArray)
+		QueueState(name, "loop_attack", CMD_LOOP_ATTACK, orderArray)
 		
 		value = GetStateValue(name, "tactical_ai_transport")
 		if value and WG.AddTransport then
@@ -1444,8 +1604,9 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		end
 		
 		QueueState(name, "fire_at_radar", CMD_DONT_FIRE_AT_RADAR, orderArray, true)
-		QueueState(name, "overkill_prevention", CMD_PREVENT_OVERKILL, orderArray)
+		QueueState(name, "overkill_prevention0", CMD_PREVENT_OVERKILL, orderArray)
 		QueueState(name, "personal_cloak_0", CMD_WANT_CLOAK, orderArray)
+		QueueState(name, "area_cloak", CMD_CLOAK_SHIELD, orderArray)
 		QueueState(name, "impulseMode", CMD_PUSH_PULL, orderArray)
 		QueueState(name, "activateWhenBuilt", CMD_WANT_ONOFF, orderArray)
 	end
@@ -1492,7 +1653,7 @@ function widget:UnitFromFactory(unitID, unitDefID, unitTeam, factID, factDefID, 
 end
 
 function widget:UnitFinished(unitID, unitDefID, unitTeam)
-	if not AmITeamLeader (unitTeam) or not unitDefID or not UnitDefs[unitDefID] or (Spring.GetGameRulesParam("morphUnitCreating") == 1) then
+	if not select(2, AmITeamLeader(unitTeam)) or not unitDefID or not UnitDefs[unitDefID] or (Spring.GetGameRulesParam("morphUnitCreating") == 1) then
 		return
 	end
 

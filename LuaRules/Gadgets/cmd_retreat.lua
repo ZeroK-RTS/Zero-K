@@ -50,7 +50,7 @@ if gadgetHandler:IsSyncedCode() then -- SYNCED
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local spGetCommandQueue 	= Spring.GetCommandQueue
+local spGetUnitCommands 	= Spring.GetUnitCommands
 local spGetUnitTeam 		= Spring.GetUnitTeam
 local spGetUnitPosition 	= Spring.GetUnitPosition
 local spGiveOrderToUnit 	= Spring.GiveOrderToUnit
@@ -99,9 +99,6 @@ for unitDefID, unitDef in pairs(UnitDefs) do
 		gunshipDefs[unitDefID] = true
 	end
 end
-
-_G.retreaterTagsMove = retreaterTagsMove
-_G.retreaterTagsWait = retreaterTagsWait
 
 ----------------------------
 ----- Haven Handling
@@ -189,7 +186,7 @@ GG.Retreat_ToggleHaven = ToggleHaven
 ----------------------------
 
 local function FixQueue(unitID) -- this gets rid of internally generated commands by tactical ai and keeps user commands.
-	local queue = spGetCommandQueue(unitID, 3)
+	local queue = spGetUnitCommands(unitID, 3)
 	for i = 1, #queue do
 		local command = queue[i]
 		local cmdID = command.id
@@ -212,7 +209,7 @@ end
 
 local function StopRetreating(unitID)
 	SendToUnsynced("StopRetreat", unitID)
-	local cmds = Spring.GetCommandQueue(unitID, -1)
+	local cmds = Spring.GetUnitCommands(unitID, -1)
 	if retreaterHasRearm[unitID] then
 		for _,cmd in ipairs(cmds) do
 			if cmd.id == CMD_REARM then
@@ -242,7 +239,7 @@ end
 
 
 local function IsUnitIdle(unitID)
-	local queueSize = spGetCommandQueue(unitID, 0)
+	local queueSize = Spring.GetUnitCommandCount(unitID)
 	local moving = queueSize and queueSize > 0
 	return not moving
 end
@@ -603,23 +600,12 @@ local function WrapToLuaUI_Retreat (cmd, unitID)
 	Script.LuaUI[cmd](unitID, unitDefID, teamID)
 end
 
-local function GetRetreaterTagsMoveCopy()
-	return Spring.Utilities.MakeRealTable(SYNCED.retreaterTagsMove)
-end
-
-local function GetRetreaterTagsWaitCopy()
-	return Spring.Utilities.MakeRealTable(SYNCED.retreaterTagsWait)
-end
-
 function gadget:Initialize()
 	gadgetHandler:AddSyncAction('HavenUpdate',WrapToLuaUI_Haven)
 	gadgetHandler:AddSyncAction('StartRetreat',WrapToLuaUI_Retreat)
 	gadgetHandler:AddSyncAction('StopRetreat',WrapToLuaUI_Retreat)
 	
-	GG.Retreat = {
-		GetRetreaterTagsMoveCopy = GetRetreaterTagsMoveCopy,
-		GetRetreaterTagsWaitCopy = GetRetreaterTagsWaitCopy
-	}
+	GG.Retreat = { }
 end
 
 function gadget:Shutdown()

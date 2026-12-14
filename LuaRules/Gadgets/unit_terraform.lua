@@ -29,6 +29,7 @@ if gadgetHandler:IsSyncedCode() then
 --------------------------------------------------------------------------------
 local USE_TERRAIN_TEXTURE_CHANGE = true -- (Spring.GetModOptions() or {}).terratex == "1"
 local ECHO_COST = false
+local ECHO_DETAILED_COST_ESTIMATE = false
 
 -- Speedups
 local cos                   = math.cos
@@ -47,7 +48,7 @@ local spGetGroundOrigHeight = Spring.GetGroundOrigHeight
 local spGetGroundNormal     = Spring.GetGroundNormal
 local spLevelHeightMap      = Spring.LevelHeightMap
 local spGetUnitBuildFacing  = Spring.GetUnitBuildFacing
-local spGetCommandQueue     = Spring.GetCommandQueue
+local spGetUnitCommands     = Spring.GetUnitCommands
 local spValidUnitID         = Spring.ValidUnitID
 local spGetGameFrame        = Spring.GetGameFrame
 local spGiveOrderToUnit     = Spring.GiveOrderToUnit
@@ -58,6 +59,7 @@ local spCreateUnit          = Spring.CreateUnit
 local spDestroyUnit         = Spring.DestroyUnit
 local spGetAllyTeamList     = Spring.GetAllyTeamList
 local spSetUnitLosMask      = Spring.SetUnitLosMask
+local spSetUnitLosState     = Spring.SetUnitLosState
 local spGetTeamInfo         = Spring.GetTeamInfo
 local spGetUnitHealth       = Spring.GetUnitHealth
 local spSetUnitHealth       = Spring.SetUnitHealth
@@ -206,8 +208,6 @@ local terraunitDefID = UnitDefNames["terraunit"].id
 local terraUnitHP = UnitDefs[terraunitDefID].health - 1000 -- Stop terraunit having full health to make it always able to be built.
 local terraUnitCost = UnitDefs[terraunitDefID].metalCost
 local terraBuildMult = terraUnitHP/UnitDefs[terraunitDefID].health
-
-local terraformOnUnitDestroyed = VFS.Include("LuaRules/Configs/unit_terraform_defs.lua", nil, VFS.GAME)
 
 local terraformUnitDefIDs = {}
 for i = 1, #UnitDefs do
@@ -427,7 +427,7 @@ local function SetupPointStructure(point, structArea, segArea)
 	local x, z = point.x, point.z
 	if (structArea[x] and structArea[x][z]) or (GG.map_AllowPositionTerraform and not GG.map_AllowPositionTerraform(x, z)) then
 		point.diffHeight = 0.0001
-		point.structure = true
+		point.structure = (structArea and structArea[x] and structArea[x][z]) or 1000
 	else
 		point.diffHeight = point.aimHeight - currHeight
 		segArea[x][z] = {orHeight = point.orHeight, diffHeight = point.diffHeight, building = false}
@@ -566,6 +566,18 @@ local function getPointInsideMap(x,z)
 	return x, z
 end
 
+local function SetInivisbleToEnemy(unitID, team)
+	local allyTeamList = spGetAllyTeamList()
+	local _,_,_,_,_,unitAllyTeam = spGetTeamInfo(team, false)
+	for i=1, #allyTeamList do
+		local allyID = allyTeamList[i]
+		if allyID ~= unitAllyTeam then
+			spSetUnitLosState(unitID, allyID, 0)
+			spSetUnitLosMask(unitID, allyID, 15)
+		end
+	end
+end
+
 local function setupTerraunit(unitID, team, x, y, z)
 	y = y or CallAsTeam(team, function () return spGetGroundHeight(x,z) end)
 
@@ -575,15 +587,7 @@ local function setupTerraunit(unitID, team, x, y, z)
 	
 	spSetUnitSensorRadius(unitID,"los",0) -- REMOVE IN 0.83
 	spSetUnitSensorRadius(unitID,"airLos",0) -- REMOVE IN 0.83
-	
-	local allyTeamList = spGetAllyTeamList()
-	local _,_,_,_,_,unitAllyTeam = spGetTeamInfo(team, false)
-	for i=1, #allyTeamList do
-		local allyID = allyTeamList[i]
-		if allyID ~= unitAllyTeam then
-			spSetUnitLosMask(unitID, allyID, {los=true, radar=true, prevLos=true, contRadar=true } )
-		end
-	end
+	SetInivisbleToEnemy(unitID, team)
 
 	spSetUnitHealth(unitID, {
 		health = 0.01,
@@ -676,7 +680,10 @@ local function TerraformRamp(x1, y1, z1, x2, y2, z2, terraform_width, unit, unit
 		return
 	end
 	
-	if terraform_width < minTotalRampWidth or terraform_width > maxTotalRampWidth*2 then
+	if terraform_width < minTotalRampWidth*2 then
+		terraform_width = minTotalRampWidth*2
+	end
+	if terraform_width > maxTotalRampWidth*2 then
 		return
 	end
 
@@ -920,7 +927,7 @@ local function TerraformRamp(x1, y1, z1, x2, y2, z2, terraform_width, unit, unit
 						segment[i].structureArea[lx] = {}
 					end
 					for lz = s.minz,s.maxz, 8 do
-						segment[i].structureArea[lx][lz] = true
+						segment[i].structureArea[lx][lz] = (segment[i].structureArea[lx][lz] or 0) + 1
 					end
 				end
 				
@@ -983,8 +990,9 @@ local function TerraformRamp(x1, y1, z1, x2, y2, z2, terraform_width, unit, unit
 			local baseCost = areaCost*pointExtraAreaCost + perimeterCost*pointExtraPerimeterCost + baseTerraunitCost
 			totalCost = totalCost*volumeCost + baseCost
 			
-			--Spring.Echo(totalCost .. "\t" .. baseCost)
-			--Spring.Echo("Total Cost", totalCost, "Area Cost", areaCost*pointExtraAreaCost, "Perimeter Cost", perimeterCost*pointExtraPerimeterCost)
+			if ECHO_DETAILED_COST_ESTIMATE then
+				Spring.Echo("Total Cost", totalCost, "Area Cost", areaCost*pointExtraAreaCost, "Perimeter Cost", perimeterCost*pointExtraPerimeterCost)
+			end
 			local pos = segment[i].position
 			local terraunitX, teamY, terraunitZ = GetTerraunitLeashedSpot(team, pos.x, pos.z, unitsX, unitsZ)
 			
@@ -1279,7 +1287,7 @@ local function TerraformWall(terraform_type, mPoint, mPoints, terraformHeight, u
 						segment[i].structureArea[lx] = {}
 					end
 					for lz = s.minz,s.maxz, 8 do
-						segment[i].structureArea[lx][lz] = true
+						segment[i].structureArea[lx][lz] = (segment[i].structureArea[lx][lz] or 0) + 1
 					end
 				end
 				
@@ -1404,7 +1412,9 @@ local function TerraformWall(terraform_type, mPoint, mPoints, terraformHeight, u
 			local baseCost = areaCost*pointExtraAreaCost + perimeterCost*pointExtraPerimeterCost + baseTerraunitCost
 			totalCost = totalCost*volumeCost + baseCost
 			
-			--Spring.Echo(totalCost .. "\t" .. baseCost)
+			if ECHO_DETAILED_COST_ESTIMATE then
+				Spring.Echo("Total Cost", totalCost, "Area Cost", areaCost*pointExtraAreaCost, "Perimeter Cost", perimeterCost*pointExtraPerimeterCost)
+			end
 			local pos = segment[i].position
 			local terraunitX, teamY, terraunitZ = GetTerraunitLeashedSpot(team, pos.x, pos.z, unitsX, unitsZ)
 			
@@ -1768,7 +1778,7 @@ local function TerraformArea(terraform_type, mPoint, mPoints, terraformHeight, u
 						segment[i].structureArea[lx] = {}
 					end
 					for lz = s.minz,s.maxz, 8 do
-						segment[i].structureArea[lx][lz] = true
+						segment[i].structureArea[lx][lz] = (segment[i].structureArea[lx][lz] or 0) + 1
 					end
 				end
 				
@@ -1886,7 +1896,9 @@ local function TerraformArea(terraform_type, mPoint, mPoints, terraformHeight, u
 			local baseCost = areaCost*pointExtraAreaCost + perimeterCost*pointExtraPerimeterCost + baseTerraunitCost
 			totalCost = totalCost*volumeCost + baseCost
 			
-			--Spring.Echo("Total Cost", totalCost, "Area Cost", areaCost*pointExtraAreaCost, "Perimeter Cost", perimeterCost*pointExtraPerimeterCost)
+			if ECHO_DETAILED_COST_ESTIMATE then
+				Spring.Echo("Total Cost", totalCost, "Area Cost", areaCost*pointExtraAreaCost, "Perimeter Cost", perimeterCost*pointExtraPerimeterCost)
+			end
 			local pos = segment[i].position
 			local terraunitX, teamY, terraunitZ = GetTerraunitLeashedSpot(team, pos.x, pos.z, unitsX, unitsZ)
 			
@@ -2057,6 +2069,9 @@ function gadget:AllowCommand(unitID, unitDefID, teamID, cmdID, cmdParams, cmdOpt
 		end
 		
 		local terraform_type = cmdParams[1]
+		if (not Game.mapDamage) or (modOptions.terrarestoreonly == "1" and terraform_type ~= 5) then
+			return false
+		end
 		local commandX = cmdParams[3]
 		local commandZ = cmdParams[4]
 		local commandTag = cmdParams[5]
@@ -2142,7 +2157,7 @@ function GG.Terraform_RaiseWater(raiseAmount)
 		if spValidUnitID(allUnits[i]) then
 			local x,y,z = spGetUnitPosition(allUnits[i])
 			spSetUnitPosition(x,y-raiseAmount,z)
-			local commands = spGetCommandQueue(allUnits[i], -1)
+			local commands = spGetUnitCommands(allUnits[i], -1)
 			local commandsCount = #commands
 			for j = 1, commandsCount do
 			
@@ -2179,7 +2194,7 @@ local function deregisterTerraformUnit(id,terraformIndex,origin)
 	end
 	
 	if ECHO_COST then
-		local cost = math.floor(terraformUnit[id].totalSpent + 0.5)
+		local cost = terraformUnit[id].totalSpent
 		Spring.Echo("TerraCost", cost)
 		Spring.Utilities.UnitEcho(id, cost)
 	end
@@ -2238,7 +2253,6 @@ local function deregisterTerraformUnit(id,terraformIndex,origin)
 end
 
 local function updateTerraformEdgePoints(id)
-
 	for i = 1, terraformUnit[id].points do
 		local point = terraformUnit[id].point[i]
 		
@@ -2390,7 +2404,7 @@ local function updateTerraformCost(id)
 					if terra.area[x] and terra.area[x][z] then
 						terra.area[x][z] = nil
 					end
-					point.structure = 1
+					point.structure = true
 					areaRemoved = true
 					checkAreaRemoved = true
 				end
@@ -2410,9 +2424,7 @@ local function updateTerraformCost(id)
 		
 		local height = spGetGroundHeight(x,z)
 		point.orHeight = height
-		if point.structure == 1 then
-			point.diffHeight = 0
-		elseif point.structure then
+		if point.structure then
 			point.diffHeight = 0
 		else
 			point.diffHeight = point.aimHeight - height
@@ -2523,9 +2535,7 @@ local function updateTerraformBorder(id,x,z) -- updates border for edge point x,
 end
 
 local function finishInitialisingTerraformUnit(id)
-	
 	--checkTerraformIntercepts(id) --Removed Intercept Check
-	
 	updateTerraformEdgePoints(id)
 	EchoDebug(id, "init update cost")
 	updateTerraformCost(id)
@@ -2534,7 +2544,6 @@ local function finishInitialisingTerraformUnit(id)
 	--Spring.MarkerAddPoint(terraformUnit[id].position.x,0,terraformUnit[id].position.z,"Cost " .. terraformUnit[id].cost)
 	--Spring.MarkerAddPoint(terraformUnit[id].position.x,0,terraformUnit[id].position.z,"Points " .. terraformUnit[id].points)
 	terraformUnit[id].fullyInitialised = true
-
 end
 
 local function addSteepnessMarker(team, x, z)
@@ -2724,7 +2733,7 @@ local function updateTerraform(health, id, arrayIndex, costDiff)
 							terra.area[terra.point[i].x][terra.point[i].z] = false
 						end
 						terra.point[i].diffHeight = 0.0001
-						terra.point[i].structure = 1
+						terra.point[i].structure = true
 						return -1
 					end
 					
@@ -2858,7 +2867,7 @@ local function updateTerraform(health, id, arrayIndex, costDiff)
 								terra.area[extraPoint[index].supportX][extraPoint[index].supportZ] = false
 							end
 							terra.point[extraPoint[i].supportID].diffHeight = 0.0001
-							terra.point[extraPoint[i].supportID].structure = 1
+							terra.point[extraPoint[i].supportID].structure = true
 							return -1
 						end
 						
@@ -2931,7 +2940,7 @@ local function updateTerraform(health, id, arrayIndex, costDiff)
 	if costDiff ~= 0 then
 		if pyramindCost == 0 then
 			terra.volCostSpent = terra.volCostSpent + costDiff
-			terra.progress = ((terra.baseCostSpent or terra.baseCost) + terra.volCostSpent + costDiff) / terra.totalCost
+			terra.progress = ((terra.baseCostSpent or terra.baseCost) + terra.volCostSpent) / terra.totalCost
 		else
 			local edgeSpendFactor = (terra.baseCostSpent and 0.38) or 1
 			local edgeSpending = costDiff*edgeSpendFactor*(1 - costDiff/(costDiff + pyramindCost))
@@ -3228,7 +3237,7 @@ function gadget:GameFrame(n)
 			end
 			
 			local unitID = constructorTable[currentCon]
-			local cQueue = spGetCommandQueue(unitID, -1)
+			local cQueue = spGetUnitCommands(unitID, -1)
 			if cQueue then
 				local teamID = spGetUnitTeam(unitID)
 				local ncq = #cQueue
@@ -3362,47 +3371,15 @@ function gadget:UnitPreDamaged(unitID, unitDefID, unitTeam, damage, paralyzer, w
 end
 
 --------------------------------------------------------------------------------
--- Weapon Terraform
 --------------------------------------------------------------------------------
+-- Weapon smoothing that takes structures into account
 
-local wantedList = {}
-local SeismicWeapon = {}
-local DEFAULT_SMOOTH = 0.5
-local HEIGHT_FUDGE_FACTOR = 10
-local HEIGHT_RAD_MULT = 0.8
-
-for i=1,#WeaponDefs do
-	local wd = WeaponDefs[i]
-	if wd.customParams and wd.customParams.smoothradius or wd.customParams.smoothmult then
-		wantedList[#wantedList + 1] = wd.id
-		Script.SetWatchExplosion(wd.id, true)
-		SeismicWeapon[wd.id] = {
-			smooth = wd.customParams.smoothmult or DEFAULT_SMOOTH,
-			smoothradius = wd.customParams.smoothradius or wd.craterAreaOfEffect*0.5,
-			gatherradius = wd.customParams.gatherradius or wd.craterAreaOfEffect*0.75,
-			quickgather = wd.customParams.quickgather,
-			detachmentradius = wd.customParams.detachmentradius,
-			smoothheightoffset = wd.customParams.smoothheightoffset,
-			movestructures = wd.customParams.movestructures,
-			smoothexponent = wd.customParams.smoothexponent,
-		}
-	end
-end
-
-function gadget:Explosion_GetWantedWeaponDef()
-	return wantedList
-end
-
-local VALUE = 3
-local NUMERATOR = (2 + math.exp(VALUE) + math.exp(-1*VALUE))/(math.exp(VALUE) - math.exp(-1*VALUE))
-local OFFSET = NUMERATOR/(1 + math.exp(VALUE))
-local function FalloffFunc(disSQ, smoothradiusSQ, smoothExponent)
-	return NUMERATOR/(1 + math.exp(2*VALUE*(disSQ/smoothradiusSQ)^smoothExponent - VALUE)) - OFFSET
-end
-
-local function DoSmoothDirectly(x, z, sx, sz, smoothradius, origHeight, groundHeight, maxSmooth, smoothradiusSQ, smoothExponent, movestructures)
+local function DoSmoothDirectly(
+		x, z, sx, sz, smoothradius, origHeight, groundHeight,
+		maxSmooth, smoothradiusSQ, FalloffFunc, smoothExponent, movestructures)
 	local structI = movestructures and {}
 	local structJ = movestructures and {}
+	local IsPositionTerraformable = GG.Terraform.IsPositionTerraformable
 	
 	for i = sx - smoothradius, sx + smoothradius,8 do
 		for j = sz - smoothradius, sz + smoothradius,8 do
@@ -3471,73 +3448,8 @@ local function DoSmoothDirectly(x, z, sx, sz, smoothradius, origHeight, groundHe
 	end
 end
 
-local function DoSmooth(def, x, y, z)
-	local height = spGetGroundHeight(x,z)
-	
-	local smoothradius = def.smoothradius
-	local gatherradius = def.gatherradius
-	local detachmentradius = def.detachmentradius
-	local maxSmooth = def.smooth
-	local smoothheightoffset = def.smoothheightoffset
-	
-	if y > height + HEIGHT_FUDGE_FACTOR then
-		local factor = 1 - ((y - height - HEIGHT_FUDGE_FACTOR)/smoothradius*HEIGHT_RAD_MULT)^2
-		if factor > 0 then
-			smoothradius = smoothradius*factor
-			gatherradius = gatherradius*factor
-			maxSmooth = maxSmooth*factor
-		else
-			return
-		end
-	end
-	
-	local smoothradiusSQ = smoothradius^2
-	local gatherradiusSQ = gatherradius^2
-	
-	smoothradius = smoothradius + (8 - smoothradius%8)
-	gatherradius = gatherradius + (8 - gatherradius%8)
-	
-	local sx = floor((x+4)/8)*8
-	local sz = floor((z+4)/8)*8
-	
-	local groundPoints = 0
-	local groundHeight = 0
-	
-	local increment = (def.quickgather and 16) or 8
-	for i = sx - gatherradius, sx + gatherradius, increment do
-		for j = sz - gatherradius, sz + gatherradius, increment do
-			local disSQ = (i - x)^2 + (j - z)^2
-			if disSQ <= gatherradiusSQ then
-				groundPoints = groundPoints + 1
-				groundHeight = groundHeight + spGetGroundHeight(i,j)
-			end
-		end
-	end
-	
-	if groundPoints > 0 then
-		groundHeight = groundHeight/groundPoints - (smoothheightoffset or 0)
-		spSetHeightMapFunc(DoSmoothDirectly, x, z, sx, sz, smoothradius, origHeight, groundHeight, maxSmooth, smoothradiusSQ, def.smoothexponent, def.movestructures)
-	end
-	
-	if detachmentradius then
-		local GRAVITY = Game.gravity
-		local units = Spring.GetUnitsInCylinder(sx,sz,detachmentradius)
-		for i = 1, #units do
-			local hitUnitID = units[i]
-			GG.DetatchFromGround(hitUnitID, 1, 0.25, 0.002*GRAVITY)
-		end
-	end
-end
-
-function gadget:Explosion(weaponID, x, y, z, owner)
-	if SeismicWeapon[weaponID] then
-		local def = SeismicWeapon[weaponID]
-		DoSmooth(def, x, y, z)
-	end
-end
-
 --------------------------------------------------------------------------------
--- Death Explosion Terraform
+-- Structure Handling
 --------------------------------------------------------------------------------
 
 local function DeregisterStructure(unitID)
@@ -3562,12 +3474,19 @@ local function DeregisterStructure(unitID)
 						for k = 1, terraformUnit[oid].points do
 							if structure[unitID].area[terraformUnit[oid].point[k].x] then
 								if structure[unitID].area[terraformUnit[oid].point[k].x][terraformUnit[oid].point[k].z] then
-									terraformUnit[oid].point[k].structure = false
+									if terraformUnit[oid].point[k].structure == true then
+										terraformUnit[oid].point[k].structure = false
+									else
+										terraformUnit[oid].point[k].structure = terraformUnit[oid].point[k].structure - 1
+										if terraformUnit[oid].point[k].structure <= 0 then
+											terraformUnit[oid].point[k].structure = false
+										end
+									end
 									terraformUnit[oid].area[terraformUnit[oid].point[k].x][terraformUnit[oid].point[k].z] = true
 									recalc = true
 								end
 							end
-							if terraformUnit[oid].point[k].structure == 1 then
+							if terraformUnit[oid].point[k].structure == true then
 								terraformUnit[oid].point[k].structure = false
 								terraformUnit[oid].area[terraformUnit[oid].point[k].x][terraformUnit[oid].point[k].z] = true
 								recalc = true
@@ -3594,6 +3513,7 @@ local function DeregisterStructure(unitID)
 	local f = structureCheckFrame[structure[unitID].frame]
 	if f.count ~= structure[unitID].frameIndex then
 		structureCheckFrame[structure[unitID].frame].unit[structure[unitID].frameIndex] = structureCheckFrame[structure[unitID].frame].unit[f.count]
+		structure[f.unit[f.count]].frameIndex = structure[unitID].frameIndex
 	end
 	if structureCheckFrame[structure[unitID].frame].count == 1 then
 		structureCheckFrame[structure[unitID].frame] = nil
@@ -3660,13 +3580,12 @@ local function RegisterStructure(unitID, ud)
 	structure[unitID].frameIndex = structureCheckFrame[currentCheckFrame].count
 	
 	currentCheckFrame = currentCheckFrame + 1
-	if currentCheckFrame > structureCheckLoopFrames then
+	if currentCheckFrame >= structureCheckLoopFrames then
 		currentCheckFrame = 0
 	end
 	
 	-- check if the building is on terraform
 	for i = 1, terraformOrders do
-		
 		if (structure[unitID].minx < terraformOrder[i].border.right and
 			structure[unitID].maxx > terraformOrder[i].border.left and
 			structure[unitID].minz < terraformOrder[i].border.bottom and
@@ -3689,7 +3608,9 @@ local function RegisterStructure(unitID, ud)
 						local x, z = point.x, point.z
 						if structure[unitID].area[x] and structure[unitID].area[x][z] then
 							terraformUnit[oid].point[k].diffHeight = 0.0001
-							terraformUnit[oid].point[k].structure = true
+							if terraformUnit[oid].point[k].structure ~= true then
+								terraformUnit[oid].point[k].structure = (terraformUnit[oid].point[k].structure or 0) + 1
+							end
 							if area[x] and area[x][z] then
 								area[x][z] = nil
 							end
@@ -3711,79 +3632,18 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-function gadget:UnitDestroyed(unitID, unitDefID)
-	local config = terraformOnUnitDestroyed[unitDefID]
-	if config then
-		local  _,_,_,_,buildProgress = spGetUnitHealth(unitID)
-		if buildProgress == 1 then
-			local posX, posY, posZ = config.posX, config.posY, config.posZ
-
-			local ux, uy, uz = spGetUnitPosition(unitID)
-			ux = floor((ux+8)/16)*16
-			uz = floor((uz+8)/16)*16
-			
-			local shrakaCliff = config.shrakaPyramidDiff
-			
-			local heightCache = {}
-			local function Height(x, z)
-				if heightCache[x] and heightCache[x][z] then
-					return heightCache[x][z]
-				end
-				heightCache[x] = heightCache[x] or {}
-				heightCache[x][z] = spGetGroundHeight(x, z)
-				return heightCache[x][z]
-			end
-			
-			spSetHeightMapFunc(
-				function()
-					local maxDiff, x, z, toAdd
-					for i = 1, #posX, 1 do
-						x, z = posX[i] + ux, posZ[i] + uz
-						toAdd = posY[i]
-						if shrakaCliff then
-							if toAdd > 0 then
-								maxDiff = Height(x, z) - min(Height(x - 8, z), Height(x + 8, z), Height(x, z - 8), Height(x, z + 8))
-								maxDiff = shrakaCliff - maxDiff
-								if toAdd > maxDiff then
-									if maxDiff > 0 then
-										toAdd = maxDiff
-									else
-										toAdd = false
-									end
-								end
-							else
-								maxDiff = max(Height(x - 8, z), Height(x + 8, z), Height(x, z - 8), Height(x, z + 8)) - Height(x, z)
-								maxDiff = maxDiff - shrakaCliff
-								if toAdd < maxDiff then
-									if maxDiff < 0 then
-										toAdd = maxDiff
-									else
-										toAdd = false
-									end
-								end
-							end
-						end
-						if toAdd and IsPositionTerraformable(x, z) then
-							spAddHeightMap(x, z, toAdd)
-						end
-					end
-				end
-			)
-			
-			local units = Spring.GetUnitsInCylinder(ux, uz, config.impulseRadius)
-			for i = 1, #units do
-				local hitUnitID = units[i]
-				if hitUnitID ~= unitID then
-					GG.AddGadgetImpulseRaw(hitUnitID, 0, config.impulseY, 0, true, true)
-				end
-			end
-		end
+function gadget:UnitGiven(unitID, unitDefID, teamID, oldTeamID)
+	if unitID and unitDefID and teamID and terraunitDefID == unitDefID then
+		SetInivisbleToEnemy(unitID, teamID)
 	end
+end
 
+function gadget:UnitDestroyed(unitID, unitDefID)
 	if constructor[unitID] then
 		local index = constructor[unitID].index
 		if index ~= constructors then
 			constructorTable[index] = constructorTable[constructors]
+			constructor[constructorTable[index]].index = index
 		end
 		constructorTable[constructors] = nil
 		constructors = constructors - 1
@@ -3830,6 +3690,7 @@ function gadget:UnitCreated(unitID, unitDefID, teamID)
 		RegisterStructure(unitID, ud)
 	end
 end
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Debug
@@ -3858,7 +3719,13 @@ end
 -- Gadget API
 
 local TerraformFunctions = {}
-TerraformFunctions.DoSmooth = DoSmooth
+TerraformFunctions.IsPositionTerraformable = IsPositionTerraformable
+TerraformFunctions.DoSmoothDirectly = DoSmoothDirectly
+
+function TerraformFunctions.StructureAt(x, z)
+	x, z = math.floor(x/8)*8, math.floor(z/8)*8
+	return HasStructure(x, z)
+end
 
 function TerraformFunctions.ForceTerraformCompletion(pregame, needSaveHax)
 	if pregame and needSaveHax then
@@ -3975,6 +3842,9 @@ function gadget:UnitCreated(unitID, unitDefID, teamID)
 	if unitDefID == terraunitDefID then
 		terraUnits[unitID] = true
 		Spring.UnitRendering.SetUnitLuaDraw(unitID, true)
+		if Spring.SetUnitIconDraw then
+			Spring.SetUnitIconDraw(unitID, false)
+		end
 	end
 end
 

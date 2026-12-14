@@ -25,6 +25,7 @@ local smokePiece = {base}
 
 local landing = false
 local firing = false
+local jumpActive = false
 
 local LINEAR_SPEED = 10
 local ANGULAR_SPEED = math.rad(160)
@@ -161,11 +162,13 @@ function jumping(jumpPercent)
 end
 
 function beginJump()
+	jumpActive = true
 	StartThread(BeginJumpThread)
 end
 
 function endJump()
 	landing = false
+	jumpActive = false
 	StartThread(EndJumpThread)
 end
 
@@ -175,6 +178,7 @@ local function walk()
 
 	Signal(SIG_MOVE)
 	SetSignalMask(SIG_MOVE)
+	local zeroSpeedCount = 0
 	
 	Turn(l_leg, x_axis, math.rad(-65), ANGULAR_SPEED)
 	Turn(l_foot, x_axis, math.rad(65), ANGULAR_SPEED)
@@ -252,11 +256,22 @@ local function walk()
 		WaitForTurn(l_leg, x_axis)
 		Move(r_shin, y_axis, .5, LINEAR_SPEED*2)
 	
+		local _,_,_, speed = Spring.GetUnitVelocity(unitID)
+		if speed == 0 then
+			zeroSpeedCount = zeroSpeedCount + 1
+			if zeroSpeedCount > 2 then
+				return
+			end
+		else
+			zeroSpeedCount = 0
+		end
 	end
 end
 
 function script.StartMoving()
-	StartThread(walk)
+	if not jumpActive then
+		StartThread(walk)
+	end
 end
 
 function script.StopMoving()

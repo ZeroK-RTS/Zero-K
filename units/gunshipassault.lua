@@ -38,7 +38,7 @@ return { gunshipassault = {
   script              = [[gunshipassault.lua]],
   selfDestructAs      = [[GUNSHIPEX]],
   sightDistance       = 585,
-  speed               = 135,
+  speed               = 130.5,
   turnRate            = 1000,
 
   weapons             = {
@@ -61,6 +61,7 @@ return { gunshipassault = {
       areaOfEffect            = 96,
       avoidFeature            = false,
       avoidFriendly           = false,
+      burnblow                = true,
       burst                   = 9,
       burstrate               = 2/30,
       cegTag                  = [[BANISHERTRAIL]],
@@ -79,21 +80,21 @@ return { gunshipassault = {
       },
 
       damage                  = {
-        default = 220.5,
+        default = 210.5,
       },
 
       dance                   = 28,
       edgeEffectiveness       = 0.5,
       explosionGenerator      = [[custom:MEDMISSILE_EXPLOSION]],
       fireStarter             = 70,
-      flightTime              = 5,
+      flightTime              = 2.8,
       impulseBoost            = 0,
       impulseFactor           = 0.4,
       interceptedByShieldType = 2,
       model                   = [[hobbes_nohax.s3o]],
       noSelfDamage            = true,
       range                   = 270,
-      reloadtime              = 9,
+      reloadtime              = 10,
       smokeTrail              = false,
       soundHit                = [[weapon/missile/rapid_rocket_hit]],
       soundStart              = [[weapon/missile/rapid_rocket_fire]],

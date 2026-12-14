@@ -174,10 +174,13 @@ local function interruptTeleport(unitID, doNotChangeSpeed)
 end
 
 function tele_ableToDeploy(unitID)
-	return tele[unitID] and tele[unitID].link and not tele[unitID].deployed
+	return unitID and tele[unitID] and tele[unitID].link and not tele[unitID].deployed
 end
 
 function tele_deployTeleport(unitID)
+	if not (unitID and tele[unitID]) then
+		return -- The unit probably died
+	end
 	tele[unitID].deployed = true
 	checkFrame[Spring.GetGameFrame() + 1] = true
 	
@@ -186,6 +189,9 @@ function tele_deployTeleport(unitID)
 end
 
 function tele_undeployTeleport(unitID)
+	if not (unitID and tele[unitID]) then
+		return -- The unit probably died
+	end
 	if tele[unitID].deployed then
 		interruptTeleport(unitID)
 	end
@@ -195,6 +201,9 @@ function tele_undeployTeleport(unitID)
 end
 
 function tele_createBeacon(unitID, unitDefID, x, z, beaconID)
+	if not (unitID and tele[unitID]) then
+		return -- The unit probably died
+	end
 	local beaconDef = beaconDefsByTeleporterDef[unitDefID]
 	local y = Spring.GetGroundHeight(x,z)
 	local place, feature = Spring.TestBuildOrder(beaconDef, x, y, z, 1)
@@ -208,6 +217,7 @@ function tele_createBeacon(unitID, unitDefID, x, z, beaconID)
 		end
 		beaconID = beaconID or Spring.CreateUnit(beaconDef, x, y, z, 1, Spring.GetUnitTeam(unitID))
 		if beaconID then
+			gadgetHandler:NotifyUnitCreatedByMechanic(beaconID, unitID, "teleport_beacon")
 			Spring.SetUnitPosition(beaconID, x, y, z)
 			Spring.SetUnitNeutral(beaconID,true)
 			tele[unitID].link = beaconID
@@ -220,7 +230,7 @@ function tele_createBeacon(unitID, unitDefID, x, z, beaconID)
 end
 
 local function undeployTeleport(unitID)
-	if tele[unitID].deployed then
+	if unitID and tele[unitID] and tele[unitID].deployed then
 		local func = Spring.UnitScript.GetScriptEnv(unitID).UndeployTeleport
 		Spring.UnitScript.CallAsUnit(unitID,func)
 		tele_undeployTeleport(unitID)
@@ -505,7 +515,9 @@ function gadget:GameFrame(f)
 							GG.PlayFogHiddenSound("sounds/misc/teleport2.wav", 10, dx, dy, dz)
 							
 							Spring.SpawnCEG("teleport_out", ux, uy, uz, 0, 0, 0, size)
-							
+							if GG.CustomExplosionLight then
+								GG.CustomExplosionLight("teleport_out", ux, uy, uz, teleportiee)
+							end
 							if slowToTeleport[tele[tid].teleportieeDefID] then
 								Spring.SetUnitRulesParam(teleportiee, "teleportSpeedMult", nil)
 								GG.UpdateUnitAttributes(teleportiee)
@@ -520,6 +532,9 @@ function gadget:GameFrame(f)
 							-- actual pos might not match nominal destination due to floating amphs
 							local ax, ay, az = Spring.GetUnitPosition(teleportiee)
 							Spring.SpawnCEG("teleport_in", ax, ay, az, 0, 0, 0, size)
+							if GG.CustomExplosionLight then
+								GG.CustomExplosionLight("teleport_in", ax, ay, az, teleportiee)
+							end
 							
 							-- No longer give move orders, also, it was broken.
 							--local mx, mz = tx + offset[tele[tid].offsetIndex].x*(size*4 + 120), tz + offset[tele[tid].offsetIndex].z*(size*4 + 120)
@@ -579,8 +594,7 @@ function gadget:GameFrame(f)
 						if ud and not flying then
 
 							local mass = Spring.GetUnitRulesParam(teleportiee, "massOverride") or ud.mass
-
-							local cost = math.floor(mass/tele[tid].throughput)
+							local cost = math.floor(mass/(tele[tid].throughput * (GG.att_StaticBuildRateMult[tid] or 1)))
 							--Spring.Echo(cost/30)
 							tele[tid].teleportiee = teleportiee
 							tele[tid].teleportieeDefID = unitDefID

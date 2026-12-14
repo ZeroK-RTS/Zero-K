@@ -54,6 +54,7 @@ local final_opacity = 0
 local last_alpha = 1 --Last set alpha value for the actual clickable minimap image
 local default_fog_brightness = 0.5
 
+local widgetsWantVisibleMinimap = true
 local tabbedMode = false
 
 local usingNewEngine = (#{Spring.GetLosViewColors()} == 5) -- newer engine has radar2
@@ -81,6 +82,7 @@ function WG.game_SetLosFogBrightnessMaximum(newMax)
 	fogBrightnessMin = 0
 	fogBrightnessMax = newMax
 end
+
 
 local function toggleTeamColors()
 	if WG.LocalColor and WG.LocalColor.localTeamColorToggle then
@@ -124,6 +126,14 @@ end
 local function MakeMinimapWindow()
 end
 
+function WG.SetMinimapVisibility(newVisible)
+	if newVisible == widgetsWantVisibleMinimap then
+		return
+	end
+	widgetsWantVisibleMinimap = newVisible
+	MakeMinimapWindow()
+end
+
 options_path = 'Settings/Interface/Map'
 local minimap_path = 'Settings/HUD Panels/Minimap'
 local hotkeysPath = 'Hotkeys/Misc'
@@ -149,6 +159,9 @@ options_order = {
 	-- Radar view configuration
 	'radar_view_colors_label1',
 	'radar_fog_brightness1',
+	'radar_los_mix',
+	'fog_stripe_strength',
+	'fog_stripe_speed',
 	
 	-- Radar view editing
 	'radar_view_colors_label2',
@@ -163,6 +176,7 @@ options_order = {
 	'radar_view_presets_label1',
 	'radar_preset_only_los',
 	'radar_preset_double_outline',
+	'radar_preset_outline_stripe',
 	'radar_preset_two_tone',
 	'radar_preset_blue_line',
 	'radar_preset_green',
@@ -276,8 +290,33 @@ options = {
 	
 	radar_fog_brightness1 = {
 		name = "Fog Brightness",
+		desc = "Brightness of the fog of war.",
 		type = "number",
 		value = default_fog_brightness, min = 0, max = 1, step = 0.01,
+		OnChange =  function() updateRadarColors() end,
+		path = radar_path,
+	},
+	radar_los_mix = {
+		name = "Mix Radar and LOS",
+		desc = "Strength of radar interior color inside LOS. Requires non-default settings so that there is any interior color to draw.",
+		type = "number",
+		value = 0, min = 0, max = 2, step = 0.01,
+		OnChange =  function() updateRadarColors() end,
+		path = radar_path,
+	},
+	fog_stripe_strength = {
+		name = "Unknown Region Stripe Strength",
+		desc = "Strength stripe effect that is drawn in areas outside radar and LOS.",
+		type = "number",
+		value = 0, min = 0, max = 2, step = 0.01,
+		OnChange =  function() updateRadarColors() end,
+		path = radar_path,
+	},
+	fog_stripe_speed = {
+		name = "Unknown Region Stripe Speed",
+		desc = "Drift speed of unknown region stripe effect.",
+		type = "number",
+		value = 0, min = 0, max = 4, step = 0.01,
 		OnChange =  function() updateRadarColors() end,
 		path = radar_path,
 	},
@@ -345,6 +384,9 @@ options = {
 			options.radar_radar_color.value = { 0, 0, 0, 0}
 			options.radar_radar2_color.value = { 0, 0, 0, 0}
 			options.radar_jammer_color.value = { 0, 0, 0, 0}
+			options.radar_los_mix.value = 0
+			options.fog_stripe_strength.value = 0
+			options.fog_stripe_speed.value = 0
 			updateRadarColors()
 			WG.crude.OpenPath(radar_path, false)
 		end,
@@ -359,7 +401,25 @@ options = {
 			options.radar_jammer_color.value = { 0.1, 0, 0, 0}
 			options.radar_radar_color.value = { 0, 0, 1, 0}
 			options.radar_radar2_color.value = { 0, 1, 0, 0}
-
+			options.radar_los_mix.value = 0
+			options.fog_stripe_strength.value = 0
+			options.fog_stripe_speed.value = 0
+			updateRadarColors()
+			WG.crude.OpenPath(radar_path, false)
+		end,
+		path = radar_path,
+	},
+	radar_preset_outline_stripe = {
+		name = 'Outline With Stripe',
+		type = 'button',
+		OnChange = function()
+			options.radar_fog_brightness1.value = default_fog_brightness
+			options.radar_jammer_color.value = { 0.1, 0, 0, 0}
+			options.radar_radar_color.value = { 0, 0, 1, 0}
+			options.radar_radar2_color.value = { 0, 0.08, 0, 0}
+			options.radar_los_mix.value = 0
+			options.fog_stripe_strength.value = 0.7
+			options.fog_stripe_speed.value = 0.35
 			updateRadarColors()
 			WG.crude.OpenPath(radar_path, false)
 		end,
@@ -373,6 +433,9 @@ options = {
 			options.radar_jammer_color.value = { 0.1, 0, 0, 0}
 			options.radar_radar_color.value = { 0, 0.5, 0, 0}
 			options.radar_radar2_color.value = { 0.2, 0.2, 0.2, 0}
+			options.radar_los_mix.value = 0
+			options.fog_stripe_strength.value = 0
+			options.fog_stripe_speed.value = 0
 			updateRadarColors()
 			WG.crude.OpenPath(radar_path, false)
 		end,
@@ -387,6 +450,9 @@ options = {
 			options.radar_jammer_color.value = { 0.1, 0, 0, 0}
 			options.radar_radar_color.value = { 0, 0, 1, 0}
 			options.radar_radar2_color.value = { 0, 0, 1, 0}
+			options.radar_los_mix.value = 0
+			options.fog_stripe_strength.value = 0
+			options.fog_stripe_speed.value = 0
 			updateRadarColors()
 			WG.crude.OpenPath(radar_path, false)
 		end,
@@ -401,6 +467,9 @@ options = {
 			options.radar_radar_color.value = { 0, 0.17, 0, 0}
 			options.radar_radar2_color.value = { 0, 0.17, 0, 0}
 			options.radar_jammer_color.value = { 0.18, 0, 0, 0}
+			options.radar_los_mix.value = 0
+			options.fog_stripe_strength.value = 0
+			options.fog_stripe_speed.value = 0
 			updateRadarColors()
 			WG.crude.OpenPath(radar_path, false)
 		end,
@@ -415,6 +484,9 @@ options = {
 			options.radar_radar_color.value = { 0, 0, 0.4, 0}
 			options.radar_radar2_color.value = { 0, 0.04, 1, 0}
 			options.radar_jammer_color.value = { 0.18, 0, 0, 0}
+			options.radar_los_mix.value = 0
+			options.fog_stripe_strength.value = 0
+			options.fog_stripe_speed.value = 0
 			updateRadarColors()
 			WG.crude.OpenPath(radar_path, false)
 		end,
@@ -582,6 +654,7 @@ options = {
 			fakewindow:Invalidate()
 		end,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 	},
 	--[[
@@ -623,6 +696,9 @@ function updateRadarColors()
 	local radar = options.radar_radar_color.value
 	local jam = options.radar_jammer_color.value
 	local radar2 = options.radar_radar2_color.value
+	Spring.SetConfigFloat("LOS_radarLosMix", options.radar_los_mix.value)
+	Spring.SetConfigFloat("LOS_fogStripeStrength", options.fog_stripe_strength.value)
+	Spring.SetConfigFloat("LOS_fogStripeSpeed", options.fog_stripe_speed.value)
 	if usingNewEngine then
 		Spring.SetLosViewColors(fog, los, radar, jam, radar2)
 	else
@@ -649,11 +725,10 @@ end
 local firstUpdate = true
 local updateRunOnceRan = false
 
-function widget:Update() --Note: these run-once codes is put here (instead of in Initialize) because we are waiting for epicMenu to initialize the "options" value first.
+function widget:Update()
 	if firstUpdate then
 		vsx,vsy = Spring.GetViewSizes()
 		cs = Spring.GetCameraState()
-
 		firstUpdate = false
 		return
 	end
@@ -666,23 +741,26 @@ function widget:Update() --Note: these run-once codes is put here (instead of in
 		options.use_map_ratio.OnChange(options.use_map_ratio) -- Wait for docking to provide saved window size
 		updateRunOnceRan = true
 	end
-	if not window or (Spring.GetGameFrame()%TEAM_SLOWUPDATE_RATE ~= 0) then return end 
-
+	if not window then
+		return
+	end
 	if not options.hideOnOverview.value then
-		vsx,vsy = Spring.GetViewSizes()
-		cs = Spring.GetCameraState()
-		if cs.name == "ov" and not tabbedMode then
+		local overview = (Spring.GetCameraState(false) == "ov") -- false just returns camera name.
+		if overview ~= tabbedMode or Spring.GetGameFrame()%TEAM_SLOWUPDATE_RATE == 0 then
+			vsx,vsy = Spring.GetViewSizes()
+			cs = Spring.GetCameraState()
+		end
+		if overview and not tabbedMode then
 			Chili.Screen0:RemoveChild(window)
 			tabbedMode = true
 		end
-		if cs.name ~= "ov" and tabbedMode then
+		if not overview and tabbedMode then
 			Chili.Screen0:AddChild(window)
 			window:BringToFront()
 			tabbedMode = false
 		end
 	end
 	WG.MinimapDraggingCamera = options.leftClickOnMinimap.value == 'camera' or leftClickDraggingCamera
-	-- widgetHandler:RemoveCallIn("Update") -- remove update call-in since it only need to run once. ref: gui_ally_cursors.lua by jK
 end
 
 function widget:GameStart()
@@ -753,7 +831,7 @@ MakeMinimapWindow = function()
 		window:Dispose()
 	end
 	
-	if options.disableMinimap.value then
+	if options.disableMinimap.value or not widgetsWantVisibleMinimap then
 		return
 	end
 	
@@ -1121,7 +1199,7 @@ local function DrawMiniMap()
 end
 
 function widget:DrawScreen()
-	if (options.disableMinimap.value or window.hidden or cs.name == "ov") then
+	if (options.disableMinimap.value or window.hidden or cs.name == "ov" or not widgetsWantVisibleMinimap) then
 		gl.ConfigMiniMap(0,0,0,0) --// a phantom map still clickable if this is not present.
 		lx = 0
 		ly = 0

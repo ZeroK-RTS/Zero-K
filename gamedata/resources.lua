@@ -8,6 +8,8 @@
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+local _, scarNames = VFS.Include("gamedata/scars.lua", nil, VFS.GAME)
+
 local resources = {
 	graphics = {
 		smoke = {
@@ -25,12 +27,7 @@ local resources = {
 			'smoke/smoke11.tga',
 		},
 
-		scars = {
-			'unknown/enlarge/scar1.png',
-			'unknown/enlarge/scar2.png',
-			'unknown/enlarge/scar3.png',
-			'unknown/enlarge/scar4.png',
-		},
+		scars = scarNames,
 
 		trees = {
 			bark='Bark.bmp',
@@ -95,14 +92,16 @@ local resources = {
       chargeparticles='PD/chargeparticles.tga',
       corelaser= "gpl/corelaser.png",
       darksmoketrail= "darksmoketrail.tga",
+      largedarksmoketrail= "largedarksmoketrail.tga",
       debris2= "other/debris2.tga",
       debris= "other/debris2.tga",
       diamondstar= "other/diamondstar.tga",
       dirt= "cc/dirt.png",
       dirtplosion2= "pd/dirtplosion2.tga",
-	  dosray = "pd/dosray.tga",
+      dirtplosion2reverse= "pd/dirtplosion2reverse.tga",
+      dosray = "pd/dosray.tga",
       dust= "other/dust.tga",
-	  energywave= "other/energywave.tga",
+      energywave= "other/energywave.tga",
       electnovaexplo= "cc/electnovaexplo.png",
       exp00_1= "gpl/explosion2/exp00_1.tga",
       exp00_10= "gpl/explosion2/exp00_10.tga",
@@ -124,6 +123,7 @@ local resources = {
       flashside1= "cc/flashside1.tga",
       flashside2= "cc/flashside2.tga",
       flowerflash= "pd/flowerflash.tga",
+	  glow = "gpl/glow3.tga",
 	  glow2 = "gpl/glow2.tga",
 	  greenlight= "other/light_green.png",
       greennovaexplo= "cc/greennovaexplo.tga",
@@ -134,6 +134,7 @@ local resources = {
       kfoom= "other/foom.tga",
       largelaser= "gpl/largelaserfalloff.png",
 	  largelaser_long= "gpl/largelaserfalloff_long.png",
+    laserbacktrail= "laserbacktrail.tga",
       lightb= "pd/lightningball.tga",
       lightb3= "pd/lightningball3.tga",
       lightb4= "pd/lightningball4.tga",
@@ -171,6 +172,8 @@ local resources = {
       smokesmall= "pd/smokesmall.tga",
       smoketrailthinner= "pd/smoketrailthinner.tga",
 	  smoke1="pd/smoke1.tga",
+    smoothtrail1= "gpl/smoothtrail.png",
+    smoothtrail= "gpl/smoothtrail2.png",
 	  shockwave="pd/shockwave.tga",
 	  spark="pd/spark.tga",
       splashbase= "pd/splashbase.tga",

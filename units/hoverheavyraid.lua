@@ -2,6 +2,7 @@ return { hoverheavyraid = {
   name                = [[Bolas]],
   description         = [[Disruptor Hovercraft]],
   acceleration        = 0.18,
+  activateWhenBuilt   = true,
   brakeRate           = 0.516,
   builder             = false,
   buildPic            = [[hoverheavyraid.png]],
@@ -46,7 +47,7 @@ return { hoverheavyraid = {
 
   sightDistance       = 560,
   sonarDistance       = 560,
-  speed               = 96,
+  speed               = 97.5,
   turninplace         = 0,
   turnRate            = 848,
 

@@ -21,6 +21,7 @@ return { gunshipraid = {
   customParams           = {
     airstrafecontrol = [[1]],
     modelradius    = [[18]],
+    selection_scale = 1.2,
   },
 
   explodeAs              = [[GUNSHIPEX]],
@@ -46,8 +47,8 @@ return { gunshipraid = {
 
   },
 
-  sightDistance          = 500,
-  speed                  = 212,
+  sightDistance          = 560,
+  speed                  = 250,
   turnRate               = 693,
 
   weapons                = {
@@ -55,7 +56,7 @@ return { gunshipraid = {
     {
       def                = [[LASER]],
       mainDir            = [[0 0 1]],
-      maxAngleDif        = 150,
+      maxAngleDif        = 180,
       onlyTargetCategory = [[FIXEDWING LAND SINK TURRET SHIP SWIM FLOAT GUNSHIP HOVER]],
     },
 

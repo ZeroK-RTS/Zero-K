@@ -45,7 +45,7 @@ local Button
 
 local vsx, vsy = Spring.GetViewGeometry()
 local modoptions = Spring.GetModOptions() --used in LuaUI\Configs\startup_info_selector.lua for planetwars
-local campaignBattleID = modoptions.singleplayercampaignbattleid
+local isMission = (modoptions.singleplayercampaignbattleid or Spring.GetGameRulesParam("is_mod_mission") == 1)
 local fixedStartPos = modoptions.fixedstartpos
 local selectorShown = false
 local mainWindow
@@ -164,7 +164,7 @@ options = {
 
 
 local function PlaySound(filename, ...)
-	local path = filename..".WAV"
+	local path = filename..".wav"
 	if (VFS.FileExists(path)) then
 		Spring.PlaySoundFile(path, ...)
 	else
@@ -174,8 +174,17 @@ local function PlaySound(filename, ...)
 end
 
 function widget:ViewResize(viewSizeX, viewSizeY)
-  vsx = viewSizeX
-  vsy = viewSizeY
+	vsx = viewSizeX
+	vsy = viewSizeY
+	if WG.uiScale and WG.uiScale ~= 1 then
+		vsx, vsy = vsx/(WG.uiScale or 1), vsy/(WG.uiScale or 1)
+	end
+	if mainWindow then
+		mainWindow:SetPos(
+			math.floor((vsx - WINDOW_WIDTH)/2),
+			math.floor((vsy - WINDOW_HEIGHT)/2)
+		)
+	end
 end
 
 local function GetStartZoomBounds()
@@ -271,8 +280,10 @@ local function CreateWindow()
 	local numRows = math.ceil(#optionData/numColumns)
 
 	mainWindow = Window:New{
+		name = "commanderSelectorWindow",
 		resizable = false,
 		draggable = false,
+		dockable = false,
 		clientWidth  = WINDOW_WIDTH,
 		clientHeight = WINDOW_HEIGHT,
 		x = math.floor((vsx - WINDOW_WIDTH)/2),
@@ -280,7 +291,7 @@ local function CreateWindow()
 		classname = "main_window",
 		parent = screen0,
 		caption = WG.Translate("interface", "startup_commenu_title"),
-		}
+	}
 	--scroll = ScrollPanel:New{
 	--	parent = mainWindow,
 	--	horizontalScrollbar = false,
@@ -472,7 +483,7 @@ function widget:Initialize()
 	local playerID = Spring.GetMyPlayerID()
 	local teamID = Spring.GetMyTeamID()
 	local teamInfo = teamID and select(7, Spring.GetTeamInfo(teamID))
-	if teamInfo and teamInfo.staticcomm then
+	if (teamInfo and teamInfo.staticcomm) or isMission then
 		wantClose = true
 		return
 	end
@@ -546,7 +557,7 @@ function widget:Update(dt)
 		end
 	end
 	
-	if startPosTimer and options.cameraZoom.value and (not campaignBattleID) then
+	if startPosTimer and options.cameraZoom.value and (not isMission) then
 		startPosTimer = startPosTimer + dt
 		if Spring.GetGameFrame() <= 0 then
 			if startPosTimer > 0.1 then

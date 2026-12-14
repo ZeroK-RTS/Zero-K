@@ -206,6 +206,7 @@ local function DoUnitUpdate(unitID, unitData)
 	
 	local effectiveRange = (GetEffectiveWeaponRange(unitData.unitDefID, -dy, behaviour.weaponNum) or 0)
 	if effectiveRange then
+		effectiveRange = effectiveRange * (GG.att_RangeChange[unitID] or 1)
 		local wardFireRange = (effectiveRange - behaviour.wardFireLeeway)
 
 		if doDebug then
@@ -254,6 +255,9 @@ local function DoMexShootUnitUpdate(unitID, unitData)
 	end
 	local busy, busyUnitID = IsTooBusyToFire(unitID, unitData)
 	if busy and not (busyUnitID and MEX_DEF_IDs[spGetUnitDefID(busyUnitID)]) then
+		return
+	end
+	if GG.WouldCloakIfIdle(unitID) then
 		return
 	end
 	local behaviour = unitData.def
@@ -412,9 +416,7 @@ function gadget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 end
 
 function gadget:UnitDestroyed(unitID, unitDefID, teamID)
-	if unitAIBehaviour[unitDefID] and unitAIBehaviour[unitDefID].hasWardFire then
-		IterableMap.Remove(wardUnits, unitID)
-	end
+	IterableMap.Remove(wardUnits, unitID)
 	if mexShootBehaviour[unitDefID] then
 		IterableMap.Remove(mexUnits, unitID)
 	end

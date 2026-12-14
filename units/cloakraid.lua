@@ -19,6 +19,7 @@ return { cloakraid = {
     aim_lookahead      = 80,
     set_target_range_buffer = 30,
     set_target_speed_buffer = 8,
+    normaltex = [[unittextures/spherebot_normals.dds]],
   },
 
   explodeAs              = [[SMALL_UNITEX]],
@@ -52,7 +53,7 @@ return { cloakraid = {
   speed                  = 115.5,
   trackOffset            = 0,
   trackStrength          = 8,
-  trackStretch           = 0.9,
+  trackStretch           = 1.1,
   trackType              = [[ComTrack]],
   trackWidth             = 14,
   turnRate               = 3000,

@@ -48,7 +48,7 @@ local dontFireAtRadarCmdDesc = {
 	type    = CMDTYPE.ICON_MODE,
 	name    = "Don't fire at radar",
 	action  = 'dontfireatradar',
-	tooltip	= 'Fire at radar dots: Disable to prevent firing at radar dots.',
+	tooltip	= 'Fire at radar dots: Disable to prevent firing at uncertain enemy positions within radar.',
 	params 	= {0, 'Fire at radar',"Don't fire at radar"}
 }
 
@@ -128,7 +128,7 @@ function GG.DontFireRadar_CheckAim(unitID)
 			spGiveOrderToUnit(unitID, CMD_REMOVE, cmdTag, 0)
 			spGiveOrderToUnit(unitID, CMD_FIRE_STATE, firestate, 0)
 			wantGoodTarget[unitID] = {command = true}
-			spSetUnitTarget(unitID,0)
+			spSetUnitTarget(unitID, nil)
 		end
 	end
 end
@@ -139,7 +139,7 @@ function GG.DontFireRadar_CheckBlock(unitID, targetID)
 		if canShootAtUnit(targetID, spGetUnitAllyTeam(unitID)) then
 			return false
 		else
-			spSetUnitTarget(unitID,0)
+			spSetUnitTarget(unitID, nil)
 			return true
 		end
 	end

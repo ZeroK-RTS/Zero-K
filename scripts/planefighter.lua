@@ -1,8 +1,8 @@
 include "constants.lua"
 
 --pieces
-local base, flare1, flare2, nozzle1, nozzle2, missile, rgun, lgun, rwing, lwing, rjet, ljet, body
-	= piece("base", "flare1", "flare2", "nozzle1", "nozzle2", "missile", "rgun", "lgun", "rwing", "lwing", "rjet", "ljet", "body")
+local base, flare1, flare2, wingtip1, wingtip2, nozzle1, nozzle2, missile, rgun, lgun, rwing, lwing, rjet, ljet, body
+	= piece("base", "flare1", "flare2", "wingtip1", "wingtip2", "nozzle1", "nozzle2", "missile", "rgun", "lgun", "rwing", "lwing", "rjet", "ljet", "body")
 
 local smokePiece = {base, rwing, lwing}
 
@@ -86,7 +86,7 @@ end
 function Sprint()
 	Turn(rwing, y_axis, math.rad(65), math.rad(300))
 	Turn(lwing, y_axis, math.rad(-65), math.rad(300))
-
+	
 	StartThread(SprintThread)
 	Spring.SetUnitRulesParam(unitID, "selfMoveSpeedChange", SPEEDUP_FACTOR)
 	-- Spring.MoveCtrl.SetAirMoveTypeData(unitID, "maxAcc", 3)
@@ -105,6 +105,8 @@ local WING_DISTANCE = 8
 local function activate()
 	Move(rwing, x_axis, 0, 10)
 	Move(lwing, x_axis, 0, 10)
+	Show(nozzle1)
+	Show(nozzle2)
 end
 
 local function deactivate()
@@ -112,12 +114,22 @@ local function deactivate()
 	Move(lwing, x_axis, -WING_DISTANCE, 10)
 	Turn(rwing, y_axis, 0, math.rad(30))
 	Turn(lwing, y_axis, 0, math.rad(30))
+	Hide(nozzle1)
+	Hide(nozzle2)
 end
 
 function script.Create()
 	Move(rwing, x_axis, WING_DISTANCE)
 	Move(lwing, x_axis, -WING_DISTANCE)
+	Hide(nozzle1)
+	Hide(nozzle2)
+	
 	StartThread(GG.Script.SmokeUnit, unitID, smokePiece)
+	
+	local x,y,z = Spring.GetUnitVelocity(unitID)
+	if not (x == 0 and z == 0) then
+		script.StartMoving()
+	end
 end
 
 function script.StartMoving()
@@ -128,6 +140,14 @@ end
 function script.StopMoving()
 	isMoving = false
 	deactivate()
+end
+
+function Pad_StartMoving()
+	script.StartMoving()
+end
+
+function Pad_StopMoving()
+	script.StopMoving()
 end
 
 function script.QueryWeapon(num)

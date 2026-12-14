@@ -20,9 +20,10 @@ return { jumpskirm = {
   corpse              = [[DEAD]],
 
   customParams        = {
+    aim_lookahead      = 80,
     bait_level_default = 1,
     dontfireatradarcommand = '1',
-    selection_scale   = 0.85,
+    selection_scale   = 0.78,
 
     outline_x = 80,
     outline_y = 80,
@@ -57,7 +58,7 @@ return { jumpskirm = {
   speed               = 57,
   trackOffset         = 0,
   trackStrength       = 8,
-  trackStretch        = 0.8,
+  trackStretch        = 1.25,
   trackType           = [[ComTrack]],
   trackWidth          = 14,
   turnRate            = 2880,

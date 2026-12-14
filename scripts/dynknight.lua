@@ -101,6 +101,7 @@ end
 -- vars
 --------------------------------------------------------------------------------
 local armsFree = true
+local jumpActive = false
 local restoreHeading = 0
 
 local starBLaunchers = {}
@@ -122,6 +123,8 @@ end
 local function Walk()
 	Signal(SIG_WALK)
 	SetSignalMask(SIG_WALK)
+	local zeroSpeedCount = 0
+	
 	while true do
 		local speedMult = math.max(0.05, GG.att_MoveChange[unitID] or 1)*dyncomm.GetPace()
 		
@@ -156,6 +159,16 @@ local function Walk()
 		end
 		WaitForTurn(thighR, x_axis)
 		Sleep(0)
+		
+		local _,_,_, speed = Spring.GetUnitVelocity(unitID)
+		if speed == 0 then
+			zeroSpeedCount = zeroSpeedCount + 1
+			if zeroSpeedCount > 2 then
+				return
+			end
+		else
+			zeroSpeedCount = 0
+		end
 	end
 end
 
@@ -182,7 +195,9 @@ function script.Create()
 end
 
 function script.StartMoving()
-	StartThread(Walk)
+	if not jumpActive then
+		StartThread(Walk)
+	end
 end
 
 function script.StopMoving()
@@ -190,6 +205,8 @@ function script.StopMoving()
 end
 
 function beginJump()
+	jumpActive = true
+	script.StopMoving()
 	GG.PokeDecloakUnit(unitID, unitDefID)
 	GG.PokeDecloakUnit(unitID)
 end
@@ -202,6 +219,7 @@ function jumping()
 end
 
 function endJump()
+	jumpActive = false
 	script.StopMoving()
 	EmitSfx(base, 1029)
 end

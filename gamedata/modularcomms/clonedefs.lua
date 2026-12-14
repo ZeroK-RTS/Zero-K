@@ -9,8 +9,8 @@ local statsByLevel = {
 		[3] = {
 			collisionvolumescales  = [[55 65 55]],
 			modelradius    = [[33]],
-			explodeas = "estor_building",
-			selfdestructas = "estor_building",
+			explodeas = "comm_ex_big",
+			selfdestructas = "comm_ex_big",
 			footprintx = 3,
 			footprintz = 3,
 			movementclass = [[AKBOT3]],
@@ -18,8 +18,8 @@ local statsByLevel = {
 		[4] = {
 			collisionvolumescales  = [[60 70 60]],
 			modelradius    = [[35]],
-			explodeas = "estor_building",
-			selfdestructas = "estor_building",
+			explodeas = "comm_ex_big",
+			selfdestructas = "comm_ex_big",
 			footprintx = 3,
 			footprintz = 3,
 			movementclass = [[AKBOT3]],
@@ -27,8 +27,8 @@ local statsByLevel = {
 		[5] = {
 			collisionvolumescales  = [[65 75 65]],
 			modelradius    = [[38]],
-			explodeas = "estor_building",
-			selfdestructas = "estor_building",
+			explodeas = "comm_ex_big",
+			selfdestructas = "comm_ex_big",
 			footprintx = 3,
 			footprintz = 3,
 			movementclass = [[AKBOT3]],
@@ -284,25 +284,25 @@ local copy = {
 		dynrecon2 = {
 			level = 2,
 			mainstats = {health = 3400, objectname = "commrecon2.s3o", aimposoffset = [[0 12 0]]},
-			customparams = {shield_emit_height = 33},
+			customparams = {shield_emit_height = 33, jump_reload = 20, jump_speed = 4.75},
 			wreckmodel = "commrecon2_dead.s3o",
 		},
 		dynrecon3 = {
 			level = 3,
 			mainstats = {health = 3600, objectname = "commrecon3.s3o", aimposoffset = [[0 14 0]]},
-			customparams = {shield_emit_height = 36},
+			customparams = {shield_emit_height = 36, jump_reload = 20, jump_speed = 5},
 			wreckmodel = "commrecon3_dead.s3o",
 		},
 		dynrecon4 = {
 			level = 4,
 			mainstats = {health = 3800, objectname = "commrecon4.s3o", aimposoffset = [[0 16 0]]},
-			customparams = {shield_emit_height = 37.5},
+			customparams = {shield_emit_height = 37.5, jump_reload = 18, jump_speed = 5.25},
 			wreckmodel = "commrecon4_dead.s3o",
 		},
 		dynrecon5 = {
 			level = 5,
 			mainstats = {health = 4000, objectname = "commrecon5.s3o", aimposoffset = [[0 18 0]]},
-			customparams = {shield_emit_height = 39},
+			customparams = {shield_emit_height = 39, jump_reload = 16, jump_speed = 5.5},
 			wreckmodel = "commrecon5_dead.s3o",
 		},
 	},
@@ -430,7 +430,7 @@ for sourceName, copyTable in pairs(copy) do
 			UnitDefs[cloneName].featuredefs.dead.object = stats.wreckmodel
 			UnitDefs[cloneName].featuredefs.dead.footprintx = UnitDefs[cloneName].footprintx
 			UnitDefs[cloneName].featuredefs.dead.footprintz = UnitDefs[cloneName].footprintz
-			UnitDefs[cloneName].featuredefs.heap.object = stats.heapmodel
+			UnitDefs[cloneName].featuredefs.heap.object = statsByLevel.heapmodel[stats.level]
 			UnitDefs[cloneName].featuredefs.heap.footprintx = UnitDefs[cloneName].footprintx
 			UnitDefs[cloneName].featuredefs.heap.footprintz = UnitDefs[cloneName].footprintz
 		end

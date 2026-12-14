@@ -115,7 +115,7 @@ function gadget:GameFrame(n)
 
 			if Spring.ValidUnitID(unitID) then
 				local x,y,z = Spring.GetUnitPosition(unitID)
-				local height = Spring.GetGroundHeight(x,z) or y
+				local height = (y < 0 and Spring.GetGroundHeight(x,z)) or y
 				local stunned_or_inbuild = spGetUnitIsStunned(unitID) or (Spring.GetUnitRulesParam(unitID, "disarmed") == 1)
 				if not stunned_or_inbuild then
 					if data.storage and data.storage ~= effect.tankMax then
@@ -135,7 +135,7 @@ function gadget:GameFrame(n)
 					end
 					if height < 0 then
 						local hp, maxHp = Spring.GetUnitHealth(unitID)
-						local regenMult = (Spring.GetUnitRulesParam(unitID,"totalBuildPowerChange") or 1)
+						local regenMult = (GG.att_RegenChange[unitID] or 1)
 						local newHp = hp + math.min(-height,effect.submergedAt) * effect.healthRegen * regenMult * SECOND_MULT/effect.submergedAt
 						Spring.SetUnitHealth(unitID, newHp)
 					end

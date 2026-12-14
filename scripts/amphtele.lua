@@ -3,6 +3,7 @@
 include "constants.lua"
 include "utility.lua"
 include 'letsNotFailAtTrig.lua'
+include 'reliableStartMoving.lua'
 
 -- unused piece: base
 local pelvis, body = piece('pelvis', 'body')
@@ -74,13 +75,16 @@ local function Create_Beacon_Thread(x,z)
 	beaconCreateX, beaconCreateZ = nil, nil
 	
 	Spring.SpawnCEG("teleport_in", x, y, z, 0, 0, 0, 1)
+	if GG.CustomExplosionLight then
+		GG.CustomExplosionLight("teleport_in", x, y, z, unitID)
+	end
 	
 	DeployTeleport()
 end
 
 function StopCreateBeacon(resetAnimation)
-	Signal(SIG_BEACON)
 	if beaconCreateX then
+		Signal(SIG_BEACON)
 		Spring.SetUnitRulesParam(unitID, "tele_creating_beacon_x", nil, PRIVATE)
 		Spring.SetUnitRulesParam(unitID, "tele_creating_beacon_z", nil, PRIVATE)
 		beaconCreateX, beaconCreateZ = nil, nil
@@ -317,19 +321,23 @@ local function Stopping()
 	DeployTeleport()
 end
 
+local movingData = {}
 function script.StartMoving()
+	movingData.moving = true
 	deployed = false
 	GG.tele_undeployTeleport(unitID)
 	StartThread(Walk)
 end
 
 function script.StopMoving()
+	movingData.moving = false
 	Signal(SIG_WALK)
 	StartThread(Stopping)
 end
 
 function script.Create()
 	StartThread(GG.Script.SmokeUnit, unitID, smokePiece)
+	StartThread(GG.StartStopMovingControl, unitID, script.StartMoving, script.StopMoving, nil, true, movingData)
 	--StartThread(Walk)
 	activity_mode(1)
 end

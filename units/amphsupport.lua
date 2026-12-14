@@ -16,6 +16,7 @@ return { amphsupport = {
   corpse                 = [[DEAD]],
 
   customParams           = {
+    aim_lookahead      = 80,
     bait_level_default = 0,
     amph_regen        = 15,
     amph_submerged_at = 30,
@@ -34,7 +35,7 @@ return { amphsupport = {
   iconType               = [[amphsupport]],
   leaveTracks            = true,
   maxSlope               = 36,
-  metalCost              = 230,
+  metalCost              = 240,
   movementClass          = [[AKBOT3]],
   moveState              = 0,
   noAutoFire             = false,
@@ -55,8 +56,8 @@ return { amphsupport = {
 
   },
 
-  sightDistance          = 660,
-  sonarDistance          = 660,
+  sightDistance          = 700,
+  sonarDistance          = 700,
   speed                  = 48,
   trackOffset            = 0,
   trackStrength          = 8,
@@ -69,12 +70,14 @@ return { amphsupport = {
   weapons                = {
     {
       def                = [[CANNON]],
-      badTargetCategory  = [[FIXEDWING]],
+      accurateLeading    = 2,
+      badTargetCategory  = [[FIXEDWING GUNSHIP]],
       onlyTargetCategory = [[FIXEDWING LAND SINK TURRET SHIP SWIM FLOAT GUNSHIP HOVER]],
     },
     {
       def                = [[FAKE_CANNON]],
-      badTargetCategory  = [[FIXEDWING]],
+      accurateLeading    = 2,
+      badTargetCategory  = [[FIXEDWING GUNSHIP]],
       onlyTargetCategory = [[FIXEDWING LAND SINK TURRET SHIP SWIM FLOAT GUNSHIP HOVER]],
     },
   },
@@ -85,6 +88,7 @@ return { amphsupport = {
       name                    = [[Plasma Cannon]],
       accuracy                = 480,
       areaOfEffect            = 40,
+      cegTag                  = [[light_arty_trail]],
       craterBoost             = 0,
       craterMult              = 0,
 
@@ -92,6 +96,7 @@ return { amphsupport = {
         light_camera_height = 1400,
         light_color = [[0.80 0.54 0.23]],
         light_radius = 230,
+        burst = Shared.BURST_RELIABLE,
       },
 
       damage                  = {
@@ -106,7 +111,7 @@ return { amphsupport = {
       interceptedByShieldType = 1,
       myGravity               = 0.12,
       noSelfDamage            = true,
-      range                   = 600,
+      range                   = 645,
       reloadtime              = 1.9,
       soundHit                = [[explosion/ex_med5]],
       soundStart              = [[weapon/cannon/cannon_fire1]],
@@ -139,7 +144,7 @@ return { amphsupport = {
       interceptedByShieldType = 1,
       myGravity               = 0.12,
       noSelfDamage            = true,
-      range                   = 600,
+      range                   = 640,
       reloadtime              = 1.8,
       soundHit                = [[explosion/ex_med5]],
       soundStart              = [[weapon/cannon/cannon_fire1]],

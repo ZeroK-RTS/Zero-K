@@ -22,6 +22,7 @@ return { vehraid = {
     aim_lookahead      = 80,
     set_target_range_buffer = 30,
     set_target_speed_buffer = 8,
+    selection_scale = 1.2,
   },
 
   explodeAs              = [[BIG_UNITEX]],
@@ -82,7 +83,7 @@ return { vehraid = {
       customParams        = {
         light_camera_height = 1500,
         light_color = [[0.9 0.4 0.12]],
-        light_radius = 180,
+        light_radius = 120,
         light_fade_time = 25,
         light_fade_offset = 10,
         light_beam_mult_frames = 9,

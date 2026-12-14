@@ -15,8 +15,9 @@ return { jumparty = {
   corpse                 = [[DEAD]],
 
   customParams           = {
+    aim_lookahead      = 100,
     bait_level_default = 1,
-    selection_scale   = 0.92,
+    selection_scale   = 0.88,
 
     outline_x = 125,
     outline_y = 125,
@@ -52,7 +53,7 @@ return { jumparty = {
   speed                  = 42,
   trackOffset            = 0,
   trackStrength          = 8,
-  trackStretch           = 0.6,
+  trackStretch           = 1.66,
   trackType              = [[ComTrack]],
   trackWidth             = 33,
   turnRate               = 720,
@@ -63,6 +64,7 @@ return { jumparty = {
 
     {
       def                = [[NAPALM_SPRAYER]],
+      accurateLeading    = 2,
       onlyTargetCategory = [[SWIM LAND SINK TURRET FLOAT SHIP HOVER]],
     },
 
@@ -104,6 +106,7 @@ return { jumparty = {
       impulseBoost            = 0,
       impulseFactor           = 0.4,
       interceptedByShieldType = 1,
+      leadLimit               = 300,
       myGravity               = 0.1,
       projectiles             = 10,
       range                   = 900,

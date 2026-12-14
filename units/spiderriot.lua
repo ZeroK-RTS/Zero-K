@@ -19,12 +19,13 @@ return { spiderriot = {
   customParams           = {
     aimposoffset       = [[0 10 0]],
     aim_lookahead      = 80,
+    selection_scale = 1.2,
   },
 
   explodeAs              = [[BIG_UNITEX]],
   footprintX             = 3,
   footprintZ             = 3,
-  health                 = 900,
+  health                 = 980,
   iconType               = [[spiderriot]],
   leaveTracks            = true,
   maxSlope               = 72,
@@ -81,7 +82,7 @@ return { spiderriot = {
       interceptedByShieldType = 1,
       laserFlareSize          = 7.5,
       minIntensity            = 1,
-      range                   = 300,
+      range                   = 310,
       reloadtime              = 0.3,
       rgbColor                = [[1 0 0]],
       soundStart              = [[weapon/laser/mini_laser]],

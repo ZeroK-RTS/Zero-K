@@ -28,7 +28,7 @@ local spGetUnitSeparation	= Spring.GetUnitSeparation
 local spGetUnitDirection	=Spring.GetUnitDirection
 local spGetUnitsInRectangle =Spring.GetUnitsInRectangle
 local spGetVisibleUnits = Spring.GetVisibleUnits
-local spGetCommandQueue	= Spring.GetCommandQueue
+local spGetUnitCommands	= Spring.GetUnitCommands
 local spGetGameSeconds	= Spring.GetGameSeconds
 local spGetFeaturePosition = Spring.GetFeaturePosition
 local spGetPlayerInfo = Spring.GetPlayerInfo
@@ -57,7 +57,6 @@ local CMD_RECLAIM		= CMD.RECLAIM
 local CMD_RESURRECT		= CMD.RESURRECT
 local CMD_REPAIR		= CMD.REPAIR
 
---local spRequestPath = Spring.RequestPath
 local mathRandom = math.random
 --local spGetUnitSensorRadius  = Spring.GetUnitSensorRadius
 --------------------------------------------------------------------------------
@@ -506,7 +505,7 @@ function DoCalculation(passedInfo)
 		for i=1, unitInMotion["count"], 1 do
 			local unitID= unitInMotion[i]["unitID"] --get unitID for commandqueue
 			if not spGetUnitIsDead(unitID) and (spGetUnitTeam(unitID)==persistentData["myTeamID"]) then --prevent execution if unit died during transit
-				local cQueue = spGetCommandQueue(unitID,-1)
+				local cQueue = spGetUnitCommands(unitID,-1)
 				gateKeeperOutput = GateKeeperOrCommandFilter(cQueue,persistentData, unitInMotion[i]) --filter/alter unwanted unit state by reading the command queue
 				if gateKeeperOutput["allowExecution"] then
 					--cQueue = cQueueTemp --cQueueTemp has been altered for identification, copy it to cQueue for use in DoCalculation() phase (note: command is not yet issued)
@@ -650,7 +649,7 @@ function RefreshWatchdogList (unitID, commandTTL)
 					commandTTL[unitID][i].countDown = commandTTL[unitID][i].countDown - (1*returnToReclaimOffset) --count-down until zero and stop. Each iteration is minus 1 and then exit loop after 1 enty, or when countDown==0 remove command and then go to next entry and minus 2 and exit loop.
 					break --//exit the iteration, do not go to next iteration until this entry expire first...
 				elseif commandTTL[unitID][i].countDown <=0 then --if commandTTL is found to reach ZERO then remove the command, assume a 'TIMEOUT', then remove *this* watchdog entry
-					local cQueue = spGetCommandQueue(unitID, 1) --// get unit's immediate command
+					local cQueue = spGetUnitCommands(unitID, 1) --// get unit's immediate command
 					local cmdID, _, cmdTag, firstParam, _, secondParam = Spring.GetUnitCurrentCommand(unitID)
 					if cmdID and
 					( firstParam == commandTTL[unitID][i].widgetCommand[1]) and
@@ -1476,8 +1475,7 @@ function GetUnitRelativeAngle (unitIDmain,unitID2,unitIDmainX,unitIDmainZ,unitID
 		rX, _, rZ= spGetUnitPosition(unitID2)
 	end
 	local cX, _, cZ = rX-x, _, rZ-z
-	local cXcZ = math.sqrt(cX*cX + cZ*cZ) --hypothenus for xz direction
-	local relativeAngle = math.atan2 (cX/cXcZ, cZ/cXcZ) --math.atan2 accept trigonometric ratio (ie: ratio that has same value as: cos(angle) & sin(angle). Cos is ratio between x and hypothenus, and Sin is ratio between z and hypothenus)
+	local relativeAngle = math.atan2(cX, cZ)
 	return relativeAngle
 end
 
@@ -1485,8 +1483,7 @@ function GetTargetAngleWithRespectToUnit(unitID, targetCoordinate)
 	local x,_,z = spGetUnitPosition(unitID)
 	local tx, tz = targetCoordinate[1], targetCoordinate[3]
 	local dX, dZ = tx- x, tz-z
-	local dXdZ = math.sqrt(dX*dX + dZ*dZ) --hypothenus for xz direction
-	local targetAngle = math.atan2(dX/dXdZ, dZ/dXdZ) --math.atan2 accept trigonometric ratio (ie: ratio that has same value as: cos(angle) & sin(angle))
+	local targetAngle = math.atan2(dX, dZ)
 	return targetAngle
 end
 
@@ -1873,8 +1870,7 @@ function GetUnitDirection(unitID) --give unit direction in radian, 2D
 		dx,_,dz= spGetUnitDirection(unitID)
 		isMoving = false
 	end
-	local dxdz = math.sqrt(dx*dx + dz*dz) --hypothenus for xz direction
-	local unitDirection = math.atan2(dx/dxdz, dz/dxdz)
+	local unitDirection = math.atan2(dx, dz)
 	if (turnOnEcho == 1) then
 		Spring.Echo("direction(GetUnitDirection) " .. unitDirection*180/math.pi)
 	end

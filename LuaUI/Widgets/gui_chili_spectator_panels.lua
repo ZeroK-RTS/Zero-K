@@ -293,6 +293,7 @@ options = {
 			playerWindow.mainPanel:Invalidate()
 		end,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 	},
 }
@@ -530,7 +531,7 @@ local function CreateResourceWindowPanel(parentData, left, width, resourceColor,
 	local reclaimX     = "63%"
 	local textY       = "51%"
 	local textWidth   = "60%"
-	local textHeight  = "32%"
+	local textHeight  = options.resourceFontSize.value + 2
 	
 	local barX      = "26%"
 	local barY      = "12%"
@@ -1002,7 +1003,7 @@ function option_CheckEnable(self)
 end
 
 function option_CheckEnablePlayer(self)
-	if not options.enableSpectator.value then
+	if not enabled then
 		return
 	end
 	
@@ -1014,7 +1015,7 @@ function option_CheckEnablePlayer(self)
 end
 
 function option_CheckEnableResource(self)
-	if not options.enableSpectator.value then
+	if not enabled then
 		return
 	end
 	

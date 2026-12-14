@@ -91,6 +91,10 @@ local StackPanel
 local LayoutPanel
 local Grid
 local Trackbar
+
+-- Highlight for the selected item of an iconButtonRow row. The integral
+-- menu's selected-command colour, so a chosen state looks the way it does in-game.
+local STATE_SELECT_COLOR = {0.98, 0.48, 0.26, 0.85}
 local TextBox
 local Image
 local Progressbar
@@ -307,6 +311,13 @@ local function CopyTable(tableToCopy, deep)
 	return copy
 end
 
+local function Clone(value)
+	if type(value) == "table" then
+		return CopyTable(value, deep)
+	end
+	return value
+end
+
 --[[
 local function tableMerge(t1, t2, appendIndex)
 	for k, v in pairs(t2) do
@@ -420,7 +431,10 @@ WG.crude.SetMasterVolume = function (newVolume, viaTrackbar)
 end
 
 WG.crude.SetMusicVolume = function (newVolume, viaTrackbar)
-	if (WG.music_start_volume or 0 > 0) then
+	if Spring.Utilities.IsNanOrInf(newVolume) then
+		newVolume = 0
+	end
+	if ((WG.music_start_volume or 0) > 0) then
 		Spring.SetSoundStreamVolume(newVolume / WG.music_start_volume)
 	else
 		Spring.SetSoundStreamVolume(newVolume)
@@ -590,22 +604,6 @@ local function WidgetEnabled(wname)
 	return order and (order > 0)
 end
 
-local function IsSinglePlayer()
-	local playerlist = Spring.GetPlayerList() or {}
-	local myPlayerID = Spring.GetMyPlayerID()
-	 for i = 1, #playerlist do
-		local playerID = playerlist[i]
-		if myPlayerID ~= playerID then
-			local _, active, spectator = Spring.GetPlayerInfo(playerID, false)
-			if active and not spectator then
-				return false
-			end
-		end
-	end
-	return true
-end
-WG.crude.IsSinglePlayer = IsSinglePlayer
-
 -- by default it allows if player is not spectating and there are no other players
 -- arg: true means trying to pause, false means trying to unpause
 local function AllowPauseOnMenuChange(pause)
@@ -627,7 +625,7 @@ local function AllowPauseOnMenuChange(pause)
 		end
 	end
 	
-	if IsSinglePlayer() == false then
+	if not Spring.Utilities.Gametype.IsSinglePlayer() then
 		return false
 	end
 	
@@ -644,7 +642,7 @@ local function CanSaveGame()
 		return IntToBool(Spring.GetModOptions().cansavegame)
 	end
 	
-	return IsSinglePlayer()
+	return Spring.Utilities.Gametype.IsSinglePlayer()
 end
 
 --------------------------------------------------------------------------------
@@ -791,6 +789,89 @@ local function MakeHelp(caption, text)
 end
 
 
+-- An iconButtonRow option: its name above a row of buttons, one per item.
+--
+-- option.items = {{key = value, icon = file, name = text, desc = tooltip}, ...}
+-- An item with an icon shows the picture, otherwise its name. The selected
+-- item is highlighted the way the integral menu highlights a selected command;
+-- the rest are dimmed.
+local function MakeIconButtonRowPanel(option)
+	local panel = Panel:New{
+		width = "100%",
+		height = 36 + 17,
+		backgroundColor = {0, 0, 0, 0},
+		padding = {2, 0, 0, 0},
+		margin = {0, 0, 0, 0},
+		autosize = false,
+	}
+	panel:AddChild(Label:New{
+		y = 2,
+		padding = {0, 0, 0, 0},
+		caption = option.name,
+		tooltip = option.desc,
+		objectOverrideFont = WG.GetSpecialFont(13, "epic_sub_fg", {color = color.sub_fg}),
+		HitTest = returnSelf,
+	})
+
+	local entries = {}
+	local function PaintSelection()
+		for i = 1, #entries do
+			local entry = entries[i]
+			local selected = (entry.item.value == option.value)
+			entry.button.backgroundColor = selected and STATE_SELECT_COLOR or entry.normalColor
+			entry.button.focusColor = selected and STATE_SELECT_COLOR or entry.normalFocusColor
+			if entry.image then
+				entry.image.color = selected and {1, 1, 1, 1} or {1, 1, 1, 0.7}
+				entry.image:Invalidate()
+			end
+			entry.button:Invalidate()
+		end
+	end
+
+	local x = 0
+	for i = 1, #option.items do
+		local item = option.items[i]
+		local width = item.icon and 40 or 62
+		local button = Button:New{
+			x = x,
+			y = 17,
+			width = width,
+			height = 36,
+			padding = {2, 2, 2, 2},
+			caption = item.icon and "" or item.name,
+			noFont = item.icon and true or nil,
+			objectOverrideFont = (not item.icon) and WG.GetFont(11) or nil,
+			tooltip = item.desc or item.name,
+			OnClick = {function()
+				option.OnChange(item)
+				PaintSelection()
+			end},
+		}
+		local entry = {
+			item = item,
+			button = button,
+			normalColor = button.backgroundColor,
+			normalFocusColor = button.focusColor,
+		}
+		if item.icon then
+			entry.image = Image:New{
+				x = 0,
+				y = 0,
+				right = 0,
+				bottom = 0,
+				file = item.icon,
+				keepAspect = true,
+				parent = button,
+			}
+		end
+		entries[#entries + 1] = entry
+		panel:AddChild(button)
+		x = x + width + 2
+	end
+	PaintSelection()
+	return panel
+end
+
 local function MakeSubWindow(key)
 end
 
@@ -810,10 +891,10 @@ local function HotKeyBreakdown(hotkey) --convert hotkey string into a standardiz
 
 	for i = 1, #hotkey_table-1 do
 		local str2 = hotkey_table[i]:lower()
-		if str2 == 'a' or str2 == 'alt'         then     alt = true
-		elseif str2 == 'c' or str2 == 'ctrl'     then ctrl = true
-		elseif str2 == 's' or str2 == 'shift'     then shift = true
-		elseif str2 == 'm' or str2 == 'meta'     then meta = true
+		if str2 == 'a' or str2 == 'alt' or str2 == 'Alt'          then     alt = true
+		elseif str2 == 'c' or str2 == 'ctrl'  or str2 == 'Ctrl'    then ctrl = true
+		elseif str2 == 's' or str2 == 'shift' or str2 == 'Shift'     then shift = true
+		elseif str2 == 'm' or str2 == 'meta' or str2 == 'Meta'    then meta = true
 		end
 	end
 	
@@ -850,14 +931,14 @@ local function AssignKeyBindAction(hotkey, actionName, verbose)
 		--local actions = Spring.GetKeyBindings(hotkey.mod .. hotkey.key)
 		local actions = Spring.GetKeyBindings(hotkey)
 		if (actions and #actions > 0) then
-			echo( 'Warning: There are other actions bound to this hotkey combo (' .. GetReadableHotkey(hotkey) .. '):' )
+			echo( 'game_message:Warning: There are other actions bound to this hotkey combo (' .. GetReadableHotkey(hotkey) .. '):' )
 			for i = 1, #actions do
 				for actionCmd, actionExtra in pairs(actions[i]) do
 					echo ('  - ' .. actionCmd .. ' ' .. actionExtra)
 				end
 			end
 		end
-		echo( 'Hotkey (' .. GetReadableHotkey(hotkey) .. ') bound to action: ' .. actionName )
+		echo( 'game_message:Hotkey (' .. GetReadableHotkey(hotkey) .. ') bound to action: ' .. actionName )
 	end
 	
 	--actionName = actionName:lower()
@@ -1011,12 +1092,26 @@ local function ReApplyKeybinds()
 	end
 end
 
-local function AddOption(path, option, wname ) --Note: this is used when loading widgets and in Initialize()
-	--echo(path, wname, option)
-	if not wname then
-		wname = path
+local function UpdateI18n(option, checkRedundancy)
+	if not option.i18nKey then
+		return
 	end
-	
+
+	local name = WG.Translate('epicmenu', option.i18nKey)
+	if checkRedundancy and option.name and name then
+		echo("Warning: overwriting name of option '" .. option.key .. "' from i18n" )
+	end
+	option.name = name or option.name
+
+	-- Suppress logging for description as it is optional
+	local desc = WG.Translate('epicmenu', option.i18nKey .. '_desc', nil, { suppressWarnings = true })
+	if checkRedundancy and option.desc and desc then
+		echo("Warning: overwriting desc of option '" .. option.key .. "' from i18n" )
+	end
+	option.desc = desc or option.desc
+end
+
+local function AddOption(path, option) --Note: this is used when loading widgets and in Initialize()
 	local path2 = path
 	if not option then
 		if not pathoptions[path] then
@@ -1045,6 +1140,10 @@ local function AddOption(path, option, wname ) --Note: this is used when loading
 			return
 		end
 	end
+
+	option.wname = option.wname or path
+	local wname = option.wname
+
 	if not pathoptions[path] then
 		AddOption( path )
 	end
@@ -1052,8 +1151,9 @@ local function AddOption(path, option, wname ) --Note: this is used when loading
 	if not option.key then
 		option.key = option.name
 	end
-	option.wname = wname
-	
+
+	UpdateI18n(option, true)
+
 	local curkey = path .. '_' .. option.key
 	--local fullkey = ('epic_'.. curkey)
 	local fullkey = GetFullKey(path, option)
@@ -1067,7 +1167,7 @@ local function AddOption(path, option, wname ) --Note: this is used when loading
 		if option.type == 'bool' then
 			newval = IntToBool(newval)
 		end
-	else
+	elseif not option.noSave then
 		--load option from widget settings (LuaUI/Config/ZK_data.lua).
 		--Read/write is handled by widgethandler; see widget:SetConfigData and widget:GetConfigData
 		if settings.config[fullkey] ~= nil then --nil check as it can be false
@@ -1077,7 +1177,7 @@ local function AddOption(path, option, wname ) --Note: this is used when loading
 	
 	if option.type ~= 'button' and option.type ~= 'label' and option.default == nil then
 		if option.value ~= nil then
-			option.default = option.value
+			option.default = Clone(option.value)
 		else
 			option.default = newval
 		end
@@ -1093,10 +1193,12 @@ local function AddOption(path, option, wname ) --Note: this is used when loading
 	
 	local controlfunc = function() end
 	if option.type == 'button' and (option.action) and (not option.noAutoControlFunc) then
-		controlfunc =
-			function(self)
-				spSendCommands{option.action}
-			end
+		if not option.dontRegisterAction then
+			controlfunc =
+				function(self)
+					spSendCommands{option.action}
+				end
+		end
 	elseif option.type == 'bool' then
 		
 		controlfunc =
@@ -1153,6 +1255,16 @@ local function AddOption(path, option, wname ) --Note: this is used when loading
 				option.value = item.value
 				settings.config[fullkey] = option.value
 			end
+	elseif option.type == 'iconButtonRow' then
+		-- copy defined key to undefined value, both these fields are referenced in different places.
+		for i = 1, #option.items do
+			option.items[i].value = option.items[i].key
+		end
+		controlfunc =
+			function(item)
+				option.value = item.value
+				settings.config[fullkey] = option.value
+			end
 	elseif option.type == 'radioButton' then
 		controlfunc =
 			function(item)
@@ -1160,7 +1272,7 @@ local function AddOption(path, option, wname ) --Note: this is used when loading
 				settings.config[fullkey] = option.value
 				
 				if (path == curPath) or filterUserInsertedTerm~= '' then --we need to refresh the window to show changes, and current path is irrelevant if we are doing search
-					MakeSubWindow(curPath, false) --remake window to update the buttons' visuals when pressed
+					MakeSubWindow(curPath, false, nil, true) --remake window to update the buttons' visuals when pressed
 				end
 			end
 	end
@@ -1219,7 +1331,7 @@ local function AddOption(path, option, wname ) --Note: this is used when loading
 	end
 end
 
-local function RemOption(path, option, wname )
+local function RemOption(path, option)
 	if not pathoptions[path] then
 		--this occurs when a widget unloads itself inside :init
 		--echo ('<epic menu> error #333 ', wname, path)
@@ -1227,7 +1339,7 @@ local function RemOption(path, option, wname )
 		return
 	end
 	RemoveOptionAction(path, option)
-	otset( pathoptions[path], wname..option.key, nil )
+	otset( pathoptions[path], option.wname .. option.key, nil )
 end
 
 
@@ -1317,11 +1429,13 @@ local function IntegrateWidget(w, addoptions, index)
 		end
 		
 		--store default
-		w.options[k].default = w.options[k].value
-		
+		w.options[k].default = Clone(w.options[k].value)
 		
 		option.key = k
 		option.wname = wname
+		if w.i18nPrefix then
+			option.i18nKey = w.i18nPrefix .. 'option_' .. string.lower(k)
+		end
 		
 		local origOnChange = w.options[k].OnChange
 		
@@ -1382,9 +1496,9 @@ local function IntegrateWidget(w, addoptions, index)
 		setmetatable( w.options[k], w.options[k] )
 		--]]
 		if addoptions then
-			AddOption(path, option, wname )
+			AddOption(path, option)
 		else
-			RemOption(path, option, wname )
+			RemOption(path, option)
 		end
 		
 	end
@@ -1555,21 +1669,68 @@ local function MakeHotkeyedControl(control, path, option, icon, noHotkey, minHei
 	}
 end
 
+local function GetDefaultKeybind(path, option, defaultKeysMap)
+	local action = GetActionName(path, option)
+	if defaultKeysMap[action] then
+		local keybind = defaultKeysMap[action]
+		if type(v) == "table" then
+			keybind = keybind[1]
+		end
+		return keybind
+	end
+	return keybind
+end
+
+local function ResetWinHotkeys(path)
+	local defaultKeysMap = {}
+	for i = 1, #defaultkeybinds do
+		defaultKeysMap[defaultkeybinds[i][1]] = defaultkeybinds[i][2]
+	end
+	for _, elem in ipairs(pathoptions[path]) do
+		local option = elem[2]
+		local keybind = GetDefaultKeybind(path, option, defaultKeysMap)
+		local action = GetActionName(path, option)
+		
+		UnassignKeyBind(action)
+		if keybind and type(keybind) == 'table' then
+			option.hotkey = GetReadableHotkey(keybind[1])
+		elseif keybind then
+			option.hotkey = GetReadableHotkey(keybind)
+		else
+			option.hotkey = "None"
+		end
+		Spring.Echo("keybind", option.name, keybind, option.hotkey)
+		if keybind and keybind ~= "None" then
+			AssignKeyBindAction(keybind, action)
+			otset( keybounditems, action, hotkey )
+		end
+		if get_key_bind_notify_function then
+			get_key_bind_notify_function()
+			get_key_bind_notify_function = false
+		end
+		
+		if WG.COFC_HotkeyChangeNotification then
+			WG.COFC_HotkeyChangeNotification()
+		end
+	end
+		ReApplyKeybinds()
+end
+
 local unresetableSettings = {button = true, label = true, menu = true}
 local function ResetWinSettings(path)
 	for _, elem in ipairs(pathoptions[path]) do
 		local option = elem[2]
-		if not (unresetableSettings[option.type]) then
+		if not (unresetableSettings[option.type] or option.ignoreReset) then
 			if option.default ~= nil then --fixme : need default
 				if option.type == 'bool' or option.type == 'number' then
 					option.value = option.valuelist and GetIndex(option.valuelist, option.default) or option.default
 					option.checked = option.value
 					option.OnChange(option)
-				elseif option.type == 'list' or option.type == 'radioButton' then
+				elseif option.type == 'list' or option.type == 'radioButton' or option.type == 'iconButtonRow' then
 					option.value = option.default
 					option.OnChange(option)
 				elseif option.type == 'colors' then
-					option.color = option.default
+					option.color = Clone(option.default)
 					option.OnChange(option)
 				end
 			else
@@ -1577,6 +1738,20 @@ local function ResetWinSettings(path)
 			end
 		end
 	end
+end
+
+local function HasSettingsToReset(path)
+	for _, elem in ipairs(pathoptions[path]) do
+		local option = elem[2]
+		if not (unresetableSettings[option.type] or option.ignoreReset) then
+			if option.default ~= nil then --fixme : need default
+				return true
+			else
+				Spring.Log(widget:GetInfo().name, LOG.ERROR, '<EPIC Menu> Error #627', option.name, option.type)
+			end
+		end
+	end
+	return false
 end
 
 --[[ WIP
@@ -1612,7 +1787,7 @@ local function SearchElement(termToSearch, path)
 			elseif option.type == 'button' then
 				local hide = false
 				
-				if option.isDirectoryButton then --this type of button is defined in AddOption(path, option, wname) (a link into submenu)
+				if option.isDirectoryButton then --this type of button is defined in AddOption(path, option) (a link into submenu)
 					local menupath = currentPath .. ((currentPath == "") and "" or "/") .. option.name
 					if pathoptions[menupath] then
 						if #pathoptions[menupath] >= 1 and menupath ~= "" then
@@ -1650,6 +1825,20 @@ local function SearchElement(termToSearch, path)
 			elseif option.type == 'number' then
 				if found_name then
 					filtered_pathOptions[#filtered_pathOptions+1] = {currentPath, option}
+				end
+			elseif option.type == 'iconButtonRow' then
+				if found_name then
+					filtered_pathOptions[#filtered_pathOptions+1] = {currentPath, option}
+				else
+					for i = 1, #option.items do
+						local item = option.items[i]
+						lowercase_name = item.name and item.name:lower() or ''
+						lowercase_desc = item.desc and item.desc:lower() or ''
+						if SearchInText(lowercase_name, termToSearch) or SearchInText(lowercase_desc, termToSearch) then
+							filtered_pathOptions[#filtered_pathOptions+1] = {currentPath, option}
+							break
+						end
+					end
 				end
 			elseif option.type == 'list' then
 				if found_name then
@@ -1712,7 +1901,7 @@ end
 WG.Epic_SetShowAdvancedSettings = Epic_SetShowAdvancedSettings
 
 -- Make submenu window based on index from flat window list
-MakeSubWindow = function(path, pause, labelScroll)
+MakeSubWindow = function(path, pause, labelScroll, preserveView)
 	if pause == nil then
 		pause = true
 	end
@@ -1807,7 +1996,7 @@ MakeSubWindow = function(path, pause, labelScroll)
 			end
 			
 			if not hide then
-				local escapeSearch = searchedElement and option.desc and option.desc:find(currentPath) and option.isDirectoryButton --this type of button will open sub-level when pressed (defined in "AddOption(path, option, wname )")
+				local escapeSearch = searchedElement and option.desc and option.desc:find(currentPath) and option.isDirectoryButton --this type of button will open sub-level when pressed (defined in "AddOption(path, option)")
 				local disabled = option.DisableFunc and option.DisableFunc()
 				local icon = option.icon
 				local button_height = 36
@@ -1840,6 +2029,15 @@ MakeSubWindow = function(path, pause, labelScroll)
 			
 		elseif option.type == 'label' then
 			tree_children[#tree_children+1] = Label:New{caption = option.value or option.name, objectOverrideFont = WG.GetSpecialFont(13, "epic_sub_header", {color = color.sub_header})}
+			if labelScroll and (labelScroll == (option.value or option.name)) then
+				scrollTo = tree_children[#tree_children]
+				labelScroll = nil
+			end
+		elseif option.type == 'iconlabel' then
+			local labelpanel = Panel:New{width = "100%",height = 66,backgroundColor = {0, 0, 0, 0},padding = {0, 0, 0, 0},margin = option.margin or {0, 0, 0, 0},autosize = false,}
+			labelpanel:AddChild(Image:New{file = option.icon, x = 0, y = 0, height=64, width=64, keepAspect = true})
+			labelpanel:AddChild(Label:New{caption = option.value or option.name, x=72, y=32-8, objectOverrideFont = WG.GetSpecialFont(13, "epic_sub_header", {color = color.sub_header})})
+			tree_children[#tree_children+1] = labelpanel
 			if labelScroll and (labelScroll == (option.value or option.name)) then
 				scrollTo = tree_children[#tree_children]
 				labelScroll = nil
@@ -1934,6 +2132,9 @@ MakeSubWindow = function(path, pause, labelScroll)
 				topHeight = 10,
 			}
 			]]--
+		elseif option.type == 'iconButtonRow' then
+			settings_height = settings_height + 36 -- dependant on ButtonRowPanel's height
+			tree_children[#tree_children+1] = MakeIconButtonRowPanel(option)
 		elseif option.type == 'radioButton' then
 			tree_children[#tree_children+1] = Control:New{height = 1, minHeight = 0, padding = {0, 0, 0, 0},}
 			tree_children[#tree_children+1] = Label:New{caption = option.name, objectOverrideFont = WG.GetSpecialFont(13, "epic_sub_header", {color = color.sub_header})}
@@ -2076,13 +2277,34 @@ MakeSubWindow = function(path, pause, labelScroll)
 		}
 	}
 	
-	if not searchedElement then --do not display reset setting button when search is a bunch of mixed options
+	if not searchedElement and HasSettingsToReset(path) then --do not display reset setting button when search is a bunch of mixed options
 		--reset button
 		Button:New{name = 'resetButton', noFont = true,
-			OnClick = {function() ResetWinSettings(path); RemakeEpicMenu(); end },
+			OnClick = {function()
+				ResetWinSettings(path)
+				ResetWinHotkeys(path)
+				RemakeEpicMenu()
+			end},
 			--textColor = color.sub_close_fg, backgroundColor = color.sub_close_bg,
 			--classname = "navigation_button",
-			tooltip = "Reset the settings within this submenu. Use 'Settings/Reset Settings' to reset all settings.",
+			tooltip = "Reset the settings and hotkeys within this submenu. Use 'Settings/Reset Settings' to reset all settings.",
+			height = B_HEIGHT,
+			padding = {2, 2, 2, 2},
+			parent = buttonBar,
+			children = {
+				Image:New{file = LUAUI_DIRNAME  .. 'images/epicmenu/undo_white.png', width = 16, height = 16, parent = button, x = 4, y = 2},
+				Label:New{caption = 'Reset', x = 24, y = 4, objectOverrideFont = WG.GetFont(),}
+			}
+		}
+	else
+		Button:New{name = 'resetButton', noFont = true,
+			OnClick = {function()
+				ResetWinHotkeys(path)
+				RemakeEpicMenu()
+			end},
+			--textColor = color.sub_close_fg, backgroundColor = color.sub_close_bg,
+			--classname = "navigation_button",
+			tooltip = "Reset the hotkeys within this submenu.",
 			height = B_HEIGHT,
 			padding = {2, 2, 2, 2},
 			parent = buttonBar,
@@ -2107,12 +2329,22 @@ MakeSubWindow = function(path, pause, labelScroll)
 		}
 	}
 	
+	local previousView
+	if preserveView and window_sub_cur then
+		local scrollPanel = window_sub_cur.children[1]
+		previousView = {
+			x = window_sub_cur.x, y = window_sub_cur.y,
+			width = window_sub_cur.width, height = window_sub_cur.height,
+			scrollX = scrollPanel.scrollPosX, scrollY = scrollPanel.scrollPosY,
+		}
+	end
+
 	KillSubWindow(true)
 	curPath = path -- must be done after KillSubWindow
 	window_sub_cur = Window:New{
 		caption = (searchedElement and "Searching in: \"" .. path .. "...\"") or ((not root) and (path) or "INGAME MENU"),
-		x = settings.sub_pos_x,
-		y = math.floor(settings.sub_pos_y),
+		x = previousView and 0 or settings.sub_pos_x,
+		y = previousView and 0 or math.floor(settings.sub_pos_y),
 		clientWidth = window_width,
 		classname = "main_window_tall",
 		--clientHeight = window_height+B_HEIGHT*4,
@@ -2124,7 +2356,13 @@ MakeSubWindow = function(path, pause, labelScroll)
 		backgroundColor = color.sub_bg,
 		children = window_children,
 	}
-	AdjustWindow(window_sub_cur)
+	if previousView then
+		window_sub_cur:SetPos(previousView.x, previousView.y, previousView.width, previousView.height)
+		window_sub_cur:Realign()
+		window_children[1]:SetScrollPos(previousView.scrollX, previousView.scrollY, false, true)
+	else
+		AdjustWindow(window_sub_cur)
+	end
 	
 	if pause and AllowPauseOnMenuChange(true) then
 		spSendCommands("pause 1")
@@ -2825,12 +3063,21 @@ end
 
 WG.RemakeEpicMenu = RemakeEpicMenu
 
+local function LanguageChanged ()
+	for path, subtable in pairs(pathoptions) do
+		for _, element in ipairs(subtable) do
+			UpdateI18n(element[2])
+		end
+	end
+	WG.RemakeEpicMenu()
+end
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
 function widget:ViewResize(vsx, vsy)
-	scrW = vsx
-	scrH = vsy
+	scrW = vsx/(WG.uiScale or 1)
+	scrH = vsy/(WG.uiScale or 1)
 end
 
 function widget:Initialize()
@@ -2865,7 +3112,7 @@ function widget:Initialize()
 	Colorbars = Chili.Colorbars
 	screen0 = Chili.Screen0
 
-	widget:ViewResize(Spring.GetViewGeometry())
+	widget:ViewResize(Spring.Orig.GetViewGeometry())
 	
 	-- Set default positions of windows on first run
 	local screenWidth, screenHeight = Spring.GetWindowGeometry()
@@ -3181,6 +3428,8 @@ function widget:Initialize()
 			option.OnChange({checked = value, value = value, color = value})
 		end
 	end
+
+	WG.InitializeTranslation (LanguageChanged, GetInfo().name)
 end
 
 function widget:Shutdown()
@@ -3296,6 +3545,12 @@ function widget:GameFrame(n)
 		if n%gameSpeed == 0 then
 			lbl_gtime:SetCaption(GetTimeString(n/gameSpeed))
 		end
+	end
+end
+
+function widget:PreGameTimekeeping(secondsUntilStart)
+	if lbl_gtime then
+		lbl_gtime:SetCaption("-"..GetTimeString(secondsUntilStart))
 	end
 end
 

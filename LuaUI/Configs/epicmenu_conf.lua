@@ -194,10 +194,12 @@ confdata.subMenuIcons = {
 	['Settings/Interface/Line Formations']          = imgPath..'commands/bold/move.png',
 	['Settings/Interface/Hovering Icons']           = imgPath..'epicmenu/halo.png',
 	['Settings/Interface/Selection']                = imgPath..'epicmenu/selection.png',
+	['Settings/Interface/Selection Filtering']      = imgPath..'epicmenu/selection_rank.png',
 	['Settings/Interface/Control Groups']           = imgPath..'epicmenu/addusergroup.png',
 	['Settings/Interface/Gesture Menu']             = imgPath..'epicmenu/stock_brightness.png',
 	['Settings/Interface/Economy Overlay']          = imgPath..'energy.png',
 	['Settings/Interface/Falling Units']            = imgPath..'advplayerslist/point2.png',
+	['Settings/Interface/Height Indicator']         = imgPath..'epicmenu/kbotexclaim.png',
 	['Settings/Interface/Commands']                 = imgPath..'commands/bold/attack.png',
 	['Settings/Interface/Missile Warnings']         = imgPath..'nuke_button_48.png',
 	['Settings/Interface/Player Name Tags']         = imgPath..'hellomynameis.png',
@@ -214,11 +216,13 @@ confdata.subMenuIcons = {
 	['Settings/HUD Panels/Unit Stats Help Window']  = imgPath..'advplayerslist/random.png',
 	['Settings/HUD Panels/Player List']             = imgPath..'epicmenu/people.png',
 	['Settings/HUD Panels/Extras/Docking']          = imgPath..'epicmenu/anchor.png',
+	['Settings/HUD Panels/Music Player']            = imgPath..'epicmenu/vol.png',
 	['Settings/HUD Panels/Selected Units Panel']    = imgPath..'epicmenu/grid.png',
 	['Settings/HUD Panels/Command Panel']           = imgPath..'epicmenu/control_panel.png',
 	['Settings/HUD Panels/Quick Selection Bar']     = imgPath..'idlecon.png',
 	['Settings/HUD Panels/Stats Graph']             = imgPath..'graphs_icon.png',
 	['Settings/HUD Panels/Global Commands']         = imgPath..'planetQuestion.png',
+	['Settings/HUD Panels/Nuke Warning']            = imgPath..'nuke_button_48.png',
 	['Settings/HUD Panels/Extras']                  = imgPath..'plus_green.png',
 	
 	['Settings/Spectating/Action Tracking Camera']  = imgPath..'epicmenu/video_camera.png',
@@ -371,19 +375,19 @@ local camerHotkeys = 'Hotkeys/Camera'
 
 local camerTypeZoom = 'Hotkeys/Camera/Camera Position Hotkeys'
 	ShButton(camerTypeZoom, 'Cycle through alerts', 'lastmsgpos') -- Does not allow camtime override
-	
-local camerTypeHotkeys = 'Hotkeys/Camera/Camera Mode Hotkeys'
-	AddOption(camerTypeHotkeys,
-	{
-		type='text',
-		name='Camera Modes',
-		value = [[For more camera configuration navigate to Settings/Camera and untick 'Simple Settings'.]]
-	})
-	ShButton(camerTypeHotkeys, 'Switch to Default', 'viewta')
-	--ShButton(camerTypeHotkeys, 'Switch FPS', 'viewfps', nil, true)
-	--ShButton(camerTypeHotkeys, 'Switch Free', 'viewfree', nil, true)
-	ShButton(camerTypeHotkeys, 'Switch to Rotatable', 'viewrot')
-	--ShButton(camerTypeHotkeys, 'Switch Total War', 'viewtw', nil, true)
+
+--local camerTypeHotkeys = 'Hotkeys/Camera/Camera Mode Hotkeys'
+--	AddOption(camerTypeHotkeys,
+--	{
+--		type='text',
+--		name='Camera Modes',
+--		value = [[For more camera configuration navigate to Settings/Camera and untick 'Simple Settings'.]]
+--	})
+--	ShButton(camerTypeHotkeys, 'Switch to Default', 'viewta')
+--	--ShButton(camerTypeHotkeys, 'Switch FPS', 'viewfps', nil, true)
+--	--ShButton(camerTypeHotkeys, 'Switch Free', 'viewfree', nil, true)
+--	ShButton(camerTypeHotkeys, 'Switch to Rotatable', 'viewrot')
+--	--ShButton(camerTypeHotkeys, 'Switch Total War', 'viewtw', nil, true)
 
 -- Control menu order
 ShLabel('Hotkeys/Commands', 'Command Categories')
@@ -436,15 +440,21 @@ local pathMouse = 'Settings/Interface/Mouse Cursor'
 		springsetting = 'HardwareCursor',
 		OnChange=function(self) spSendCommands{"hardwarecursor " .. (self.value and 1 or 0) } end,
 	})
-	
+
+ShLabel('Settings/Interface/Selection', 'Selection Display Options')
+
+local pathSelectionGL4 = 'Settings/Interface/Selection/Default Selections'
 local pathSelectionShapes = 'Settings/Interface/Selection/Selection Shapes'
 local pathSelectionXrayHalo = 'Settings/Interface/Selection/Selection XRay&Halo'
 local pathSelectionPlatters = 'Settings/Interface/Selection/Team Platters'
 local pathSelectionBluryHalo = 'Settings/Interface/Selection/Blurry Halo Selections'
-	ShButton(pathSelectionShapes, 'Toggle Selection Shapes', function() spSendCommands{"luaui togglewidget UnitShapes"} end, "Draws coloured shapes under selected units")
+	ShButton(pathSelectionGL4, 'Toggle Default Selections', function() spSendCommands{"luaui togglewidget Selected Units GL4 2"} end, "Draws a configurable box and platter underneath units. This is the default, but required a graphics card capable of using shaders.")
+	ShButton(pathSelectionShapes, 'Toggle Selection Shapes', function() spSendCommands{"luaui togglewidget UnitShapes 4"} end, "Draws coloured shapes under selected units")
 	ShButton(pathSelectionXrayHalo, 'Toggle Selection XRay&Halo', function() spSendCommands{"luaui togglewidget XrayHaloSelections"} end, "Highlights bodies of selected units")
 	ShButton(pathSelectionPlatters, 'Toggle Team Platters', function() spSendCommands{"luaui togglewidget TeamPlatter"} end, "Puts team-coloured disk below units")
-	ShButton(pathSelectionBluryHalo, 'Toggle Blurry Halo Selections', function() spSendCommands{"luaui togglewidget Selection BlurryHalo"} end, "Places blurry halo around selected units")
+	ShButton(pathSelectionBluryHalo, 'Toggle Blurry Halo Selections', function() spSendCommands{"luaui togglewidget Selection BlurryHalo 2"} end, "Places blurry halo around selected units")
+
+ShLabel('Settings/Interface/Selection', 'General Settings')
 
 local pathReclaimHighlight = "Settings/Interface/Reclaim Highlight"
 	ShButton(pathReclaimHighlight, 'Toggle Field Summary', function() spSendCommands{"luaui togglewidget Reclaim Field Highlight"} end, "Draws shapes around fields of reclaim, and shows their equivalent metal value")
@@ -457,14 +467,9 @@ local pathGesture = 'Settings/Interface/Gesture Menu'
 	ShButton(pathGesture, 'Toggle gesture menu', function() spSendCommands{"luaui togglewidget Chili Gesture Menu"} end, "Enable/disable gesture build menu.")
 
 local pathToolbox = 'Settings/Toolbox'
-	ShButton(pathToolbox, 'Toggle Start Zone Editor', function() spSendCommands{"luaui togglewidget Startbox Editor"} end, [[Map creation gui for drawing polygons and writing their coordinates to infolog.txt.
-  - Left click to place a vertex.
-  - Right click to place a vertex then finish the polygon (start zones can have multiple polygons).
-  - Press N finish the current polygon.
-  - Press U to undo the last placed vertex
-  - Press S to print the current boxes to infolog.txt.
-  - Press D to delete the most recently placed box.
-  - Hold Ctrl to snap to cardinal directions.]])
+	ShButton(pathToolbox, 'Toggle Start Zone Editor', function() spSendCommands{"luaui togglewidget Startbox Editor"} end, [[Map creation gui for drawing polygons and saving their coordinates]], true)
+	ShButton(pathToolbox, 'Toggle Light Editor', function() spSendCommands{"luaui togglewidget Light Editor GL4"} end, [[Configure unit-attached deferred GL4 lights. Copy Lua snippets into LuaRules/Configs/UnitLights.]], true)
+	ShButton(pathToolbox, 'Toggle Metal Spot Placer', function() spSendCommands{"luaui togglewidget Metal Spot Placer"} end, [[Press Alt+M to start placing metal extractors. Press Alt+M again to print the coordinates to infolog.txt, found in your install directory.]], true)
 
 	
 	ShButton(pathToolbox, 'Toggle Economy Announcer', function() spSendCommands{"luaui togglewidget Economic Victory Announcer v2"} end, "Toggles a widget that tracks team economies and announces 'victory' in chat, for certain manually run tournament games.")
@@ -519,73 +524,74 @@ local pathMisc = 'Settings/Misc'
 --- GRAPHICS --- We might define section as containing anything graphical that has a significant impact on performance and isn't necessary for gameplay
 local pathGraphicsMap = 'Settings/Graphics/Map Detail'
 	
-	ShRadio( pathGraphicsMap,
-		'Water rendering', {
-			{name = 'Basic',key='0', desc='A simple plane.', icon=imgPath..'epicmenu/water.png'},
-			{name = 'Reflective',key='1', desc='Reflects the world.', icon=imgPath..'epicmenu/water.png'},
-			-- crashy, see https://github.com/ZeroK-RTS/Zero-K/issues/3396
-			--{name = 'Dynamic',key='2', desc='Has waves and wakes when units move and projectiles explode.', icon=imgPath..'epicmenu/water.png'},
-			{name = 'Reflective / Refractive',key='3', desc='Reflects the world and has distortions.', icon=imgPath..'epicmenu/water.png'},
-			{name = 'Bumpmapped',key='4', desc='Fast and good-looking.', icon=imgPath..'epicmenu/water.png'},
-		},'4',
-		function(self)
-			spSendCommands{"water " .. self.value}
-		end,
-		true,
-		true
-	)
-
-	ShRadio( pathGraphicsMap,
-		'Shadows cast by', {
-			{name = 'Nothing',key='0', desc='Shadows disabled.'},
-			{name = 'Units',key='2', desc='Only units cast shadows.'},
-			{name = 'Units and terrain',key='1', desc='Terrain can cast shadows onto lower terrain. Units also cast shadows.'},
-		},'1',
-		function(self)
-			spSendCommands{"Shadows " .. self.value}
-		end,
-		true,
-		true
-	)
-	AddOption(pathGraphicsMap,
-	{
-		name = 'Shadow detail level',
-		desc = 'Temporary toggle. For a permanent toggle change go to Settings in the non-game main menu.',
-		advanced = true,
-		type = 'number',
-		valuelist = {512, 1024, 2048, 4096, 8192, 16384},
-		springsetting = 'ShadowMapSize',
-		OnChange=function(self)
-			local curShadow = Spring.GetConfigInt("Shadows") or 0
-			spSendCommands{"Shadows " .. curShadow .. ' ' .. self.value}
-		end,
-	})
+	--ShRadio( pathGraphicsMap,
+	--	'Water rendering', {
+	--		{name = 'Basic',key='0', desc='A simple plane.', icon=imgPath..'epicmenu/water.png'},
+	--		{name = 'Reflective',key='1', desc='Reflects the world.', icon=imgPath..'epicmenu/water.png'},
+	--		-- crashy, see https://github.com/ZeroK-RTS/Zero-K/issues/3396
+	--		--{name = 'Dynamic',key='2', desc='Has waves and wakes when units move and projectiles explode.', icon=imgPath..'epicmenu/water.png'},
+	--		{name = 'Reflective / Refractive',key='3', desc='Reflects the world and has distortions.', icon=imgPath..'epicmenu/water.png'},
+	--		{name = 'Bumpmapped',key='4', desc='Fast and good-looking.', icon=imgPath..'epicmenu/water.png'},
+	--	},'4',
+	--	function(self)
+	--		spSendCommands{"water " .. self.value}
+	--	end,
+	--	true,
+	--	true
+	--)
+	--
+	--ShRadio( pathGraphicsMap,
+	--	'Shadows cast by', {
+	--		{name = 'Nothing',key='0', desc='Shadows disabled.'},
+	--		{name = 'Units',key='2', desc='Only units cast shadows.'},
+	--		{name = 'Units and terrain',key='1', desc='Terrain can cast shadows onto lower terrain. Units also cast shadows.'},
+	--	},'1',
+	--	function(self)
+	--		spSendCommands{"Shadows " .. self.value}
+	--	end,
+	--	true,
+	--	true
+	--)
+	--AddOption(pathGraphicsMap,
+	--{
+	--	name = 'Shadow detail level',
+	--	desc = 'Temporary toggle. For a permanent toggle change go to Settings in the non-game main menu.',
+	--	advanced = true,
+	--	type = 'number',
+	--	valuelist = {512, 1024, 2048, 4096, 8192, 16384},
+	--	springsetting = 'ShadowMapSize',
+	--	OnChange=function(self)
+	--		local curShadow = Spring.GetConfigInt("Shadows") or 0
+	--		spSendCommands{"Shadows " .. curShadow .. ' ' .. self.value}
+	--	end,
+	--})
 
 	ShLabel(pathGraphicsMap, 'Miscellaneous')
 	AddOption(pathGraphicsMap,
 	{
 		name = 'Map Brightness',
-		desc = 'How bright the terrain appears.',
+		desc = 'How bright the terrain appears. Resets to full brightness every game.',
 		type = 'number',
 		min = 0,
 		max = 1,
 		step = 0.01,
 		value = 1,
+		noSave = true,
 		icon = imgPath..'epicmenu/stock_brightness.png',
 		OnChange = function(self) spSendCommands{"luaui enablewidget Darkening", "luaui darkening " .. 1-self.value} end,
 	} )
 
-	AddOption(pathGraphicsMap,
-	{
-		name = 'Terrain detail',
-		desc = 'Control the accuracy of the terrain.',
-		type = 'number',
-		min = 30,
-		max = 250,
-		step = 5,
-		value = 90,
-		OnChange = function(self) spSendCommands{"GroundDetail " .. self.value} end,
-	} )
+	--AddOption(pathGraphicsMap,
+	--{
+	--	name = 'Terrain detail',
+	--	desc = 'Control the accuracy of the terrain.',
+	--	type = 'number',
+	--	min = 30,
+	--	max = 250,
+	--	step = 5,
+	--	value = 90,
+	--	OnChange = function(self) spSendCommands{"GroundDetail " .. self.value} end,
+	--} )
 
 	AddOption(pathGraphicsMap,
 	{
@@ -617,80 +623,74 @@ local pathGraphicsExtras = 'Settings/Graphics/Effects'
 	ShButton(pathGraphicsExtras, 'Toggle Nightvision', function() spSendCommands{'luaui togglewidget Nightvision Shader'} end, 'Applies a nightvision filter to screen')
 	ShButton(pathGraphicsExtras, 'Toggle Night View', function() spSendCommands{'luaui togglewidget Night'} end, 'Adds a day/night cycle effect' )
 
-	
+
 local pathUnitVisiblity = 'Settings/Graphics/Unit Visibility'
-	ShLabel(pathUnitVisiblity, 'Unit Visibility Options')
-	AddOption(pathUnitVisiblity,
+	AddOption('Settings/Graphics/Radar Icons',
 	{
-		name = 'Draw Distance',
+		name = 'Icon distance',
 		type = 'number',
 		min = 1,
-		max = 10000,
-		springsetting = 'UnitLodDist',
-		OnChange = function(self) spSendCommands{"distdraw " .. self.value} end,
-		advanced = true,
-	} )
-	AddOption(pathUnitVisiblity,
-	{
-		name = 'Icon Distance',
-		type = 'number',
-		min = 1,
-		max = 1000,
+		max = 500,
+		value = 151,
 		springsetting = 'UnitIconDist',
 		OnChange = function(self)
 			spSendCommands{"disticon " .. self.value}
 			WG.resetIconDist = self.value
 		end
 	} )
-	AddOption(pathUnitVisiblity,
-	{
-		name = 'Shiny Units',
-		type = 'bool',
-		advanced = true,
-		springsetting = 'AdvUnitShading',
-		OnChange=function(self) spSendCommands{"advmodelshading " .. (self.value and 1 or 0) } end, --needed as setconfigint doesn't apply change right away
-	} )
 	ShLabel(pathUnitVisiblity, 'Unit Highlight Options')
-	AddOption(pathUnitVisiblity,
-	{
-		name = 'Teamcolour Halos',
-		desc = "Shows a thin halo of team colour around units.",
-		type = 'bool',
-		value = false,
-		OnChange = function(self)
-			SetWidgetEnableState("Halo", self.value)
-		end,
-	} )
-	AddOption(pathUnitVisiblity,
-	{
-		name = 'Teamcolour Baseplatter',
-		desc = "Highlight the base of units with a disk of their team colour.",
-		type = 'bool',
-		value = false,
-		OnChange = function(self)
-			SetWidgetEnableState("Fancy Teamplatter", self.value)
-		end,
-	} )
-	AddOption(pathUnitVisiblity,
-	{
-		name = 'Selection Halo',
-		desc = "Add a large halo around selected and hovered units.",
-		type = 'bool',
-		value = false,
-		OnChange = function(self)
-			SetWidgetEnableState("Selection BlurryHalo", self.value)
-		end,
-	} )
-	AddOption(pathUnitVisiblity,
-	{
-		name = 'Selection Shapes (default)',
-		desc = "Show appropriate shapes around the base of selected and hovered units. This is the default option.",
-		type = 'bool',
-		value = true,
-		OnChange = function(self)
-			SetWidgetEnableState("UnitShapes", self.value)
-		end,
-	} )
+	
+	-- Why are selections here? They are in Settings/Interface/Selection
+	--AddOption(pathUnitVisiblity,
+	--{
+	--	name = 'Selections GL4 (default)',
+	--	desc = "Shows shape and base platter around units. This is the default option.",
+	--	type = 'bool',
+	--	value = true,
+	--	OnChange = function(self)
+	--		SetWidgetEnableState("Selected Units GL4 2", self.value)
+	--	end,
+	--} )
+	--AddOption(pathUnitVisiblity,
+	--{
+	--	name = 'Selection Shapes (old)',
+	--	desc = "Show appropriate shapes around the base of selected and hovered units.",
+	--	type = 'bool',
+	--	value = false,
+	--	OnChange = function(self)
+	--		SetWidgetEnableState("UnitShapes 4", self.value)
+	--	end,
+	--} )
+	--AddOption(pathUnitVisiblity,
+	--{
+	--	name = 'Teamcolour Halos',
+	--	desc = "Shows a thin halo of team colour around units.",
+	--	type = 'bool',
+	--	value = false,
+	--	OnChange = function(self)
+	--		SetWidgetEnableState("Halo", self.value)
+	--	end,
+	--} )
+	--AddOption(pathUnitVisiblity,
+	--{
+	--	name = 'Teamcolour Baseplatter',
+	--	desc = "Highlight the base of units with a disk of their team colour.",
+	--	type = 'bool',
+	--	value = false,
+	--	OnChange = function(self)
+	--		SetWidgetEnableState("Fancy Teamplatter", self.value)
+	--	end,
+	--} )
+	--AddOption(pathUnitVisiblity,
+	--{
+	--	name = 'Selection Halo',
+	--	desc = "Add a large halo around selected and hovered units.",
+	--	type = 'bool',
+	--	value = false,
+	--	OnChange = function(self)
+	--		SetWidgetEnableState("Selection BlurryHalo 2", self.value)
+	--	end,
+	--} )
 	
 	--local pathSpotter = 'Settings/Graphics/Unit Visibility/Spotter'
 	--	ShButton(pathSpotter, 'Toggle Unit Spotter', function() spSendCommands{"luaui togglewidget Spotter"} end, "Puts team-coloured blob below units")
@@ -698,14 +698,40 @@ local pathUnitVisiblity = 'Settings/Graphics/Unit Visibility'
 	--	ShButton(pathPlatter, 'Toggle Unit Platter', function() spSendCommands{"luaui togglewidget Fancy Teamplatter"} end, "Puts a team-coloured platter-halo below units.")
 	local pathXrayShader = 'Settings/Graphics/Unit Visibility/XRay Shader'
 		ShButton(pathXrayShader, 'Toggle XRay Shader', function() spSendCommands{"luaui togglewidget XrayShader"} end, "Highlights edges of units")
-	local pathIconZoomTransition = 'Settings/Graphics/Unit Visibility/Icon Zoom Transition'
-		ShButton(pathIconZoomTransition, 'Toggle Smooth Icon Zoom', function() spSendCommands{"luaui togglewidget Icon Zoom Transition"} end, "Draw both icons and models at medium zoom distance.")
+	--local pathIconZoomTransition = 'Settings/Graphics/Unit Visibility/Icon Zoom Transition'
+	--	ShButton(pathIconZoomTransition, 'Toggle Smooth Icon Zoom', function() spSendCommands{"luaui togglewidget Icon Zoom Transition"} end, "Draw both icons and models at medium zoom distance.")
 	local pathUnitOutline = 'Settings/Graphics/Unit Visibility/Outline'
 		ShButton(pathUnitOutline, 'Toggle Unit Outline', function()
 				spSendCommands{"luaui disablewidget Outline No Shader"}
 				spSendCommands{"luaui togglewidget Outline Shader GL4"}
 			end, "Highlights edges of units")
 
+
+
+local pathSSAO = 'Settings/Graphics/Ambient Occlusion'
+	WG.SSAO_RequireDeferredRendering = true
+	ShButton(
+		pathSSAO, 'Toggle SSAO',
+		function()
+			spSendCommands{"luaui togglewidget ssao 6"}
+		end, "Toggle Screen Space Ambient Occlusion. It essentially adds a bit of shading to everything.")
+	AddOption(pathSSAO,
+		{
+			name = 'Require deferred rendering',
+			desc = 'SSAO can cause visual issues if enabled without deferred rendering. This option force-disables SSAO if deferred rendering is not found.',
+			type = 'bool',
+			value = true,
+			OnChange = function(self)
+				WG.SSAO_RequireDeferredRendering = self.value
+				if WG.WidgetEnabledAndActive then
+					if self.value and not WG.WidgetEnabledAndActive("Deferred rendering") then
+						spSendCommands{"luaui disablewidget ssao 6"}
+					else
+						spSendCommands{"luaui enablewidget ssao 6"}
+					end
+				end
+			end,
+		})
 
 local pathAudio = 'Settings/Audio'
 	AddOption(pathAudio,{

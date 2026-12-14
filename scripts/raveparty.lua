@@ -1,9 +1,8 @@
 include "pieceControl.lua"
 
-local base, turret, spindle, fakespindle = piece('base', 'turret', 'spindle', 'fakespindle')
-
+local base_empty, base, turret, spindle, fakespindle = piece('base_empty', 'base', 'turret', 'spindle', 'fakespindle')
 local guns = {}
-for i=1,6 do
+for i = 1, 6 do
 	guns[i] = {
 		center = piece('center'..i),
 		sleeve = piece('sleeve'..i),
@@ -14,9 +13,15 @@ for i=1,6 do
 	}
 end
 
+local joins = {}
+for i = 1, 4 do
+	joins[i] = piece('join' .. i)
+end
+
+
 local hpi = math.pi*0.5
 
-local headingSpeed = math.rad(2.4)
+local headingSpeed = math.rad(8)
 local pitchSpeed = math.rad(61) -- Float maths makes this exactly one revolution every 6 seconds.
 
 guns[5].y = 11
@@ -57,6 +62,7 @@ include "constants.lua"
 
 local spGetUnitIsStunned = Spring.GetUnitIsStunned
 local spGetUnitRulesParam = Spring.GetUnitRulesParam
+local LOS_ACCESS = {inlos = true}
 
 -- Signal definitions
 local SIG_AIM = 2
@@ -66,7 +72,8 @@ local spinScriptAccel = 0.05
 local maxSpin = math.pi/3
 
 local spinMult = 0
-local targetSpin = 1
+local MAX_SPIN = 1.6
+local targetSpin = MAX_SPIN
 local gunNum = 1
 local aimSpeedMult = 1
 local reloadChange = 0
@@ -74,12 +81,13 @@ local lastAimFrame = false
 
 local function UpdateSpin(gainSpin, loseSpin)
 	local stunned_or_inbuild = spGetUnitIsStunned(unitID)
-	reloadChange = (stunned_or_inbuild and 0) or (spGetUnitRulesParam(unitID, "lowpower") == 1 and 0) or (GG.att_ReloadChange[unitID] or 1)
+	reloadChange = ((stunned_or_inbuild and 0) or (spGetUnitRulesParam(unitID, "lowpower") == 1 and 0) or (GG.att_ReloadChange[unitID] or 1)) * MAX_SPIN
 	if gainSpin then
-		spinMult = spinMult + (0.022*spinMult - 0.042)*spinMult + 0.033
+		local gain = math.max(0.01, (0.026*math.min(1, spinMult) - 0.042)*spinMult + 0.033)
+		spinMult = spinMult + gain
 	end
-	if spinMult > 1 then
-		spinMult = 1
+	if spinMult > MAX_SPIN then
+		spinMult = MAX_SPIN
 	end
 	
 	--local xpos = select(1, Spring.GetUnitPosition(unitID))
@@ -92,7 +100,7 @@ local function UpdateSpin(gainSpin, loseSpin)
 				spinMult = 0
 			end
 		elseif spinMult > targetSpin then
-			spinMult = spinMult*0.95 - 0.004
+			spinMult = spinMult*0.9 - 0.005
 			if spinMult < targetSpin then
 				spinMult = targetSpin
 			end
@@ -105,9 +113,17 @@ local function UpdateSpin(gainSpin, loseSpin)
 			spinMult = minSpinMult
 		end
 	end
-	aimSpeedMult = 1 - math.pow(math.min(1, (math.max(0.5, spinMult) - 0.4)*1.8), 4/3)*0.7
+	aimSpeedMult = math.max(0.11, 0.32 / (1 + spinMult * spinMult))
+	if spinMult > 1.3 then
+		local factor = (spinMult - 1.3) * 2 + 1
+		aimSpeedMult = aimSpeedMult / factor
+	end
+	--Spring.Echo("spinMult", spinMult, aimSpeedMult)
+	--for i = 0, 1.6, 0.02 do
+	--	Spring.Echo(i, math.max(0.12, 1 - math.pow((math.max(0.5, i) - 0.55)*1.8, 4/3)*0.7))
+	--end
 	Spin(spindle, x_axis, spinMult*maxSpin, spinScriptAccel)
-	Spring.SetUnitRulesParam(unitID, "speed_bar", spinMult, LOS_ACCESS)
+	Spring.SetUnitRulesParam(unitID, "speed_bar", spinMult / MAX_SPIN, LOS_ACCESS)
 end
 
 local function SpinThread()
@@ -160,12 +176,20 @@ function script.AimWeapon(num, heading, pitch)
 	end
 	--Spring.Echo(headDiff*180/math.pi)
 
-	if headDiff > 0.85 then
-		targetSpin = 0.5
-	elseif headDiff > 0.05 then
-		targetSpin = 1 - headDiff*0.5/0.85
+	if headDiff > 0.9 then
+		targetSpin = 0.9
+	elseif headDiff > 0.08 then
+		targetSpin = MAX_SPIN - 0.6 * (headDiff / 0.9)
 	else
-		targetSpin = 1
+		targetSpin = MAX_SPIN
+	end
+	
+	if headDiff > 0.000001 then
+		for i = 1, #joins do
+			if math.random() < math.min(0.3, headDiff * 9) then
+				EmitSfx(joins[i], 1027)
+			end
+		end
 	end
 	
 	local spindlePitch = -pitch + (num - 1)* math.pi/3
@@ -199,15 +223,16 @@ local function gunFire(num)
 end
 
 function script.Shot(num)
-	--EmitSfx(base, 1024) BASE IS NOT CENTRAL
+	EmitSfx(base_empty, 1024)
 	EmitSfx(guns[gunNum].flare, 1025)
 	EmitSfx(guns[gunNum].flare, 1026)
 	StartThread(gunFire, gunNum)
 end
 
 function script.FireWeapon(num)
+	GG.UnitScriptDistortion(unitID, unitDefID, "basestomp")
 	Sleep(33)
-	if spinMult < 1 then
+	if spinMult < MAX_SPIN then
 		UpdateSpin(true)
 	end
 end

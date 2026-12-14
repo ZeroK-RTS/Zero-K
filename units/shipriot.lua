@@ -16,7 +16,7 @@ return { shipriot = {
   corpse                 = [[DEAD]],
 
   customParams           = {
-    aim_lookahead      = 60,
+    aim_lookahead      = 100,
     turnatfullspeed = [[1]],
     --extradrawrange = 420,
     selection_scale   = 1.05,
@@ -31,7 +31,7 @@ return { shipriot = {
   footprintZ             = 4,
   health                 = 1500,
   iconType               = [[shipriot]],
-  metalCost              = 240,
+  metalCost              = 220,
   minWaterDepth          = 10,
   movementClass          = [[BOAT4]],
   noAutoFire             = false,

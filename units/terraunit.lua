@@ -18,6 +18,7 @@ return { terraunit = {
     mobilebuilding = [[1]],
     cannotcloak    = [[1]],
     instantselfd   = [[1]],
+    fireproof      = [[1]],
   },
 
   explodeAs              = [[NOWEAPON]],
@@ -30,7 +31,7 @@ return { terraunit = {
   maxSlope               = 255,
   metalCost              = 100000,
   minCloakDistance       = 0,
-  objectName             = [[sphere.s3o]],
+  objectName             = [[sphere_down.s3o]],
   reclaimable            = false,
   script                 = [[terraunit.lua]],
   selfDestructAs         = [[NOWEAPON]],

@@ -1,4 +1,5 @@
 include 'constants.lua'
+include 'reliableStartMoving.lua'
 
 local base = piece 'base'
 local aimfrom = piece 'aimfrom'
@@ -28,6 +29,8 @@ local lflare = piece 'lflare'
 
 local smokePiece = {head}
 
+local weaponRange = WeaponDefNames["amphsupport_cannon"].range
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
@@ -46,7 +49,7 @@ local SIG_FLOAT = 8
 local SIG_BOB = 16
 
 local GUN_DEPLOY_DIST = 6
-local AIM_SPEED = math.rad(180)
+local AIM_SPEED = math.rad(120)
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -324,13 +327,14 @@ local function SetSpeedMult(mult)
 	GG.UpdateUnitAttributes(unitID)
 end
 
+local DEPLOY_SPEED_MULT = 0.25
 local function SetDeploy(wantDeploy)
 	Signal(SIG_DEPLOY)
 	SetSignalMask(SIG_DEPLOY)
 	if wantDeploy then
 		AnimateDeployment(1, 1, true)
 		deployed = true
-		SetSpeedMult(0.25)
+		SetSpeedMult(DEPLOY_SPEED_MULT)
 	else
 		deployed = false
 		Turn(head, y_axis, 0, AIM_SPEED)
@@ -345,7 +349,9 @@ local function SetDeploy(wantDeploy)
 	end
 end
 
+local movingData = {}
 function StartMoving()
+	movingData.moving = true
 	moving = true
 	StartThread(SetDeploy, false)
 	Signal(SIG_FLOAT)
@@ -354,6 +360,7 @@ function StartMoving()
 end
 
 function StopMoving()
+	movingData.moving = false
 	moving = false
 	StartThread(SetDeploy, true)
 	if floating then
@@ -363,71 +370,52 @@ function StopMoving()
 	Signal(SIG_WALK)
 end
 
+function script.StartMoving()
+	StartMoving()
+end
+
 function script.StopMoving()
 	GG.Floating_StopMoving(unitID)
-end
-
-local prevSpeed = false
-local function IsMoving()
-	local speed = select(4, spGetUnitVelocity(unitID))
-	floating = false
-	if speed <= 0.1 then
-		prevSpeed = false
-		return false
-	end
-	if not prevSpeed then
-		prevSpeed = true
-		return false
-	end
-	local x, y, z = spGetUnitPosition(unitID)
-	if (y > -2) then
-		return true
-	end
-	-- Deploy if floating somewhere in the water.
-	local height = spGetGroundHeight(x, z)
-	floating = (y > height + 1) and (height < -20)
-	return not floating
-end
-
-local function CheckMoving()
-	while true do
-		if moving then
-			if not IsMoving() then
-				StopMoving()
-			end
-		else
-			if IsMoving()  then
-				StartMoving()
-			end
-		end
-		Sleep(33)
-	end
+	StopMoving()
 end
 
 --------------------------------------------------------------------------------------
 --------------------------------------------------------------------------------------
+
+local prevMult, prevWeaponMult
+local function RangeUpdate(mult, weaponMult)
+	mult = mult or prevMult or 1
+	weaponMult = weaponMult or prevWeaponMult
+	prevMult, prevWeaponMult = mult, weaponMult
+	
+	local mainRange = weaponRange * mult * (weaponMult and weaponMult[1] or 1)
+	Spring.SetUnitWeaponState(unitID, 1, "range", mainRange)
+	local height = select(2, Spring.GetUnitPosition(unitID))
+	if height < -20 then
+		Spring.SetUnitWeaponState(unitID, 2, "range", mainRange - 50 - height)
+		Spring.SetUnitMaxRange(unitID, mainRange -50 - height)
+	else
+		Spring.SetUnitWeaponState(unitID, 2, "range", mainRange)
+		Spring.SetUnitMaxRange(unitID, mainRange)
+	end
+end
 
 local function WeaponRangeUpdate()
 	while true do
-		local height = select(2, Spring.GetUnitPosition(unitID))
-		if height < -20 then
-			Spring.SetUnitWeaponState(unitID, 2, {range = 550 - height})
-			Spring.SetUnitMaxRange(unitID, 550 - height)
-		else
-			Spring.SetUnitWeaponState(unitID, 2, {range = 600})
-			Spring.SetUnitMaxRange(unitID, 600)
-		end
+		RangeUpdate()
 		Sleep(500)
 	end
 end
 
 function script.Create()
+	GG.Attributes.SetRangeUpdater(unitID, RangeUpdate)
 	Turn(head_gimbal, x_axis, math.rad(10))
 	Turn(raxel, x_axis, math.rad(-10))
 	Turn(laxel, x_axis, math.rad(-10))
 	moving = false
 	
-	StartThread(CheckMoving)
+	local lowest_normal_speed = UnitDef.speed / Game.gameSpeed * DEPLOY_SPEED_MULT * (Spring.GetGameRulesParam("MAX_SLOW_FACTOR") or 1)
+	StartThread(GG.StartStopMovingControl, unitID, StartMoving, StopMoving, lowest_normal_speed * 0.95, false, movingData, 4, true)
 	StartThread(GG.Script.SmokeUnit, unitID, smokePiece)
 	StartThread(WeaponRangeUpdate)
 	

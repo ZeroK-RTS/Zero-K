@@ -47,6 +47,20 @@ skin.button = {
   DrawControl = DrawButton,
 }
 
+skin.button_hidden = {
+  TileImageBK = ":cl:tech_button_bright_small_bk.png",
+  TileImageFG = ":cl:tech_button_bright_small_fg.png",
+  tiles = {20, 14, 20, 14}, --// tile widths: left,top,right,bottom
+  padding = {10, 10, 10, 10},
+  
+  backgroundColor = {0.20, 0.38, 0.46, 0},
+  focusColor  = {0.20, 0.42, 0.50, 0},
+  borderColor = {0.20, 0.42, 0.50, 0},
+  pressBackgroundColor = {0.14, 0.365, 0.42, 0},
+  
+  DrawControl = DrawButton,
+}
+
 skin.button_tiny = {
   TileImageBK = ":cl:tech_button_bright_tiny_bk.png",
   TileImageFG = ":cl:tech_button_bright_tiny_fg.png",
@@ -663,6 +677,29 @@ skin.main_window = {
   tiles = {176, 64, 176, 64}, --// tile widths: left,top,right,bottom
   padding = {10, 6, 10, 6},
   hitpadding = {4, 4, 4, 4},
+
+  captionColor = {1, 1, 1, 0.45},
+  backgroundColor = {0.1, 0.1, 0.1, 0.7},
+
+  boxes = {
+    resize = {-23, -19, -12, -8},
+    drag = {0, 0, "100%", 10},
+  },
+
+  NCHitTest = NCHitTestWithPadding,
+  NCMouseDown = WindowNCMouseDown,
+  NCMouseDownPostChildren = WindowNCMouseDownPostChildren,
+
+  DrawControl = DrawWindow,
+  DrawDragGrip = function() end,
+  DrawResizeGrip = DrawResizeGrip,
+}
+
+skin.window_black = {
+  TileImage = ":c:tech_black.png",
+  tiles = {0, 0, 0, 0}, --// tile widths: left,top,right,bottom
+  padding = {0, 0, 0, 0},
+  hitpadding = {0, 0, 0, 0},
 
   captionColor = {1, 1, 1, 0.45},
   backgroundColor = {0.1, 0.1, 0.1, 0.7},

@@ -330,6 +330,9 @@ local addons = { -- coordinates of solars for the Ctrl Alt modifier key, indexed
 ------------------------------------------------------------
 
 local function GetClosestMetalSpot(x, z) --is used by single mex placement, not used by areamex
+	if not WG.metalSpots then
+		return
+	end
 	local bestSpot
 	local bestDist = math.huge
 	local bestIndex
@@ -1318,7 +1321,7 @@ function widget:DrawWorld()
 		-- Find build position and check if it is valid (Would get 100% metal)
 		local bx, by, bz = Spring.Pos2BuildPos(mexDefID, pos[1], pos[2], pos[3])
 		local closestSpot, distance, index = GetClosestMetalSpot(bx, bz)
-		local wantShow = (isMexCmd or distance <= 60)
+		local wantShow = closestSpot and (isMexCmd or distance <= 60)
 		if (not wantShow) and (options.area_point_command.value and (CMD_AREA_MEX == cmdID or CMD_AREA_TERRA_MEX == cmdID)) then
 			if leftPressed then
 				local pressX, pressY = Spring.GetMouseStartPosition(1)
@@ -1372,6 +1375,20 @@ function widget:DrawWorld()
 
 end
 
+function WG.mexplacement_ForceMouseoverUpdate()
+	local mx, my, leftPressed = spGetMouseState()
+	local _, pos = spTraceScreenRay(mx, my, true)
+	if not pos then
+		return
+	end
+	local bx, by, bz = Spring.Pos2BuildPos(primaryMexDefID, pos[1], pos[2], pos[3])
+	local closestSpot, distance, index = GetClosestMetalSpot(bx, bz)
+	if closestSpot and IsSpotBuildable(index) then
+		WG.mouseoverMexIncome = closestSpot.metal
+		WG.mouseoverMex = closestSpot
+	end
+end
+
 function widget:DefaultCommand(cmdType, id)
 	if mexSpotToDraw and not cmdType and (Spring.TestBuildOrder(primaryMexDefID, mexSpotToDraw.x, 0, mexSpotToDraw.z, 0) > 0) then
 		return -primaryMexDefID -- FIXME: if modded mexes exist then get selected units and pick an appropriate modded mex
@@ -1386,7 +1403,7 @@ function widget:DrawInMiniMap(minimapX, minimapY)
 		glPushMatrix()
 
 		if GetMiniMapFlipped() then
-			glTranslate(minimapY, 0, 0)
+			glTranslate(minimapX, 0, 0)
 			glScale(-minimapX/mapX, minimapY/mapZ, 1)
 		else
 			glTranslate(0, minimapY, 0)

@@ -21,6 +21,9 @@ return { cloakheavyraid = {
   customParams           = {
     modelradius    = [[14]],
     cus_noflashlight = 1,
+    outline_x = 120,
+    outline_y = 120,
+    outline_yoff = 30,
   },
 
   explodeAs              = [[SMALL_UNITEX]],
@@ -56,7 +59,7 @@ return { cloakheavyraid = {
   speed                  = 90,
   trackOffset            = 0,
   trackStrength          = 8,
-  trackStretch           = 0.9,
+  trackStretch           = 1.1,
   trackType              = [[ComTrack]],
   trackWidth             = 18,
   turnRate               = 2640,
@@ -89,6 +92,7 @@ return { cloakheavyraid = {
         light_radius = 120,
         light_beam_start = 0.25,
         
+        burst = Shared.BURST_RELIABLE,
         combatrange = 50,
       },
       

@@ -5,6 +5,7 @@ local configList = {
 	{cmdID = CMD_AREA_MEX              , default = true, name = "Area Mex"},
 	{cmdID = CMD.FIGHT                 , default = true, name = "Attack Move"},
 	{cmdID = CMD_BUILD_PLATE           , default = true, name = "Build Plate"},
+	{cmdID = CMD_FIELD_FAC_SELECT      , default = true, name = "Copy Factory Blueprint"},
 	{cmdID = CMD_EMBARK                , default = true, name = "Embark"},
 	{cmdID = CMD.MANUALFIRE            , default = true, name = "Fire Special Weapon"},
 	{cmdID = CMD_AIR_MANUALFIRE        , default = true, name = "Fire Special Weapon (Aircraft)"},
@@ -37,6 +38,7 @@ local configList = {
 	{cmdID = CMD.IDLEMODE              , state = true, default = true, name = "Air Idle State"},
 	{cmdID = CMD_AP_FLY_STATE          , state = true, default = true, name = "Air Factory Idle State"},
 	{cmdID = CMD_CLOAK_SHIELD          , state = true, default = true, name = "Area Cloaker"},
+	{cmdID = CMD_LOOP_ATTACK           , state = true, default = true, name = "Attack Style"},
 	{cmdID = CMD_PREVENT_BAIT          , state = true, default = true, name = "Avoid Bad Targets"},
 	{cmdID = CMD_FACTORY_GUARD         , state = true, default = true, name = "Auto Assist"},
 	{cmdID = CMD_WANT_CLOAK            , state = true, default = true, name = "Cloak"},
@@ -96,6 +98,7 @@ local defaultValues = {
 	--[CMD.IDLEMODE] = true,
 	--[CMD_AP_FLY_STATE] = true,
 	[CMD_UNIT_AI] = true,
+	--[CMD_LOOP_ATTACK] = true,
 	--[CMD_CLOAK_SHIELD] = true,
 	[CMD_AUTO_CALL_TRANSPORT] = true,
 	[CMD_GLOBAL_BUILD] = true,
@@ -113,5 +116,18 @@ local defaultValues = {
 	[CMD_FIRE_AT_SHIELD] = true,
 	--[CMD_FIRE_TOWARDS_ENEMY] = true,
 }
+
+
+local modCommands = VFS.Include("LuaRules/Configs/modCommandsDefs.lua")
+for i = 1, #modCommands do
+	local cmd = modCommands[i]
+	configList[#configList + 1] = {
+		cmdID = cmd.cmdID,
+		default = cmd.onCommandMenuByDefault,
+		name = cmd.humanName,
+		state = cmd.isState
+	}
+	defaultValues[cmd.cmdID] = not cmd.onCommandMenuByDefault
+end
 
 return configList, defaultValues

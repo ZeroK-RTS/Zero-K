@@ -18,14 +18,17 @@ return { amphassault = {
   corpse              = [[DEAD]],
 
   customParams        = {
+    aim_lookahead      = 50,
     bait_level_default = 1,
     amph_regen = 40,
     amph_submerged_at = 40,
     sink_on_emp    = 0,
+    selection_scale = 1.22,
     floattoggle    = [[1]],
     aimposoffset   = [[0 30 0]],
     midposoffset   = [[0 6 0]],
     modelradius    = [[42]],
+    normaltex = [[unittextures/b_sumo_manti_gimp_normals.dds]],
   },
 
   explodeAs           = [[BIG_UNIT]],

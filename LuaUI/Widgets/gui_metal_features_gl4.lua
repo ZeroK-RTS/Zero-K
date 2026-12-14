@@ -32,12 +32,16 @@ local spGetActiveCommand = Spring.GetActiveCommand
 local spGetActiveCmdDesc = Spring.GetActiveCmdDesc
 local spGetGameFrame = Spring.GetGameFrame
 
-local BAR_COMPAT = Spring.Utilities.IsCurrentVersionNewerThan(105, 500)
+local BAR_COMPAT = Script.IsEngineMinVersion(105, 0, 500)
 local internalEnabled = true
 local hideWithUi = true
 
 local FEATURE_RADIUS = 120
 local ALL_FEATURES = false
+
+-- Features rarely enter or leave the view, so look for them a few times per second instead of every frame.
+local VISIBILITY_UPDATE_PERIOD = false
+local visibilityUpdateTime = 0
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -118,7 +122,12 @@ local function AddFeature(featureID)
 	if not (metal and metal > 1) then
 		return
 	end
-	handledFeatureApiIDs[featureID] = WG.HighlightUnitGL4(featureID, 'featureID', r, g, b, 0.45, 0.3, 0.5, 0.35, 0, 0, 0)
+	if WG.HighlightUnitGL4 then
+		handledFeatureApiIDs[featureID] = WG.HighlightUnitGL4(featureID, 'featureID', r, g, b, 0.45, 0.3, 0.5, 0.35, 0, 0, 0)
+	end
+	if WG.HighlightFeatureCus then
+		WG.HighlightFeatureCus(featureID, -metal)
+	end
 	--Spring.Utilities.FeatureEcho(featureID, "________________ ADD")
 end
 
@@ -141,26 +150,28 @@ local function UpdateFeatureVisibility()
 		handledFeatureCheck[handledFeatureMap[featureID]] = newCheck
 	end
 	
-	-- Remove features that don't appear in the list of visible features.
-	local i = 1
-	while i <= #handledFeatureCheck do
-		if handledFeatureCheck[i] ~= newCheck then
-			local featureID = handledFeatureList[i]
-			if handledFeatureApiIDs[featureID] then
-				WG.StopHighlightUnitGL4(handledFeatureApiIDs[featureID])
-				--Spring.Utilities.FeatureEcho(featureID, "REMOVE 1")
+	if WG.HighlightUnitGL4 then
+		-- Remove features that don't appear in the list of visible features.
+		local i = 1
+		while i <= #handledFeatureCheck do
+			if handledFeatureCheck[i] ~= newCheck then
+				local featureID = handledFeatureList[i]
+				if handledFeatureApiIDs[featureID] then
+					WG.StopHighlightUnitGL4(handledFeatureApiIDs[featureID])
+					--Spring.Utilities.FeatureEcho(featureID, "REMOVE 1")
+				end
+				
+				handledFeatureCheck[i] = handledFeatureCheck[#handledFeatureCheck]
+				handledFeatureList[i] = handledFeatureList[#handledFeatureList]
+				handledFeatureMap[handledFeatureList[i]] = i
+				
+				handledFeatureCheck[#handledFeatureCheck] = nil
+				handledFeatureList[#handledFeatureList] = nil
+				handledFeatureMap[featureID] = nil
+				handledFeatureApiIDs[featureID] = nil
+			else
+				i = i + 1
 			end
-			
-			handledFeatureCheck[i] = handledFeatureCheck[#handledFeatureCheck]
-			handledFeatureList[i] = handledFeatureList[#handledFeatureList]
-			handledFeatureMap[handledFeatureList[i]] = i
-			
-			handledFeatureCheck[#handledFeatureCheck] = nil
-			handledFeatureList[#handledFeatureList] = nil
-			handledFeatureMap[featureID] = nil
-			handledFeatureApiIDs[featureID] = nil
-		else
-			i = i + 1
 		end
 	end
 end
@@ -175,10 +186,10 @@ local function SetInternalEnableState(state)
 	end
 end
 
-function widget:Update()
+function widget:Update(dt)
 	if firstUpdate then
 		firstUpdate = false
-		SetInternalEnableState(BAR_COMPAT and WG.HighlightUnitGL4)
+		SetInternalEnableState(BAR_COMPAT and (WG.HighlightUnitGL4 or WG.HighlightFeatureCus))
 	end
 	if not internalEnabled then
 		return
@@ -231,11 +242,15 @@ function widget:Update()
 				--Spring.Utilities.FeatureEcho(visibleFeatures[i], i)
 				AddFeature(visibleFeatures[i])
 			end
+			visibilityUpdateTime = 0
 		else
 			for i = 1, #handledFeatureList do
-				if handledFeatureApiIDs[handledFeatureList[i]] then
+				if WG.StopHighlightUnitGL4 and handledFeatureApiIDs[handledFeatureList[i]] then
 					WG.StopHighlightUnitGL4(handledFeatureApiIDs[handledFeatureList[i]])
 					--Spring.Utilities.FeatureEcho(featureID, "REMOVE __2")
+				end
+				if WG.HighlightFeatureCus then
+					WG.HighlightFeatureCus(handledFeatureList[i], 0)
 				end
 			end
 			handledFeatureList = false
@@ -245,7 +260,15 @@ function widget:Update()
 		end
 	end
 	
-	UpdateFeatureVisibility()
+	if VISIBILITY_UPDATE_PERIOD then
+		visibilityUpdateTime = visibilityUpdateTime + (dt or 0)
+		if visibilityUpdateTime >= VISIBILITY_UPDATE_PERIOD then
+			visibilityUpdateTime = 0
+			UpdateFeatureVisibility()
+		end
+	else
+		UpdateFeatureVisibility()
+	end
 end
 
 function widget:SelectionChanged(units)
@@ -257,4 +280,24 @@ function widget:SelectionChanged(units)
 	else
 		conSelected = false
 	end
+end
+
+function widget:FeatureDestroyed(featureID)
+	-- Visibility is only polled a few times per second. Forget a destroyed feature at once, so that a
+	-- new feature that gets the same ID before the next poll is highlighted too.
+	local i = handledFeatureMap and handledFeatureMap[featureID]
+	if not i then
+		return
+	end
+	if WG.StopHighlightUnitGL4 and handledFeatureApiIDs[featureID] then
+		WG.StopHighlightUnitGL4(handledFeatureApiIDs[featureID])
+	end
+	local last = #handledFeatureList
+	handledFeatureCheck[i] = handledFeatureCheck[last]
+	handledFeatureList[i] = handledFeatureList[last]
+	handledFeatureMap[handledFeatureList[i]] = i
+	handledFeatureCheck[last] = nil
+	handledFeatureList[last] = nil
+	handledFeatureMap[featureID] = nil
+	handledFeatureApiIDs[featureID] = nil
 end

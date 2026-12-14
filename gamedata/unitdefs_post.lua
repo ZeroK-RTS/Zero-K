@@ -83,6 +83,8 @@ do
 		Spring.Echo("Loading tweakdefs modoption", append or 0)
 		if postfunc then
 			postfunc()
+		else
+			Spring.Log("defs.lua", LOG.ERROR, name, err)
 		end
 		append = (append or 0) + 1
 		name = "tweakdefs" .. append
@@ -110,6 +112,32 @@ do
 	end
 end
 
+-- New units
+
+
+do
+	local append = false
+	local modoptName = "extraunits"
+	while modOptions[modoptName] and modOptions[modoptName] ~= "" do
+		local units = Spring.Utilities.CustomKeyToUsefulTable(modOptions[modoptName])
+		if type(units) == "table" then
+			Spring.Echo("Loading extraunits modoption", append or 0)
+			for name, ud in pairs(units) do
+				Spring.Echo("Loading extraunit " .. name)
+				local ud = lowerkeys(ud)
+				if ud.customparams.base_def then
+					local toModify = Spring.Utilities.CopyTable(lowerkeys(UnitDefs[ud.customparams.base_def]), true)
+					Spring.Utilities.OverwriteTableInplace(toModify, ud, true)
+					ud = toModify
+				end
+				UnitDefs[name] = ud
+			end
+		end
+		append = (append or 0) + 1
+		modoptName = "extraunits" .. append
+	end
+end
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 --
@@ -130,7 +158,6 @@ end]]
 
 VFS.Include('gamedata/modularcomms/unitdefgen.lua')
 VFS.Include('gamedata/planetwars/pw_unitdefgen.lua')
-local Utilities = VFS.Include('gamedata/utilities.lua')
 
 -- Handle obsolete keys in mods gracefully while they migrate
 for name, ud in pairs(UnitDefs) do
@@ -227,9 +254,16 @@ end
 
 -- Set build options
 local buildOpts = VFS.Include("gamedata/buildoptions.lua")
+local fieldBuildOpts = VFS.Include("gamedata/field_buildoptions.lua")
 for name, ud in pairs(UnitDefs) do
 	if ud.buildoptions and (#ud.buildoptions == 0) then
 		ud.buildoptions = buildOpts
+	end
+	if ud.customparams.field_factory then
+		ud.buildoptions = Spring.Utilities.CopyTable(ud.buildoptions)
+		for i = 1, #fieldBuildOpts do
+			ud.buildoptions[#ud.buildoptions + 1] = fieldBuildOpts[i]
+		end
 	end
 end
 
@@ -459,6 +493,7 @@ local TURNRATE_MULT_BOT = 1
 local TURNRATE_MULT_VEH = 1
 local ACCEL_MULT_BOT = 1
 local ACCEL_MULT_VEH = 1
+local TURN_ACCEL_FACTOR = 1
 
 for name, ud in pairs(UnitDefs) do
 	if ud.turnrate and ud.acceleration and ud.brakerate and ud.movementclass then
@@ -469,11 +504,14 @@ for name, ud in pairs(UnitDefs) do
 			ud.turnrate = ud.turnrate * TURNRATE_MULT_VEH
 			ud.acceleration = ud.acceleration * ACCEL_MULT_VEH
 			ud.brakerate = ud.brakerate * ACCEL_MULT_VEH
+			ud.customparams.turn_accel_factor = ud.customparams.turn_accel_factor or 1.2
 		else
 			ud.turnrate = ud.turnrate * TURNRATE_MULT_BOT
 			ud.acceleration = ud.acceleration * ACCEL_MULT_BOT
 			ud.brakerate = ud.brakerate * ACCEL_MULT_BOT
+			ud.customparams.turn_accel_factor = ud.customparams.turn_accel_factor or 1.2
 		end
+		ud.customparams.turn_accel_factor = ud.customparams.turn_accel_factor * TURN_ACCEL_FACTOR
 	end
 end
 
@@ -667,21 +705,22 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
--- Do the engine's job
---
-for name, ud in pairs(UnitDefs) do
-	ud.customparams.los_height = ud.sightemitheight or ud.losemitheight or 20
-	ud.customparams.radar_height = ud.radaremitheight or ud.customparams.los_height
-end
-
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
 -- Set mass
 --
 for name, ud in pairs(UnitDefs) do
 	ud.mass = (((ud.buildtime/2) + (ud.health/8))^0.6)*6.5
 	if ud.customparams.massmult then
 		ud.mass = ud.mass*ud.customparams.massmult
+	end
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- Commanders cannot be reclaimed
+--
+for name, ud in pairs(UnitDefs) do
+	if ud.customparams and (ud.customparams.dynamic_comm or ud.customparams.commtype) then
+		ud.reclaimable = false
 	end
 end
 
@@ -922,6 +961,20 @@ end]]
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+-- Provide units with a link back to their factory
+--
+
+for name, ud in pairs(UnitDefs) do
+	if (ud.customparams.ploppable or name == "striderhub") and ud.buildoptions then
+		for i = 1, #ud.buildoptions do
+			local unit = ud.buildoptions[i]
+			UnitDefs[unit].customparams.from_factory = name
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
 -- Category changes
 --
 for name, ud in pairs(UnitDefs) do
@@ -999,7 +1052,7 @@ end
 -- Remove engine transport limits
 --
 
-if Utilities.IsCurrentVersionNewerThan(104, 600) then
+if Script then -- 104-600, but Script.IsEngineMinVersion wasn't available back then
 	for name, ud in pairs (UnitDefs) do
 		ud.transportmass = nil
 		local buildCost = ud.metalcost and tonumber(ud.metalcost)
@@ -1091,5 +1144,19 @@ if not Script or not Script.IsEngineMinVersion(105, 0, 1801) then
 		if ud.rspeed then
 			ud.maxreversevelocity = ud.rspeed / Game.gameSpeed
 		end
+	end
+end
+
+if not Script or not Script.IsEngineMinVersion(105, 0, 2365) then
+	for name, ud in pairs(UnitDefs) do
+		if ud.trackstretch then
+			ud.trackstretch = 1 / ud.trackstretch
+		end
+	end
+end
+
+if not Engine.FeatureSupport.hasExitOnlyYardmaps then
+	for name, ud in pairs(UnitDefs) do
+		ud.yardmap = ud.yardmap and ud.yardmap:gsub("u", "y"):gsub("e", "c")
 	end
 end

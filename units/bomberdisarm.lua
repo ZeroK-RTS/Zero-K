@@ -27,7 +27,7 @@ return { bomberdisarm = {
   floater             = true,
   footprintX          = 3,
   footprintZ          = 3,
-  health              = 1200,
+  health              = 1600,
   iconType            = [[bomberriot]],
   maxAcc              = 0.5,
   maxFuel             = 1000000,
@@ -82,8 +82,8 @@ return { bomberdisarm = {
         disarmDamageOnly = 1,
         disarmTimer      = 16, -- seconds
       
-        light_radius = 350,
-        light_color = [[2 2 2]],
+        light_radius = 160,
+        light_color = [[1.6 1.6 1.6]],
       },
  
       damage                  = {

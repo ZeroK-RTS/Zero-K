@@ -40,6 +40,7 @@ end
 --]]
 
 local walking = false -- prevent script.StartMoving from spamming threads if already walking
+local jumpActive = false
 local doingSomersault = false
 
 -----------------------------
@@ -93,6 +94,7 @@ local function jumpLegLand(leg)
 end
 
 function beginJump(turn,lineDist,flightDist,duration)
+	jumpActive = true
 	Turn(box, x_axis, math.rad(20))
 	jumpLegLaunch(leftLeg)
 	jumpLegLaunch(rightLeg)
@@ -112,6 +114,7 @@ function halfJump()
 end
 
 function endJump()
+	jumpActive = false
 	Spring.UnitScript.StopSpin(pelvis, x_axis)
 	Turn(pelvis, x_axis, 0)
 	Turn(box, x_axis, math.rad(40),math.rad(400))
@@ -124,37 +127,38 @@ end
 -- Walking low detail
 
 local function Step(front, back)
-	Turn(front.thigh, x_axis, math.rad(70), math.rad(230))
-	Turn(front.calf, x_axis, math.rad(20), math.rad(270))
+	local speed = math.max(0.05, GG.att_MoveChange[unitID] or 1)
+	Turn(front.thigh, x_axis, math.rad(70), math.rad(230) * speed)
+	Turn(front.calf, x_axis, math.rad(20), math.rad(270) * speed)
 	--Turn(front.foot, x_axis, math.rad(-100), math.rad(420))
 	
-	Turn(back.thigh, x_axis, math.rad(-20), math.rad(420))
-	Turn(back.calf, x_axis, math.rad(50), math.rad(420))
+	Turn(back.thigh, x_axis, math.rad(-20), math.rad(420) * speed)
+	Turn(back.calf, x_axis, math.rad(50), math.rad(420) * speed)
 	--Turn(back.foot, x_axis, math.rad(30), math.rad(420))
 	
 	--Turn(pelvis, z_axis, math.rad(-5), math.rad(40))
-	Turn(front.thigh, z_axis, math.rad(5), math.rad(40))
-	Turn(front.thigh, z_axis, math.rad(5), math.rad(40))
+	Turn(front.thigh, z_axis, math.rad(5), math.rad(40) * speed)
+	Turn(front.thigh, z_axis, math.rad(5), math.rad(40) * speed)
 	--Move(pelvis, y_axis, 0.7, 8000)
 	
 	--WaitForTurn(front.thigh, x_axis)
-	Sleep(166)
+	Sleep(166 / math.max(0.5, speed))
 	
-	Turn(front.thigh, x_axis, math.rad(-10), math.rad(320))
-	Turn(front.calf, x_axis, math.rad(-60), math.rad(500))
+	Turn(front.thigh, x_axis, math.rad(-10), math.rad(320) * speed)
+	Turn(front.calf, x_axis, math.rad(-60), math.rad(500) * speed)
 	--Turn(front.foot, x_axis, math.rad(70), math.rad(270))
 	
-	Turn(back.thigh, x_axis, math.rad(40), math.rad(270))
-	Turn(back.calf, x_axis, math.rad(-40), math.rad(270))
+	Turn(back.thigh, x_axis, math.rad(40), math.rad(270) * speed)
+	Turn(back.calf, x_axis, math.rad(-40), math.rad(270) * speed)
 	--Turn(back.foot, x_axis, 0, math.rad(270))
 	
 	--Move(pelvis, y_axis, 0, 8000)
-	Turn(box, x_axis, math.rad(10), math.rad(40))
+	Turn(box, x_axis, math.rad(10), math.rad(40) * speed)
 	
 	--WaitForTurn(front.calf, x_axis)
-	Sleep(166)
+	Sleep(166 / math.max(0.5, speed))
 	
-	Turn(box, x_axis, math.rad(-10), math.rad(40))
+	Turn(box, x_axis, math.rad(-10), math.rad(40) * speed)
 end
 
 local function WalkLowDetail()
@@ -176,6 +180,7 @@ local function Walk()
 	Signal(SIG_WALK)
 	SetSignalMask(SIG_WALK)
 	local speedMult, sleepTime = GG.Script.GetSpeedParams(unitID, ANIM_FRAMES)
+	local zeroSpeedCount = 0
 
 	-- Frame: 4 (first step)
 	Turn(box, z_axis, 0.021002, 0.630061 * speedMult) -- delta=1.20
@@ -301,6 +306,16 @@ local function Walk()
 		Turn(rfoot, x_axis, -0.904162, 9.744964 * speedMult) -- delta=18.61
 		Turn(rthigh, x_axis, 0.636317, 3.568894 * speedMult) -- delta=-6.82
 		Sleep(sleepTime)
+		
+		local _,_,_, speed = Spring.GetUnitVelocity(unitID)
+		if speed == 0 then
+			zeroSpeedCount = zeroSpeedCount + 1
+			if zeroSpeedCount > 2 then
+				return
+			end
+		else
+			zeroSpeedCount = 0
+		end
 	end
 end
 
@@ -333,7 +348,7 @@ local function StopWalking()
 end
 
 function script.StartMoving()
-	if not walking then
+	if not (walking or jumpActive) then
 		walking = true
 		if GG.lodLevelMedium then
 			StartThread(WalkLowDetail)

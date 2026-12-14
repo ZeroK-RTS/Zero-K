@@ -26,7 +26,7 @@ local glBlending = gl.Blending
 local glCopyToTexture = gl.CopyToTexture
 local GL_TRIANGLES = GL.TRIANGLES
 
-local defaultValue = 0.6
+local defaultValue = 0.55
 local isDisabled = (defaultValue ~= 0)
 
 -----------------------------------------------------------------
@@ -132,6 +132,7 @@ local function MakeShader()
 		widgetHandler:RemoveWidget()
 		return
 	end
+	return true
 end
 
 local function DisableShader()
@@ -162,8 +163,8 @@ local function UpdateShader()
 			widgetHandler:UpdateCallIn("DrawScreenEffects")
 			widgetHandler:UpdateCallIn("ViewResize")
 		end
-		if not casShader then
-			MakeShader()
+		if not casShader and not MakeShader() then
+			return
 		end
 		casShader:ActivateWith(function()
 			casShader:SetUniform("sharpness", options.cas_sharpness6.value * GetCurrentZoomScale())
@@ -200,7 +201,7 @@ options = {
 	cas_height_scale2 = {
 		name = 'Zoom sharpening range',
 		type = 'number',
-		value = 0.2,
+		value = 0.4,
 		min = 0,
 		max = 1,
 		tooltipFunction = function(self)

@@ -7,7 +7,7 @@
      obvious where the extra commands are coming from). ]]
 
 -- if you add a command, please order it by ID!
-return {
+local commands = {
 	RETREAT_ZONE = 10001,
 	RESETFIRE = 10003,
 	RESETMOVE = 10004,
@@ -37,6 +37,8 @@ return {
 	FORMATION_RANK = 13988,
 	SELECT_MISSILES = 14001,
 	BUILD_PLATE = 14002,
+
+	MISC_BUILD = 25612, -- This is used for integral menu
 
 	AREA_MEX = 30100,
 	AREA_TERRA_MEX = 30101,
@@ -81,6 +83,7 @@ return {
 	UNIT_KILL_SUBORDINATES = 35821, -- unit_capture
 	DISABLE_ATTACK = 35822, -- unit_launcher
 	UNIT_AI = 36214,
+	LOOP_ATTACK = 36217,
 	FIRE_AT_SHIELD = 36215,
 	FIRE_TOWARDS_ENEMY = 36216,
 	WANT_CLOAK = 37382,
@@ -94,6 +97,9 @@ return {
 	WANTED_SPEED = 38825,
 	AIR_STRAFE = 39381,
 	AIR_MANUALFIRE = 38571,
+	FIELD_FAC_SELECT = 38693,
+	FIELD_FAC_UNIT_TYPE = 38694,
+	FIELD_FAC_QUEUELESS = 38695,
 
 	-- terraform
 	RAMP = 39734,
@@ -107,3 +113,11 @@ return {
 	--[[ WARNING!! Only BASE VANILLA ZK commands belong here!
 	     See the bigass chunk of text at the top of the file. ]]
 }
+
+local commandFiles = VFS.DirList('LuaRules/Configs/ModCommands')
+for i = 1, #commandFiles do
+	local fileData = VFS.Include(commandFiles[i])
+	commands[fileData.name] = fileData.cmdID
+end
+
+return commands

@@ -35,7 +35,7 @@ return { factoryship = {
     aimposoffset   = [[60 0 -15]],
     midposoffset   = [[0 0 -15]],
     solid_factory = [[2]],
-    modelradius    = [[100]],
+    modelradius    = [[60]],
     solid_factory_rotation = [[1]], -- 90 degrees counter clockwise
     default_spacing = 8,
     factorytab       = 1,
@@ -44,6 +44,7 @@ return { factoryship = {
     parent_of_plate   = [[plateship]],
     buggeroff_offset    = 0,
     buggeroff_radius    = 42,
+    normaltex = [[unittextures/seafac_normals.dds]],
 
     stats_show_death_explosion = 1,
 

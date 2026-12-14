@@ -82,6 +82,7 @@ local cmdStopFirezone = {
 
 local bombUnitDefIDs = {
 	[UnitDefNames["jumpscout"].id] = true,
+	[UnitDefNames["commander_egg"].id] = true,
 }
 local jumpUnitDefIDs = {}
 
@@ -114,8 +115,8 @@ options = {
 		type='radioButton',
 		name='Predict impact location for',
 		items = {
-			{name = 'All units', key = 'all', desc = "All units will have their impact predicted whenever they take damge."},
-			{name = 'Launched units', key = 'newton', desc = "Units hit by a gravity gun will have their impact predited."},
+			{name = 'All units', key = 'all', desc = "All units will have their impact predicted whenever they take damage."},
+			{name = 'Launched units', key = 'newton', desc = "Units hit by a gravity gun will have their impact predicted."},
 			{name = 'Firezone units', key = 'firezone', desc = "Only units launched with a firezone will have their impact predicted."},
 			{name = 'No units', key = 'none', desc = "No impact prediction."},
 		},
@@ -154,7 +155,7 @@ options = {
 		name='Predict transport drop location for',
 		items = {
 			{name = 'All units', key = 'all', desc = "All units will have their drop location predicted."},
-			{name = 'Bombs only', key = 'bomb', desc = "Crawling bombs will have their drop loction predicted."},
+			{name = 'Bombs only', key = 'bomb', desc = "Crawling bombs will have their drop location predicted."},
 			{name = 'No units', key = 'none', desc = "No units will have their impact position predicted."},
 		},
 		value = 'bomb',  --default at start of widget
@@ -173,8 +174,8 @@ options = {
 		name = "Drop prediction speed threshold",
 		desc = "Draw prediction for transports above this speed.",
 		type = 'number',
-		min = 0, max = 8, step = 0.2,
-		value = 5,
+		min = 0, max = 8, step = 0.1,
+		value = 4,
 		OnChange = function(self)
 			transportPredictionSpeedSq = self.value^2
 		end,
@@ -188,13 +189,19 @@ local tempPoints = {}
 
 local groups = {count = 0, data = {}}
 
-local newtonIDs = {} 		--[unitID] -> newtonGroupid
-local newtonTrianglePoints = {}	--[unitID] -> { newtonTriangle Points}
-local selectedNewtons = nil		--temprorary {newtons}
+local newtonIDs = {} --[unitID] -> newtonGroupid
+local newtonTrianglePoints = {} --[unitID] -> { newtonTriangle Points}
+local selectedNewtons = nil --temprorary {newtons}
 
 local intensivity = 255
 local colorIndex = 0
 
+local NEWTON_HIT_MEMORY = 90 -- Predict trajectory after being hit by a weapon
+local NEWTON_HIT_LEEWAY = 5 -- Do not auto-jump while being hit by Newtons, as it may end up in jumps on the launch pad.
+local NO_JUMP_COMMAND_TIME = 300 -- Frames after a manual command (after Newton hit) that a unit cannot be considered for automatic jumping.
+local JUMP_MIN_DIST_SQ = 600*600
+
+local noJump = {}
 local victim = {}
 local groupTarget = {}
 local victimStillBeingAttacked = {}
@@ -508,15 +515,30 @@ local function IssueJumpCommand(unitID, unitX, unitY, unitZ, landX, landY, landZ
 		end
 	end
 	
-	local cx,cy,cz = BoundToMap(unitX, unitY, unitZ, landX, landY, landZ)
-	
-	if removeTag then
-		spGiveOrderToUnit(unitID, CMD.INSERT, {0, CMD_JUMP, CMD.OPT_INTERNAL, cx,cy,cz }, CMD.OPT_ALT )
-		spGiveOrderToUnit(unitID, CMD.REMOVE, {removeTag}, 0 )
-	else
-		spGiveOrderToUnit(unitID, CMD.INSERT, {0, CMD_JUMP, CMD.OPT_INTERNAL, cx,cy,cz }, CMD.OPT_ALT )
+	local cx, cy, cz = BoundToMap(unitX, unitY, unitZ, landX, landY, landZ)
+	if (cx - unitX)*(cx - unitX) + (cz - unitZ)*(cz - unitZ) < JUMP_MIN_DIST_SQ then
+		return
 	end
 	
+	if not cmdID then
+		-- Queue a single jump command when the queue is empty. This lets the player give a command that
+		--  ends up before this one, when both arrive on the server.
+		spGiveOrderToUnit(unitID, CMD_JUMP, {cx, cy, cz}, CMD.OPT_INTERNAL + CMD.OPT_SHIFT)
+	else
+		if removeTag then
+			local cmdID_2 = Spring.GetUnitCurrentCommand(unitID, 2)
+			if cmdID_2 then
+				spGiveOrderToUnit(unitID, CMD.INSERT, {0, CMD_JUMP, CMD.OPT_INTERNAL, cx, cy, cz }, CMD.OPT_ALT )
+			else
+				-- Same as the queue empty case. Avoid inserting commands because that can interfer with
+				--  player commands issued simultaneously.
+				spGiveOrderToUnit(unitID, CMD_JUMP, {cx, cy, cz}, CMD.OPT_INTERNAL + CMD.OPT_SHIFT)
+			end
+			spGiveOrderToUnit(unitID, CMD.REMOVE, {removeTag}, 0 )
+		else
+			spGiveOrderToUnit(unitID, CMD.INSERT, {0, CMD_JUMP, CMD.OPT_INTERNAL, cx, cy, cz }, CMD.OPT_ALT )
+		end
+	end
 	prevJump[unitID] = {cx, cy, cz}
 end
 
@@ -602,7 +624,7 @@ end
 
 function widget:UnitDamaged(unitID, unitDefID, unitTeam, damage, paralyzer)
 	if victim[unitID] then --is current victim of any Newton group?
-		victim[unitID] = currentFrame + 90 --delete 3 second later (if nobody attack it afterward)
+		victim[unitID] = currentFrame
 		
 		--notify group that target is still being attacked
 		for group=1, groups.count do
@@ -643,7 +665,7 @@ function widget:GameFrame(n)
 	
 	--empty whitelist to widget:UnitDamaged() monitoring
 	for unitID, frame in pairs(victim) do
-		if frame<=n then
+		if frame + NEWTON_HIT_MEMORY <= n then
 			victim[unitID] = nil
 		end
 	end
@@ -683,7 +705,7 @@ function widget:GameFrame(n)
 							--end
 							-- spGiveOrderToUnitArray(newtons, CMD.ATTACK, {unitID}, 0 )
 							-- groupTarget[g] = unitID
-							-- victim[unitID] = n + 90 --empty whitelist 3 second later
+							-- victim[unitID] = n
 							--cmdRate = cmdRate +1
 							--break
 							
@@ -698,7 +720,7 @@ function widget:GameFrame(n)
 						spGiveOrderToUnitArray(newtons, CMD.ATTACK, {unitToAttack}, 0 ) --shoot unit
 						groupTarget[g] = unitToAttack --flag this group as having a target!
 						victimStillBeingAttacked[g] = nil --clear wait signal
-						victim[unitToAttack] = n + 90 --add UnitDamaged() whitelist, and expire after 3 second later
+						victim[unitToAttack] = n --add UnitDamaged() whitelist
 					end
 					if stop then --no unit in the box, and still have target?
 						if groupTarget[g] or groupData.needInit then
@@ -836,9 +858,23 @@ function EstimateCrashLocation(victimID, transportID)
 	end
 	
 	if options.jumpOnPrediction.value and jumpUnitDefIDs[defID] then
-		local groundHeight = spGetGroundHeight( x, z)
+		local frame = Spring.GetGameFrame()
+		if ((not victim[victimID]) or victim[victimID] + NEWTON_HIT_LEEWAY > frame) and not (noJump[victimID] and (noJump[victimID] + NO_JUMP_COMMAND_TIME > frame)) then
+			local groundHeight = spGetGroundHeight(x, z)
+			if y - groundHeight > 180 then
+				IssueJumpCommand(victimID, x, y, z, future_locationX, future_height, future_locationZ)
+			end
+		end
+	end
+end
+
+function widget:UnitCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOpts, cmdTag, playerID, fromSynced, fromLua)
+	if cmdID == CMD_JUMP and (victimLandingLocation[unitID] or victim[unitID]) and not cmdOpts.internal then
+		local x, y, z = spGetUnitPosition(unitID)
+		local groundHeight = spGetGroundHeight(x, z)
 		if y - groundHeight > 50 then
-			IssueJumpCommand(victimID, x,y,z, future_locationX, future_height, future_locationZ)
+			--Spring.Utilities.UnitEcho(unitID, "NO JUMP")
+			noJump[unitID] = Spring.GetGameFrame()
 		end
 	end
 end

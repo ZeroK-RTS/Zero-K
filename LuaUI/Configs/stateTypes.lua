@@ -26,15 +26,16 @@ local stateData = {
 	--[SUC.AUTO_CALL_TRANSPORT] = 2, -- Handled entirely in luaUI so not included here.
 	--[SUC.GLOBAL_BUILD] = 2, -- Handled entirely in luaUI so not included here.
 	[SUC.UNIT_KILL_SUBORDINATES] = 2,
-	[SUC.PREVENT_OVERKILL] = 4,
+	[SUC.PREVENT_OVERKILL] = 5,
 	[SUC.PREVENT_BAIT] = 5,
 	[SUC.FIRE_AT_SHIELD] = 2,
 	[SUC.FIRE_TOWARDS_ENEMY] = 2,
 	--[SUC.SELECTION_RANK] = 2, -- Handled entirely in luaUI so not included here.
 	[SUC.UNIT_AI] = 2,
+	[SUC.LOOP_ATTACK] = 2,
 }
 
-local specialHandling = {
+local specialToggleHandling = {
 	[SUC.RETREAT] = function (state, options)
 		if options.right then
 			state = 0
@@ -43,6 +44,16 @@ local specialHandling = {
 		end
 		return state
 	end,
+}
+
+local specialSetOpts = {
+	alt = false,
+	ctrl = false,
+	internal = false,
+	coded = CMD.OPT_RIGHT,
+	right = true,
+	meta = false,
+	shift = false,
 }
 
 local gadgetReverse = {
@@ -55,4 +66,4 @@ local gadgetReverse = {
 	[SUC.GOO_GATHER] = true,
 }
 
-return stateData, gadgetReverse, specialHandling
+return stateData, gadgetReverse, specialToggleHandling, specialSetOpts

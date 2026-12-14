@@ -32,13 +32,12 @@ end
 
 local hotkeyPath = 'Hotkeys/Selection/Control Groups'
 
+i18nPrefix = 'autogroup_'
 options_order = { 'mainlabel', 'text_hotkey', 'cleargroups', 'removefromgroup', 'loadgroups', 'addall', 'verbose', 'immediate', 'groupnumbers', }
 options_path = 'Settings/Interface/Control Groups'
 options = {
 	mainlabel = {name='Auto Group', type='label'},
 	loadgroups = {
-		name = 'Preserve Auto Groups',
-		desc = 'Preserve auto groupings for next game. Unchecking this clears the groups!',
 		type = 'bool',
 		value = true,
 		noHotkey = true,
@@ -49,8 +48,6 @@ options = {
 		end
 	},
 	addall = {
-		name = 'Add All',
-		desc = 'Existing units will be added to group# when setting autogroup#.',
 		type = 'bool',
 		value = false,
 		noHotkey = true,
@@ -62,28 +59,22 @@ options = {
 		noHotkey = true,
 	},
 	immediate = {
-		name = 'Immediate Mode',
-		desc = 'Units built/resurrected/received are added to autogroups immediately instead of waiting them to be idle.',
 		type = 'bool',
 		value = false,
 		noHotkey = true,
 	},
 	groupnumbers = { -- FIXME why is this handled by autogroups? it's standalone functionality
-		name = 'Display Group Numbers',
 		type = 'bool',
 		value = true,
 		noHotkey = true,
 	},
 	
 	text_hotkey = {
-		name = 'Auto Groups',
 		type = 'text',
-		value = "Alt + <Group Number> sets all selected unit types to automatically be assigned to the group upon completion.\nAlt + <Remove From Autogroup> removes the selected unit types from their auto group. Auto groups persist across games by default.",
 		path = hotkeyPath,
 	},
 	
 	cleargroups = {
-		name = 'Clear All Auto Groups',
 		type = 'button',
 		OnChange = function()
 			unit2group = {}
@@ -92,7 +83,6 @@ options = {
 		path = hotkeyPath,
 	},
 	removefromgroup = {
-		name = 'Remove From Autogroup',
 		type = 'button',
 		hotkey = "`",
 		bindWithAny = true,
@@ -131,7 +121,7 @@ local GetSelectedUnits = Spring.GetSelectedUnits
 local GetUnitDefID     = Spring.GetUnitDefID
 local GetUnitHealth    = Spring.GetUnitHealth
 local GetMouseState    = Spring.GetMouseState
-local SelectUnitArray  = Spring.SelectUnitArray
+local spSelectUnit     = Spring.SelectUnit
 local TraceScreenRay   = Spring.TraceScreenRay
 local GetUnitPosition  = Spring.GetUnitPosition
 local GetGroupList     = Spring.GetGroupList
@@ -214,6 +204,13 @@ local function SetGroupFromAuto(unitID, unitDefID)
 	end
 
 	SetUnitGroup(unitID, autoGroup)
+	if WG.SelectMapIgnoringRank and Spring.GetSelectedGroup() == autoGroup then
+		-- If the group was previously selected then the engine automatically
+		-- adds unitID to the selection. However, in the case where the new
+		-- unit has low selection rank, this causes the new selection to be
+		-- rejected, so we also add selection here.
+		WG.SelectMapIgnoringRank({[unitID] = true}, true)
+	end
 end
 
 function widget:UnitFinished(unitID, unitDefID, unitTeam)
@@ -307,7 +304,7 @@ function widget:KeyPress(key, modifier, isRepeat)
 							local _, _, _, _, buildProgress = GetUnitHealth(unitID)
 							if buildProgress == 1 then
 								SetUnitGroup(unitID, gr)
-								SelectUnitArray({unitID}, true)
+								spSelectUnit(unitID, true)
 							end
 						else
 							SetUnitGroup(unitID, -1)
@@ -336,7 +333,7 @@ function widget:KeyPress(key, modifier, isRepeat)
 			end
 			if (muid ~= nil) then
 				SetUnitGroup(muid,-1)
-				SelectUnitArray({muid})
+				spSelectUnit(muid)
 			end
 		end
 		 --[[
@@ -388,7 +385,7 @@ local function UnstickUpdate(unitID, unitData)
 		return true
 	end
 	if cmdID == CMD.FIGHT then
-		local queueSize = Spring.GetCommandQueue(unitID, 0)
+		local queueSize = Spring.GetUnitCommandCount(unitID)
 		if queueSize and queueSize > 1 then
 			return
 		end

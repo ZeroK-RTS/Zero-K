@@ -52,6 +52,7 @@ local translationExtras = { -- lists databases to be merged into the main one
 
 local translations = {
 	units = true,
+	epicmenu = true,
 	interface = true,
 	missions = true,
 }
@@ -69,8 +70,8 @@ end
 
 local function loadLocale(i18n,database,locale)
 	local path="Luaui/Configs/lang/"..database.."."..locale..".json"
-	if VFS.FileExists(path, VFS.ZIP) then
-		local lang=Spring.Utilities.json.decode(VFS.LoadFile(path))
+	if VFS.FileExists(path, VFS.RAW_FIRST) then
+		local lang=Spring.Utilities.json.decode(VFS.LoadFile(path, VFS.RAW_FIRST))
 		local t={}
 		t[locale]=lang
 		i18n.load(t)
@@ -97,7 +98,7 @@ local function fireLangChange()
 	end
 
 	for w,f in pairs(langListeners) do
-		local okay,err=pcall(f)
+		local okay,err=pcall(f, langValue)
 		if not okay then
 			Spring.Echo("i18n API update failed: " .. w .. "\nCause: " .. err)
 			langListeners[w]=nil
@@ -135,8 +136,8 @@ local function shutdownTranslation(widget_name)
 	langListeners[widget_name]=nil
 end
 
-local function Translate (db, text, data)
-	return translations[db].i18n(text, data)
+local function Translate (db, text, data, opts)
+	return translations[db].i18n(text, data, opts)
 end
 
 WG.lang = lang

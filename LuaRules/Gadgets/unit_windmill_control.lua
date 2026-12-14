@@ -85,6 +85,27 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+-- Seeded wind
+
+if tonumber(Spring.GetModOptions().wind_seed or 0) ~= 0 then
+	-- I don't really want to keep reseeding the global generator, but that
+	-- seems like the only (simple) way. I with lua had random generator objects.
+	
+	if not Spring.GetGameRulesParam("WindRandomSeed") then
+		-- Survive luarules reload
+		Spring.SetGameRulesParam("WindRandomSeed", tonumber(Spring.GetModOptions().wind_seed or 0))
+	end
+	
+	rand = function ()
+		math.randomseed(Spring.GetGameRulesParam("WindRandomSeed") or 0)
+		local retValue = math.random()
+		Spring.SetGameRulesParam("WindRandomSeed", math.random(10000000))
+		return retValue
+	end
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
 -- Debug
 
 local function ToggleWindAnimation(cmd, line, words, player)
@@ -116,11 +137,11 @@ local function UpdateWindStrengthAndDir()
 		strength = strength + strength_step
 		step_count = step_count - 1
 	end
-	local _, _, _, windStrength, x, _, z = spGetWind()
+	local _, _, _, _, x, _, z = spGetWind()
 	local windHeading = spGetHeadingFromVector(x,z)/2^15*math.pi+math.pi
 	
 	GG.WindHeading = windHeading
-	GG.WindStrength = (strength - windMin)/windRange
+	GG.WindStrength = windRange > 0 and (strength - windMin)/windRange or strength
 	Spring.SetGameRulesParam("WindHeading", GG.WindHeading)
 	Spring.SetGameRulesParam("WindStrength", GG.WindStrength)
 	
@@ -143,7 +164,7 @@ function gadget:GameFrame(n)
 				local paralyzed = spGetUnitIsStunned(unitID) or (spGetUnitRulesParam(unitID, "disarmed") == 1)
 				if (not paralyzed) then
 					local tid = entry.teamID
-					local incomeFactor = spGetUnitRulesParam(unitID,"resourceGenerationFactor") or 1
+					local incomeFactor = spGetUnitRulesParam(unitID,"energyGenerationFactor") or 1
 					windEnergy = windEnergy*incomeFactor
 					teamEnergy[tid] = teamEnergy[tid] + windEnergy -- monitor team energy
 					spSetUnitRulesParam(unitID, "current_energyIncome", windEnergy, inlosTrueTable)
@@ -191,11 +212,7 @@ local function SetupUnit(unitID)
 	
 	if Spring.GetGroundHeight(x, z) <= TIDAL_HEIGHT then
 		Spring.SetUnitRulesParam(unitID, "NotWindmill",1)
-		Spring.SetUnitMaxHealth(unitID, TIDAL_HEALTH)
-		local health = Spring.GetUnitHealth(unitID)
-		if health == WIND_HEALTH then
-			Spring.SetUnitHealth(unitID, TIDAL_HEALTH)
-		end
+		GG.Attributes.AddEffect(unitID, "self_upgrade", {healthAdd = TIDAL_HEALTH - WIND_HEALTH, static = true})
 		Spring.SetUnitCollisionVolumeData(unitID, 24, 20, 24, 0, -5, 0, 0, 1, 0)
 		Spring.SetUnitMidAndAimPos(unitID, 0, 0, 0, 0, 2, 0, true)
 		Spring.SetUnitRulesParam(unitID, "midpos_override", 5 - midy)
@@ -229,7 +246,6 @@ function gadget:Initialize()
 	Spring.SetGameRulesParam("WindMin",windMin)
 	Spring.SetGameRulesParam("WindMax",windMax)
 	Spring.SetGameRulesParam("WindHeading", 0)
-	Spring.SetGameRulesParam("WindStrength", 0)
 	Spring.SetGameRulesParam("tidalHeight", TIDAL_HEIGHT)
 
 	local minWindMult = 1
@@ -256,7 +272,11 @@ function gadget:Initialize()
 	-- effect between 0% (flat maps) and 100% (mountained maps)
 	--slope = minWindMult * 1/(1+math.exp(4 - groundExtreme/105))
 
-	strength = (rand() * windRange) + windMin
+	strength = Spring.GetGameRulesParam("WindStrength")
+	if not strength then
+		strength = (rand() * windRange) + windMin
+	end
+	
 
 	for i = 1, #teamList do
 		teamEnergy[teamList[i]] = 0
@@ -269,7 +289,7 @@ function gadget:Initialize()
 end
 
 function GG.MoveWindmill(unitID, unitDefID)
-	if not windDefs[unitDefID] and IterableMap.Get(windmills, unitID) then
+	if not (windDefs[unitDefID] and IterableMap.Get(windmills, unitID)) then
 		return
 	end
 	local env = Spring.UnitScript.GetScriptEnv(unitID)

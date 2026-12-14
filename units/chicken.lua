@@ -15,6 +15,7 @@ return { chicken = {
     outline_x = 70,
     outline_y = 70,
     outline_yoff = 15,
+    normaltex = [[unittextures/chicken_normals.dds]],
   },
 
   explodeAs           = [[NOWEAPON]],
@@ -26,9 +27,7 @@ return { chicken = {
   idleTime            = 300,
   leaveTracks         = true,
   maxSlope            = 36,
-  metalCost           = 0,
-  energyCost          = 0,
-  buildTime           = 25,
+  metalCost           = 25,
   movementClass       = [[AKBOT2]],
   noAutoFire          = false,
   noChaseCategory     = [[SHIP FLOAT SWIM TERRAFORM FIXEDWING SATELLITE GUNSHIP]],

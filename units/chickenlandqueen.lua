@@ -24,6 +24,7 @@ return { chickenlandqueen = {
     outline_x = 400,
     outline_y = 400,
     outline_yoff = 90,
+    normaltex = [[unittextures/chicken_normals.dds]],
   },
 
   explodeAs              = [[SMALL_UNITEX]],
@@ -34,9 +35,7 @@ return { chickenlandqueen = {
   idleAutoHeal           = 20,
   idleTime               = 300,
   leaveTracks            = true,
-  metalCost              = 0,
-  energyCost             = 0,
-  buildTime              = 40000,
+  metalCost              = 40000,
   minCloakDistance       = 250,
   movementClass          = [[AKBOT4]],
   noAutoFire             = false,

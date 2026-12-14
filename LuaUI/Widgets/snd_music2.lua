@@ -1,12 +1,12 @@
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 --
---	file:   gui_music.lua
---	brief:  yay music
---	author: cake
+--  file:   gui_music.lua
+--  brief:  yay music
+--  author: cake
 --
---	Copyright (C) 2007.
---	Licensed under the terms of the GNU GPL, v2 or later.
+--  Copyright (C) 2007.
+--  Licensed under the terms of the GNU GPL, v2 or later.
 --
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -25,62 +25,104 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+-- see `widget:GameID` below.
+-- getting initially same set of tracks during replay
+-- continue last album after a reload in case of random option
+local seed 
+local gameID = Spring.GetGameRulesParam('GameID')
+local randomChosen = false
+local randomAlbumUseSeed = nil 
+local continueAlbum = false
+local function SetRandomSeed()
+	if seed then
+		math.randomseed(seed)
+		seed = math.random(1e8)
+	end
+end
 
-local includedAlbums = {
-	denny = {
-		dir = "",
-		humanName = "Schneidemesser (default)",
-	},
-	superintendent = {
-		dir = "ost23_uf/",
-		humanName = "Superintendent",
-	}
-}
-local oldTrackListName = 'denny'
+local function Deduplicate(files)
+	-- NOTE: local user file paths have backslashes "\" and may have upper case compared to the game version of it
+	-- since we list all files with RAW_FIRST mode, we may have duplicate with those differences
+	-- however Spring.PlaySoundStream will always play the local version of that file if it exists, no matter how the path is actually written
+	local i = 1
+	local file = files[i]
+	if not file then
+		return
+	end
+	local common = {}
+	while file do
+		local uni_file = file:lower():gsub('/', '\\')
+		if common[uni_file] then
+			table.remove(files, i)
+		else
+			common[uni_file] = true
+			i = i + 1
+		end
+		file = files[i]
+	end
+end
 
-local trackList = {
-	warTracks       = {},
-	peaceTracks     = {},
-	briefingTracks  = {},
-	victoryTracks   = {},
-	defeatTracks    = {},
-}
+local function FindAlbums(path)
+	local musicTypes = {'war', 'peace', 'briefing', 'victory', 'defeat'}
+	local vfsMode = VFS.RAW_FIRST
+	local supportedFileTypes = '*.{ogg,mp3}'
+	local albums = {}
 
-options_path = 'Settings/Audio'
-options = {
-	useIncludedTracks = {
-		name = "Use Included Tracks",
-		type = 'bool',
-		value = true,
-		desc = 'Use the tracks included with Zero-K',
-		noHotkey = true,
-	},
-	pausemusic = {
-		name = 'Pause Music',
-		type = 'bool',
-		value = false,
-		desc = "Music pauses with game",
-		noHotkey = true,
-	},
-	albumSelection = {
-		name = 'Track list',
-		type = 'radioButton',
-		value = oldTrackListName,
-		items = {
-			{key = 'denny', name = includedAlbums.denny.humanName},
-			{key = 'superintendent', name = includedAlbums.superintendent.humanName},
-		},
-		OnChange = function(self, value)
-			if self.value ~= oldTrackListName and includedAlbums[self.value] and includedAlbums[self.value].tracks then
-				oldTrackListName = self.value
-				trackList = includedAlbums[self.value].tracks
-				if WG.Music then
-					WG.Music.StopTrack()
-				end
-			end
-		end,
-	},
-}
+	-- VFS.SubDirs returns paths with backslash on windows for local VFS.RAW,
+	-- but passing backslash to the regex seems to crash the engine. Thus we
+	-- must do a lenient filter and trim it manually
+	local subdirs = {}
+	for _, path in pairs(VFS.SubDirs(path, '*peace*', vfsMode, true)) do
+		if path:sub(-7) == "/peace/"
+		or path:sub(-7) == "\\peace\\" then
+			subdirs[#subdirs + 1] = path
+		end
+	end
+
+	for i, path in pairs(subdirs) do
+		path = path:gsub('peace[\\/]', '')
+		local tracks = {}
+		for _, musicType in ipairs(musicTypes) do
+			local files = VFS.DirList(path .. musicType .. '/' , supportedFileTypes, vfsMode)
+			Deduplicate(files)
+			tracks[musicType .. 'Tracks'] = files
+		end
+
+		local dir = path:gsub('sounds[\\/]music[\\/]', '')
+		local name = dir:gsub('[\\/]$', '')
+		albums[name] = {
+			tracks = tracks,
+			dir = dir,
+		}
+	end
+
+	local function ParseMetadata(albumPath, albumData)
+		local metaFilePath = path .. albumPath .. "/metadata.lua"
+		if not VFS.FileExists(metaFilePath, vfsMode) then
+			return
+		end
+
+		local ok, data = pcall(VFS.Include, metaFilePath, nil, vfsMode)
+		if not ok then
+			Spring.Log("Music", LOG.ERROR, "Failed to load music album metadata file", metaFilePath, data)
+			return
+		end
+
+		if not data then
+			Spring.Log("Music", LOG.ERROR, "Failed to load music album metadata - invalid format", metaFilePath)
+			return
+		end
+
+		albumData.humanName = data.humanName
+	end
+
+	for albumPath, albumData in pairs(albums) do
+		ParseMetadata(albumPath, albumData)
+		albumData.humanName = albumData.humanName or albumPath
+	end
+
+	return albums
+end
 
 local unitExceptions = include("Configs/snd_music_exception.lua")
 
@@ -98,6 +140,7 @@ local timeframetimer_short = 0
 local loopTrack = ''
 local previousTrack = ''
 local previousTrackType = ''
+local currentTrackName = ''
 local haltMusic = false
 local looping = false
 local musicMuted = false
@@ -105,6 +148,8 @@ local musicPaused = false
 
 local initialized = false
 local gameStarted = Spring.GetGameFrame() > 0
+local widgetReloaded = gameStarted
+
 local myTeam = Spring.GetMyTeamID()
 local isSpec = Spring.GetSpectatingState() or Spring.IsReplay()
 local defeat = false
@@ -112,8 +157,227 @@ local defeat = false
 local spToggleSoundStreamPaused = Spring.PauseSoundStream
 local spGetUnitRulesParam = Spring.GetUnitRulesParam
 
+local includedAlbums = FindAlbums('sounds/music/')
+local trackListName = includedAlbums.d700 and 'd700' or next(includedAlbums)
+local trackList = includedAlbums[trackListName].tracks
+
+local musicTrackWindow
+local musicTrackPanel
+local musicTrackName
+local musicTrackProgress
+
+panel_path = 'Settings/HUD Panels/Music Player'
+options_path = 'Settings/Audio'
+
+local function UpdateMusicText(track)
+	currentTrackName = track or currentTrackName
+	if not musicTrackName then
+		return
+	end
+	musicTrackName:SetCaption(currentTrackName)
+end
+
+local function FormatSeconds(seconds)
+	local minutes = math.floor(seconds / 60)
+	return minutes .. ":" .. string.format("%02d", seconds - 60 * minutes)
+end
+
+local function UpdateMusicProgress(seconds, trackLength)
+	if not musicTrackProgress then
+		return
+	end
+	musicTrackProgress:SetCaption(FormatSeconds(seconds) .. " / " .. FormatSeconds(trackLength))
+end
+
+local function InitMusicPanel()
+	musicTrackWindow = WG.Chili.Window:New{
+		parent = WG.Chili.Screen0,
+		noFont = true,
+		dockable = true,
+		name="MusicPlayerWindow",
+		padding = {0,-1,0,0},
+		x = 0,
+		y = 120,
+		clientWidth  = 300,
+		clientHeight = 40,
+		minHeight = 40,
+		backgroundColor = {0, 0, 0, 0},
+		color = {0, 0, 0, 0},
+		draggable = false,
+		resizable = false,
+		tweakDraggable = true,
+		tweakResizable = true,
+		minimizable = false,
+		OnMouseDown={ function(self) --OnClick don't work here, probably because its children can steal click
+			local alt, ctrl, meta, shift = Spring.GetModKeyState()
+			if not meta then
+				return false
+			end
+			WG.crude.OpenPath(panel_path)
+			WG.crude.ShowMenu()
+			return true
+		end},
+	}
+	musicTrackPanel = WG.Chili.Panel:New{
+		parent = musicTrackWindow,
+		dockable = true,
+		name = name,
+		padding = {0,0,0,0},
+		color = {1, 1, 1, options.background_opacity.value},
+		y      = 0,
+		x      = 0,
+		right  = 0,
+		bottom = 0,
+		classname = "main_window_small_very_flat",
+	}
+	musicTrackName = WG.Chili.Label:New{
+		parent = musicTrackPanel,
+		x      = 14,
+		y      = 6,
+		right  = 14,
+		bottom = 8,
+		caption = "",
+		align  = "left",
+		valign  = "top",
+		autosize = false,
+		--font   = {
+		--	size = 36,
+		--	outline = true,
+		--	outlineWidth = 2,
+		--	outlineWeight = 2,
+		--},
+	}
+	if options.music_progress.value then
+		musicTrackProgress = WG.Chili.Label:New{
+			parent = musicTrackPanel,
+			x      = 14,
+			y      = 6,
+			right  = 14,
+			bottom = 8,
+			caption = "",
+			align  = "right",
+			valign  = "bottom",
+			autosize = false,
+			--font   = {
+			--	size = 36,
+			--	outline = true,
+			--	outlineWidth = 2,
+			--	outlineWeight = 2,
+			--},
+		}
+	else
+		musicTrackProgress = false
+	end
+	UpdateMusicText()
+end
+
+options = {
+	pausemusic = {
+		name = 'Pause Music',
+		type = 'bool',
+		value = false,
+		desc = "Music pauses with game",
+		noHotkey = true,
+	},
+	background_opacity = {
+		name = "Opacity",
+		type = "number",
+		value = 1, min = 0, max = 1, step = 0.01,
+		path = panel_path,
+		OnChange = function(self)
+			if musicTrackWindow then
+				musicTrackPanel.color[4] = self.value
+				Spring.Echo("self.value", self.value)
+				musicTrackPanel:Invalidate()
+			end
+		end
+	},
+	show_music = {
+		name = 'Show Track',
+		type = 'bool',
+		value = false,
+		desc = "Show currently playing music track",
+		path = panel_path,
+		OnChange = function(self)
+			local value = self.value
+			if musicTrackWindow then
+				musicTrackWindow:Dispose()
+				musicTrackWindow = false
+			end
+			if value and not musicTrackWindow then
+				InitMusicPanel()
+			end
+		end
+	},
+	music_progress = {
+		name = 'Show Progress',
+		type = 'bool',
+		value = true,
+		desc = "Show progress through current track",
+		path = panel_path,
+		OnChange = function(self)
+			local value = options.show_music.value
+			if musicTrackWindow then
+				musicTrackWindow:Dispose()
+				musicTrackWindow = false
+			end
+			if value and not musicTrackWindow then
+				InitMusicPanel()
+			end
+		end
+	},
+	albumSelection_2 = {
+		name = 'Track list',
+		type = 'radioButton',
+		value = trackListName,
+		items = (function()
+			local t = {}
+			for k, v in pairs(includedAlbums) do
+				t[#t+1] = {key = k, name = v.humanName}
+			end
+			t[#t+1] = {key = 'random', name = 'Chosen at random'}
+			return t
+		end)(),
+		OnChange = function(self)
+			local value = self.value
+			if value == 'random' then
+				if randomChosen then
+					return
+				end
+				randomChosen = true
+				if continueAlbum then
+					value = continueAlbum
+				else
+					if randomAlbumUseSeed then 
+						math.randomseed(seed)
+					end
+
+					value = trackListName
+					local r = math.random(#self.items - 1)
+
+					local item = self.items[r]
+					value = item.key
+				end
+			else
+				randomChosen = false
+			end
+			if value ~= trackListName then
+				if includedAlbums[value] and includedAlbums[value].tracks then
+					trackListName = value
+					trackList = includedAlbums[value].tracks
+					if WG.Music then
+						WG.Music.StopTrack()
+					end
+				end
+			end
+
+		end,
+	},
+}
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+
 local function GetMusicType()
 	return musicType
 end
@@ -128,6 +392,7 @@ local function StartLoopingTrack(trackInit, trackLoop)
 	
 	loopTrack = trackLoop
 	Spring.PlaySoundStream(trackInit, WG.music_volume or MUSIC_VOLUME_DEFAULT)
+	UpdateMusicText(trackInit)
 	looping = 0.5
 end
 
@@ -156,17 +421,20 @@ local function StartTrack(track)
 				if (#trackList.briefingTracks == 0) then
 					return
 				end
+				SetRandomSeed()
 				newTrack = trackList.briefingTracks[math.random(1, #trackList.briefingTracks)]
 				musicType = "briefing"
 			elseif musicType == 'peace' then
 				if (#trackList.peaceTracks == 0) then
 					return
 				end
+				SetRandomSeed()
 				newTrack = trackList.peaceTracks[math.random(1, #trackList.peaceTracks)]
 			elseif musicType == 'war' then
 				if (#trackList.warTracks == 0) then
 					return
 				end
+				SetRandomSeed()
 				newTrack = trackList.warTracks[math.random(1, #trackList.warTracks)]
 			end
 			tries = tries + 1
@@ -174,6 +442,7 @@ local function StartTrack(track)
 	end
 	previousTrack = newTrack
 	Spring.PlaySoundStream(newTrack,WG.music_volume or MUSIC_VOLUME_DEFAULT)
+	UpdateMusicText(newTrack)
 	
 	WG.music_start_volume = WG.music_volume
 end
@@ -207,29 +476,24 @@ end
 
 function widget:Update(dt)
 	if not initialized then
-		math.randomseed(os.clock()* 100)
 		initialized = true
-		-- these are here to give epicmenu time to set the values properly
-		-- (else it's always default at startup)
-		
-		local vfsMode = (options.useIncludedTracks.value and VFS.RAW_FIRST) or VFS.RAW
-		for name, data in pairs(includedAlbums) do
-			local dir = 'sounds/music/' .. data.dir
-			data.tracks = {
-				warTracks       = VFS.DirList(dir .. 'war/', '*.ogg', vfsMode),
-				peaceTracks     = VFS.DirList(dir .. 'peace/', '*.ogg', vfsMode),
-				briefingTracks  = VFS.DirList(dir .. 'briefing/', '*.ogg', vfsMode),
-				victoryTracks   = VFS.DirList(dir .. 'victory/', '*.ogg', vfsMode),
-				defeatTracks    = VFS.DirList(dir .. 'defeat/', '*.ogg', vfsMode),
-			}
+		if gameID then
+			-- update the tracklistName case: reload, random chosen at start
+			widget:GameID(gameID)
+		else
+			math.randomseed(os.clock()* 100)
 		end
-		
-		trackList = includedAlbums[options.albumSelection.value].tracks
+		trackList = includedAlbums[trackListName].tracks
+	elseif randomAlbumUseSeed == nil then
+		-- case replay: widget:gameID() hasn't been triggered yet
+		randomAlbumUseSeed = false
+		continueAlbum = false
 	end
 	
 	timeframetimer_short = timeframetimer_short + dt
 	if timeframetimer_short > 0.03 then
 		local playedTime, totalTime = Spring.GetSoundStreamTime()
+		UpdateMusicProgress(playedTime, totalTime)
 		playedTime = tonumber( ("%.2f"):format(playedTime) )
 		if looping then
 			if looping == 0.5 then
@@ -237,6 +501,7 @@ function widget:Update(dt)
 			elseif playedTime >= totalTime - LOOP_BUFFER then
 				Spring.StopSoundStream()
 				Spring.PlaySoundStream(loopTrack,WG.music_volume or MUSIC_VOLUME_DEFAULT)
+				UpdateMusicText(loopTrack)
 			end
 		end
 		timeframetimer_short = 0
@@ -274,11 +539,12 @@ function widget:Update(dt)
 		end
 		
 		local playedTime, totalTime = Spring.GetSoundStreamTime()
+		UpdateMusicProgress(playedTime, totalTime)
 		playedTime = math.floor(playedTime)
 		totalTime = math.floor(totalTime)
 		local _, _, paused = Spring.GetGameSpeed()
 		if ( previousTrackType == "peace" and musicType == 'war' )
-		 or (playedTime >= totalTime)	-- both zero means track stopped
+		 or (playedTime >= totalTime)   -- both zero means track stopped
 		 and not(haltMusic or looping) then
 			previousTrackType = musicType
 			if not musicMuted and not (paused and options.pausemusic.value) then -- prevents music player from starting again until it is not muted and not "paused" (see: pausemusic option).
@@ -295,7 +561,27 @@ function widget:Update(dt)
 		end
 	end
 end
-
+function widget:GameID(id)
+	-- Idempotence issue:
+	-- -when on replay we can't know the id until player connect, meanwhile the briefing track (if any) is playing and is not following the randomseed sequence
+	-- -when not on replay the GameID trigger after first round of Update
+	-- In any case option.OnChange got triggered before
+	gameID = id
+	seed = tonumber('0x' .. id)
+	-- when number given is too big, the resulting sequence is the same / when difference between numbers is too small, the resulting number is the same
+	while seed > 1e8 do
+		seed = seed^0.8
+	end
+	if options.albumSelection_2.value == 'random' then
+		if Spring.GetSoundStreamTime() < 0.5 then -- we don't change current album if a briefing track has started
+			randomChosen = false
+			randomAlbumUseSeed = true
+			options.albumSelection_2:OnChange()
+		end
+	end
+	randomAlbumUseSeed = false
+	continueAlbum = false
+end
 function widget:GameStart()
 	if not gameStarted then
 		gameStarted = true
@@ -365,18 +651,21 @@ local function PlayGameOverMusic(gameWon)
 		if #trackList.victoryTracks <= 0 then
 			return
 		end
+		SetRandomSeed()
 		track = trackList.victoryTracks[math.random(1, #trackList.victoryTracks)]
 		musicType = "victory"
 	else
 		if #trackList.defeatTracks <= 0 then
 			return
 		end
+		SetRandomSeed()
 		track = trackList.defeatTracks[math.random(1, #trackList.defeatTracks)]
 		musicType = "defeat"
 	end
 	looping = false
 	Spring.StopSoundStream()
 	Spring.PlaySoundStream(track,WG.music_volume or MUSIC_VOLUME_DEFAULT)
+	UpdateMusicText(track)
 	WG.music_start_volume = WG.music_volume
 end
 
@@ -404,6 +693,18 @@ function widget:Shutdown()
 	Spring.StopSoundStream()
 	WG.Music = nil
 end
-
+-- save up current album to be continued in case of /luaui reload or simple widget reload
+function widget:GetConfigData()
+	return {currentGameAlbum = {gameID = gameID, trackListName =  trackListName}}
+end
+function widget:SetConfigData(data)
+	if not gameID then -- no reload occurred (or replay case before user connect), nothing to do
+		return
+	end
+	local current = data.currentGameAlbum
+	if current and current.gameID == gameID then
+		continueAlbum = current.trackListName
+	end
+end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------

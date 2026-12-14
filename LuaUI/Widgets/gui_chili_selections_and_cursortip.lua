@@ -33,10 +33,13 @@ local spScaledGetMouseState = Spring.ScaledGetMouseState
 local spGetUnitShieldState = Spring.GetUnitShieldState
 
 local GetUnitBuildSpeed = Spring.Utilities.GetUnitBuildSpeed
-local GetHumanName = Spring.Utilities.GetHumanName
 local GetUnitCost = Spring.Utilities.GetUnitCost
+local GetHumanName = Spring.Utilities.GetHumanName
 local GetDescription = Spring.Utilities.GetDescription
+local GetHumanNameForWreck = Spring.Utilities.GetHumanNameForWreck
+local GetDescriptionForWreck = Spring.Utilities.GetDescriptionForWreck
 local GetHelptext = Spring.Utilities.GetHelptext
+local spGetSelectedUnitsSorted = Spring.GetSelectedUnitsSorted
 
 local strFormat = string.format
 
@@ -89,6 +92,7 @@ local IMAGE = {
 	WIND_SPEED = 'LuaUI/images/windspeed.png',
 	METAL_RECLAIM = 'LuaUI/images/ibeamReclaim.png',
 	ENERGY_RECLAIM = 'LuaUI/images/energyReclaim.png',
+	TIME_RECLAIM = 'LuaUI/images/workReclaim.png',
 	NO_AMMO =  'LuaUI/images/noammo.png',
 }
 
@@ -101,9 +105,6 @@ local CURSOR_DRAW_NAME = "map_draw"
 
 local NO_TOOLTIP = "NONE"
 
-local iconTypesPath = LUAUI_DIRNAME .. "Configs/icontypes.lua"
-local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
-local _, iconFormat = VFS.Include(LUAUI_DIRNAME .. "Configs/chilitip_conf.lua" , nil, VFS.ZIP)
 local UNIT_BURST_DAMAGES = VFS.Include(LUAUI_DIRNAME .. "Configs/burst_damages.lua" , nil, VFS.ZIP)
 
 local terraformGeneralTip =
@@ -166,6 +167,7 @@ local DRAWING_TOOLTIP =
 
 local SPECIAL_WEAPON_RELOAD_PARAM = "specialReloadRemaining"
 local JUMP_RELOAD_PARAM = "jumpReload"
+local AMMO_FRACTION_PARAM = "ammoFraction"
 
 local reloadBarColor = {013, 245, 243, 1}
 local fullHealthBarColor = {0, 255, 0, 1}
@@ -179,14 +181,16 @@ for i = 1, #UnitDefs do
 	if energyIncome > 0 then
 		econStructureDefs[i] = {cost = ud.metalCost, income = energyIncome}
 	end
+	if cp.windgen then
+		econStructureDefs[i] = econStructureDefs[i] or {}
+		econStructureDefs[i].isWind = true
+	end
 
 	local mexMult = tonumber(cp.metal_extractor_mult) or 0
 	if mexMult > 0 then
 		econStructureDefs[i] = {cost = ud.metalCost, mex = mexMult}
 	end
 end
-
-econStructureDefs[UnitDefNames.energywind.id].isWind = true
 
 local TIDAL_HEALTH = UnitDefNames.energywind.customParams.tidal_health
 
@@ -229,22 +233,29 @@ for i = 1, #UnitDefs do
 end
 
 local manualFireTimeDefs = {}
+local manualFireWeaponNum = {}
 local specialReloadDefs = {}
-local jumpReloadDefs = {}
+local jumpChargeDefs = {}
+local ammoFractionDefs = {}
 local ammoRequiringDefs = {}
 for unitDefID = 1, #UnitDefs do
 	local ud = UnitDefs[unitDefID]
 	local unitWeapon = (ud and ud.weapons)
-	unitWeapon = unitWeapon and unitWeapon[3]
 	--Note: weapon no.3 is by ZK convention is usually used for user controlled weapon
+	local weaponNum = tonumber(ud.customParams.manualfire_num or 3)
+	unitWeapon = unitWeapon and unitWeapon[weaponNum]
 	if (unitWeapon ~= nil) and WeaponDefs[unitWeapon.weaponDef].manualFire then
 		manualFireTimeDefs[unitDefID] = WeaponDefs[unitWeapon.weaponDef].reload
+		manualFireWeaponNum[unitDefID] = weaponNum
 	end
 	if ud.customParams.specialreloadtime then
 		specialReloadDefs[unitDefID] = tonumber(ud.customParams.specialreloadtime)
 	end
 	if ud.customParams.canjump then
-		jumpReloadDefs[unitDefID] = -1 --Signifies that reload time is not stored
+		jumpChargeDefs[unitDefID] = tonumber(ud.customParams.jump_charges) or 1
+	end
+	if ud.customParams.shots_per_refuel then
+		ammoFractionDefs[unitDefID] = true
 	end
 	if ud.customParams.reammoseconds then
 		ammoRequiringDefs[unitDefID] = true
@@ -267,11 +278,22 @@ local sameObjectIDTime = 0
 local selectedUnitsList = {}
 local commanderManualFireReload = {}
 
-local ctrlFilterUnits = false
+local ctrlFilterUnitList = false
+local ctrlFilterUnitIncluded = false
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Settings
+
+local function ResetWindows()
+	if selectionWindow then
+		selectionWindow.Reinitialise()
+	end
+	if tooltipWindow and tooltipWindow.Reinitialise then
+		tooltipWindow.Reinitialise()
+	end
+	--tooltipWindow = (WG.Modding_TooltipOverride and WG.Modding_TooltipOverride()) or GetTooltipWindow()
+end
 
 options_path = 'Settings/HUD Panels/Tooltip'
 local selPath = 'Settings/HUD Panels/Selected Units Panel'
@@ -280,16 +302,17 @@ options_order = {
 	--tooltip
 	'tooltip_delay', 'independant_world_tooltip_delay',
 	'show_for_units', 'show_for_wreckage', 'show_for_unreclaimable', 'showdrawtooltip','showterratooltip',
-	'showDrawTools', 'tooltip_opacity',
+	'showDrawTools', 'tooltipScale', 'tooltip_opacity',
 	
 	--selected units
-	'selection_opacity', 'allowclickthrough', 'tooltipThroughPanels', 'groupbehaviour', 'showgroupinfo', 'ctrlFilter',
-	'uniticon_size', 'manualWeaponReloadBar', 'jumpReloadBar',
+	'selection_opacity', 'allowclickthrough', 'tooltipThroughPanels', 'groupbehaviour', 'showgroupinfo', 'sortByHealth',
+	'uniticon_size', 'matchIconSizes', 'manualWeaponReloadBar', 'jumpReloadBar', 'ammoFracBar', 'selectionScale',
 	'fancySkinning', 'leftPadding',
 }
 
 local showManualFire = true
 local showJumpReload = true
+local showAmmoFrac   = true
 
 options = {
 	tooltip_delay = {
@@ -353,6 +376,12 @@ options = {
 		name='Allow hovering through', type='bool', value=false,
 		desc = 'Show tooltips for units behind empty interface panels.',
 	},
+	tooltipScale = {
+		name = "UI Scale",
+		type = "number",
+		value = 1, min = 1, max = 3, step = 0.01,
+		OnChange = ResetWindows,
+	},
 	tooltip_opacity = {
 		name = "Opacity",
 		type = "number",
@@ -388,7 +417,7 @@ options = {
 			end
 		end,
 	},
-	groupbehaviour = {name='Unit Grouping Behaviour', type='radioButton',
+	groupbehaviour = {name='Unit grouping behaviour', type='radioButton',
 		value='overflow',
 		items = {
 			{key = 'overflow',	name = 'On window overflow'},
@@ -397,7 +426,7 @@ options = {
 		},
 		path = selPath,
 	},
-	showgroupinfo = {name='Show Group Info', type='bool', value=true,
+	showgroupinfo = {name='Show group info', type='bool', value=true,
 		path = selPath,
 		OnChange = function(self)
 			if selectionWindow then
@@ -405,10 +434,10 @@ options = {
 			end
 		end,
 	},
-	ctrlFilter = {
-		name = 'Ctrl Selection Filtering',
+	sortByHealth = {
+		name = 'Sort by health',
 		type = 'bool',
-		desc = "Hold Ctrl and click on some units. These units will be selected when Ctrl is released.",
+		desc = "Selected units of the same type are sorted by health remaining. Updates whenever selection changes.",
 		value = true,
 		path = selPath,
 	},
@@ -424,14 +453,23 @@ options = {
 		name = 'Icon size on selection list',
 		--desc = 'Determines how small the icon in selection list need to be.',
 		type = 'number',
-		min=30,max=100,step=1,
+		min=30,max=160,step=1,
 		value = 57,
 		path = selPath,
 		OnChange = function(self)
 			if selectionWindow then
 				selectionWindow.SetSelectionIconSize(self.value)
 			end
+			ResetWindows()
 		end,
+	},
+	matchIconSizes = {
+		name="Match Icon Sizes",
+		type='bool',
+		value= true,
+		desc = "Match single selection and tooltip icon size to multi-selection icon size.",
+		path = selPath,
+		OnChange = ResetWindows
 	},
 	manualWeaponReloadBar = {
 		name="Show Unit's Special Weapon Status",
@@ -455,6 +493,24 @@ options = {
 			showJumpReload = self.value
 		end,
 	},
+	ammoFracBar = {
+		name="Show Unit's Ammo Remaining",
+		type='bool',
+		value= true,
+		noHotkey = true,
+		desc = "Show ammo remaining for aircraft with multiple limited shots",
+		path = selPath,
+		OnChange = function(self)
+			showAmmoFrac = self.value
+		end,
+	},
+	selectionScale = {
+		name = "UI Scale",
+		type = "number",
+		value = 1, min = 1, max = 3, step = 0.01,
+		OnChange = ResetWindows,
+		path = selPath,
+	},
 	fancySkinning = {
 		name = 'Fancy Skinning',
 		type = 'radioButton',
@@ -472,6 +528,7 @@ options = {
 			end
 		end,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 	},
 	leftPadding = {
@@ -500,22 +557,35 @@ function Round(num, idp)
 	end
 end
 
-local function Format(amount, displaySign)
+local function Format(amount, displaySign, longMult)
 	local formatted
 	if type(amount) == "number" then
-		if (amount ==0) then formatted = "0" else
-			if (amount < 20 and (amount * 10)%10 ~=0) then
-				if displaySign then
-					formatted = strFormat("%+.1f", amount)
-				else
-					formatted = strFormat("%.1f", amount)
-				end
+		local absAmount = math.abs(amount)
+		if (amount == 0) then
+			formatted = "0"
+		elseif (absAmount < 20 and (amount * 10)%10 ~=0) then
+			if displaySign then
+				formatted = strFormat("%+.1f", amount)
 			else
-				if displaySign then
-					formatted = strFormat("%+d", amount)
-				else
-					formatted = strFormat("%d", amount)
-				end
+				formatted = strFormat("%.1f", amount)
+			end
+		elseif absAmount < 1000 * (longMult or 1) then
+			if displaySign then
+				formatted = strFormat("%+d", amount)
+			else
+				formatted = strFormat("%d", amount)
+			end
+		elseif absAmount < 20000 * (longMult or 1) then
+			if displaySign then
+				formatted = strFormat("%+.1f", amount / 1000) .. "k"
+			else
+				formatted = strFormat("%.1f", amount / 1000) .. "k"
+			end
+		else
+			if displaySign then
+				formatted = strFormat("%+d", amount / 1000) .. "k"
+			else
+				formatted = strFormat("%d", amount / 1000) .. "k"
 			end
 		end
 	else
@@ -524,10 +594,13 @@ local function Format(amount, displaySign)
 	return formatted
 end
 
-local function FormatPlusMinus(num)
-	if num > 0.04 then
+local function FormatPlusMinus(num, fuzz)
+	if fuzz == nil then
+		fuzz = 0.04
+	end
+	if num >= fuzz then
 		return green .. Format(num, true)
-	elseif num < -0.04 then
+	elseif num <= -fuzz then
 		return red .. Format(num, true)
 	end
 	return Format(num)
@@ -590,21 +663,8 @@ local function SetPanelSkin(targetPanel, className)
 	targetPanel:Invalidate()
 end
 
-local iconTypeCache = {}
-local function GetUnitIcon(unitDefID)
-	if unitDefID and iconTypeCache[unitDefID] then
-		return iconTypeCache[unitDefID]
-	end
-	local ud = UnitDefs[unitDefID]
-	if not ud then
-		return
-	end
-	iconTypeCache[unitDefID] = icontypes[(ud and ud.iconType or "default")].bitmap or 'icons/' .. ud.iconType .. iconFormat
-	return iconTypeCache[unitDefID]
-end
-
 local function GetCurrentBuildSpeed(unitID, buildSpeed)
-	return (Spring.GetUnitCurrentBuildPower(unitID) or 0)*(spGetUnitRulesParam(unitID, "totalEconomyChange") or 1)*buildSpeed
+	return (Spring.GetUnitCurrentBuildPower(unitID) or 0)*(spGetUnitRulesParam(unitID, "totalBuildPowerChange") or 1)*buildSpeed
 end
 
 local unitBorderCache = {}
@@ -653,7 +713,7 @@ end
 local function GetRulesParamReloadStatus(unitID, rulesParam, reloadTime)
 	local specialReloadState = spGetUnitRulesParam(unitID, rulesParam)
 	if specialReloadState then
-		if reloadTime > 0 then
+		if reloadTime and reloadTime > 0 then
 			--local currentFrame, _ = Spring.GetGameFrame()
 			--local remainingTime = (specialReloadState - currentFrame)
 			--local reloadFraction = 1 - remainingTime/reloadTime
@@ -686,7 +746,7 @@ local function GetUnitRegenString(unitID, ud)
 			if ((ud.idleTime <= 600) and (regen_timer > 0)) then
 				return "  (" .. math.ceil(regen_timer / 30) .. "s)"
 			else
-				local regenMult = (1 - (spGetUnitRulesParam(unitID, "slowState") or 0)) * (1 - (spGetUnitRulesParam(unitID,"disarmed") or 0))
+				local regenMult = (1 - math.min(0.5, (spGetUnitRulesParam(unitID, "slowState") or 0))) * (1 - (spGetUnitRulesParam(unitID,"disarmed") or 0))
 				if regenMult == 0 then
 					return
 				end
@@ -697,7 +757,7 @@ local function GetUnitRegenString(unitID, ud)
 				end
 				if ud.customParams.amph_regen then
 					local x,y,z = Spring.GetUnitPosition(unitID)
-					local h = Spring.GetGroundHeight(x,z) or y
+					local h = (y < 0 and Spring.GetGroundHeight(x,z)) or y
 					if (h < 0) then
 						regen = regen + math.min(ud.customParams.amph_regen, ud.customParams.amph_regen*(-h / ud.customParams.amph_submerged_at))
 					end
@@ -706,6 +766,7 @@ local function GetUnitRegenString(unitID, ud)
 					regen = regen + ud.customParams.armored_regen
 				end
 				if (regen > 0) then
+					regen = regen * (Spring.GetUnitRulesParam(unitID, "totalStaticHealthRegen") or 1)
 					return "  (+" .. math.ceil(regenMult*regen) .. ")"
 				end
 			end
@@ -723,7 +784,7 @@ local function GetUnitShieldRegenString(unitID, ud)
 		return "  (" .. math.ceil(shieldRegen / 30) .. "s)"
 	end
 	
-	local mult = spGetUnitRulesParam(unitID,"totalReloadSpeedChange") or 1 * (1 - (spGetUnitRulesParam(unitID, "shieldChargeDisabled") or 0))
+	local mult = (spGetUnitRulesParam(unitID,"totalReloadSpeedChange") or 1) * (1 - (spGetUnitRulesParam(unitID, "shieldChargeDisabled") or 0))
 	if mult == 0 then
 		return ""
 	end
@@ -737,6 +798,7 @@ local function GetUnitShieldRegenString(unitID, ud)
 	if not wd.customParams.slow_immune then
 		regen = mult * regen
 	end
+	regen = regen * (Spring.GetUnitRulesParam(unitID, "totalStaticShieldRegen") or 1)
 	local sign = (regen >= 0) and "+" or ""
 	if math.abs(math.ceil(regen) - regen) < 0.05 then
 		return " (" .. sign .. math.ceil(regen - 0.2) .. ")"
@@ -782,7 +844,7 @@ local function GetManualFireReload(unitID, unitDefID)
 	end
 	
 	if manualFireTimeDefs[unitDefID] then
-		return manualFireTimeDefs[unitDefID], 3
+		return manualFireTimeDefs[unitDefID], manualFireWeaponNum[unitDefID]
 	end
 	if specialReloadDefs[unitDefID] then
 		return specialReloadDefs[unitDefID], false, SPECIAL_WEAPON_RELOAD_PARAM
@@ -815,21 +877,35 @@ local function GetManualFireReload(unitID, unitDefID)
 	return false
 end
 
-local function GetJumpReload(unitID, unitDefID)
-	if not (unitDefID and showJumpReload) then
+local function GetJumpCharges(unitID, unitDefID)
+	if not showJumpReload then
 		return false
 	end
 	unitDefID = unitDefID or Spring.GetUnitDefID(unitID)
 	if not unitDefID then
 		return false
 	end
-	if jumpReloadDefs[unitDefID] then
-		return jumpReloadDefs[unitDefID]
+	if jumpChargeDefs[unitDefID] then
+		return jumpChargeDefs[unitDefID]
 	end
 	return false
 end
 
-local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mousePlaceY)
+local function ShowAmmoFraction(unitID, unitDefID)
+	if not showAmmoFrac then
+		return false
+	end
+	unitDefID = unitDefID or Spring.GetUnitDefID(unitID)
+	if not unitDefID then
+		return false
+	end
+	if ammoFractionDefs[unitDefID] then
+		return ammoFractionDefs[unitDefID]
+	end
+	return false
+end
+
+local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mousePlaceY, forceUpdate)
 	local econDef = econStructureDefs[unitDefID]
 	if not econDef then
 		return
@@ -838,13 +914,19 @@ local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mou
 	if econMultEnabled then
 		mult = mult * (Spring.GetGameRulesParam("econ_mult_" .. (Spring.GetMyAllyTeamID() or "")) or 1)
 	end
+	local cost = Spring.Utilities.GetUnitCost(false, unitDefID)
+	local metalMult = WG.PlacementMetalMult or 1
+	local energyMult = WG.PlacementEnergyMult or 1
 	
 	if econDef.mex then
+		if forceUpdate and not WG.mouseoverMexIncome and WG.mexplacement_ForceMouseoverUpdate then
+			WG.mexplacement_ForceMouseoverUpdate()
+		end
 		if mousePlaceX and WG.mouseoverMexIncome then
-			local finalBaseIncome = WG.mouseoverMexIncome * mult * econDef.mex
+			local finalBaseIncome = WG.mouseoverMexIncome * mult * econDef.mex * metalMult
 			local extraText = ", ".. WG.Translate("interface", "income") .. " +" .. math.round(finalBaseIncome, 2)
 			if WG.mouseoverMexIncome > 0 then
-				return extraText .. "\n" .. WG.Translate("interface", "base_payback") .. ": " .. SecondsToMinutesSeconds(econDef.cost / finalBaseIncome)
+				return extraText .. "\n" .. WG.Translate("interface", "base_payback") .. ": " .. SecondsToMinutesSeconds(cost / finalBaseIncome)
 			else
 				return extraText .. "\n" .. WG.Translate("interface", "base_payback") .. ": " .. WG.Translate("interface", "never")
 			end
@@ -852,11 +934,11 @@ local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mou
 		return
 	end
 	
-	local income = econDef.income * mult
-	local cost = econDef.cost
+	local income = (econDef.income or 0) * mult * energyMult
 	local extraText = ""
 	local healthOverride = false
 	local minWind = 0
+	local isTidal = false
 	if econDef.isWind then
 		if mousePlaceX and mousePlaceY then
 			local _, pos = spTraceScreenRay(mousePlaceX, mousePlaceY, true)
@@ -869,10 +951,11 @@ local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mou
 						extraText = ", " .. WG.Translate("interface", "tidal_income") .. " +" .. math.round(income, 1)
 						healthOverride = TIDAL_HEALTH
 						minWind = income
+						isTidal = true
 					else
-						local minWindIncome = (windMin + (windMax - windMin)*math.max(0, math.min(windMinBound, windGroundSlope*(y - windGroundMin))))
-						extraText = ", " .. WG.Translate("interface", "wind_range") .. " " .. math.round(minWindIncome * mult, 1) .. " - " .. math.round(windMax * mult, 1)
-						income = mult * (minWindIncome + windMax)/2
+						local minWindIncome = mult * energyMult * (windMin + (windMax - windMin)*math.max(0.01, math.min(windMinBound, windGroundSlope*(y - windGroundMin))))
+						extraText = ", " .. WG.Translate("interface", "wind_range") .. " " .. math.round(minWindIncome, 1) .. " - " .. math.round(windMax * mult * energyMult, 1)
+						income = (minWindIncome + mult * energyMult * windMax)/2
 						minWind = minWindIncome
 					end
 				end
@@ -880,6 +963,10 @@ local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mou
 		end
 	else
 		extraText = extraText .. " (+" .. math.round(income, ((mult == 1) and 0) or 1) .. ")"
+	end
+	
+	if Spring.Utilities.GetUnitMaxHealth then
+		healthOverride = Spring.Utilities.GetUnitMaxHealth(false, unitDefID, healthOverride)
 	end
 	
 	local teamID = Spring.GetLocalTeamID()
@@ -929,9 +1016,9 @@ local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mou
 		--.. "\n extraMetal: " .. extraMetalza
 		--.. "\n unitformCasePayback: " .. unitformCasePayback
 		--.. "\n worstCasePayback: " .. worstCasePayback
-		return extraText .. "\n" .. WG.Translate("interface", "od_payback") .. ": " .. SecondsToMinutesSeconds(worstCasePayback), healthOverride, minWind
+		return extraText .. "\n" .. WG.Translate("interface", "od_payback") .. ": " .. SecondsToMinutesSeconds(worstCasePayback), healthOverride, minWind, isTidal
 	end
-	return extraText .. "\n" .. WG.Translate("interface", "od_payback") .. ": " ..  WG.Translate("interface", "unknown"), healthOverride, minWind
+	return extraText .. "\n" .. WG.Translate("interface", "od_payback") .. ": " ..  WG.Translate("interface", "more energy required"), healthOverride, minWind, isTidal
 end
 
 local function GetPlayerCaption(teamID)
@@ -980,7 +1067,7 @@ local function UpdateMouseCursor(holdingDrawKey)
 	end
 end
 
-local function SelectionsIconClick(button, unitID, unitList, unitDefID)
+local function SelectionsIconClick(button, unitID, unitList, unitDefID, healthProp, groupedButton)
 	unitID = unitID or (unitList and unitList[1])
 	
 	if not unitID then
@@ -999,7 +1086,18 @@ local function SelectionsIconClick(button, unitID, unitList, unitDefID)
 	local newSelectedUnits
 	
 	if (button == 3) then
-		if alt or shift then
+		if shift and alt then
+			--// deselect units with health at least healthProp
+			newSelectedUnits = {}
+			for i = 1, #selectedUnitsList do
+				if selectedUnitsList[i] then
+					local health, maxhealth = spGetUnitHealth(selectedUnitsList[i])
+					if maxhealth and maxhealth > 0 and health / maxhealth < healthProp then
+						newSelectedUnits[#newSelectedUnits + 1] = selectedUnitsList[i]
+					end
+				end
+			end
+		elseif alt or shift then
 			--// deselect whole block, or half if alt is held
 			local toDeselect = #unitList
 			if alt then
@@ -1017,32 +1115,69 @@ local function SelectionsIconClick(button, unitID, unitList, unitDefID)
 			end
 		else
 			--// deselect a single unit
+			newSelectedUnits = {}
 			for i = 1, #selectedUnitsList do
-				if selectedUnitsList[i] == unitID then
-					selectedUnitsList[i] = selectedUnitsList[#selectedUnitsList]
-					selectedUnitsList[#selectedUnitsList] = nil
+				if selectedUnitsList[i] ~= unitID then
+					newSelectedUnits[#newSelectedUnits + 1] = selectedUnitsList[i]
 				end
 			end
-			newSelectedUnits = selectedUnitsList
 		end
 		spSelectUnitArray(newSelectedUnits)
-		widget:SelectionChanged(newSelectedUnits)
 	elseif button == 1 then
 		if ctrl then
-			ctrlFilterUnits = ctrlFilterUnits or {}
-			if shift or alt then
+			ctrlFilterUnitList = ctrlFilterUnitList or {}
+			ctrlFilterUnitIncluded = ctrlFilterUnitIncluded or {}
+			if shift and alt then
+				--// select units with health at least healthProp
+				newSelectedUnits = {}
+				for i = 1, #selectedUnitsList do
+					if selectedUnitsList[i] then
+						local health, maxhealth = spGetUnitHealth(selectedUnitsList[i])
+						if maxhealth and maxhealth > 0 and health / maxhealth >= healthProp then
+							if not ctrlFilterUnitIncluded[selectedUnitsList[i]] then
+								ctrlFilterUnitList[#ctrlFilterUnitList + 1] = selectedUnitsList[i]
+								ctrlFilterUnitIncluded[selectedUnitsList[i]] = true
+							end
+						end
+					end
+				end
+			elseif shift or alt then
 				local toSelect = #unitList
 				if alt then
 					toSelect = math.ceil(toSelect / 2)
 				end
 				for i = 1, toSelect do
-					ctrlFilterUnits[#ctrlFilterUnits + 1] = unitList[i]
+					if not ctrlFilterUnitIncluded[unitList[i]] then
+						ctrlFilterUnitList[#ctrlFilterUnitList + 1] = unitList[i]
+						ctrlFilterUnitIncluded[unitList[i]] = true
+					end
 				end
 			else
-				ctrlFilterUnits[#ctrlFilterUnits + 1] = unitID
+				local toSelect = unitID
+				if groupedButton and ctrlFilterUnitIncluded[toSelect] then
+					local index = 1
+					while unitList[index] and ctrlFilterUnitIncluded[toSelect] do
+						toSelect = unitList[index]
+						index = index + 1
+					end
+				end
+				ctrlFilterUnitList[#ctrlFilterUnitList + 1] = toSelect
+				ctrlFilterUnitIncluded[toSelect] = true
 			end
 		else
-			if alt then
+			if shift and alt then
+				--// select units with health at least healthProp
+				newSelectedUnits = {}
+				for i = 1, #selectedUnitsList do
+					if selectedUnitsList[i] then
+						local health, maxhealth = spGetUnitHealth(selectedUnitsList[i])
+						if maxhealth and maxhealth > 0 and health / maxhealth >= healthProp then
+							newSelectedUnits[#newSelectedUnits + 1] = selectedUnitsList[i]
+						end
+					end
+				end
+				spSelectUnitArray(newSelectedUnits)
+			elseif alt then
 				local toSelect = math.ceil(#unitList / 2)
 				newSelectedUnits = {}
 				for i = 1, toSelect do
@@ -1052,7 +1187,7 @@ local function SelectionsIconClick(button, unitID, unitList, unitDefID)
 			elseif shift then
 				spSelectUnitArray(unitList) -- select all
 			else
-				spSelectUnitArray({unitID})  -- only 1
+				Spring.SelectUnit(unitID)  -- only 1
 			end
 		end
 	else --button2 (middle)
@@ -1062,11 +1197,12 @@ local function SelectionsIconClick(button, unitID, unitList, unitDefID)
 end
 
 local function CheckCtrlFilterRelease()
-	if not ctrlFilterUnits then
+	if not ctrlFilterUnitList then
 		return
 	end
-	spSelectUnitArray(ctrlFilterUnits)
-	ctrlFilterUnits = false
+	spSelectUnitArray(ctrlFilterUnitList)
+	ctrlFilterUnitList = false
+	ctrlFilterUnitIncluded = false
 end
 
 local cacheFeatureTooltip = {}
@@ -1108,30 +1244,33 @@ end
 --------------------------------------------------------------------------------
 -- Unit tooltip window components
 
-local function GetBarWithImage(parentControl, name, initY, imageFile, color, colorFunc)
+local function GetBarWithImage(parentControl, name, initY, imageFile, scale, color, colorFunc)
+	local iconSize = math.floor(ICON_SIZE * scale + 0.5)
+	local barSize = math.floor(BAR_SIZE * scale + 0.5)
+	local barFont = math.floor(BAR_FONT * scale + 0.5)
 	local image = Chili.Image:New{
 		name = name .. "_image",
 		x = 2,
 		y = initY,
-		width = ICON_SIZE,
-		height = ICON_SIZE,
+		width = iconSize,
+		height = iconSize,
 		file = imageFile,
 		parent = parentControl,
 	}
 	
 	local bar = Chili.Progressbar:New {
 		name = name .. "_bar",
-		x = ICON_SIZE + 3,
+		x = iconSize + 3,
 		y = initY,
 		right = 0,
-		height = BAR_SIZE,
+		height = barSize,
 		max = 1,
 		color = color,
 		itemMargin  = {0,0,0,0},
 		itemPadding = {0,0,0,0},
 		padding     = {0,0,0,0},
 		caption = '',
-		objectOverrideFont = WG.GetFont(BAR_FONT),
+		objectOverrideFont = WG.GetFont(barFont),
 		parent = parentControl
 	}
 	
@@ -1146,17 +1285,18 @@ local function GetBarWithImage(parentControl, name, initY, imageFile, color, col
 			bar:SetPos(nil, yPos, nil, nil, nil, true)
 		end
 		if not newCaption then
-			newCaption = Format(currentValue) .. ' / ' .. Format(maxValue)
+			newCaption = Format(currentValue, false, 1000) .. ' / ' .. Format(maxValue, false, 1000)
 			if extraCaption then
 				newCaption = newCaption .. extraCaption
 			end
 		end
 		bar:SetCaption(newCaption)
+		prop = (maxValue > 0 and currentValue/maxValue) or 0
 		if colorFunc then
-			color = colorFunc(currentValue/maxValue)
+			color = colorFunc(prop)
 			bar.color = color
 		end
-		bar:SetValue(currentValue/maxValue)
+		bar:SetValue(prop)
 	end
 	
 	return UpdateBar
@@ -1334,7 +1474,8 @@ local function GetCostInfoPanel(parentControl, yPos)
 	return Update
 end
 
-local function UpdateManualFireReload(reloadBar, parentImage, unitID, weaponNum, rulesParam, reloadTime, onLeft)
+local function UpdateManualFireReload(reloadBar, parentImage, unitID, weaponNum, rulesParam, negate, reloadTime, charges, onLeft)
+	charges = charges or 1
 	if not reloadBar then
 		reloadBar = Chili.Progressbar:New {
 			x = (onLeft and 5) or "82%",
@@ -1358,7 +1499,25 @@ local function UpdateManualFireReload(reloadBar, parentImage, unitID, weaponNum,
 	elseif rulesParam then
 		reloadFraction = GetRulesParamReloadStatus(unitID, rulesParam, reloadTime)
 	end
-	
+	if reloadFraction then
+		if negate then
+			reloadFraction = 1 - reloadFraction
+		end
+		if charges == 1 then
+			reloadBar._relativeBounds.top = 5
+			reloadBar:UpdateClientArea()
+			reloadBar:Invalidate()
+		elseif reloadFraction < charges then
+			if math.floor(reloadFraction) == 0 then
+				reloadBar._relativeBounds.top = 5
+			else
+				reloadBar._relativeBounds.top = string.format("%i%%", 100 * math.floor(reloadFraction) / charges)
+			end
+			reloadFraction = 1 - (charges - reloadFraction) / math.ceil(charges - reloadFraction)
+			reloadBar:UpdateClientArea()
+			reloadBar:Invalidate()
+		end
+	end
 	if reloadFraction and reloadFraction < 1 then
 		reloadBar:SetValue(reloadFraction)
 		reloadBar:SetVisibility(true)
@@ -1368,18 +1527,41 @@ local function UpdateManualFireReload(reloadBar, parentImage, unitID, weaponNum,
 	return reloadBar
 end
 
+local function UpdateUnitPicBars(unitID, unitDefID, unitImage, reloadBar, jumpBar)
+	local reloadTime, weaponNum, rulesParam = GetManualFireReload(unitID, unitDefID)
+	if reloadTime then
+		reloadBar = UpdateManualFireReload(reloadBar, unitImage, unitID, weaponNum, rulesParam, false, reloadTime)
+	elseif reloadBar then
+		reloadBar:SetVisibility(false)
+	end
+	local jumpCharges = GetJumpCharges(unitID, unitDefID)
+	if jumpCharges then
+		jumpBar = UpdateManualFireReload(jumpBar, unitImage, unitID, false, JUMP_RELOAD_PARAM, false, false, jumpCharges, true)
+	elseif ShowAmmoFraction(unitID, unitDefID) then
+		jumpBar = UpdateManualFireReload(jumpBar, unitImage, unitID, false, AMMO_FRACTION_PARAM, true, false, false, true)
+	elseif jumpBar then
+		jumpBar:SetVisibility(false)
+	end
+	return reloadBar, jumpBar
+end
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Group buttons window
 
+local function GetMultiIconScale()
+	local width = options.uniticon_size.value - 2 -- Parent padding
+	local height = math.floor(options.uniticon_size.value * 0.79 + 0.5)
+	return width, height
+end
+
 local function GetUnitGroupIconButton(parentControl)
-	
 	local unitDefID
 	local unitID
 	local unitList
 	local unitCount
 	local unitpicBadgeUpdate
-	
+	local healthProp
 	local size = options.uniticon_size.value
 	
 	local holder = Chili.Control:New{
@@ -1404,17 +1586,18 @@ local function GetUnitGroupIconButton(parentControl)
 		parent = holder
 	}
 	
+	local imageWidth, imageHeight = GetMultiIconScale()
 	local unitImage = Chili.Image:New{
 		keepAspect = false,
 		x = 0,
 		y = 0,
-		right = 0,
-		bottom = "20%",
+		width = imageWidth,
+		height = imageHeight,
 		padding = {0,0,0,0},
 		parent = holder,
 		OnClick = {
 			function(_,_,_,button)
-				SelectionsIconClick(button, unitID, unitList, unitDefID)
+				SelectionsIconClick(button, unitID, unitList, unitDefID, healthProp, not unitID)
 			end
 		}
 	}
@@ -1434,21 +1617,12 @@ local function GetUnitGroupIconButton(parentControl)
 		if unitID then
 			local health, maxhealth = spGetUnitHealth(unitID)
 			if health then
-				healthBar.color = GetHealthColor(health/maxhealth)
-				healthBar:SetValue(health/maxhealth)
+				healthProp = health/maxhealth
+				healthBar.color = GetHealthColor(healthProp)
+				healthBar:SetValue(healthProp)
 			end
-			local reloadTime, weaponNum, rulesParam = GetManualFireReload(unitID, unitDefID)
-			if reloadTime then
-				reloadBar = UpdateManualFireReload(reloadBar, unitImage, unitID, weaponNum, rulesParam, reloadTime)
-			elseif reloadBar then
-				reloadBar:SetVisibility(false)
-			end
-			local jumpReloadTime = GetJumpReload(unitID, unitDefID)
-			if jumpReloadTime then
-				jumpBar = UpdateManualFireReload(jumpBar, unitImage, unitID, false, JUMP_RELOAD_PARAM, jumpReloadTime, true)
-			elseif jumpBar then
-				jumpBar:SetVisibility(false)
-			end
+			
+			reloadBar, jumpBar = UpdateUnitPicBars(unitID, unitDefID, unitImage, reloadBar, jumpBar)
 			local needRearm = GetUnitNeedRearm(unitID, unitDefID)
 			if needRearm and (not unitpicBadgeUpdate) then
 				unitpicBadgeUpdate = GetImage(unitImage, "costInfoUpdate", 4, IMAGE.NO_AMMO, ICON_SIZE, 4)
@@ -1479,8 +1653,9 @@ local function GetUnitGroupIconButton(parentControl)
 		end
 		
 		if totalMax > 0 then
-			healthBar.color = GetHealthColor(totalHealth/totalMax)
-			healthBar:SetValue(totalHealth/totalMax)
+			healthProp = totalHealth/totalMax
+			healthBar.color = GetHealthColor(healthProp)
+			healthBar:SetValue(healthProp)
 		end
 	end
 	
@@ -1496,7 +1671,7 @@ local function GetUnitGroupIconButton(parentControl)
 		end
 		
 		unitImage.tooltip = GetUnitSelectionTooltip(ud, unitDefID, unitID)
-		unitImage.file = "#" .. unitDefID
+		unitImage.file = WG.GetRectangleBuildTexture(ud)
 		unitImage.file2 = GetUnitBorder(unitDefID)
 		unitImage:Invalidate()
 	end
@@ -1643,16 +1818,16 @@ local function GetSelectionStatsDisplay(parentControl)
 			end
 		end
 		
-		local unitInfoString = WG.Translate("interface", "selected_units") .. ": " .. Format(total_count) .. "\n" ..
-			WG.Translate("interface", "value") .. ": " .. Format(total_cost) .. " / " ..  Format(total_finishedcost) .. "\n" ..
-			WG.Translate("interface", "health") .. ": " .. Format(total_hp) .. " / " ..  Format(total_maxhp) .. "\n"
+		local unitInfoString = WG.Translate("interface", "selected_units") .. ": " .. Format(total_count, false, 100) .. "\n" ..
+			WG.Translate("interface", "value") .. ": " .. Format(total_cost, false, 100) .. " / " ..  Format(total_finishedcost, false, 100) .. "\n" ..
+			WG.Translate("interface", "health") .. ": " .. Format(total_hp, false, 100) .. " / " ..  Format(total_maxhp, false, 100) .. "\n"
 		
 		if total_maxShield ~= 0 then
-			unitInfoString = unitInfoString .. WG.Translate("interface", "shields") .. ": " .. Format(total_shield) .. " / " ..  Format(total_maxShield) .. "\n"
+			unitInfoString = unitInfoString .. WG.Translate("interface", "shield") .. ": " .. Format(total_shield, false, 100) .. " / " ..  Format(total_maxShield, false, 100) .. "\n"
 		end
 		if total_totalbp ~= 0 then
 			unitInfoString = unitInfoString ..
-				WG.Translate("interface", "buildpower") .. ": " .. Format(total_usedbp) .. " / " .. Format(total_totalbp) .. "\n"
+				WG.Translate("interface", "buildpower") .. ": " .. Format(total_usedbp, false, 100) .. " / " .. Format(total_totalbp, false, 100) .. "\n"
 		end
 		if total_metalincome ~= 0 or total_metaldrain ~= 0 or total_energyincome ~= 0 or total_energydrain ~= 0 then
 			unitInfoString = unitInfoString ..
@@ -1661,7 +1836,7 @@ local function GetSelectionStatsDisplay(parentControl)
 		end
 		if burstClass and total_totalburst ~= 0 then
 			unitInfoString = unitInfoString ..
-				WG.Translate("interface", "burst_damage") .. ": " .. ((unreliableBurst and "~") or "") .. Format(total_totalburst) .. "\n"
+				WG.Translate("interface", "burst_damage") .. ": " .. ((unreliableBurst and "~") or "") .. Format(total_totalburst, false, 100) .. "\n"
 		end
 		
 		statLabel:SetCaption(unitInfoString)
@@ -1678,15 +1853,16 @@ local function GetSelectionStatsDisplay(parentControl)
 		unreliableBurst = false
 		burstClass = 0
 		
+		local defIDs = selectedUnits.defIDs or {}
 		local unitID, unitDefID
 		for i = 1, total_count do
 			unitID = selectedUnits[i]
-			unitDefID = spGetUnitDefID(unitID)
+			unitDefID = defIDs[unitID] or spGetUnitDefID(unitID)
 			if unitDefID and not filterUnitDefIDs[unitDefID] then
 				selectedUnitDefID[i] = unitDefID
 				total_totalbp = total_totalbp + GetUnitBuildSpeed(unitID, unitDefID)
 				total_maxhp = total_maxhp + (select(2, Spring.GetUnitHealth(unitID)) or 0)
-				total_maxShield = total_maxShield + (maxShield[unitDefID] or 0)
+				total_maxShield = total_maxShield + (maxShield[unitDefID] or 0) * (Spring.GetUnitRulesParam(unitID, "totalShieldMaxMult") or 1)
 				total_finishedcost = total_finishedcost + GetUnitCost(unitID, unitDefID)
 				local burstData = UNIT_BURST_DAMAGES[unitDefID]
 				if burstData and burstClass then
@@ -1694,7 +1870,7 @@ local function GetSelectionStatsDisplay(parentControl)
 						burstClass = burstData.class
 					end
 					if burstClass == burstData.class then
-						total_totalburst = total_totalburst + burstData.damage
+						total_totalburst = total_totalburst + burstData.damage * (Spring.GetUnitRulesParam(unitID, "projectilesMult") or 1)
 						unreliableBurst = unreliableBurst or burstData.unreliable
 					else
 						burstClass = false
@@ -1727,6 +1903,9 @@ local function GetSelectionStatsDisplay(parentControl)
 	
 	function externalFunctions.SetVisibile(newVisible)
 		visible = newVisible
+		if newVisible and selectedUnits then
+			UpdateStaticGroupInfo()
+		end
 		holder:SetVisibility(newVisible)
 	end
 	
@@ -1858,9 +2037,10 @@ local function GetMultiUnitInfoPanel(parentControl)
 		local unitDefAdded = {}
 		local displayUnitsByDefID = {}
 		local selectionSortOrder = {}
+		local defIDs = newDisplayUnits.defIDs or {}
 		for i = 1, #displayUnits do
 			local unitID = displayUnits[i]
-			local unitDefID = spGetUnitDefID(unitID) or 0
+			local unitDefID = defIDs[unitID] or spGetUnitDefID(unitID) or 0
 			local byDefID = displayUnitsByDefID[unitDefID] or {}
 			byDefID[#byDefID + 1] = unitID
 			displayUnitsByDefID[unitDefID] = byDefID
@@ -1904,23 +2084,37 @@ end
 
 local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 	local selectedUnitID
+	local scale = isTooltipVersion and options.tooltipScale.value or options.selectionScale.value
+	local leftWidth = math.floor((LEFT_WIDTH - 2) * scale + 2 + 0.5)
+	local rightWidth = math.floor(RIGHT_WIDTH * scale + 0.5)
+	local picHeight = math.floor(PIC_HEIGHT * scale + 0.5)
+	local fontSize = math.floor(IMAGE_FONT * scale + 0.5)
+	local nameFont = math.floor(NAME_FONT * scale + 0.5)
+	local descFont = math.floor(DESC_FONT * scale + 0.5)
+	local iconSize = math.floor(ICON_SIZE * scale + 0.5)
+	local barSpacing = math.floor(BAR_SPACING * scale + 0.5)
+	local leftSpacing = math.floor(LEFT_SPACE * scale + 0.5)
+	
+	if options.matchIconSizes.value then
+		leftWidth, picHeight = GetMultiIconScale()
+	end
 	
 	local leftPanel = Chili.Control:New{
 		name = "leftPanel",
 		x = 0,
 		y = 0,
-		width = LEFT_WIDTH,
-		minWidth = LEFT_WIDTH,
+		width = leftWidth,
+		minWidth = leftWidth,
 		autosize = true,
 		padding = {0,2,0,2},
 		parent = parentControl,
 	}
 	local rightPanel = Chili.Control:New{
 		name = "rightPanel",
-		x = LEFT_WIDTH,
+		x = leftWidth,
 		y = 0,
-		width = RIGHT_WIDTH,
-		minWidth = RIGHT_WIDTH,
+		width = rightWidth,
+		minWidth = rightWidth,
 		autosize = true,
 		padding = {2,2,0,2},
 		parent = parentControl,
@@ -1931,8 +2125,8 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 		name = "unitImage",
 		x = 0,
 		y = 0,
-		right = 0,
-		height = PIC_HEIGHT,
+		width = leftWidth,
+		height = picHeight,
 		keepAspect = false,
 		file = imageFile,
 		parent = leftPanel,
@@ -1956,81 +2150,70 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 		end
 	end
 	
-	local unitNameUpdate = GetImageWithText(rightPanel, "unitNameUpdate", 1, nil, nil, NAME_FONT, nil, 2, 1)
+	local unitNameUpdate = GetImageWithText(rightPanel, "unitNameUpdate", 1, nil, nil, nameFont, nil, 2, 1)
 	
 	local unitDesc = Chili.TextBox:New{
 		name = "unitDesc",
 		x = 4,
-		y = 25,
+		y = math.floor(25 * scale + 0.5),
 		right = 0,
-		height = BAR_SIZE,
-		objectOverrideFont = WG.GetFont(DESC_FONT),
+		height = math.floor(BAR_SIZE * scale + 0.5),
+		objectOverrideFont = WG.GetFont(descFont),
 		parent = rightPanel,
 	}
 	
-	local costInfoUpdate = GetImageWithText(leftPanel, "costInfoUpdate", PIC_HEIGHT + 4, IMAGE.COST, nil, nil, ICON_SIZE, 4)
-	local metalInfoUpdate = GetImageWithText(leftPanel, "metalInfoUpdate", PIC_HEIGHT + LEFT_SPACE + 4, IMAGE.METAL, nil, nil, ICON_SIZE, 4)
-	local energyInfoUpdate = GetImageWithText(leftPanel, "energyInfoUpdate", PIC_HEIGHT + 2*LEFT_SPACE + 4, IMAGE.ENERGY, nil, nil, ICON_SIZE, 4)
-	local maxHealthLabel = GetImageWithText(rightPanel, "maxHealthLabel", PIC_HEIGHT + 4, IMAGE.HEALTH, nil, NAME_FONT, ICON_SIZE, 2, 2)
+	local costInfoUpdate = GetImageWithText(leftPanel, "costInfoUpdate", picHeight + 4, IMAGE.COST, nil, fontSize, iconSize, 4)
+	local metalInfoUpdate = GetImageWithText(leftPanel, "metalInfoUpdate", picHeight + leftSpacing + 4, IMAGE.METAL, nil, fontSize, iconSize, 4)
+	local energyInfoUpdate = GetImageWithText(leftPanel, "energyInfoUpdate", picHeight + 2*leftSpacing + 4, IMAGE.ENERGY, nil, fontSize, iconSize, 4)
+	local maxHealthLabel = GetImageWithText(rightPanel, "maxHealthLabel", picHeight + 4, IMAGE.HEALTH, nil, nameFont, iconSize, 2, 2)
 	
-	local minWindLabel = GetImageWithText(leftPanel, "minWindLabel", PIC_HEIGHT + LEFT_SPACE + 4, IMAGE.WIND_SPEED, nil, nil, ICON_SIZE, 4)
-	local healthBarUpdate = GetBarWithImage(rightPanel, "healthBarUpdate", PIC_HEIGHT + 4, IMAGE.HEALTH, {0, 1, 0, 1}, GetHealthColor)
-	local unitpicBadgeUpdate = GetImage(unitImage, "costInfoUpdate", 4, IMAGE.NO_AMMO, ICON_SIZE, 4)
+	local minWindLabel = GetImageWithText(leftPanel, "minWindLabel", picHeight + leftSpacing + 4, IMAGE.WIND_SPEED, nil, fontSize, iconSize, 4)
+	local healthBarUpdate = GetBarWithImage(rightPanel, "healthBarUpdate", picHeight + 4, IMAGE.HEALTH, scale, {0, 1, 0, 1}, GetHealthColor)
+	local unitpicBadgeUpdate = GetImage(unitImage, "costInfoUpdate", 4, IMAGE.NO_AMMO, iconSize, 4)
 	
 	local metalInfo
 	local energyInfo
 	
-	local spaceClickLabel, shieldBarUpdate, buildBarUpdate, costInfo, playerNameLabel
+	local spaceClickLabel, shieldBarUpdate, buildBarUpdate, costInfoPanel, playerNameLabel
 	if isTooltipVersion then
 		playerNameLabel = Chili.Label:New{
 			name = "playerNameLabel",
 			x = 4,
-			y = PIC_HEIGHT + 31,
+			y = picHeight + 31,
 			right = 0,
 			height = BAR_FONT,
-			objectOverrideFont = WG.GetFont(IMAGE_FONT),
+			objectOverrideFont = WG.GetFont(fontSize),
 			parent = rightPanel,
 		}
 		spaceClickLabel = Chili.Label:New{
 			name = "spaceClickLabel",
 			x = 4,
-			y = PIC_HEIGHT + 55,
+			y = picHeight + 55,
 			right = 0,
 			height = 18,
-			objectOverrideFont = WG.GetFont(IMAGE_FONT),
+			objectOverrideFont = WG.GetFont(fontSize),
 			caption = green .. WG.Translate("interface", "space_click_show_stats"),
 			parent = rightPanel,
 		}
-		costInfoPanel = GetCostInfoPanel(rightPanel, PIC_HEIGHT + 4)
+		costInfoPanel = GetCostInfoPanel(rightPanel, picHeight + 4)
 	else
-		shieldBarUpdate = GetBarWithImage(rightPanel, "shieldBarUpdate", PIC_HEIGHT + 4, IMAGE.SHIELD, {0.3,0,0.9,1})
-		buildBarUpdate = GetBarWithImage(rightPanel, "buildBarUpdate", PIC_HEIGHT + 58, IMAGE.BUILD, {0.8,0.8,0.2,1})
+		shieldBarUpdate = GetBarWithImage(rightPanel, "shieldBarUpdate", picHeight + 4, IMAGE.SHIELD, scale, {0.3,0,0.9,1})
+		buildBarUpdate = GetBarWithImage(rightPanel, "buildBarUpdate", picHeight + 58, IMAGE.BUILD, scale, {0.8,0.8,0.2,1})
 	end
 
 	local prevUnitID, prevUnitDefID, prevFeatureID, prevFeatureDefID, prevVisible, prevMorphTime, prevMorphCost, prevMousePlace
 	local externalFunctions = {}
 		
 	local function UpdateReloadTime(unitID, unitDefID)
-		local reloadTime, weaponNum, rulesParam = GetManualFireReload(unitID, unitDefID)
-		if reloadTime then
-			reloadBar = UpdateManualFireReload(reloadBar, unitImage, unitID, weaponNum, rulesParam, reloadTime)
-		elseif reloadBar then
-			reloadBar:SetVisibility(false)
-		end
-		local jumpReloadTime = GetJumpReload(unitID, unitDefID)
-		if jumpReloadTime then
-			jumpBar = UpdateManualFireReload(jumpBar, unitImage, unitID, false, JUMP_RELOAD_PARAM, jumpReloadTime, true)
-		elseif jumpBar then
-			jumpBar:SetVisibility(false)
-		end
+		reloadBar, jumpBar = UpdateUnitPicBars(unitID, unitDefID, unitImage, reloadBar, jumpBar)
 	end
 
-	local function UpdateDynamicUnitAttributes(unitID, unitDefID, ud)
+	local function UpdateDynamicUnitAttributes(unitID, unitDefID, featureID, ud)
 		local mm, mu, em, eu = GetUnitResources(unitID)
 		local showMetalInfo = false
 		if mm then
-			metalInfoUpdate(true, FormatPlusMinus(mm - mu), IMAGE.METAL, PIC_HEIGHT + LEFT_SPACE + 4)
-			energyInfoUpdate(true, FormatPlusMinus(em - eu), IMAGE.ENERGY, PIC_HEIGHT + 2*LEFT_SPACE + 4)
+			metalInfoUpdate(true, FormatPlusMinus(mm - mu), IMAGE.METAL, picHeight + LEFT_SPACE + 4)
+			energyInfoUpdate(true, FormatPlusMinus(em - eu), IMAGE.ENERGY, picHeight + 2*LEFT_SPACE + 4)
 			showMetalInfo = true
 		else
 			metalInfoUpdate(false)
@@ -2040,16 +2223,16 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 		
 		local healthPos
 		if shieldBarUpdate then
-			if ud and (ud.shieldPower > 0 or ud.level) then
-				local shieldPower = spGetUnitRulesParam(unitID, "comm_shield_max") or ud.shieldPower
+			if ud and ((ud.shieldPower or 0) > 0 or ud.level) then
+				local shieldPower = (spGetUnitRulesParam(unitID, "comm_shield_max") or ud.shieldPower) * (Spring.GetUnitRulesParam(unitID, "totalShieldMaxMult") or 1)
 				local _, shieldCurrentPower = spGetUnitShieldState(unitID, -1)
 				if shieldCurrentPower and shieldPower then
 					shieldBarUpdate(true, nil, shieldCurrentPower, shieldPower, (shieldCurrentPower < shieldPower) and GetUnitShieldRegenString(unitID, ud))
 				end
-				healthPos = PIC_HEIGHT + 4 + BAR_SPACING
+				healthPos = picHeight + 4 + barSpacing
 			else
 				shieldBarUpdate(false)
-				healthPos = PIC_HEIGHT + 4
+				healthPos = picHeight + 4
 			end
 		end
 		
@@ -2059,19 +2242,19 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 		end
 		
 		if buildBarUpdate then
-			if ud and ud.buildSpeed > 0 then
+			local buildSpeed, unhandicappedSpeed = GetUnitBuildSpeed(unitID, unitDefID)
+			if buildSpeed and buildSpeed > 0 then
 				local metalMake, metalUse, energyMake,energyUse = Spring.GetUnitResources(unitID)
 				
-				local buildSpeed, unhandicappedSpeed = GetUnitBuildSpeed(unitID, unitDefID)
 				local currentBuild = GetCurrentBuildSpeed(unitID, unhandicappedSpeed)
-				buildBarUpdate(true, (healthPos or (PIC_HEIGHT + 4)) + BAR_SPACING, currentBuild or 0, buildSpeed)
+				buildBarUpdate(true, (healthPos or (picHeight + 4)) + barSpacing, currentBuild or 0, buildSpeed)
 			else
 				buildBarUpdate(false)
 			end
 		end
 		
 		if dynamicTooltipDefs[unitDefID] then
-			unitDesc:SetText(GetDescription(ud, unitID))
+			unitDesc:SetText((featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
 		end
 		
 		unitpicBadgeUpdate(GetUnitNeedRearm(unitID, unitDefID), IMAGE.NO_AMMO)
@@ -2081,32 +2264,43 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 	end
 	
 	local function UpdateDynamicFeatureAttributes(featureID, unitDefID)
-		local metal, _, energy, _, _ = Spring.GetFeatureResources(featureID)
+		local metal, _, energy, _, reclaimProp = Spring.GetFeatureResources(featureID)
+		local reclaimOnlyTime = Spring.Utilities.GetFeatureReclaimOnlyTime(featureID)
 		local leftOffset = -2
 		if unitDefID then
-			leftOffset = PIC_HEIGHT + LEFT_SPACE
+			leftOffset = picHeight + LEFT_SPACE
 		end
-		metalInfoUpdate(true, Format(metal), IMAGE.METAL_RECLAIM, leftOffset + 4)
-		energyInfoUpdate(true, Format(energy), IMAGE.ENERGY_RECLAIM, leftOffset + LEFT_SPACE + 4)
+		if reclaimOnlyTime then
+			metalInfoUpdate(true, Format(reclaimOnlyTime * (reclaimProp or 1)), IMAGE.TIME_RECLAIM, leftOffset + 4)
+			energyInfoUpdate(false)
+		else
+			metalInfoUpdate(true, Format(metal), IMAGE.METAL_RECLAIM, leftOffset + 4)
+			energyInfoUpdate(true, Format(energy), IMAGE.ENERGY_RECLAIM, leftOffset + LEFT_SPACE + 4)
+		end
 	end
 	
 	local function UpdateDynamicEconInfo(unitDefID, mousePlaceX, mousePlaceY)
 		local ud = UnitDefs[unitDefID]
 		local extraTooltip, healthOverride
 		if not (unitID or featureID) then
-			extraTooltip, healthOverride, minWind = GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mousePlaceY)
+			extraTooltip, healthOverride, minWind, isTidal = GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mousePlaceY)
 		end
 		if extraTooltip then
-			unitDesc:SetText(GetDescription(ud, unitID) .. extraTooltip)
+			unitDesc:SetText((featureID and GetDescriptionForWreck or GetDescription)(ud, unitID) .. extraTooltip)
 		else
-			unitDesc:SetText(GetDescription(ud, unitID))
+			unitDesc:SetText((featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
 		end
-		unitDesc:Invalidate()
+		local health = getunithea
 		
 		if econStructureDefs[unitDefID].isWind then
-			maxHealthLabel(true, healthOverride or ud.health, IMAGE.HEALTH)
+			local health = Spring.Utilities.GetUnitMaxHealth and Spring.Utilities.GetUnitMaxHealth(unitID, unitDefID, healthOverride) or healthOverride or ud.health
+			maxHealthLabel(true, health, IMAGE.HEALTH)
 			if mousePlaceX then
-				minWindLabel(true, FormatPlusMinus(minWind), IMAGE.WIND_SPEED)
+				local img = IMAGE.WIND_SPEED
+				if isTidal then
+					img = IMAGE.ENERGY
+				end
+				minWindLabel(true, FormatPlusMinus(minWind, 0), img)
 			else
 				minWindLabel(false)
 			end
@@ -2144,7 +2338,7 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 			
 			if not requiredOnly then
 				if unitID and unitDefID and visible then
-					UpdateDynamicUnitAttributes(unitID, unitDefID, UnitDefs[unitDefID])
+					UpdateDynamicUnitAttributes(unitID, unitDefID, featureID, UnitDefs[unitDefID])
 				end
 				if featureID then
 					UpdateDynamicFeatureAttributes(featureID, prevUnitDefID)
@@ -2171,15 +2365,15 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 			if featureUnitDefID then
 				unitDefID = featureUnitDefID
 				if playerNameLabel then
-					playerNameLabel:SetPos(nil, PIC_HEIGHT + 8, nil, nil, nil, true)
-					spaceClickLabel:SetPos(nil, PIC_HEIGHT + 32, nil, nil, nil, true)
+					playerNameLabel:SetPos(nil, picHeight + 8, nil, nil, nil, true)
+					spaceClickLabel:SetPos(nil, picHeight + 32, nil, nil, nil, true)
 				end
 			else
 				costInfoUpdate(false)
 				unitNameUpdate(true, featureTooltip, nil)
 				if playerNameLabel then
-					playerNameLabel:SetPos(nil, PIC_HEIGHT - 13, nil, nil, nil, true)
-					spaceClickLabel:SetPos(nil, PIC_HEIGHT + 12, nil, nil, nil, true)
+					playerNameLabel:SetPos(nil, picHeight - 13, nil, nil, nil, true)
+					spaceClickLabel:SetPos(nil, picHeight + 12, nil, nil, nil, true)
 				end
 			end
 			
@@ -2194,70 +2388,81 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 				unitImage.tooltip = GetSingleUnitSelectionTooltip(ud, unitDefID)
 			end
 
-			unitImage.file = "#" .. unitDefID
-			unitImage.file2 = GetUnitBorder(unitDefID)
-			unitImage:Invalidate()
+			local texture = WG.GetRectangleBuildTexture(ud)
+			local border = GetUnitBorder(unitDefID)
+			if unitImage.file ~= texture or unitImage.file2 ~= border then
+				unitImage.file = texture
+				unitImage.file2 = border
+				unitImage:Invalidate()
+			end
 
 			local unitCost = math.floor(GetUnitCost(unitID, unitDefID) or 0)
 			local smallCostDisplay = unitCost
-			if smallCostDisplay >= 10000 then
+			if smallCostDisplay >= 10000000000 then
+				smallCostDisplay = math.floor(smallCostDisplay / 1000000000) .. "G"
+			elseif smallCostDisplay >= 10000000 then
+				smallCostDisplay = math.floor(smallCostDisplay / 1000000) .. "M"
+			elseif smallCostDisplay >= 10000 then
 				smallCostDisplay = math.floor(smallCostDisplay / 1000) .. "k"
 			end
-			costInfoUpdate(true, cyan .. smallCostDisplay, IMAGE.COST, PIC_HEIGHT + 4)
+			costInfoUpdate(true, cyan .. smallCostDisplay, IMAGE.COST, picHeight + 4)
 			
-			local extraTooltip, healthOverride, minWind
+			local extraTooltip, healthOverride
 			if not (unitID or featureID) then
-				extraTooltip, healthOverride, minWind = GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mousePlaceY)
+				extraTooltip, healthOverride, _, _ = GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mousePlaceY, true)
 			end
 			if extraTooltip then
-				unitDesc:SetText(GetDescription(ud, unitID) .. extraTooltip)
+				unitDesc:SetText((featureID and GetDescriptionForWreck or GetDescription)(ud, unitID) .. extraTooltip)
 			else
-				unitDesc:SetText(GetDescription(ud, unitID))
+				unitDesc:SetText((featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
 			end
-			unitDesc:Invalidate()
 			
-			local unitName = GetHumanName(ud, unitID)
-			unitNameUpdate(true, unitName, GetUnitIcon(unitDefID))
+			local unitName = (featureID and GetHumanNameForWreck or GetHumanName)(ud, unitID)
+			unitNameUpdate(true, unitName, Spring.Utilities.GetUnitIcon(unitDefID))
 			
 			if unitID then
 				if playerNameLabel then
-					playerNameLabel:SetPos(nil, PIC_HEIGHT + 32, nil, nil, nil, true)
-					spaceClickLabel:SetPos(nil, PIC_HEIGHT + 56, nil, nil, nil, true)
+					playerNameLabel:SetPos(nil, picHeight + 32, nil, nil, nil, true)
+					spaceClickLabel:SetPos(nil, picHeight + 56, nil, nil, nil, true)
 				end
 			end
 			if (not (unitID and visible)) and not featureDefID then
 				healthBarUpdate(false)
-				local maxHealthPos = PIC_HEIGHT + 4
+				local maxHealthPos = picHeight + 4
 				if blueprint and costInfoPanel then
 					costInfoPanel(true, false, unitCost, "Cost:", nil, 46)
 					UpdateBuildTime(unitDefID, unitCost)
 					maxHealthPos = maxHealthPos + LEFT_SPACE
 					if spaceClickLabel then
-						spaceClickLabel:SetPos(nil, PIC_HEIGHT + LEFT_SPACE + 30, nil, nil, nil, true)
+						spaceClickLabel:SetPos(nil, picHeight + LEFT_SPACE + 30, nil, nil, nil, true)
 					end
 				elseif morphTime and costInfoPanel then
 					costInfoPanel(true, SecondsToMinutesSeconds(morphTime), morphCost, "Morph:", nil, 58)
 					morphShown = true
 					maxHealthPos = maxHealthPos + LEFT_SPACE
 					if spaceClickLabel then
-						spaceClickLabel:SetPos(nil, PIC_HEIGHT + LEFT_SPACE + 30, nil, nil, nil, true)
+						spaceClickLabel:SetPos(nil, picHeight + LEFT_SPACE + 30, nil, nil, nil, true)
 					end
 				elseif spaceClickLabel and not unitID then
-					spaceClickLabel:SetPos(nil, PIC_HEIGHT + 34, nil, nil, nil, true)
+					spaceClickLabel:SetPos(nil, picHeight + 34, nil, nil, nil, true)
 				end
 				maxHealthShown = true
-				maxHealthLabel(true, healthOverride or ud.health, IMAGE.HEALTH, maxHealthPos)
+				local health = Spring.Utilities.GetUnitMaxHealth and Spring.Utilities.GetUnitMaxHealth(unitID, unitDefID, healthOverride) or healthOverride or ud.health
+				maxHealthLabel(true, health, IMAGE.HEALTH, maxHealthPos)
 			end
 		end
 		
 		if unitID then
 			teamID = Spring.GetUnitTeam(unitID)
-			if UpdateDynamicUnitAttributes(unitID, unitDefID, ud) then
+			if UpdateDynamicUnitAttributes(unitID, unitDefID, featureID, ud) then
 				metalInfoShown = true
 			end
 			selectedUnitID = unitID
 		else
 			selectedUnitID = nil
+			if unitpicBadgeUpdate then
+				unitpicBadgeUpdate(false)
+			end
 			if reloadBar then
 				reloadBar:SetVisibility(false)
 			end
@@ -2305,7 +2510,7 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 			unitDesc:SetText(GetDescription(ud, prevUnitID))
 			unitDesc:Invalidate()
 
-			local unitName = GetHumanName(ud, prevUnitID)
+			local unitName = (prevFeatureID and GetHumanNameForWreck or GetHumanName)(ud, prevUnitID)
 			unitNameUpdate(true, unitName, GetUnitIcon(prevUnitDefID))
 
 			if not isTooltipVersion then
@@ -2337,6 +2542,7 @@ end
 -- Tooltip window handler
 
 local function GetTooltipWindow()
+	local rightWidth = math.floor(RIGHT_WIDTH * options.tooltipScale.value + 0.5)
 	local window = Chili.Window:New{
 		name = "tooltipWindow",
 		x = 300,
@@ -2345,7 +2551,7 @@ local function GetTooltipWindow()
 		resizable = false,
 		draggable = false,
 		autosize  = true,
-		minWidth = RIGHT_WIDTH,
+		minWidth = rightWidth,
 		noFont = true,
 		padding = {6,4,6,2},
 		color = {1, 1, 1, options.tooltip_opacity.value},
@@ -2357,7 +2563,7 @@ local function GetTooltipWindow()
 		name = "textTooltip",
 		x = 0,
 		y = 4,
-		width = RIGHT_WIDTH - 10,
+		width = rightWidth - 10,
 		height = 5,
 		valign = "ascender",
 		autoHeight = true,
@@ -2369,6 +2575,25 @@ local function GetTooltipWindow()
 	local unitDisplay = GetSingleUnitInfoPanel(window, true)
 	
 	local externalFunctions = {}
+	
+	function externalFunctions.Reinitialise()
+		while window.children[1] do
+			window.children[1]:Dispose()
+		end
+		textTooltip = Chili.TextBox:New{
+			name = "textTooltip",
+			x = 0,
+			y = 4,
+			width = rightWidth - 10,
+			height = 5,
+			valign = "ascender",
+			autoHeight = true,
+			objectOverrideFont = WG.GetFont(TOOLTIP_FONT),
+			parent = window,
+		}
+		textTooltip:SetVisibility(false)
+		unitDisplay = GetSingleUnitInfoPanel(window, true)
+	end
 	
 	function externalFunctions.LanguageChange()
 		unitDisplay.LanguageChange()
@@ -2426,7 +2651,6 @@ local function GetTooltipWindow()
 			return false
 		end
 		textTooltip:SetText(text)
-		textTooltip:Invalidate()
 		textTooltip:SetVisibility(true)
 		unitDisplay.SetVisible(false)
 		return true
@@ -2516,7 +2740,12 @@ local function UpdateTooltipContent(mx, my, dt, requiredOnly)
 	if chiliTooltip and string.find(chiliTooltip, "Morph") then
 		local unitDefID, morphTime, morphCost = chiliTooltip:match('(%d+) (%d+) (%d+)')
 		if unitDefID and morphTime and morphCost then
-			tooltipWindow.SetUnitishTooltip(nil, tonumber(unitDefID), nil, nil, false, tonumber(morphTime), tonumber(morphCost))
+			morphCost = tonumber(morphCost)
+			morphTime = tonumber(morphTime)
+			if WG.PlacementCostMult then
+				morphCost = morphCost * WG.PlacementCostMult
+			end
+			tooltipWindow.SetUnitishTooltip(nil, tonumber(unitDefID), nil, nil, false, morphTime, morphCost)
 		end
 		return true
 	end
@@ -2660,7 +2889,6 @@ local function GetSelectionWindow()
 		noClickThrough = not options.allowclickthrough.value,
 		parent = holderWindow
 	}
-	mainPanel.padding[1] = mainPanel.padding[1] + options.leftPadding.value
 	mainPanel:Hide()
 	
 	local singleUnitDisplay = GetSingleUnitInfoPanel(mainPanel, false)
@@ -2670,14 +2898,24 @@ local function GetSelectionWindow()
 	
 	local externalFunctions = {}
 	
+	function externalFunctions.Reinitialise()
+		while mainPanel.children[1] do
+			mainPanel.children[1]:Dispose()
+		end
+		singleUnitDisplay = GetSingleUnitInfoPanel(mainPanel, false)
+		multiUnitDisplay = GetMultiUnitInfoPanel(mainPanel)
+		selectionStatsDisplay = GetSelectionStatsDisplay(mainPanel)
+		singleUnitDisplay.SetVisible(false)
+	end
+	
 	function externalFunctions.LanguageChange()
 		singleUnitDisplay.LanguageChange()
 		multiUnitDisplay.LanguageChange()
 	end
 
-	function externalFunctions.ShowSingleUnit(unitID)
-		singleUnitID, singleUnitDefID = unitID, spGetUnitDefID(unitID)
-		singleUnitDisplay.SetDisplay(unitID, spGetUnitDefID(unitID))
+	function externalFunctions.ShowSingleUnit(unitID, unitDefID)
+		singleUnitID, singleUnitDefID = unitID, unitDefID or spGetUnitDefID(unitID)
+		singleUnitDisplay.SetDisplay(unitID, singleUnitDefID)
 		singleUnitDisplay.SetVisible(true)
 		multiUnitDisplay.SetUnitDisplay()
 		selectionStatsDisplay.ChangeSelection({unitID})
@@ -2719,6 +2957,8 @@ local function GetSelectionWindow()
 	
 	function externalFunctions.SetSkin(className)
 		SetPanelSkin(mainPanel, className)
+		mainPanel.padding[2] = 14
+		mainPanel:Invalidate()
 	end
 	
 	function externalFunctions.SetLeftPadding(padding)
@@ -2756,8 +2996,36 @@ local function UpdateSelection(newSelection)
 	-- Check if selection is many, get unit list tooltip
 	-- Update group info.
 	
+	if options.sortByHealth.value then
+		local prevOrder = {}
+		for i = 1, #selectedUnitsList do
+			prevOrder[selectedUnitsList[i]] = i
+		end
+		local subSelection = true
+		for i = 1, #newSelection do
+			if not prevOrder[newSelection[i]] then
+				subSelection = false
+			end
+		end
+		if subSelection then
+			local function KeepPreviousOrder(a, b)
+				return prevOrder[a] < prevOrder[b]
+			end
+			table.sort(newSelection, KeepPreviousOrder)
+		else
+			local health = {}
+			for i = 1, #newSelection do
+				local unitID = newSelection[i]
+				health[unitID] = (unitID and Spring.GetUnitHealth(unitID)) or 0
+			end
+			local function HealthUnitSort(a, b)
+				return health[a] > health[b]
+			end
+			table.sort(newSelection, HealthUnitSort)
+		end
+	end
 	selectedUnitsList = newSelection
-	
+
 	if (not newSelection) or (#newSelection == 0) then
 		selectionWindow.SetVisible(false)
 		return
@@ -2765,7 +3033,7 @@ local function UpdateSelection(newSelection)
 	
 	selectionWindow.SetVisible(true)
 	if #newSelection == 1 then
-		selectionWindow.ShowSingleUnit(newSelection[1])
+		selectionWindow.ShowSingleUnit(newSelection[1], newSelection.defIDs[newSelection[1]])
 	else
 		selectionWindow.ShowMultiUnit(newSelection)
 	end
@@ -2803,7 +3071,18 @@ function widget:KeyRelease(key, modifier, isRepeat)
 	end
 end
 
-function widget:SelectionChanged(newSelection)
+function widget:CommandsChanged() -- like SelectionChanged, but only called once after all the filtering is done and the selection is finalized
+	local selectionDefIDs = spGetSelectedUnitsSorted() -- able to tell the defID of units selected in the fog (e.g. via godmode or specfullview 2)
+	local defIDs = {}
+	local newSelection = {defIDs = defIDs}
+	local n = 0
+	for defID, units in pairs(selectionDefIDs) do
+		for i, unitID in ipairs(units) do
+			n = n + 1
+			newSelection[n] = unitID
+			defIDs[unitID] = defID
+		end
+	end
 	UpdateSelection(newSelection)
 end
 
@@ -2853,8 +3132,9 @@ function widget:Initialize()
 			green .. WG.Translate("interface", "rmb")   .. ": " .. WG.Translate("interface", "deselect") .. "\n" ..
 			green .. "+ " .. WG.Translate("interface", "shift") .. ": " .. WG.Translate("interface", "select_type") .. "\n" ..
 			green .. "+ " .. WG.Translate("interface", "alt")   .. ": " .. WG.Translate("interface", "select_type_half") .. "\n" ..
-			green .. "+ " .. WG.Translate("interface", "ctrl")  .. ": " .. WG.Translate("interface", "defer_selection") .. "\n" ..
-			green .. WG.Translate("interface", "mmb")   .. ": " .. WG.Translate("interface", "go_to") .. "\n" ..
+			green .. "+ " .. WG.Translate("interface", "ctrl")  ..  ": " .. WG.Translate("interface", "defer_selection") .. "\n" ..
+			green .. "+ " .. WG.Translate("interface", "shift") .. "+" .. WG.Translate("interface", "alt") .. ": " .. WG.Translate("interface", "select_health") .. "\n" ..
+			green .. WG.Translate("interface", "mmb")  ..": " .. WG.Translate("interface", "go_to") .. "\n" ..
 			green .. WG.Translate("interface", "space_click_show_stats")
 
 		unitSelectionTooltipCache = {}

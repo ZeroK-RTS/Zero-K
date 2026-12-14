@@ -10,7 +10,6 @@ function widget:GetInfo()
 	}
 end
 
-local abs = math.abs
 local atan2 = math.atan2
 local cos = math.cos
 local deg = math.deg
@@ -126,24 +125,19 @@ local function setupPanels()
 	}
 end
 
+i18nPrefix = 'actiontrackingcamera_'
 options_path = 'Settings/Spectating/Action Tracking Camera'
 options_order = {"user_interrupts_tracking", "camera_rotation", "show_commentary", "tracking_reticle"}
 options = {
 	user_interrupts_tracking = {
-		name = 'Pause tracking on user input',
-		desc = 'Pause camera tracking when the user moves the mouse etc',
 		type = 'bool',
 		value = true,
 	},
 	camera_rotation = {
-		name = 'Camera rotation',
-		desc = 'Can rotate the camera to keep up with the action',
 		type = 'bool',
 		value = true,
 	},
 	show_commentary = {
-		name = 'Show commentary',
-		desc = 'Show a commentary panel with information about the action',
 		type = 'bool',
 		value = true,
 		OnChange = function(self)
@@ -156,8 +150,6 @@ options = {
 		end,
 	},
 	tracking_reticle = {
-		name = 'Show tracking reticle',
-		desc = 'Draw a reticle around the units being tracked',
 		type = 'bool',
 		value = false,
 	}
@@ -1295,9 +1287,7 @@ function widget:GameFrame(frame)
 end
 
 local function userAction()
-	if options.user_interrupts_tracking.value then
-		userInactiveSeconds = 0
-	end
+	userInactiveSeconds = 0
 end
 
 function widget:MousePress(x, y, button)
@@ -1693,7 +1683,7 @@ function widget:Update(dt)
 	if userInactiveSeconds > userInactiveSecondsThreshold then
 		spSetMouseCursor('none')
 	end
-	updateCamera(dt, userInactiveSeconds < userInactiveSecondsThreshold)
+	updateCamera(dt, options.user_interrupts_tracking.value and userInactiveSeconds < userInactiveSecondsThreshold)
 end
 
 function widget:DrawScreen()

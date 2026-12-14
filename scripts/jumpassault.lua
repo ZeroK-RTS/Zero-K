@@ -21,6 +21,7 @@ local smokePieces = {turret}
 
 local gunHeading = 0
 local walking = false
+local jumpActive = false
 local hpi = math.pi*0.5
 
 local PACE = 1.9
@@ -116,10 +117,12 @@ function jumping(jumpPercent)
 end
 
 function beginJump()
+	jumpActive = true
 	StartThread(BeginJumpThread)
 end
 
 function endJump()
+	jumpActive = false
 	StartThread(EndJumpThread)
 end
 
@@ -131,6 +134,7 @@ local function WalkThread()
 	SetSignalMask(SIG_MOVE)
 	walking = true
 	local speedMult = (Spring.GetUnitRulesParam(unitID,"baseSpeedMult") or 1)*PACE
+	local zeroSpeedCount = 0
 	
 	while true do
 
@@ -189,6 +193,16 @@ local function WalkThread()
 		Turn(l_leg, x_axis, 0, math.rad(50) * speedMult)
 		Turn(l_foot, x_axis, 0, math.rad(100) * speedMult)
 		--WaitForTurn(l_leg, x_axis)
+		
+		local _,_,_, speed = Spring.GetUnitVelocity(unitID)
+		if speed == 0 then
+			zeroSpeedCount = zeroSpeedCount + 1
+			if zeroSpeedCount > 2 then
+				return
+			end
+		else
+			zeroSpeedCount = 0
+		end
 	end
 end
 
@@ -220,7 +234,7 @@ end
 
 function script.StartMoving()
 	Signal(SIG_STOP)
-	if not walking then
+	if not (walking or jumpActive) then
 		StartThread(WalkThread)
 	end
 end

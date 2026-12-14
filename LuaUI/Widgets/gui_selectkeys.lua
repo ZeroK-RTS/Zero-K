@@ -47,10 +47,13 @@ options_order = {
 	'select_constructor',
 	'select_non_constructor',
 	'lowhealth_30',
+	'highhealth_no_rearm_30',
 	'highhealth_30',
 	'lowhealth_60',
+	'highhealth_no_rearm_60',
 	'highhealth_60',
 	'lowhealth_100',
+	'highhealth_no_rearm_100',
 	'highhealth_100',
 	'filterfulltransports',
 	'filteremptytransports',
@@ -70,6 +73,7 @@ options_order = {
 	'selectemptytransports',
 	'uikey6',
 	'lbl_other',
+	'clear_selection',
 	'select_missiles'
 }
 options = {
@@ -180,6 +184,11 @@ options = {
 		dontRegisterAction = true,
 	},
 	
+	clear_selection = { type = 'button',
+		name = 'Clear Selection',
+		desc = 'Deselects all units.',
+		action = 'deselect',
+	},
 	select_missiles = { type = 'button',
 		name = 'Select missiles',
 		desc = 'Select missiles of all currently selected missile silos.',
@@ -192,20 +201,30 @@ options = {
 		desc = 'Filters high health units out of your selection.',
 		action = 'select PrevSelection+_Not_RelativeHealth_30+_ClearSelection_SelectAll+',
 	},
-	highhealth_30 = { type = 'button',
+	highhealth_no_rearm_30 = { type = 'button',
 		name = 'Deselect Below 30% Health',
 		desc = 'Filters low health units out of your selection',
 		action = 'select PrevSelection+_RelativeHealth_30+_ClearSelection_SelectAll+',
+	},
+	highhealth_30 = { type = 'button',
+		name = 'Deselect <30% Health/Ammo',
+		desc = 'Filters low health or ammo units out of your selection. Planes with insufficient ammo are told to rearm.',
+		action = 'filter_low_health_ammo 0.3',
 	},
 	lowhealth_60 = { type = 'button',
 		name = 'Deselect Above 60% Health',
 		desc = 'Filters high health units out of your selection.',
 		action = 'select PrevSelection+_Not_RelativeHealth_60+_ClearSelection_SelectAll+',
 	},
-	highhealth_60 = { type = 'button',
+	highhealth_no_rearm_60 = { type = 'button',
 		name = 'Deselect Below 60% Health',
 		desc = 'Filters low health units out of your selection',
 		action = 'select PrevSelection+_RelativeHealth_60+_ClearSelection_SelectAll+',
+	},
+	highhealth_60 = { type = 'button',
+		name = 'Deselect <60% Health/Ammo',
+		desc = 'Filters low health or ammo units out of your selection. Planes with insufficient ammo are told to rearm.',
+		action = 'filter_low_health_ammo 0.6',
 	},
 	lowhealth_100 = { type = 'button',
 		name = 'Deselect Full Health',
@@ -213,10 +232,15 @@ options = {
 		-- engine check is (hp > threshold) so it has to be epsilon less than 100
 		action = 'select PrevSelection+_Not_RelativeHealth_99+_ClearSelection_SelectAll+',
 	},
-	highhealth_100 = { type = 'button',
+	highhealth_no_rearm_100 = { type = 'button',
 		name = 'Deselect Damaged Units',
 		desc = 'Filters damaged units out of your selection',
 		action = 'select PrevSelection+_RelativeHealth_99+_ClearSelection_SelectAll+',
+	},
+	highhealth_100 = { type = 'button',
+		name = 'Deselect <Full Health/Ammo',
+		desc = 'Filters damaged or units missing ammo out of your selection. Planes with less than full ammo are told to rearm.',
+		action = 'filter_low_health_ammo 1',
 	},
 	
 	----
@@ -277,11 +301,16 @@ local hercID = UnitDefNames["gunshipheavytrans"].id
 
 local spGetSelectedUnits = Spring.GetSelectedUnits
 local spSelectUnitArray = Spring.SelectUnitArray
+local spDeselectUnitArray = Spring.DeselectUnitArray
 local spGetUnitIsTransporting = Spring.GetUnitIsTransporting
 local spGetUnitDefID = Spring.GetUnitDefID
 local spGetTeamUnitsByDefs = Spring.GetTeamUnitsByDefs
 local spGetMyTeamID = Spring.GetMyTeamID
 local spGetModKeyState = Spring.GetModKeyState
+local spGetUnitHealth    = Spring.GetUnitHealth
+
+local CMD_FIND_PAD       = Spring.Utilities.CMD.FIND_PAD
+local CMD_OPT_SHIFT      = CMD.OPT_SHIFT
 
 local function IsTransporting(unitID)
 	local transported = spGetUnitIsTransporting(unitID)
@@ -351,11 +380,55 @@ local function SelectEmptyTransports()
 	spSelectUnitArray(newselection,addselect)
 end
 
+-- local isFixedWing = {}
+local isBomber = {}
+if UnitDefs then
+	for defID, def in pairs(UnitDefs) do
+		-- if def.canFly and not def.isHoveringAirUnit then
+		-- 	isFixedWing[defID] = true
+		-- end
+		if def and def.customParams and def.customParams.reammoseconds then
+			isBomber[defID] = true
+		end
+	end
+end
+
+-- called via widgethandler:AddAction pipeline, uses signature (cmd, optLine, optWords, data, isRepeat, release)
+-- becomes the data parameter is the 3rd argument of widgetHandler:AddAction
+-- optLine is a string representing a normalized health threshold
+local function FilterLowHealthAmmo(cmd, optLine, optWords, data)
+	local threshold = tonumber(optLine) or 1
+	local ammothreshold = data or threshold
+	local selection = spGetSelectedUnits()
+	local removeselection = {}
+	for i = 1, #selection do
+		local unitID = selection[i]
+		-- filter out low ammo bombers and send them to rearm
+		local unitdefID = Spring.GetUnitDefID(unitID)
+		if isBomber[unitdefID] then
+			local ammofraction = Spring.GetUnitRulesParam(unitID, "ammoFraction") or 1
+			local noammo = Spring.GetUnitRulesParam(unitID, "noammo") or 0
+			if ammofraction < ammothreshold or noammo == 1 then
+				Spring.GiveOrderToUnit(unitID, CMD_FIND_PAD, nil, 0)
+				table.insert(removeselection, unitID)
+			end
+		end
+		-- filter out low health units
+		local health, maxHealth = spGetUnitHealth(unitID)
+		local lowhealth = (health or 0)/(maxHealth or 1000) < threshold
+		if lowhealth then
+			table.insert(removeselection, unitID)
+		end
+	end
+	spDeselectUnitArray(removeselection)
+end
+
 function widget:Shutdown()
 	widgetHandler:RemoveAction("selectfulltransports")
 	widgetHandler:RemoveAction("selectemptytransports")
 	widgetHandler:RemoveAction("filteremptytransports")
 	widgetHandler:RemoveAction("filterfulltransports")
+	widgetHandler:RemoveAction("filter_low_health_ammo")
 end
 
 function widget:Initialize()
@@ -363,4 +436,5 @@ function widget:Initialize()
 	widgetHandler:AddAction("selectfulltransports", SelectFullTransports, nil, 'tp')
 	widgetHandler:AddAction("filteremptytransports", FilterEmptyTransports, nil, 'tp')
 	widgetHandler:AddAction("filterfulltransports", FilterFullTransports, nil, 'tp')
+	widgetHandler:AddAction("filter_low_health_ammo", FilterLowHealthAmmo, nil, 'tp') -- takes normalized health value argument
 end

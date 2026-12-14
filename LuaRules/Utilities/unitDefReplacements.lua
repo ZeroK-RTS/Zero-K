@@ -9,6 +9,8 @@ local planetwarsStructure = {}
 local buildPlate = {}
 local buildPowerCache = {}
 local rangeCache = {}
+local baseDefCache = {}
+local cachedNoResourceReclaimTime = {}
 local dynComm = {}
 local variableCostUnit = {
 	[UnitDefNames["terraunit"].id] = true
@@ -20,7 +22,6 @@ for i = 1, #UnitDefs do
 	local ud = UnitDefs[i]
 	buildTimes[i] = ud.buildTime
 	if ud.customParams.level or ud.customParams.dynamic_comm then
-		variableCostUnit[i] = true
 		dynComm[i] = true
 	end
 	if ud.customParams.planetwars_structure then
@@ -53,23 +54,62 @@ end
 -------------------------------------------------------------------------------------
 -------------------------------------------------------------------------------------
 
-local function GetUnitCost(unitID, unitDefID)
-	unitDefID = unitDefID or Spring.GetUnitDefID(unitID)
-	if unitID and variableCostUnit[unitDefID] then
-		local realCost = Spring.GetUnitRulesParam(unitID, "comm_cost") or Spring.GetUnitRulesParam(unitID, "terraform_estimate")
-		if realCost then
-			return realCost
+if WG then
+	local iconTypesPath = LUAUI_DIRNAME.."Configs/icontypes.lua"
+	local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
+
+	local iconTypeCache = {}
+	function Spring.Utilities.GetUnitIcon(unitDefID)
+		if unitDefID and iconTypeCache[unitDefID] then
+			return iconTypeCache[unitDefID]
 		end
+		local ud = unitDefID and UnitDefs[unitDefID]
+		if not ud then
+			return
+		end
+		-- Every icon has a corresponding hidden icon
+		local iconName = string.gsub(ud and ud.iconType or "default", "_hidden$", "")
+		local iconTypes = icontypes[iconName]
+		if not iconTypes then
+			return
+		end
+		iconTypeCache[unitDefID] = iconTypes.bitmap or 'icons/' .. iconName .. '.dds'
+		return iconTypeCache[unitDefID]
 	end
-	if unitDefID and buildTimes[unitDefID] then
-		return buildTimes[unitDefID]
-	end
-	return 50
 end
-Spring.Utilities.GetUnitCost = GetUnitCost
+
+-------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------
+
+local debugSent = false
+
+function Spring.Utilities.GetUnitCost(unitID, unitDefID)
+	unitDefID = unitDefID or Spring.GetUnitDefID(unitID)
+	if not (unitDefID and buildTimes[unitDefID]) then
+		return 50
+	end
+	local cost = buildTimes[unitDefID]
+	if unitID then
+		if variableCostUnit[unitDefID] then
+			local paramCost = Spring.GetUnitRulesParam(unitID, "terraform_estimate")
+			if not paramCost and not debugSent and GG then
+				Spring.Utilities.UnitEcho(unitID, "variableCostUnit missing cost")
+				Spring.Echo("unitID, unitDefID, cost", unitID, unitDefID, cost)
+				debugSent = true
+			end
+			cost = paramCost or cost
+		end
+		cost = cost * ((GG and (GG.att_CostMult[unitID] or 1)) or (Spring.GetUnitRulesParam(unitID, "costMult") or 1))
+	end
+	if not cost then
+		Spring.Echo("Spring.Utilities.GetUnitCost nil cost, unitID", unitID, "unitDefID", unitDefID)
+		error("Spring.Utilities.GetUnitCost nil cost")
+	end
+	return cost
+end
 
 function Spring.Utilities.GetUnitValue(unitID, unitDefID)
-	local cost = GetUnitCost(unitID, unitDefID)
+	local cost = Spring.Utilities.GetUnitCost(unitID, unitDefID)
 	local _, buildProgress = Spring.GetUnitIsBeingBuilt(unitID)
 	return cost * buildProgress
 end
@@ -93,10 +133,12 @@ function Spring.Utilities.GetUnitBuildSpeed(unitID, unitDefID)
 	local buildPower = GetCachedBaseBuildPower(unitDefID)
 	local mult = 1
 	if unitID then
+		mult = mult * (Spring.GetUnitRulesParam(unitID, "totalStaticBuildpowerMult") or 1)
+	end
+	if unitID then
 		if econMultEnabled then
 			mult = mult * (Spring.GetGameRulesParam("econ_mult_" .. (spGetUnitAllyTeam(unitID) or "")) or 1)
 		end
-		buildPower = buildPower * (Spring.GetUnitRulesParam(unitID, "buildpower_mult") or 1)
 	elseif econMultEnabled and Spring.GetMyAllyTeamID then
 		mult = mult * (Spring.GetGameRulesParam("econ_mult_" .. (Spring.GetMyAllyTeamID() or "")) or 1)
 	end
@@ -117,10 +159,43 @@ function Spring.Utilities.GetUnitRange(unitID, unitDefID)
 	return Spring.GetUnitRulesParam(unitID, "comm_max_range") or GetCachedBaseRange(unitDefID), Spring.GetUnitRulesParam(unitID, "primary_weapon_range")
 end
 
+function Spring.Utilities.GetBaseDefID(unitDefID)
+	if not unitDefID then
+		return unitDefID
+	end
+	if baseDefCache then
+		return baseDefCache[unitDefID]
+	end
+	local ud = UnitDefs[unitDefID]
+	local bud = ud.customParams.baseDef and UnitDefNames[ud.customParams.baseDef]
+	baseDefCache[unitDefID] = bud and bud.id or unitDefID
+	return baseDefCache[unitDefID]
+end
+
 -------------------------------------------------------------------------------------
 -------------------------------------------------------------------------------------
 
-local function GetGridTooltip(unitID)
+function Spring.Utilities.GetFeatureReclaimOnlyTime(featureID, featureDefID)
+	featureDefID = featureDefID or Spring.GetFeatureDefID(featureID)
+	if not featureDefID then
+		return false
+	end
+	if not cachedNoResourceReclaimTime[featureDefID] then
+		local fd = FeatureDefs[featureDefID]
+		local reclaimTime = 0
+		if fd.customParams.reclaim_time_only then
+			cachedNoResourceReclaimTime[featureDefID] = fd.reclaimTime or 0
+		else
+			cachedNoResourceReclaimTime[featureDefID] = 0
+		end
+	end
+	return (cachedNoResourceReclaimTime[featureDefID] > 0) and cachedNoResourceReclaimTime[featureDefID]
+end
+
+-------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------
+
+local function GetGridTooltip(unitID, windMult)
 	local gridCurrent = Spring.GetUnitRulesParam(unitID, "OD_gridCurrent")
 	if not gridCurrent then return end
 
@@ -136,8 +211,9 @@ local function GetGridTooltip(unitID)
 			minWind = minWind * mult
 			maxWind = maxWind * mult
 		end
-		minWind = math.round(minWind, 1)
-		maxWind = math.round(maxWind, 1)
+		windMult = windMult or 1
+		minWind = math.round(minWind * windMult, 1)
+		maxWind = math.round(maxWind * windMult, 1)
 		windStr = "\n" ..  WG.Translate("interface", "wind_range") .. " " .. minWind .. " - " .. maxWind
 	end
 
@@ -155,14 +231,13 @@ local function GetMexTooltip(unitID, ud)
 	if not metalMult then return end
 
 	local currentIncome = Spring.GetUnitRulesParam(unitID, "current_metalIncome")
-	local mexIncome = (Spring.GetUnitRulesParam(unitID, "mexIncome") or 0) * (ud.customParams.metal_extractor_mult or 0)
-	local baseFactor = Spring.GetUnitRulesParam(unitID, "resourceGenerationFactor") or 1
+	local mexIncome = (Spring.GetUnitRulesParam(unitID, "mexIncome") or 0) * (ud.customParams.metal_extractor_mult or 0) * (Spring.GetUnitRulesParam(unitID, "totalStaticMetalMult") or 1)
 
 	if currentIncome == 0 then
 		return WG.Translate("interface", "disabled_base_metal") .. ": " .. math.round(mexIncome,2)
 	end
 
-	return WG.Translate("interface", "income") .. ": " .. math.round(mexIncome*baseFactor,2) .. " + " .. math.round(metalMult*100) .. "% " .. WG.Translate("interface", "overdrive")
+	return WG.Translate("interface", "income") .. ": " .. math.round(mexIncome,2) .. " + " .. math.round(metalMult*100) .. "% " .. WG.Translate("interface", "overdrive")
 end
 
 local function GetTerraformTooltip(unitID)
@@ -178,13 +253,22 @@ local function GetZenithTooltip (unitID)
 		return
 	end
 	
-	return (WG.Translate("units", "zenith.description") or "Meteor Controller") .. " - " .. (WG.Translate("interface", "meteors_controlled") or "Meteors controlled") .. " " .. (meteorsControlled or "0") .. "/300"
+	return (WG.Translate("units", "zenith.description") or "Meteor Controller") .. " - " .. (WG.Translate("interface", "meteors_controlled") or "Meteors controlled")
+				.. " " .. (meteorsControlled or "0") .. "/" .. (Spring.GetUnitRulesParam(unitID, "meteorsControlledMax") or 300)
 end
 
 local function GetAvatarTooltip(unitID)
-	local commOwner = Spring.GetUnitRulesParam(unitID, "commander_owner")
-	if not commOwner then return end
-	return commOwner or ""
+	local ownerTeam = Spring.GetUnitRulesParam(unitID, "commander_owner_team")
+	if not ownerTeam then return end
+	local isAI = select(4, Spring.GetTeamInfo(ownerTeam, false))
+	if isAI then
+		return select(2, Spring.GetAIInfo(ownerTeam)) or ""
+	end
+	local leaderID = select(2, Spring.GetTeamInfo(ownerTeam, false))
+	if leaderID then
+		return (Spring.GetPlayerInfo(leaderID, false)) or ""
+	end
+	return ""
 end
 
 local function GetPlanetwarsTooltip(unitID, ud)
@@ -211,16 +295,15 @@ local function GetPlateTooltip(unitID, ud)
 	end
 	local name_override = ud.customParams.statsname or ud.name
 	local desc = WG.Translate ("units", name_override .. ".description") or ud.tooltip
-	local buildSpeedRaw = spGetUnitBuildSpeed(unitID, unitDefID)
-	if buildSpeedRaw > 0 and not ud.customParams.nobuildpower then
-		local buildSpeed = buildSpeedRaw * (Spring.GetUnitRulesParam(unitID, "buildpower_mult") or 1)
+	local buildSpeed = spGetUnitBuildSpeed(unitID, unitDefID)
+	if buildSpeed > 0 and not ud.customParams.nobuildpower then
 		desc = WG.Translate("interface", "builds_at", {desc = desc, bp = math.round(buildSpeed, 1)}) or desc
 	end
 	return desc .. " Disabled - Too far from operational factory"
 end
 
-local function GetCustomTooltip (unitID, ud)
-	return GetGridTooltip(unitID)
+local function GetCustomTooltip (unitID, ud, windMult)
+	return GetGridTooltip(unitID, windMult)
 	or GetMexTooltip(unitID, ud)
 	or GetTerraformTooltip(unitID)
 	or GetZenithTooltip(unitID)
@@ -256,7 +339,7 @@ function Spring.Utilities.GetDescription(ud, unitID)
 	end
 
 	local name_override = ud.customParams.statsname or ud.name
-	local desc = WG.Translate ("units", name_override .. ".description") or ud.tooltip
+	local desc = (WG and WG.Translate ("units", name_override .. ".description")) or ud.tooltip
 	local isValidUnit = Spring.ValidUnitID(unitID)
 	if isValidUnit then
 		local customTooltip = GetCustomTooltip(unitID, ud)
@@ -267,10 +350,13 @@ function Spring.Utilities.GetDescription(ud, unitID)
 	
 	local buildSpeed = spGetUnitBuildSpeed(unitID, ud.id)
 	if buildSpeed > 0 then
-		return WG.Translate("interface", "builds_at", {desc = desc, bp = math.round(buildSpeed, 1)}) or desc
+		return (WG and WG.Translate("interface", "builds_at", {desc = desc, bp = math.round(buildSpeed, 1)})) or desc
 	end
 	return desc
 end
+
+Spring.Utilities.GetHumanNameForWreck = Spring.Utilities.GetHumanName
+Spring.Utilities.GetDescriptionForWreck = Spring.Utilities.GetDescription
 
 function Spring.Utilities.GetHelptext(ud, unitID)
 	local name_override = ud.customParams.statsname or ud.name
@@ -285,7 +371,123 @@ end
 -------------------------------------------------------------------------------------
 -------------------------------------------------------------------------------------
 
+if Spring.GetModOptions().techk == "1" and WG then
+	local function GetTechLevel(unitID)
+		if unitID then
+			return Spring.GetUnitRulesParam(unitID, "tech_level") or 1
+		end
+		return (WG.SelectedTechLevel or 1)
+	end
+	
+	Spring.Utilities.GetUnitMaxHealth = function(unitID, unitDefID, healthOverride)
+		if healthOverride then
+			return healthOverride * math.pow(2, GetTechLevel(unitID) - 1)
+		end
+		local ud = UnitDefs[unitDefID]
+		return ud.health * math.pow(2, GetTechLevel(unitID) - 1)
+	end
+	
+	Spring.Utilities.GetUnitCost = function(unitID, unitDefID)
+		unitDefID = unitDefID or Spring.GetUnitDefID(unitID)
+		if not (unitDefID and buildTimes[unitDefID]) then
+			return 50
+		end
+		local cost = buildTimes[unitDefID]
+		if unitID then
+			if variableCostUnit[unitDefID] then
+				cost = Spring.GetUnitRulesParam(unitID, "terraform_estimate")
+			end
+			cost = cost * ((GG and (GG.att_CostMult[unitID] or 1)) or (Spring.GetUnitRulesParam(unitID, "costMult") or 1))
+		else
+			cost = cost * math.pow(2, (WG.SelectedTechLevel or 1) - 1)
+		end
+		if not cost then
+			Spring.Echo("TECHK, Spring.Utilities.GetUnitCost nil cost, unitID", unitID, "unitDefID", unitDefID)
+			error("TECHK, Spring.Utilities.GetUnitCost nil cost")
+		end
+		return cost
+	end
+
+	Spring.Utilities.GetHumanName = function(ud, unitID)
+		if not ud then
+			return ""
+		end
+		
+		local prefix = ""
+		local level = GetTechLevel(unitID)
+		local preLevel = level
+		while preLevel > 23 do
+			prefix = prefix .. "Absurd "
+			preLevel = preLevel - 23
+		end
+		while preLevel > 12 do
+			prefix = prefix .. "LEGENDARY "
+			preLevel = preLevel - 12
+		end
+		while preLevel > 7 do
+			prefix = prefix .. "Über "
+			preLevel = preLevel - 7
+		end
+		while preLevel > 3 do
+			prefix = prefix .. "Super "
+			preLevel = preLevel - 3
+		end
+		while preLevel > 1 do
+			prefix = prefix .. "Adv. "
+			preLevel = preLevel - 1
+		end
+
+		if unitID then
+			local name = Spring.GetUnitRulesParam(unitID, "comm_name")
+			if name then
+				local level = Spring.GetUnitRulesParam(unitID, "comm_level")
+				if level then
+					return prefix .. name .. " " .. WG.Translate("interface", "lvl") .. " " .. (level + 1)
+				else
+					return prefix .. name
+				end
+			end
+		end
+
+		local name_override = ud.customParams.statsname or ud.name
+		return prefix .. (WG.Translate ("units", name_override .. ".name") or ud.humanName)
+	end
+
+	Spring.Utilities.GetDescription = function(ud, unitID)
+		if not ud then
+			return ""
+		end
+
+		local name_override = ud.customParams.statsname or ud.name
+		local desc = (WG and WG.Translate ("units", name_override .. ".description")) or ud.tooltip
+		local isValidUnit = Spring.ValidUnitID(unitID)
+		if isValidUnit then
+			local tech = GetTechLevel(unitID) or 1
+			local customTooltip = GetCustomTooltip(unitID, ud, math.pow(3, tech - 1))
+			if customTooltip then
+				return customTooltip
+			end
+		end
+		
+		local buildSpeed = spGetUnitBuildSpeed(unitID, ud.id)
+		if buildSpeed > 0 then
+			if not unitID then
+				local mult = math.pow(2, (WG.SelectedTechLevel or 1) - 1)
+				buildSpeed = buildSpeed * mult
+			end
+			return (WG and WG.Translate("interface", "builds_at", {desc = desc, bp = math.round(buildSpeed, 1)})) or desc
+		end
+		return desc
+	end
+end
+
+-------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------
+
 function Spring.Utilities.UnitEcho(unitID, st)
+	if type(st) == "boolean" then
+		st = st and "T" or "F"
+	end
 	st = st or unitID
 	if Spring.ValidUnitID(unitID) then
 		local x,y,z = Spring.GetUnitPosition(unitID)

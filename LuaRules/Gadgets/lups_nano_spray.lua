@@ -152,7 +152,6 @@ end
 --  «« NanoSpray handling »»
 --
 
-local nanoParticles = {}
 local maxEngineParticles = Spring.GetConfigInt("MaxNanoParticles", 10000)
 
 local function GetFaction(udid)
@@ -221,24 +220,13 @@ local factionsNanoFx = {
 -------------------------------------------------------------------------------------
 -------------------------------------------------------------------------------------
 
-local builders = {}
-
-local function BuilderFinished(unitID)
-	builders[#builders+1] = unitID
-end
-
-local function BuilderDestroyed(unitID)
-	for i=1,#builders do
-		if (builders[i] == unitID) then
-			builders[i] = builders[#builders]
-		end
-	end
-	builders[#builders] = nil
-end
+local IterableMap = VFS.Include("LuaRules/Gadgets/Include/IterableMap.lua")
+local builders = IterableMap.New() -- finished builders; the key is the unitID
 
 function gadget:GameFrame(frame)
-	for i = 1, #builders do
-		local unitID = builders[i]
+	local builderCount, builderByIndex = IterableMap.GetBarbarianData(builders)
+	for i = 1, builderCount do
+		local unitID = builderByIndex[i]
 		if ((unitID + frame) % 30 < 1) then --// only update once per second
 			local strength = (spGetUnitCurrentBuildPower(unitID) or 0)*(spGetUnitRulesParam(unitID, "totalEconomyChange") or 1) -- * 16
 			if (strength > 0) then
@@ -282,6 +270,10 @@ function gadget:GameFrame(frame)
 
 					strength = strength * allyTeamStrengthMult[allyID]
 
+					if Spring.Utilities.IsNanOrInf(strength)  then
+						Spring.Echo("div0 detected", "strength", strength, "allyTeamStrengthMult[allyID]", allyTeamStrengthMult[allyID])
+					end
+
 					for j = 1,#nanoPieces do
 						local nanoPieceID = nanoPieces[j]
 						--local nanoPieceIDAlt = Spring.GetUnitScriptPiece(unitID, nanoPieceID)
@@ -312,10 +304,8 @@ function gadget:GameFrame(frame)
 						ExecuteLuaCode(nanoSettings)
 
 						local fxType  = nanoSettings.fxtype
-						if (not nanoParticles[unitID]) then nanoParticles[unitID] = {} end
-						local unitFxs = nanoParticles[unitID]
 						if Lups then
-							unitFxs[#unitFxs+1] = Lups.AddParticles(nanoSettings.fxtype,nanoSettings)
+							Lups.AddParticles(nanoSettings.fxtype,nanoSettings)
 						end
 					end
 				end
@@ -386,27 +376,23 @@ end
 -------------------------------------------------------------------------------------
 -------------------------------------------------------------------------------------
   
-local registeredBuilders = {}
-
 function gadget:UnitFinished(uid, udid)
-	if (UnitDefs[udid].isBuilder) and not registeredBuilders[uid] then
-		BuilderFinished(uid)
-		registeredBuilders[uid] = nil
+	if UnitDefs[udid].isBuilder then
+		IterableMap.Add(builders, uid)
 	end
 end
 
 function gadget:UnitDestroyed(uid, udid)
-	if (UnitDefs[udid].isBuilder) and registeredBuilders[uid] then
-		BuilderDestroyed(uid)
-		registeredBuilders[uid] = nil
-	end
+	IterableMap.Remove(builders, uid)
 end
 
 function gadget:Initialize()
 	local allyTeamList = Spring.GetAllyTeamList()
 	for i = 1, #allyTeamList do
 		local allyTeamID = allyTeamList[i]
-		allyTeamStrengthMult[allyTeamID] = 1 / (Spring.GetGameRulesParam("econ_mult_" .. allyTeamID) or 1)
+		local strength = (Spring.GetGameRulesParam("econ_mult_" .. allyTeamID) or 1)
+		strength = (strength > 0 and strength) or 1
+		allyTeamStrengthMult[allyTeamID] = 1 / strength
 	end
 	
 	for _,unitID in ipairs(Spring.GetAllUnits()) do

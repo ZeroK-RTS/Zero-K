@@ -19,10 +19,10 @@ local flare5 = piece 'flare5'
 local flare6 = piece 'flare6'
 local flare7 = piece 'flare7'
 local rocket = piece 'rocket'
-local leg1 = piece 'leg1'	-- front right
-local leg2 = piece 'leg2'	-- back right
-local leg3 = piece 'leg3' 	-- back left
-local leg4 = piece 'leg4' 	-- front left
+local leg1 = piece 'leg1' -- front right
+local leg2 = piece 'leg2' -- back right
+local leg3 = piece 'leg3' -- back left
+local leg4 = piece 'leg4' -- front left
 local gflash = piece 'gflash'
 
 local smokePiece = {base, turret}
@@ -278,10 +278,9 @@ function script.Create()
 end
 
 local function RockSelf(anglex, anglez)
-	Turn(base, z_axis, -anglex, math.rad(50))
-	Turn(base, x_axis, anglez, math.rad(50))
-	WaitForTurn(base, z_axis)
-	WaitForTurn(base, x_axis)
+	Turn(base, z_axis, anglex, math.rad(50))
+	Turn(base, x_axis, -anglez, math.rad(50))
+	Sleep(66)
 	Turn(base, z_axis, 0, math.rad(20))
 	Turn(base, x_axis, 0, math.rad(20))
 end

@@ -28,7 +28,7 @@ end
 --------------------------------------------------------------------------------
 
 local GetSelectedUnits = Spring.GetSelectedUnits
-local GetCommandQueue  = Spring.GetCommandQueue
+local GetUnitCommands  = Spring.GetUnitCommands
 local GetUnitPosition  = Spring.GetUnitPosition
 local GiveOrderToUnit  = Spring.GiveOrderToUnit
 local GetUnitHealth    = Spring.GetUnitHealth
@@ -82,7 +82,7 @@ function widget:CommandNotify(id, params, options)
 		for i = 1, #selUnits do
 			local unitID = selUnits[i]
 			local cmdID, _, cmdTag, cmdParam1, _, cmdParam3 = Spring.GetUnitCurrentCommand(unitID)
-			if cmdID then
+			if cmdID and cmdID == id then
 				if (cmdID == CMD.REPAIR) and (params[1] == cmdParam1) and (not shiftMode) then
 					-- Do not block Shift+Right Click as it is used to cancel an order.
 					blockUnits[unitID] = true
@@ -115,7 +115,7 @@ function widget:CommandNotify(id, params, options)
 				if not blockUnits[unitID] then
 					GiveOrderToUnit(unitID, id, params, options)
 				elseif not shiftMode then
-					local cQueue = GetCommandQueue(unitID, -1)
+					local cQueue = GetUnitCommands(unitID, -1)
 					for j = 1, #cQueue do
 						local v = cQueue[j]
 						if (v.tag ~= cQueue[1].tag) and ((not (keepSecond[unitID] and cQueue[2])) or (v.tag ~= cQueue[2].tag)) then
@@ -136,7 +136,7 @@ function widget:CommandNotify(id, params, options)
 			local unitID = selUnits[i]
 			local cmdID, cmdOpts, _, cmdParam = Spring.GetUnitCurrentCommand(unitID)
 			-- Override internal commands to override idle behaviour.
-			if cmdID and (params[1] == cmdParam) and (cmdOpts ~= CMD_OPT_INTERNAL) then
+			if cmdID and cmdID == id and (params[1] == cmdParam) and (cmdOpts ~= CMD_OPT_INTERNAL) then
 				blockUnits[unitID] = true
 			end
 		end -- for
@@ -146,7 +146,7 @@ function widget:CommandNotify(id, params, options)
 				if not blockUnits[unitID] then
 					GiveOrderToUnit(unitID, id, params, options)
 				else
-					local cQueue = GetCommandQueue(unitID, -1)
+					local cQueue = GetUnitCommands(unitID, -1)
 					for j = 1, #cQueue do
 						local v = cQueue[j]
 						if (v.tag ~= cQueue[1].tag) then
