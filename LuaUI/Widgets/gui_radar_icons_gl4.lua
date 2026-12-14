@@ -601,8 +601,11 @@ local function RefreshUnit(unitID)
 		tombstones = tombstones - 1
 	end
 	FillSlot(slot, unitID, kind)
+	-- The engine deletes a dead unit only one or two frames after its death (later if it has a death animation). Until then
+	-- it can still enter our LOS. If it died out of our LOS, the Widget Events gadget sent no UnitDestroyed for it, and
+	-- nothing would remove the icon it gets here. So treat it like a unit that died in LOS.
 	if kind == KIND_LOS and not dying[unitID] and spGetUnitIsDead(unitID) then
-		widget:UnitDestroyed(unitID) -- it died out of our LOS, so the Widget Events gadget sent no UnitDestroyed
+		widget:UnitDestroyed(unitID)
 	end
 end
 
