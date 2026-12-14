@@ -35,6 +35,12 @@ vec2 softClampScreen(vec2 UV){
 #define DEBUG(x) vec4( fract(x*0.999 + 0.0001), sqrt(floor(x) / 256.0),(x < 0? 1 : 0),1.0); 
 //__DEFINES__
 void main(void) {
+    // Draw nothing if an input is not view-sized, e.g. the engine replaced the screen copy's storage (#6171)
+    ivec2 viewSize = ivec2(round(1.0 / inverseScreenResolution));
+    if (textureSize(screenCopyTexture, 0) != viewSize || textureSize(distortionTexture, 0) != viewSize) {
+        gl_FragColor = vec4(0.0);
+        return;
+    }
 
     // As of yet, distortion coords are still stored as centered around 0.5, so we need to shift them to 0.0
     vec4 distortion = texture2D(distortionTexture, gl_TexCoord[0].st);

@@ -1592,9 +1592,18 @@ local function DrawDistortionFunction2(gf) -- For render-to-texture
 end
 
 -- local tf = Spring.GetTimerMicros()
+local lastDrawWorldTimer
 function widget:DrawWorld() -- We are drawing in world space, probably a bad idea but hey
 	--local t0 = Spring.GetTimerMicros()
 	--if true then return end
+	-- Drawing pauses while the window is minimized. Restoring a fullscreen window can make the engine write
+	-- into textures whose names were reused meanwhile (#6171: ScreenCopy became the water normal map), so
+	-- make new ones after a pause.
+	local now = spGetTimer()
+	if lastDrawWorldTimer and spDiffTimers(now, lastDrawWorldTimer) > 1 then
+		widget:ViewResize()
+	end
+	lastDrawWorldTimer = now
 	if skipdraw then
 		return
 	end
