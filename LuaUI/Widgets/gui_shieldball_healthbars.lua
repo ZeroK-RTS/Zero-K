@@ -5,287 +5,202 @@ function widget:GetInfo()
 		author       = "dyth68",
 		date         = "2024",
 		license      = "PD", -- should be compatible with Spring
-		layer        = 11,
+		layer        = 1001, -- draw beneath Chili (1000)
 		enabled      = true
 	}
 end
 
-local UPDATE_FRAME=7
-
-local glCallList = gl.CallList
-local glPushMatrix = gl.PushMatrix
-local glTranslate = gl.Translate
-local glRotate = gl.Rotate
-local glScale = gl.Scale
-local glPopMatrix = gl.PopMatrix
-local glCreateList = gl.CreateList
-local glDeleteList = gl.DeleteList
-local glVertex = gl.Vertex
-local glPolygonMode = gl.PolygonMode
-local glBeginEnd = gl.BeginEnd
-local glLineWidth = gl.LineWidth
-local glColor = gl.Color
+local UPDATE_FRAME = 7
 
 local spGetUnitPosition = Spring.GetUnitPosition
+local spGetUnitViewPosition = Spring.GetUnitViewPosition
+local spWorldToScreenCoords = Spring.WorldToScreenCoords
 local spGetUnitShieldState = Spring.GetUnitShieldState
 local spGetUnitsInCylinder = Spring.GetUnitsInCylinder
 local spGetUnitDefID = Spring.GetUnitDefID
 local spGetUnitHealth = Spring.GetUnitHealth
 local spGetUnitRulesParam = Spring.GetUnitRulesParam
 
-local strFormat = string.format
-
-local Optics = VFS.Include("LuaRules/Gadgets/Include/Optics.lua")
-local Benchmark = false and VFS.Include("LuaRules/Gadgets/Include/Benchmark.lua")
-local benchmark = nil -- Benchmark and Benchmark.new()
-
----------------------------------
-local function printThing(theTable, theKey, indent)
-	local indent = indent or ""
-	local theKey = theKey or "key"
-	if (type(theTable) == "table") then
-		Spring.Echo(indent .. theKey .. ":")
-		for a, b in pairs(theTable) do
-			printThing(b, tostring(a), indent .. "  ")
-		end
-	else
-		Spring.Echo(indent .. tostring(theKey) .. ": " .. tostring(theTable))
-	end
-end
----------------------------------
 local shieldUnitDefs = {}
-
-
-for unitDefID=1, #UnitDefs do
+for unitDefID = 1, #UnitDefs do
 	if UnitDefs[unitDefID].shieldWeaponDef then
 		shieldUnitDefs[unitDefID] = true
 	end
 end
----------------------------------
 
-local function regenStr(regen)
-	local sign = (regen >= 0) and "+" or ""
-	if regen == 0 then
-		return ""
+local shieldBalls = {}
+local font = gl.LoadFont("FreeSansBold.otf", 32, 0, 0)
+
+-- Project the units, not the top of the shield dome. The latter can be
+-- outside the viewport even when the entire formation is visible.
+local function getAnchor(members, vsx, vsy)
+	local left, right, top = vsx, 0, 0
+	for i = 1, #members do
+		local x, y, z = spGetUnitViewPosition(members[i])
+		if x then
+			local sx, sy, depth = spWorldToScreenCoords(x, y + 32, z)
+			if depth > 0 and depth < 1 and sx > 0 and sx < vsx and sy > 0 and sy < vsy then
+				left = math.min(left, sx)
+				right = math.max(right, sx)
+				top = math.max(top, sy)
+			end
+		end
 	end
-	if math.abs(math.ceil(regen) - regen) < 0.05 then
-		return " (" .. sign .. math.ceil(regen - 0.2) .. ")"
+	if top > 0 then
+		return math.floor((left + right) / 2), math.ceil(top)
 	end
-	return " (" .. sign .. strFormat("%+.1f", regen) .. ")"
 end
 
----------------------------------
+local function drawBar(ball, x, y, halfWidth, scale, allied)
+	local left, right = x - halfWidth, x + halfWidth
+	gl.Color(0.025, 0.035, 0.065, 0.89)
+	gl.Rect(left, y, right, y + 30 * scale)
+	local inset = 2 * scale
+	left, right = left + inset, right - inset
+	gl.Color(0.28, 0.30, 0.37, 1)
+	gl.Rect(left, y + inset, right, y + 7 * scale)
+	if allied then
+		gl.Color(0.36, 0.81, 1, 1)
+	else
+		gl.Color(1, 0.42, 0.38, 1)
+	end
+	gl.Rect(left, y + inset, left + (right - left) * ball.fraction, y + 7 * scale)
+	gl.Color(1, 1, 1, 1)
+	font:Print(ball.text, x, y + 18 * scale, 15 * scale, "cv")
+end
 
-local BASE_FONT_SIZE = 192
-local healthBarOffsetZ = 300
-local healthBarHeight = 30
-local healthBarWidth = 200
-local healthBarMargin = 5
-local healthBarRoundiness = 5
----------------------------------
-
--- Map from teamID to array of balls, each ball with location, curr power and total power
-local shieldBalls = {}
-local drawBallHealthbarList
-
-local font = gl.LoadFont("FreeSansBold.otf", BASE_FONT_SIZE, 0, 0)
-
-local function DrawBallHealthbar()
-	for allyTeamID, teamBalls in pairs(shieldBalls) do
-		local isAllied = (Spring.GetLocalAllyTeamID() == allyTeamID)
-		for _, shieldBall in pairs(teamBalls) do
-			local healthBarHeightAboveTheZero = shieldBall.highestTopOfShield + 40
-			local healthBarOffsetZ = shieldBall.zStdDev + 60
-
-			-- The outer bar is actually an Octagon to give the impression of rounded corners
-			if isAllied then
-				glColor(0.5, 0.8, 0.5, 0.5)
-			else
-				glColor(0.8, 0.5, 0.5, 0.5)
+function widget:DrawScreen()
+	if Spring.IsGUIHidden() then
+		return
+	end
+	local vsx, vsy = gl.GetViewSizes()
+	local scale = math.max(0.9, vsy / 1080)
+	local placed = {}
+	local myAllyTeam = Spring.GetLocalAllyTeamID()
+	for allyTeamID, balls in pairs(shieldBalls) do
+		for i = 1, #balls do
+			local ball = balls[i]
+			local x, top = getAnchor(ball.members, vsx, vsy)
+			if x then
+				local halfWidth = math.ceil(ball.halfWidth * scale)
+				x = math.max(halfWidth, math.min(x, vsx - halfWidth))
+				local y = math.ceil(top + 24 * scale)
+				-- Avoid covering another group's label when zoomed out.
+				local gap = math.ceil(32 * scale)
+				local j = 1
+				while j <= #placed do
+					local other = placed[j]
+					if math.abs(x - other.x) < halfWidth + other.width and math.abs(y - other.y) < gap then
+						y = other.y + gap
+						j = 1
+					else
+						j = j + 1
+					end
+				end
+				if y + 30 * scale < vsy then
+					drawBar(ball, x, y, halfWidth, scale, allyTeamID == myAllyTeam)
+					placed[#placed + 1] = {x = x, y = y, width = halfWidth}
+				end
 			end
-			glPolygonMode(GL.FRONT_AND_BACK, GL.FILL)
-			glBeginEnd(GL.TRIANGLE_FAN, function()
-				glVertex(shieldBall.x - healthBarWidth + healthBarRoundiness, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarHeight))
-				glVertex(shieldBall.x + healthBarWidth - healthBarRoundiness, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarHeight))
-				glVertex(shieldBall.x + healthBarWidth, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarHeight - healthBarRoundiness))
-				glVertex(shieldBall.x + healthBarWidth, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarRoundiness))
-				glVertex(shieldBall.x + healthBarWidth - healthBarRoundiness, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ))
-				glVertex(shieldBall.x - healthBarWidth + healthBarRoundiness, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ))
-				glVertex(shieldBall.x - healthBarWidth, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarRoundiness))
-				glVertex(shieldBall.x - healthBarWidth, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarHeight - healthBarRoundiness))
-			end)
-
-
-			-- The healthbar container is four lines
-			local innerBarWidthWhenFull = healthBarWidth - healthBarMargin
-			local innerBarHeight = healthBarHeight - healthBarMargin
-			local proportionFull = shieldBall.currShield / shieldBall.totShield
-
-			glPolygonMode(GL.FRONT_AND_BACK, GL.LINE)
-			glColor(0.5, 0.5, 0.5, 0.5)
-			glBeginEnd(GL.QUADS, function()
-				glVertex(shieldBall.x - innerBarWidthWhenFull, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + innerBarHeight))
-				glVertex(shieldBall.x + innerBarWidthWhenFull, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + innerBarHeight))
-				glVertex(shieldBall.x + innerBarWidthWhenFull, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarMargin))
-				glVertex(shieldBall.x - innerBarWidthWhenFull, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarMargin))
-			end)
-
-
-			-- The healthbar itself is a rectangle
-			local innerBarWidth = 2 * innerBarWidthWhenFull * proportionFull
-			glPolygonMode(GL.FRONT_AND_BACK, GL.FILL)
-			if isAllied then
-				glColor(0.5, 0.3, 1.0, 0.5)
-			else
-				glColor(0.5, 0.3, 1.0, 0.5)
-			end
-			glBeginEnd(GL.TRIANGLE_FAN, function()
-				glVertex(shieldBall.x - innerBarWidthWhenFull, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + innerBarHeight))
-				glVertex(shieldBall.x - innerBarWidthWhenFull + innerBarWidth, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + innerBarHeight))
-				glVertex(shieldBall.x - innerBarWidthWhenFull + innerBarWidth, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarMargin))
-				glVertex(shieldBall.x - innerBarWidthWhenFull, healthBarHeightAboveTheZero, shieldBall.z - (healthBarOffsetZ + healthBarMargin))
-			end)
-
-
-			-- The healthbar text
-			local fontSize = BASE_FONT_SIZE / 10
-			--glScale(fontSize / BASE_FONT_SIZE, fontSize / BASE_FONT_SIZE, fontSize / BASE_FONT_SIZE)
-			glPushMatrix()
-			glTranslate(shieldBall.x, healthBarHeightAboveTheZero, shieldBall.z - healthBarOffsetZ - innerBarHeight/2 - healthBarMargin/2)
-			glRotate(-90, 1, 0, 0)
-
-			local regen = regenStr(math.floor(shieldBall.regen))
-			local shieldHpText = tostring(math.floor(shieldBall.currShield)) .. " / " .. tostring(shieldBall.totShield) .. regen .. " max " .. tostring(math.floor(shieldBall.maxCurrentPower))
-			font:Begin()
-				font:SetTextColor(0.2, 0.2, 0.2, 0.6)
-				font:Print(shieldHpText, 0, 0, fontSize, "cv")
-			font:End()
-			glPopMatrix()
 		end
 	end
 end
+
 ---------------------------------
 
- -- TODO: Use link data
-local function shieldsAreTouching(shield1, shield2)
-	if not shield2 then
-		return false
-	end
-	local xDiff = shield1.x - shield2.x
-	local zDiff = shield1.z - shield2.z
-	local yDiff = shield1.y - shield2.y
-	local sumRadius = shield1.shieldRadius + shield2.shieldRadius
-	return xDiff <= sumRadius and zDiff <= sumRadius and (xDiff*xDiff + yDiff*yDiff + zDiff*zDiff) < sumRadius*sumRadius
+local function shieldsAreTouching(a, b)
+	local dx, dy, dz = a.x - b.x, a.y - b.y, a.z - b.z
+	local radius = a.shieldRadius + b.shieldRadius
+	return dx*dx + dy*dy + dz*dz < radius*radius
 end
-
----------------------------------
 
 local shieldBallsIdsByTeam = {}
 local allShieldUnitsByTeam = {}
 local allShieldUnitIDsByTeam = {}
 
-local function validShieldUnit(unitID)
-	local unitDefID = spGetUnitDefID(unitID)
-	if unitDefID and shieldUnitDefs[unitDefID] then
-		local _, _, _, _, buildProgress = spGetUnitHealth(unitID)
-		if buildProgress == 1 then
-			local x,y,z = spGetUnitPosition(unitID)
-			if x then
-				return true
-			end
-		end
+-- A group is a connected set of at least two overlapping shields.
+-- Visit each member once, without sorting neighbors by distance.
+local function findGroups(units, largestRadius)
+	local remaining, groups = {}, {}
+	for id in pairs(units) do
+		remaining[id] = true
 	end
+	local first = next(remaining)
+	while first do
+		local members = {first}
+		remaining[first] = nil
+		local index = 1
+		while index <= #members and next(remaining) do
+			local shield = units[members[index]]
+			-- Include larger neighbors even when starting from a small shield.
+			local nearby = spGetUnitsInCylinder(shield.x, shield.z, shield.shieldRadius + largestRadius)
+			for i = 1, #nearby do
+				local id = nearby[i]
+				if remaining[id] and shieldsAreTouching(shield, units[id]) then
+					remaining[id] = nil
+					members[#members + 1] = id
+				end
+			end
+			index = index + 1
+		end
+		if #members > 1 then
+			groups[#groups + 1] = members
+		end
+		first = next(remaining)
+	end
+	return groups
 end
 
 local function updateClustering()
-	if benchmark then
-		benchmark:Enter("ClusterizeShieldUnits")
-	end
 	for _, allyTeamID in pairs(Spring.GetAllyTeamList()) do
-		local allShieldUnits = {}
+		local units, largestRadius = {}, 0
 		for _, teamID in pairs(Spring.GetTeamList(allyTeamID)) do
-			for _,unitID in ipairs(allShieldUnitIDsByTeam[teamID]) do
+			for unitID in pairs(allShieldUnitIDsByTeam[teamID]) do
 				local unitDefID = spGetUnitDefID(unitID)
 				if unitDefID and shieldUnitDefs[unitDefID] then
 					local _, _, _, _, buildProgress = spGetUnitHealth(unitID)
 					if buildProgress == 1 then
-						local x,y,z = spGetUnitPosition(unitID)
+						local x, y, z = spGetUnitPosition(unitID)
 						if x then
-							local shieldWep = WeaponDefs[UnitDefs[unitDefID].shieldWeaponDef]
-							allShieldUnits[unitID] = {
-								shieldMaxCharge  = shieldWep.shieldPower,
-								shieldRadius = shieldWep.shieldRadius,
-								x = x,
-								y = y,
-								z = z
+							local wd = WeaponDefs[UnitDefs[unitDefID].shieldWeaponDef]
+							largestRadius = math.max(largestRadius, wd.shieldRadius)
+							units[unitID] = {
+								teamID = teamID,
+								weaponDef = wd,
+								shieldRadius = wd.shieldRadius,
+								x = x, y = y, z = z,
 							}
 						end
 					end
 				end
 			end
 		end
-
-		local unitLocations = {}
-		local unitNeighborsMatrix = {}
-		for unitID, shieldProps in pairs(allShieldUnits) do
-			local x,y,z = spGetUnitPosition(unitID)
-			unitLocations[#unitLocations + 1] = {
-				x = x,
-				z = z,
-				fID = unitID,
-			}
-			local unitsInRange = spGetUnitsInCylinder(x, z, shieldProps.shieldRadius*2)
-			if not unitNeighborsMatrix[unitID] then
-				unitNeighborsMatrix[unitID] = {}
-			end
-			for _, unitInRange in ipairs(unitsInRange) do
-				if shieldsAreTouching(shieldProps, allShieldUnits[unitInRange]) then
-					unitNeighborsMatrix[unitID][unitInRange] = true
-					if not unitNeighborsMatrix[unitInRange] then
-						unitNeighborsMatrix[unitInRange] = {}
-					end
-					unitNeighborsMatrix[unitInRange][unitID] = true
-				end
-			end
-		end
-		local opticsObject = Optics.new(unitLocations, unitNeighborsMatrix, 2, benchmark)
-		opticsObject:Run()
-		shieldBallsIdsByTeam[allyTeamID] = opticsObject:Clusterize(1400)
-
-		allShieldUnitsByTeam[allyTeamID] = allShieldUnits
-	end
-	if benchmark then
-		benchmark:Leave("ClusterizeShieldUnits")
+		shieldBallsIdsByTeam[allyTeamID] = findGroups(units, largestRadius)
+		allShieldUnitsByTeam[allyTeamID] = units
 	end
 end
 
 ---------------------------------
-local function getUnitShieldRegen(unitID, ud)
-	if spGetUnitRulesParam(unitID, "att_shieldDisabled") == 1 then
+-- Nominal charge per second. An energy stall can reduce actual income.
+local function getUnitShieldRegen(unitID, wd)
+	if spGetUnitRulesParam(unitID, "att_shieldDisabled") == 1
+			or spGetUnitRulesParam(unitID, "shieldChargeDisabled") == 1
+			or (spGetUnitRulesParam(unitID, "shieldRegenTimer") or 0) > 0
+			or Spring.GetUnitIsStunned(unitID) then
 		return 0
 	end
 
-	local shieldRegen = spGetUnitRulesParam(unitID, "shieldRegenTimer")
-	if shieldRegen and shieldRegen > 0 then
-		return 0
+	local cp = wd.customParams
+	local override = cp.shield_rate_charge and spGetUnitRulesParam(unitID, "shield_rate_override")
+	local rate = override and override * 15 or tonumber(cp.shield_rate or wd.shieldPowerRegen)
+	if cp.slow_immune then
+		return rate
 	end
-
-	local mult = spGetUnitRulesParam(unitID,"totalReloadSpeedChange") or 1 * (1 - (spGetUnitRulesParam(unitID, "shieldChargeDisabled") or 0))
-	if mult == 0 then
-		return 0
-	end
-
-	-- FIXME: take energy stall into account
-	local wd = WeaponDefs[ud.shieldWeaponDef]
-	local wdc = wd.customParams
-	local regen = (wdc.shield_rate_charge and spGetUnitRulesParam(unitID, "shield_rate_override") and
-			math.floor(spGetUnitRulesParam(unitID, "shield_rate_override")*15 + 0.5)) or
-			tonumber(wdc.shield_rate or wd.shieldPowerRegen)
-	if not wd.customParams.slow_immune then
-		regen = mult * regen
-	end
-	return regen
+	-- Shield Charge uses shield attributes, independent of weapon reload speed.
+	local slow = math.min(0.5, spGetUnitRulesParam(unitID, "slowState") or 0)
+	return rate * (1 - slow) * (spGetUnitRulesParam(unitID, "totalStaticShieldRegen") or 1)
 end
+
 ---------------------------------
 
 local function hardShieldListUpdate()
@@ -293,8 +208,8 @@ local function hardShieldListUpdate()
 		local teamUnits = {}
 		local teamUnitsSpring = Spring.GetTeamUnits(teamID)
 		for _, unitID in pairs(teamUnitsSpring) do
-			if validShieldUnit(unitID) then
-				teamUnits[#teamUnits + 1] = unitID
+			if shieldUnitDefs[spGetUnitDefID(unitID)] then
+				teamUnits[unitID] = true
 			end
 		end
 		allShieldUnitIDsByTeam[teamID] = teamUnits
@@ -303,80 +218,46 @@ end
 
 ---------------------------------
 local function updateCurrentShieldBalls()
-	for _, teamID in pairs(Spring.GetAllyTeamList()) do
-		local shieldBallsIds = shieldBallsIdsByTeam[teamID] or {}
-		local allShieldUnits = allShieldUnitsByTeam[teamID] or {}
-		local ballsInTeam = {}
-		for i = 1, #shieldBallsIds do
-			local thisBall = shieldBallsIds[i]
-			local totalCurrentShield = 0
-			local totalMaxShield = 0
-			local totalRegen = 0
-			local maxIndividualCurrentPower = 0
-			local x_avg, z_avg = 0, 0
-			local numUnits = 0
-			local highestTopOfShield = 0
-			local memberPositionsByUnitID = {}
-			for j = 1, #thisBall.members do
-				local unitID = thisBall.members[j]
-				local x,y,z = spGetUnitPosition(unitID)
-				if x then
-					local shieldProps = allShieldUnits[unitID]
-					totalMaxShield = totalMaxShield + shieldProps.shieldMaxCharge
-					local enabled, currPower = spGetUnitShieldState(unitID)
-					x_avg = x_avg + x
-					z_avg = z_avg + z
-					numUnits = numUnits + 1
-					if enabled and currPower then
-						totalCurrentShield = totalCurrentShield + currPower
-						highestTopOfShield = math.max(highestTopOfShield, y + shieldProps.shieldRadius)
-						if currPower < shieldProps.shieldMaxCharge then
-							totalRegen = totalRegen + getUnitShieldRegen(unitID, UnitDefs[spGetUnitDefID(unitID)])
+	for allyTeamID, clusters in pairs(shieldBallsIdsByTeam) do
+		local units = allShieldUnitsByTeam[allyTeamID]
+		local balls = {}
+		for i = 1, #clusters do
+			local members = {}
+			local current, total, regen, strongest = 0, 0, 0, 0
+			local ids = clusters[i]
+			for j = 1, #ids do
+				local unitID = ids[j]
+				local props = units[unitID]
+				-- Removed units can still have a position until the next clustering pass.
+				if allShieldUnitIDsByTeam[props.teamID][unitID] and spGetUnitPosition(unitID) then
+					local wd = props.weaponDef
+					local capacity = wd.shieldPower * (spGetUnitRulesParam(unitID, "totalShieldMaxMult") or 1)
+					total = total + capacity
+					members[#members + 1] = unitID
+					local enabled, power = spGetUnitShieldState(unitID)
+					-- Recoil returns numeric 0 for a disabled shield.
+					if enabled and enabled ~= 0 and power then
+						current = current + power
+						strongest = math.max(strongest, power)
+						if power < capacity then
+							regen = regen + getUnitShieldRegen(unitID, wd)
 						end
-						maxIndividualCurrentPower = math.max(maxIndividualCurrentPower, currPower)
 					end
 				end
-				memberPositionsByUnitID[unitID] = {x = x, y = y, z = z}
 			end
-			if numUnits > 0 then
-				x_avg = x_avg / numUnits
-				z_avg = z_avg / numUnits
+			if #members > 1 and total > 0 then
+				local rate = regen == 0 and "" or string.format("    %.0f/s", regen)
+				local text = string.format("%d / %.0f%s    max %d", math.floor(current), total, rate, math.floor(strongest))
+				balls[#balls + 1] = {
+					members = members,
+					text = text,
+					halfWidth = math.max(126, font:GetTextWidth(text) * 7.5 + 9),
+					fraction = math.max(0, math.min(1, current / total)),
+				}
 			end
-
-			local xStdDev = 0
-			local zStdDev = 0
-			for j = 1, #thisBall.members do
-				local unitID = thisBall.members[j]
-				local x = memberPositionsByUnitID[unitID].x
-				local z = memberPositionsByUnitID[unitID].z
-				if x then
-					xStdDev = xStdDev + (x - x_avg) * (x - x_avg)
-					zStdDev = zStdDev + (z - z_avg) * (z - z_avg)
-				end
-			end
-			xStdDev = math.sqrt(xStdDev / numUnits)
-			zStdDev = math.sqrt(zStdDev / numUnits)
-
-
-			local ballData = {
-				currShield = totalCurrentShield,
-				totShield = totalMaxShield,
-				x = x_avg,
-				z = z_avg,
-				highestTopOfShield = highestTopOfShield,
-				xStdDev = xStdDev,
-				zStdDev = zStdDev,
-				numUnits = numUnits,
-				regen = totalRegen,
-				maxCurrentPower = maxIndividualCurrentPower,
-			}
-			ballsInTeam[#ballsInTeam + 1] = ballData
 		end
-
-
-		shieldBalls[teamID] = ballsInTeam
+		shieldBalls[allyTeamID] = balls
 	end
-	drawBallHealthbarList = glCreateList(DrawBallHealthbar)
 end
 
 ---------------------------------
@@ -404,12 +285,18 @@ function widget:UnitTaken(unitID, unitDefID, oldTeamID, newTeamID)
 	widget:UnitCreated(unitID, unitDefID, newTeamID)
 end
 
-function widget:UnitEnteredLos(unitID, unitTeam, allyTeam, unitDefID)
-	widget:UnitCreated(unitID, unitDefID, unitTeam)
+function widget:UnitEnteredLos(unitID, unitTeam)
+	-- Players only get the first two arguments. Full-view spectators
+	-- already see every unit and get LOS events for other ally teams.
+	if not select(2, Spring.GetSpectatingState()) then
+		widget:UnitCreated(unitID, spGetUnitDefID(unitID), unitTeam)
+	end
 end
 
-function widget:UnitLeftLos(unitID, unitTeam, allyTeam, unitDefID)
-	widget:UnitDestroyed(unitID, unitDefID, unitTeam)
+function widget:UnitLeftLos(unitID, unitTeam)
+	if not select(2, Spring.GetSpectatingState()) then
+		allShieldUnitIDsByTeam[unitTeam][unitID] = nil
+	end
 end
 
 ---------------------------------
@@ -418,20 +305,25 @@ function widget:GameFrame(n)
 	if (n%UPDATE_FRAME==1) then
 		updateClustering()
 	end
-	if (n%77==2) then
-		hardShieldListUpdate()
-	end
 	updateCurrentShieldBalls()
 end
 
-function widget:Initialize()
+local function refreshShields()
 	hardShieldListUpdate()
 	updateClustering()
 	updateCurrentShieldBalls()
 end
 
-function widget:DrawWorld()
-	if drawBallHealthbarList then
-		glCallList(drawBallHealthbarList)
+function widget:Initialize()
+	refreshShields()
+end
+
+function widget:PlayerChanged(playerID)
+	if playerID == Spring.GetMyPlayerID() then
+		refreshShields()
 	end
+end
+
+function widget:Shutdown()
+	gl.DeleteFont(font)
 end
