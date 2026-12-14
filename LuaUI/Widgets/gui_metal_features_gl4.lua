@@ -29,7 +29,6 @@ end
 
 local spGetMapDrawMode = Spring.GetMapDrawMode
 local spGetActiveCommand = Spring.GetActiveCommand
-local spGetActiveCmdDesc = Spring.GetActiveCmdDesc
 local spGetGameFrame = Spring.GetGameFrame
 
 local BAR_COMPAT = Script.IsEngineMinVersion(105, 0, 500)
@@ -96,16 +95,14 @@ options = {
 --------------------------------------------------------------------------------
 
 local handledFeatureList = false
-local handledFeatures = false
+local handledFeatureMap = false
 local handledFeatureCheck = false
 local handledFeatureApiIDs = false
 
 local firstUpdate = true
 local enableCondOld = false
 local minMetalShownOld = -1
-local highlight = false
 local conSelected = false
-local currCmd = spGetActiveCommand() --remember current command
 
 local function AddFeature(featureID)
 	local metal = Spring.GetFeatureResources(featureID)
@@ -195,37 +192,9 @@ function widget:Update(dt)
 		return
 	end
 
-	local activeCurrentCmd = spGetActiveCommand()
-	if currCmd ~= activeCurrentCmd then
-		currCmd = activeCurrentCmd --update active command
-		local activeCmdDesc = spGetActiveCmdDesc(currCmd)
-		highlight = (activeCmdDesc and (activeCmdDesc.name == "Reclaim" or activeCmdDesc.name == "Resurrect"))
-	end
-
-	-- Minimum Metal Setting should not interfere with reclaim and area reclaim
-	local minMetalShownNew
-	if highlight then
-		minMetalShownNew = 1
-	else
-		minMetalShownNew = options.minmetal.value
-	end
-
-	if minMetalShownNew ~= minMetalShownOld then
-		minMetalShownOld = minMetalShownNew
-		if handledFeatureMap then
-			for i = 1, #handledFeatureList do
-				local featureID = handledFeatureList[i]
-				if WG.StopHighlightUnitGL4 and handledFeatureApiIDs[featureID] then
-					WG.StopHighlightUnitGL4(handledFeatureApiIDs[featureID])
-				end
-				if WG.HighlightFeatureCus then
-					WG.HighlightFeatureCus(featureID, 0)
-				end
-			end
-			handledFeatureList, handledFeatureMap = {}, {}
-			handledFeatureCheck, handledFeatureApiIDs = {}, {}
-		end
-	end
+	local _, _, _, commandName = spGetActiveCommand()
+	local highlight = commandName == "Reclaim" or commandName == "Resurrect"
+	local minMetalShownNew = highlight and 1 or options.minmetal.value
 
 	local pregame = (spGetGameFrame() < 1)
 
@@ -238,29 +207,14 @@ function widget:Update(dt)
 		or (options.showhighlight.value == 'conorecon' and (conSelected or WG.showeco))
 		or (options.showhighlight.value == 'conandecon' and (conSelected and WG.showeco))
 
-	if hideWithUi and Spring.IsGUIHidden() then
+	if (hideWithUi and Spring.IsGUIHidden()) or Spring.GetConfigInt("ForceDisableShaders") == 1 then
 		enableCondNew = false
-	end
-	
-	if Spring.GetConfigInt("ForceDisableShaders") == 1 then
-		enableCondNew = false
-		return
 	end
 
-	if enableCondNew ~= enableCondOld then
+	if enableCondNew ~= enableCondOld or minMetalShownNew ~= minMetalShownOld then
+		minMetalShownOld = minMetalShownNew
 		enableCondOld = enableCondNew
-		if enableCondNew then
-			local visibleFeatures = (ALL_FEATURES and Spring.GetAllFeatures()) or Spring.GetVisibleFeatures(-1, FEATURE_RADIUS, false, false)
-			handledFeatureList = {}
-			handledFeatureMap = {}
-			handledFeatureCheck = {}
-			handledFeatureApiIDs = {}
-			for i = 1, #visibleFeatures do
-				--Spring.Utilities.FeatureEcho(visibleFeatures[i], i)
-				AddFeature(visibleFeatures[i])
-			end
-			visibilityUpdateTime = 0
-		else
+		if handledFeatureMap then
 			for i = 1, #handledFeatureList do
 				if WG.StopHighlightUnitGL4 and handledFeatureApiIDs[handledFeatureList[i]] then
 					WG.StopHighlightUnitGL4(handledFeatureApiIDs[handledFeatureList[i]])
@@ -275,6 +229,15 @@ function widget:Update(dt)
 			handledFeatureCheck = false
 			handledFeatureApiIDs = false
 		end
+		if enableCondNew then
+			handledFeatureList = {}
+			handledFeatureMap = {}
+			handledFeatureCheck = {}
+			handledFeatureApiIDs = {}
+			visibilityUpdateTime = 0
+			UpdateFeatureVisibility()
+		end
+		return
 	end
 	
 	if VISIBILITY_UPDATE_PERIOD then
