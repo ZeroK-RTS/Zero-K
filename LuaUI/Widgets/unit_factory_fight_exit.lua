@@ -49,8 +49,8 @@ for unitDefID = 1, #UnitDefs do
 	end
 end
 
-function widget:UnitFromFactory(unitID, unitDefID, unitTeam, factID, factDefID)
-	if not (options.leaveFactory.value and buildDistance[unitDefID]) then
+function widget:UnitFromFactory(unitID, unitDefID, unitTeam, factID, factDefID, userOrders)
+	if userOrders or not (options.leaveFactory.value and buildDistance[unitDefID]) then
 		return
 	end
 	if unitTeam ~= Spring.GetMyTeamID() or Spring.GetSpectatingState() then
