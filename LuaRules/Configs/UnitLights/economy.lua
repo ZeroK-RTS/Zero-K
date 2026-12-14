@@ -52,6 +52,16 @@ local unitLights = {
 					lifetime = 0, sustain = 0, animtype = 0
 				},
 			},
+			{
+				lightType = 'shaft',
+				pieceName = '', -- attach to unit origin (pieceIndex = 0)
+				lightConfig = {
+					posx = 0, posy = 58, posz = 0, radius = 205,
+					coreRadius = 30, occlBias = 16, pulseFreq = 1.6,
+					r = 1.00, g = 0.78, b = 0.24, a = 1.05,
+					lifetime = 0, sustain = 0,
+				},
+			},
 		}
 	},
 	energypylon = {

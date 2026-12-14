@@ -513,12 +513,13 @@ vec2 raySphereIntersect(vec3 r0, vec3 rd, vec3 s0, float sr) {
 // TODO: handle the case where viewpos is inside the volume!
 float SlowSphereRayMarchedScattering(vec3 campos, vec3 viewdirection, vec3 lightposition, float lightradius, float fragmentdistance, float lightdistance, float mierayleighratio){
 	vec2 closeandfardistance = raySphereIntersect(campos, -viewdirection,  lightposition, lightradius * mierayleighratio);
+	float tStart = max(closeandfardistance.x, 0.0);
+	float tEnd = max(closeandfardistance.y, tStart);
 	
 	float noise = 1.0;
 	#if (USE3DNOISE == 1 && RAYMARCHSTEPS >= 4)
-		vec3 EntryPoint = (-viewdirection) * closeandfardistance.x + campos;
-		//vec3 ExitPoint =  (viewdirection) * closeandfardistance.y + campos;
-		vec3 stepVec =  (-viewdirection) * ( closeandfardistance.y  -  closeandfardistance.x) / RAYMARCHSTEPS;
+		vec3 EntryPoint = (-viewdirection) * tStart + campos;
+		vec3 stepVec =  (-viewdirection) * (tEnd - tStart) / RAYMARCHSTEPS;
 		for (int i = 1; i < RAYMARCHSTEPS; i++){
 			vec3 marchPos = stepVec * i + EntryPoint;
 			noise += textureLod(noise3DCube, fract(marchPos * 0.005 + i / RAYMARCHSTEPS + v_noiseoffset.xyz), 0.0).r * 2.0 ;
@@ -528,7 +529,7 @@ float SlowSphereRayMarchedScattering(vec3 campos, vec3 viewdirection, vec3 light
 	
 	float depthratio = clamp(0.5 * (fragmentdistance - closeandfardistance.x) / (lightradius * mierayleighratio), 0.0, 1.0);
 	float tofrag = integratescatterocclusion(depthratio);
-	float fromeye = integratescatterocclusion( ( -closeandfardistance.x ) / (closeandfardistance.y - closeandfardistance.x));
+	float fromeye = integratescatterocclusion( ( -closeandfardistance.x ) / max(closeandfardistance.y - closeandfardistance.x, 0.0001));
 	return scatterfalloff(lightdistance, lightradius * mierayleighratio) * (tofrag - fromeye) * noise;
 }
 
