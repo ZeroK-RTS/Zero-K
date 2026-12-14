@@ -2200,6 +2200,10 @@ local function GenerateOrganicTree()
 		local eff = (e.eff or 0) * (e.maxxed and -1 or 1)
 		local flow = e.flow or 0
 		local isOwn = (fullview and 2) or (e.isOwnAlly and 1) or 0
+		-- Coverage SSBO slot index, or -1 to disable bit updates / lookups
+		-- in the compute/vertex shaders. Stored as float here for SSBO layout
+		-- simplicity; shaders cast to int. Negative values fit fine through
+		-- the float<-int round-trip for any reasonable slot count.
 		local slot = e.slot or -1
 
 		edges[k+1]  = e.px;  edges[k+2]  = e.pz;         edges[k+3]  = e.cx;        edges[k+4]  = e.cz
@@ -2219,6 +2223,8 @@ local function GenerateGhostTree()
 	for _, e in pairs(ghostEdges) do
 		local cap = max(1, e.capacity or 1) * (e.maxxed and -1 or 1)
 		local slot = e.slot or -1
+		-- Ghost edges have no temporal animation: appear=0, wither=0, no flow.
+		-- gridData.z = -1.0 tells the shaders "always ghost".
 
 		edges[k+1]  = e.px;  edges[k+2]  = e.pz;   edges[k+3]  = e.cx;   edges[k+4]  = e.cz
 		edges[k+5]  = cap;   edges[k+6]  = 0.0;    edges[k+7]  = 0.0;    edges[k+8]  = slot
@@ -2252,6 +2258,11 @@ end
 -- cylinder normal, plus traveling energy pulses gated by LOS ($info).
 -------------------------------------------------------------------------------------
 
+-- Cable shader sources live in dedicated .glsl files alongside the gadget
+-- (LuaRules/Gadgets/Shaders/) so they get proper editor syntax highlighting
+-- and the gadget itself stays focused on Lua state. The placeholder
+-- '//__ENGINEUNIFORMBUFFERDEFS__' inside the compute/VS/FS files is substituted
+-- at shader-compile time in gadget:Initialize below.
 local SHADER_DIR   = 'LuaRules/Gadgets/Shaders/'
 local cableCompSrc = VFS.LoadFile(SHADER_DIR .. 'gfx_overdrive_cables.comp.glsl')
 local cableVSSrc   = VFS.LoadFile(SHADER_DIR .. 'gfx_overdrive_cables.vert.glsl')
@@ -2526,6 +2537,11 @@ local function BakeEdges(edgeSSBO, bakedSSBO, edgeCount)
 	cableBakeShader:Activate()
 	cableBakeShader:SetUniformInt("numEdges", edgeCount)
 	cableBakeShader:SetUniform("ghostsEnabled", (cableGhosts and coverageSSBO) and 1.0 or 0.0)
+	-- Make the compute shader's baked vertex writes and coverage atomicOr/atomicAnd
+	-- writes visible to subsequent SSBO consumers (the instanced draw passes on this
+	-- frame, the ghost pass on the next frame, plus any Download from chat handlers).
+	-- Without this barrier the writes live in the shader-store cache and never
+	-- become coherent with later reads on the same buffers.
 	local barrier = GL.SHADER_STORAGE_BARRIER_BIT + (GL.BUFFER_UPDATE_BARRIER_BIT or 0)
 	gl.DispatchCompute(groups, 1, 1, barrier)
 	cableBakeShader:Deactivate()
@@ -2668,15 +2684,31 @@ function gadget:DrawWorldPreUnit()
 	if not drawLive and not drawGhost then return end
 
 	cableShader:Activate()
+	-- Smooth gameTime: GetGameSeconds() ticks at the sim rate (GAME_SPEED).
+	-- At higher game speeds each sim step covers more game-time, so the
+	-- per-frame phase delta the FS sees gets bigger and bubbles visibly jump
+	-- between sim ticks. Adding GetFrameTimeOffset() (the [0,1] fraction
+	-- through the current sim interval, used by the engine for visual interp)
+	-- divided by GAME_SPEED gives a continuous time that advances smoothly
+	-- between sim ticks on all game speeds.
 	local frameOff = Spring.GetFrameTimeOffset and Spring.GetFrameTimeOffset() or 0
 	cableShader:SetUniform("gameTime", Spring.GetGameSeconds() + frameOff / GAME_SPEED)
 	cableShader:SetUniform("enableFlow", cableFlowMode and 1.0 or 0.0)
 	cableShader:SetUniform("ghostsEnabled", cableGhosts and 1.0 or 0.0)
+	-- Shadow reception: only sample the shadow map when the engine actually has
+	-- one this frame, so the FS never reads a stale/absent $shadow (it returns
+	-- "fully lit" when disabled). The texture is bound below at unit 3.
 	local haveShadows = (Spring.HaveShadows and Spring.HaveShadows()) or false
 	cableShader:SetUniform("shadowsEnabled", haveShadows and 1.0 or 0.0)
+	-- LOS-overlay state: out-of-LOS dimming on own/ally cables is a LOS-view
+	-- affordance. With the overlay off (normal view) it reads as a stray shadow
+	-- on the player's own grid, so the FS lifts those cables to full brightness
+	-- when this is 0. Drives only the bark dim; enemy cables are unaffected.
 	local losView = (Spring.GetMapDrawMode and Spring.GetMapDrawMode() == "los") or false
 	cableShader:SetUniform("losViewEnabled", losView and 1.0 or 0.0)
 
+	-- Bind the per-edge coverage SSBO at binding=6. Both the live and ghost
+	-- draws use the same shader program so a single binding covers them.
 	if coverageSSBO then
 		local b = coverageSSBO:BindBufferRange(6)
 		if cablePerf and Spring.GetGameFrame() % 30 == 0 then
@@ -2684,13 +2716,22 @@ function gadget:DrawWorldPreUnit()
 		end
 	end
 
+	-- $info:los is the actual game-logic LOS texture (single-channel red), NOT
+	-- the user's visual LOS-overlay (which is what plain $info samples and which
+	-- becomes a height-map view when the overlay is toggled off — defeating any
+	-- LOS gating done against it).
 	gl.Texture(0, "$info:los")
 	gl.Texture(2, CABLE_TEXTURE)
 	if haveShadows then gl.Texture(3, "$shadow") end
 	gl.Culling(false)
 	gl.DepthTest(GL.LEQUAL)
 	gl.DepthMask(true)
+	-- Pull cables toward the camera so they win the z-fight against ROAM-
+	-- simplified terrain (see CABLE_DEPTH_BIAS_* notes). Covers both the live
+	-- and ghost draws below; disabled in the cleanup block.
 	gl.PolygonOffset(CABLE_DEPTH_BIAS_FACTOR, CABLE_DEPTH_BIAS_UNITS)
+	-- Live cable pass: opaque (FS writes alpha=1.0). Blending enabled
+	-- globally is harmless here since src=1, dst=0 → identity.
 	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
 
 	if drawLive then
@@ -2701,6 +2742,10 @@ function gadget:DrawWorldPreUnit()
 		liveBakedSSBO:UnbindBufferRange(7)
 	end
 
+	-- Ghost pass: orphaned enemy edges, semi-transparent flat-gray render.
+	-- DepthMask off so ghosts don't occlude live cables behind them and so
+	-- the alpha-blend composes against terrain without writing depth that
+	-- would clamp later geometry.
 	if drawGhost then
 		gl.DepthMask(false)
 		ghostEdgeSSBO:BindBufferRange(4)
@@ -2726,7 +2771,12 @@ end
 
 -------------------------------------------------------------------------------------
 -- Shadow casting. DrawShadowUnitsLua fires inside the engine's unit shadow-map
--- pass. Reuses the per-frame baked SSBO through the SHADOW_PASS shader variant.
+-- pass (same callin cus_gl4 uses to shadow units), once per gadget. We re-draw
+-- the per-frame baked live cable SSBO through the SHADOW_PASS shader variant:
+-- identical tent geometry, but positions go through shadowViewProj and the FS
+-- writes depth only. The engine has the shadow FBO + depth state bound around
+-- this call, so we touch as little GL state as possible. Ghosts (separate SSBO)
+-- are not drawn, so they don't cast shadows.
 -------------------------------------------------------------------------------------
 function gadget:DrawShadowUnitsLua()
 	if not cableEnabled then return end
@@ -2734,13 +2784,20 @@ function gadget:DrawShadowUnitsLua()
 	if not EnsureLiveCablesBaked() then return end
 
 	cableShadowShader:Activate()
+	-- Match the forward pass's smooth game-time so a growing/withering cable
+	-- casts a shadow trimmed to exactly the visible extent (FS reads gameTime).
 	local frameOff = Spring.GetFrameTimeOffset and Spring.GetFrameTimeOffset() or 0
 	cableShadowShader:SetUniform("gameTime", Spring.GetGameSeconds() + frameOff / GAME_SPEED)
 
+	-- $info:los gates enemy cables to LOS so their shadow matches their in-LOS
+	-- visibility.
 	gl.Texture(0, "$info:los")
 	liveEdgeSSBO:BindBufferRange(4)
 	liveBakedSSBO:BindBufferRange(7)
+	-- Thin tent → let both faces cast (mirror the forward pass's Culling(false)).
 	gl.Culling(false)
+	-- Force depth write — the whole point of the shadow pass is populating the
+	-- shadow depth map; don't assume the engine left DepthMask on for us.
 	gl.DepthTest(true)
 	gl.DepthMask(true)
 	cableDrawVAO:DrawElements(GL.TRIANGLES, CABLE_INDEX_COUNT, 0, numCableEdges)
@@ -2748,31 +2805,55 @@ function gadget:DrawShadowUnitsLua()
 	liveEdgeSSBO:UnbindBufferRange(4)
 	liveBakedSSBO:UnbindBufferRange(7)
 	gl.Texture(0, false)
-	gl.Culling(GL.BACK)
+	gl.Culling(GL.BACK)   -- restore engine default for subsequent shadow draws
 	cableShadowShader:Deactivate()
 end
 
 -------------------------------------------------------------------------------------
--- Deferred lighting. DrawOpaqueUnitsLua fills the model gbuffer so deferred
--- projectile lights shade the cable's cylinder normal. Reuses the baked SSBO.
+-- Deferred lighting. DrawOpaqueUnitsLua fires once per opaque-unit pass; the
+-- engine passes deferredPass=true on the invocation that fills the *model
+-- gbuffer* (the same MRT cus_gl4 writes for units). We re-draw the per-frame
+-- baked live cable SSBO through the DEFERRED_PASS variant: identical tent
+-- geometry via cameraViewProj, but the FS writes normal/diffuse into the
+-- gbuffer instead of a lit colour. This makes deferred projectile lights shade
+-- the cable's own cylinder normal rather than bleeding the terrain underneath
+-- through it.
+--
+-- The forward visible cable still comes from DrawWorldPreUnit (FS unchanged,
+-- bubbles intact) — the gbuffer is purely auxiliary geometry for the light
+-- pass, exactly as it is for units (which also draw forward AND deferred). So
+-- this should NOT double-light the cable; if it ever looks double-bright, the
+-- assumption that the gbuffer isn't separately resolved would be wrong.
 -------------------------------------------------------------------------------------
 function gadget:DrawOpaqueUnitsLua(deferredPass, drawReflection, drawRefraction)
+	-- Only the genuine deferred gbuffer fill. The forward-opaque invocation is
+	-- already covered by DrawWorldPreUnit; reflection/refraction don't need
+	-- cables in the gbuffer.
 	if not deferredPass or drawReflection or drawRefraction then return end
 	if not cableEnabled then return end
 	if not cableDeferredShader or not cableDrawVAO or numCableEdges == 0 then return end
 	if not EnsureLiveCablesBaked() then return end
 
 	cableDeferredShader:Activate()
+	-- Match the forward pass's smooth game-time so the gbuffer silhouette tracks
+	-- the growing/withering visible extent (FS shares the grow/wither discards).
 	local frameOff = Spring.GetFrameTimeOffset and Spring.GetFrameTimeOffset() or 0
 	cableDeferredShader:SetUniform("gameTime", Spring.GetGameSeconds() + frameOff / GAME_SPEED)
 
+	-- $info:los gates enemy cables to LOS (matching their forward visibility).
 	gl.Texture(0, "$info:los")
 	liveEdgeSSBO:BindBufferRange(4)
 	liveBakedSSBO:BindBufferRange(7)
+	-- Thin tent → both faces contribute. Opaque replace into the MRT (no blend),
+	-- depth-test against units already in the gbuffer, and write our own depth so
+	-- the light pass reconstructs the cable surface and occludes correctly.
 	gl.Culling(false)
 	gl.Blending(false)
 	gl.DepthTest(GL.LEQUAL)
 	gl.DepthMask(true)
+	-- Same camera-ward bias as the forward pass so the gbuffer depth/normals the
+	-- light pass reconstructs match the visible cable surface — otherwise ROAM
+	-- poke-through would shade the terrain under the cable instead of the cable.
 	gl.PolygonOffset(CABLE_DEPTH_BIAS_FACTOR, CABLE_DEPTH_BIAS_UNITS)
 	cableDrawVAO:DrawElements(GL.TRIANGLES, CABLE_INDEX_COUNT, 0, numCableEdges)
 
@@ -2910,6 +2991,12 @@ function gadget:Initialize()
 		return
 	end
 
+	-- Shadow-caster variant: the same VS/FS compiled with SHADOW_PASS defined.
+	-- The VS swaps cameraViewProj -> shadowViewProj; the FS trims to
+	-- own/spectator cables and writes depth only (no lighting). Drawn from
+	-- gadget:DrawShadowUnitsLua so the cables drop shadows in the same
+	-- shadow-map pass as units. If it fails to compile we just skip shadow
+	-- casting (the forward pass is unaffected).
 	local function injectDefine(src, define)
 		return (src:gsub("(#version%s+%d+)", "%1\n#define " .. define .. " 1", 1))
 	end
@@ -2924,6 +3011,12 @@ function gadget:Initialize()
 		cableShadowShader = nil
 	end
 
+	-- Deferred-lighting variant: same VS/FS compiled with DEFERRED_PASS. The VS
+	-- uses the normal cameraViewProj path (not shadow); the FS writes cus_gl4's
+	-- model gbuffer MRT (normal/diffuse) instead of a lit colour, so deferred
+	-- projectile lights illuminate the cable's own cylinder surface instead of
+	-- the terrain underneath. Drawn from gadget:DrawOpaqueUnitsLua's deferred
+	-- pass. Compile failure just disables the integration (forward unaffected).
 	cableDeferredShader = LuaShader({
 		vertex   = vsSrc,
 		fragment = injectDefine(fsSrc, "DEFERRED_PASS"),
@@ -2942,6 +3035,13 @@ function gadget:Initialize()
 		return
 	end
 
+	-- Per-edge coverage SSBO. Spring's VBO API requires vec4-aligned attribs,
+	-- so each slot is one 4-float row; we only use .x (the coverage uint).
+	-- Bit `i` of slot[s].x = "segment i of the cable in slot s has been in LOS
+	-- at least once". Persistent across frames; initial values zero.
+	-- gl.GetVBO(target, freqUpdated_bool). freqUpdated=true → GL_DYNAMIC_DRAW
+	-- on the underlying buffer, suitable for shader writes. Defaulting to
+	-- false marks it static, which on some drivers traps shader stores.
 	coverageSSBO = gl.GetVBO(GL.SHADER_STORAGE_BUFFER, true)
 	if coverageSSBO then
 		coverageSSBO:Define(COVERAGE_MAX_SLOTS, {
