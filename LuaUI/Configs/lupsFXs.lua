@@ -457,6 +457,8 @@ staticmexGlow = {
 	delay       = 0,
 	pos         = {0,0,0},
 	piece       = "furnace_empty",
+	-- From the unit midpoint, allow for the piece chain, full stroke and billboard corners.
+	unitDrawRadius = 192,
 
 	partpos = "x,y,z|"..
 	"y = ((i>3) and 5) or -5,"..
