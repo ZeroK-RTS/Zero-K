@@ -189,6 +189,14 @@ local function SaveSettings()
 	if OVERRIDE_CONFIG and OVERRIDE_CONFIG.forceIsland ~= nil then
 		writeTable.forceIsland = OVERRIDE_CONFIG.forceIsland
 	end
+	if writeTable.water and OVERRIDE_CONFIG and OVERRIDE_CONFIG.water then
+		-- Preserve map settings without a menu control, such as normalTexture.
+		for name, value in pairs(OVERRIDE_CONFIG.water) do
+			if writeTable.water[name] == nil then
+				writeTable.water[name] = value
+			end
+		end
+	end
 	
 	WG.SaveTable(writeTable, OVERRIDE_DIR, MAP_FILE, nil, {concise = true, prefixReturn = true, endOfFile = true})
 end
@@ -308,6 +316,11 @@ local function LoadSunAndFogSettings()
 	local water = override.water
 	if water then
 		Spring.SetWaterParams(water)
+		for name, value in pairs(water) do
+			if options[name] and options[name].path == waterpath then
+				options[name].value = value
+			end
+		end
 		waterSettingsChanged = true
 		ResetWater()
 	end
