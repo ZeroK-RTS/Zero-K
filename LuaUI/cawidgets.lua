@@ -111,8 +111,10 @@ if VFS.FileExists(CONFIG_FILENAME) then --check config file whether user want to
 	if not disableLocalWidgets then
 		local cadata = VFS.Include(CONFIG_FILENAME)
 		if cadata and cadata["Local Widgets Config"] then
-			localWidgetsFirst = cadata["Local Widgets Config"].useLocalWidgetsFirst or true
-			localWidgets = cadata["Local Widgets Config"].useLocalWidgets or true
+			local config = cadata["Local Widgets Config"]
+			-- Unset options default to true, as in localWidgets.lua.
+			localWidgets = (config.useLocalWidgets ~= false)
+			localWidgetsFirst = localWidgets and (config.useLocalWidgetsFirst ~= false)
 		end
 	end
 end
@@ -259,6 +261,7 @@ local flexCallIns = {
 	'MissileDestroyed',
 	"PreGameTimekeeping",
 	"VisibleExplosion",
+	"VisibleAreaDamage",
 	"Barrelfire",
 	"UnitScriptLight",
 	"UnitScriptDistortion",
@@ -3065,6 +3068,14 @@ function widgetHandler:VisibleExplosion(px, py, pz, weaponID, ownerID)
 	end
 	tracy.ZoneEnd()
 	return
+end
+
+function widgetHandler:VisibleAreaDamage(px, py, pz, radius, endFrame, weaponDefID, strength)
+	tracy.ZoneBeginN("W:VisibleAreaDamage")
+	for _, w in ipairs(self.VisibleAreaDamageList) do
+		w:VisibleAreaDamage(px, py, pz, radius, endFrame, weaponDefID, strength)
+	end
+	tracy.ZoneEnd()
 end
 
 function widgetHandler:Barrelfire(px, py, pz, weaponID, ownerID)

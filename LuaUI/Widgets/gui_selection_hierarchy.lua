@@ -265,21 +265,17 @@ The modifiers can be configured below.
 local firstClickTimer
 local firstClickUnitDefID
 local function GetDoubleClickUnitDefID(units)
-	if firstClickTimer and (spDiffTimers(spGetTimer(), firstClickTimer) <= doubleClickToleranceTime) then
-		local unitDefID = firstClickUnitDefID
-		firstClickUnitDefID = nil
-		return unitDefID
+	if units and #units == 1 then
+		-- A single unit is always a possible first click, even right after another unit was selected.
+		firstClickTimer = spGetTimer()
+		firstClickUnitDefID = Spring.GetUnitDefID(units[1])
+		return
 	end
-	
-	if units and units[1] and #units == 1 then
-		local unitDefID = Spring.GetUnitDefID(units[1])
-		if unitDefID then
-			firstClickTimer = spGetTimer()
-			firstClickUnitDefID = unitDefID
-		end
-	else
-		firstClickTimer = false
-		firstClickUnitDefID = false
+
+	local unitDefID = firstClickUnitDefID
+	firstClickUnitDefID = nil
+	if unitDefID and (spDiffTimers(spGetTimer(), firstClickTimer) <= doubleClickToleranceTime) then
+		return unitDefID
 	end
 end
 

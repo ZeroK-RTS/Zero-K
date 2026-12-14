@@ -133,10 +133,10 @@ local optionGenerationTable = {
 		path = "Settings/Graphics",
 	},
 	{
-		optionWidget = "Settings/Graphics/Unit Visibility", -- Special hax for epicmenu options
-		optionPath = "Settings/Graphics/Unit Visibility",
-		optionName = "Icon Distance",
-		name = "Icon Distance",
+		optionWidget = "Settings/Graphics/Radar Icons", -- Special hax for epicmenu options
+		optionPath = "Settings/Graphics/Radar Icons",
+		optionName = "Icon distance",
+		name = "Icon distance",
 		min = 1,
 		max = 500,
 		default = 151,

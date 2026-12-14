@@ -45,9 +45,6 @@ local custom_cmd_actions = include("Configs/customCmdTypes.lua")
 local cullingSettingsList, commandCulling =  include("Configs/integral_menu_culling.lua")
 local transkey = include("Configs/transkey.lua")
 
-local iconTypesPath = LUAUI_DIRNAME.."Configs/icontypes.lua"
-local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
-
 -- Chili classes
 local Chili
 local Button
@@ -470,6 +467,7 @@ options = {
 		type = 'bool',
 		value = false,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 	},
 	fancySkinning = {
@@ -477,6 +475,7 @@ options = {
 		type = 'bool',
 		value = false,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 	},
 	label_super_grid_config = {
@@ -1037,7 +1036,6 @@ local function MoveOrRemoveCommands(cmdID, factoryUnitID, commands, queuePositio
 				local coded = opts.coded
 				coded = Spring.Utilities.FilterOutBit(coded, CMD.OPT_SHIFT)
 				coded = Spring.Utilities.FilterOutBit(coded, CMD.OPT_CTRL)
-				Spring.Echo(coded, math.random())
 				spGiveOrderToUnit(factoryUnitID, CMD.INSERT, {reinsertPosition, cmdID, coded}, CMD.OPT_CTRL + CMD.OPT_ALT)
 			end
 			j = j + 1
@@ -1216,18 +1214,6 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Button Panel
-local iconTypeCache = {}
-local function GetUnitIcon(unitDefID)
-	if unitDefID and iconTypeCache[unitDefID] then
-		return iconTypeCache[unitDefID]
-	end
-	local ud = UnitDefs[unitDefID]
-	if not ud then
-		return
-	end
-	iconTypeCache[unitDefID] = icontypes[ud.iconType].bitmap or ('icons/' .. ud.iconType .. iconFormat)
-	return iconTypeCache[unitDefID]
-end
 
 local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, height, buttonLayout, isStructure, onClick)
 	local cmdID
@@ -1488,9 +1474,8 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 	
 	
 	function externalFunctionsAndData.ApplyRadarIcon()
-		local ud = UnitDefs[-cmdID]
-		if ud ~= nil then
-			ApplyRadarIconTexture(GetUnitIcon(ud.id))
+		if cmdID then
+			ApplyRadarIconTexture(Spring.Utilities.GetUnitIcon(-cmdID))
 		end
 	end
 	
@@ -1643,6 +1628,10 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 	
 	function externalFunctionsAndData.GetCommandID()
 		return cmdID
+	end
+	
+	function externalFunctionsAndData.IsDisabled()
+		return isDisabled
 	end
 	
 	function externalFunctionsAndData.SetBuildQueueCount(count)
@@ -2821,7 +2810,7 @@ function widget:KeyPress(key, modifier, isRepeat)
 	if pos then
 		local x, y = pos[2], pos[1]
 		local button = commandPanel.buttons.GetButton(x, y)
-		if button then
+		if button and not button.IsDisabled() then
 			return button.DoClick()
 		end
 	end

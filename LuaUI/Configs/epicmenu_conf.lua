@@ -468,6 +468,7 @@ local pathGesture = 'Settings/Interface/Gesture Menu'
 
 local pathToolbox = 'Settings/Toolbox'
 	ShButton(pathToolbox, 'Toggle Start Zone Editor', function() spSendCommands{"luaui togglewidget Startbox Editor"} end, [[Map creation gui for drawing polygons and saving their coordinates]], true)
+	ShButton(pathToolbox, 'Toggle Light Editor', function() spSendCommands{"luaui togglewidget Light Editor GL4"} end, [[Configure unit-attached deferred GL4 lights. Copy Lua snippets into LuaRules/Configs/UnitLights.]], true)
 	ShButton(pathToolbox, 'Toggle Metal Spot Placer', function() spSendCommands{"luaui togglewidget Metal Spot Placer"} end, [[Press Alt+M to start placing metal extractors. Press Alt+M again to print the coordinates to infolog.txt, found in your install directory.]], true)
 
 	
@@ -569,12 +570,13 @@ local pathGraphicsMap = 'Settings/Graphics/Map Detail'
 	AddOption(pathGraphicsMap,
 	{
 		name = 'Map Brightness',
-		desc = 'How bright the terrain appears.',
+		desc = 'How bright the terrain appears. Resets to full brightness every game.',
 		type = 'number',
 		min = 0,
 		max = 1,
 		step = 0.01,
 		value = 1,
+		noSave = true,
 		icon = imgPath..'epicmenu/stock_brightness.png',
 		OnChange = function(self) spSendCommands{"luaui enablewidget Darkening", "luaui darkening " .. 1-self.value} end,
 	} )
@@ -623,36 +625,18 @@ local pathGraphicsExtras = 'Settings/Graphics/Effects'
 
 
 local pathUnitVisiblity = 'Settings/Graphics/Unit Visibility'
-	ShLabel(pathUnitVisiblity, 'Unit Visibility Options')
-	AddOption(pathUnitVisiblity,
+	AddOption('Settings/Graphics/Radar Icons',
 	{
-		name = 'Draw Distance',
+		name = 'Icon distance',
 		type = 'number',
 		min = 1,
-		max = 10000,
-		springsetting = 'UnitLodDist',
-		OnChange = function(self) spSendCommands{"distdraw " .. self.value} end,
-		advanced = true,
-	} )
-	AddOption(pathUnitVisiblity,
-	{
-		name = 'Icon Distance',
-		type = 'number',
-		min = 1,
-		max = 1000,
+		max = 500,
+		value = 151,
 		springsetting = 'UnitIconDist',
 		OnChange = function(self)
 			spSendCommands{"disticon " .. self.value}
 			WG.resetIconDist = self.value
 		end
-	} )
-	AddOption(pathUnitVisiblity,
-	{
-		name = 'Shiny Units',
-		type = 'bool',
-		advanced = true,
-		springsetting = 'AdvUnitShading',
-		OnChange=function(self) spSendCommands{"advmodelshading " .. (self.value and 1 or 0) } end, --needed as setconfigint doesn't apply change right away
 	} )
 	ShLabel(pathUnitVisiblity, 'Unit Highlight Options')
 	
@@ -714,8 +698,8 @@ local pathUnitVisiblity = 'Settings/Graphics/Unit Visibility'
 	--	ShButton(pathPlatter, 'Toggle Unit Platter', function() spSendCommands{"luaui togglewidget Fancy Teamplatter"} end, "Puts a team-coloured platter-halo below units.")
 	local pathXrayShader = 'Settings/Graphics/Unit Visibility/XRay Shader'
 		ShButton(pathXrayShader, 'Toggle XRay Shader', function() spSendCommands{"luaui togglewidget XrayShader"} end, "Highlights edges of units")
-	local pathIconZoomTransition = 'Settings/Graphics/Unit Visibility/Icon Zoom Transition'
-		ShButton(pathIconZoomTransition, 'Toggle Smooth Icon Zoom', function() spSendCommands{"luaui togglewidget Icon Zoom Transition"} end, "Draw both icons and models at medium zoom distance.")
+	--local pathIconZoomTransition = 'Settings/Graphics/Unit Visibility/Icon Zoom Transition'
+	--	ShButton(pathIconZoomTransition, 'Toggle Smooth Icon Zoom', function() spSendCommands{"luaui togglewidget Icon Zoom Transition"} end, "Draw both icons and models at medium zoom distance.")
 	local pathUnitOutline = 'Settings/Graphics/Unit Visibility/Outline'
 		ShButton(pathUnitOutline, 'Toggle Unit Outline', function()
 				spSendCommands{"luaui disablewidget Outline No Shader"}

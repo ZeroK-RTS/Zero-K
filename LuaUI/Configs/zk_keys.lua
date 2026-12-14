@@ -150,6 +150,7 @@ return {
 		{	"showmetalmap",	"None"},
 		{	"HideInterface",	"None",},
 		{	"hideinterfaceandcursor",	"ctrl+f5",},
+		{	"screenshottoggle",	"ctrl+f6",},
 		{	"NoSound",	"None",},
 		{	"DynamicSky",	"None",},
 		{	"savegame",	"Ctrl+Shift+f8",},

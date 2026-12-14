@@ -36,6 +36,7 @@ local FULL_GROW = 0.5
 local UPDATE_FREQUENCY = 25
 local NON_BLOCK_BUILD_FRAMES = 30
 local MIN_METAL_FOR_GROW_AND_TARGET = 15
+local NEUTRAL_TIMEOUT_FRAMES = 30*45
 
 local growUnit = {}
 local completeGrowUnit = {}
@@ -47,11 +48,17 @@ local origColvolCache = {}
 local origColvolOverride = {}
 local recentBuilderTimeout = {}
 local lowMetalNanoframe = {}
+local neutralTimeoutFrame = {}
 
 local postCompleteGrowDefs = {}
+local factoryDefs = {}
 for i = 1, #UnitDefs do
-	if UnitDefs[i].customParams.dynamic_colvol then
+	local ud = UnitDefs[i]
+	if ud.customParams.dynamic_colvol then
 		postCompleteGrowDefs[i] = true
+	end
+	if ud.isFactory  then
+		factoryDefs[i] = true
 	end
 end
 
@@ -104,6 +111,44 @@ local function GetModelRadii(unitDefID)
 	end
 
 	return modelRadii[unitDefID]
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- Neutral Handling
+
+local function AddNeutralTimeout(unitID, frame)
+	if not neutralTimeoutFrame[frame] then
+		neutralTimeoutFrame[frame] = unitID
+		return
+	end
+	if type(neutralTimeoutFrame[frame]) ~= "table" then
+		neutralTimeoutFrame[frame] = {neutralTimeoutFrame[frame]}
+	end
+	neutralTimeoutFrame[frame][#neutralTimeoutFrame[frame] + 1] = unitID
+end
+
+local function DoNeutralTimeout(unitID)
+	if spValidUnitID(unitID) and lowMetalNanoframe[unitID] then
+		-- There are potential edge cases here where a nanoframe is destroyed then
+		-- the unitID is recreated 40 seconds later. I am not concerned by this
+		-- possibility.
+		Spring.SetUnitNeutral(unitID, false)
+	end
+end
+
+local function ProcessNeutralTimeout(frame)
+	if not neutralTimeoutFrame[frame] then
+		return
+	end
+	if type(neutralTimeoutFrame[frame]) == "table" then
+		for i = 1, #neutralTimeoutFrame[frame] do
+			DoNeutralTimeout(neutralTimeoutFrame[frame][i])
+		end
+	else
+		DoNeutralTimeout(neutralTimeoutFrame[frame])
+	end
+	neutralTimeoutFrame[frame] = nil
 end
 
 --------------------------------------------------------------------------------
@@ -242,9 +287,12 @@ local function UpdateUnitCollisionData(unitID, unitDefID, scales, force)
 		volumeType = 0 -- Set to ellipsoid to allow for stretching.
 	end
 	
-	-- Spheres poke more above the ground to give them more vulnerabilty.
+	-- Spheres and ellipsoids poke more above the ground to give them more vulnerabilty.
 	-- Otherwise only the tip would show. Other volumes show the entire surface area because they are prisms.
-	local scaleOff = scaleY - volumeBelow - ((isSphere and 8) or 2)
+	-- Weapons aim at least 2 elmos above the average ground height next to the unit (engine), so on uneven
+	-- ground they shoot over an ellipsoid that only shows 2 elmos.
+	local isEllipsoid = (volumeType == 0)
+	local scaleOff = scaleY - volumeBelow - ((isSphere and 8) or (isEllipsoid and 4) or 2)
 	local growScale = GetUnitGrowth(unitID, unitDefID, buildProgress)
 	
 	growUnit[unitID] = {
@@ -278,6 +326,10 @@ local function CheckRecentBuilderTimeout(unitID, builderID)
 	if not builderID then
 		return
 	end
+	local builderDefID = Spring.GetUnitDefID(builderID)
+	if builderDefID and factoryDefs[builderDefID] then
+		return
+	end
 	if Spring.GetUnitRulesParam(unitID, "ploppee") == 1 then
 		return
 	end
@@ -288,6 +340,7 @@ local function CheckRecentBuilderTimeout(unitID, builderID)
 	Spring.SetUnitNeutral(unitID, true)
 	lowMetalNanoframe[unitID] = true
 	recentBuilderTimeout[builderID] = frame + NON_BLOCK_BUILD_FRAMES
+	AddNeutralTimeout(unitID, frame + NEUTRAL_TIMEOUT_FRAMES)
 end
 
 function gadget:UnitCreated(unitID, unitDefID, teamID, builderID)
@@ -339,6 +392,7 @@ function gadget:UnitDestroyed(unitID, unitDefID, teamID)
 end
 
 function gadget:GameFrame(f)
+	ProcessNeutralTimeout(f)
 	if f%UPDATE_FREQUENCY == 12 then
 		for unitID, data in pairs(growUnit) do
 			if spValidUnitID(unitID) then
@@ -394,6 +448,14 @@ end
 function gadget:Shutdown()
 	for unitID in pairs(unitScales) do
 		UpdateUnitCollisionData(unitID, Spring.GetUnitDefID(unitID), {1, 1, 1})
+	end
+	-- Give growing nanoframes their full colvol back, because the next instance (luarules reload)
+	-- caches the colvol of each unitDefID from the units that exist. This also ends the low metal
+	-- state (blocking, neutral), which the next instance does not know about.
+	for unitID, data in pairs(growUnit) do
+		if spValidUnitID(unitID) then
+			UpdateUnitGrow(unitID, data, 1)
+		end
 	end
 end
 

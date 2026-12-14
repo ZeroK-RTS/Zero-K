@@ -43,10 +43,12 @@ local energyDefault          = 25
 
 -- scale energy/reclaimtime of map's features
 for name, fd in pairs(FeatureDefs) do
-	if not (fd.customparams or EMPTY_TABLE).mod then
-		local metal = (tonumber(fd.metal) or 0)*mapMetalMult
+	fd.customparams = fd.customparams or {} -- Give every feature customparams.
+	if not fd.customparams.mod then -- Standardise map features
+		local metal = math.max((tonumber(fd.metal) or 0)*mapMetalMult, 0)
+		local energy = math.max(tonumber(fd.energy) or 0, 0)
+		local reclaimtime = math.max(tonumber(fd.reclaimtime) or 0, 1)
 		
-		local energy = tonumber(fd.energy) or 0
 		if energy > mapEnergyMultThreshold then
 			energy = energy * mapEnergyMult
 		elseif energy > 0 and energy < energyDefaultBound then
@@ -59,12 +61,14 @@ for name, fd in pairs(FeatureDefs) do
 				energy = 0
 				metal = 0
 			end
-			
-			fd.metal = metal
-			fd.energy = energy
-			
-			fd.reclaimtime = math.max(1, energy + metal) -- Income equal to BP split between metal and energy.
+			reclaimtime = math.max(1, energy + metal) -- Income equal to BP split between metal and energy.
+		elseif fd.reclaimable then
+			-- Allow no-resource reclaimables with arbitrary time, but mark it for the UI.
+			fd.customparams.reclaim_time_only = 1
 		end
+		fd.metal = metal
+		fd.energy = energy
+		fd.reclaimtime = reclaimtime
 		
 		fd.customparams = fd.customparams or {}
 		fd.customparams.is_tracked_map_feature = 1
@@ -229,6 +233,8 @@ for name, def in pairs(FeatureDefs) do
 	if not def.metal or def.metal == 0 then
 		def.metal = 0.001 -- engine deprioritises things with 0m in force-reclaim mode
 		def.autoreclaimable = false
+	elseif (tonumber(def.metal) or 0) > 0 then
+		def.autoreclaimable = true -- some maps turn this off for features with metal, which hides them from area reclaim
 	end
 end
  
