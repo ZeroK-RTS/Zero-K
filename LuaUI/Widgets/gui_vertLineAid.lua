@@ -31,11 +31,6 @@ local UPDATE_RATE = 18
 local ALLY_THROW_ALPHA = 0.5
 local WARN_TEXTURE  = "icons/kbotexclaim.dds"
 
-local iconTypesPath = LUAUI_DIRNAME.."Configs/icontypes.lua"
-local _, iconFormat = VFS.Include(LUAUI_DIRNAME .. "Configs/chilitip_conf.lua" , nil, VFSMODE)
-local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
-local iconCache = {}
-
 local spectating, fullview = Spring.GetSpectatingState()
 
 ----------------------------------------------------------------------------
@@ -49,11 +44,7 @@ local function GetUnitIcon(unitDefID)
 	if not unitDefID then
 		return WARN_TEXTURE
 	end
-	if not iconCache[unitDefID] then
-		ud = UnitDefs[unitDefID]
-		iconCache[unitDefID] = icontypes[(ud and ud.iconType or "default")].bitmap or 'icons/'.. ud.iconType ..iconFormat
-	end
-	return iconCache[unitDefID]
+	return Spring.Utilities.GetUnitIcon(unitDefID)
 end
 
 local wantDrawCache = {}
@@ -97,21 +88,33 @@ local function GetAllyDraw(data)
 	return airDraw, waterDraw, highDraw
 end
 
+local spValidUnitID         = Spring.ValidUnitID
+local spGetUnitViewPosition = Spring.GetUnitViewPosition
+local spGetGroundHeight     = Spring.GetGroundHeight
+local spGetUnitLosState     = Spring.GetUnitLosState
+local max                   = math.max
+local LOS_INLOS = 1 -- LOS state bit, see rts/Sim/Units/Unit.h
+
 local function UpdateUnit(unitID, data, index, isEnemy)
-	if not Spring.ValidUnitID(unitID) then
+	if not spValidUnitID(unitID) then
 		return true
 	end
-	local x, y, z = Spring.GetUnitViewPosition(unitID, true)
+	local x, y, z = spGetUnitViewPosition(unitID, true)
 	data[1] = x
-	if not data[1] then
+	if not x then
 		return true
 	end
 	data[2] = y
 	data[3] = z
-	data[4] = math.max(Spring.GetGroundHeight(x,z), 0)
+	data[4] = max(spGetGroundHeight(x,z), 0)
 	if isEnemy then
-		local losState = (enemy_air_radar_only or enemy_water_radar_only) and Spring.GetUnitLosState(unitID)
-		losState = losState and losState.los
+		-- The raw (number) form of GetUnitLosState does not create a table. The table form has
+		-- los = true exactly when the INLOS bit is set (kept by the engine's raw mask) and no los
+		-- field otherwise, so data[5] stays true, nil or false (no radar-only option) as before.
+		local losState = (enemy_air_radar_only or enemy_water_radar_only) and spGetUnitLosState(unitID, nil, true)
+		if losState then
+			losState = (losState % 2 == LOS_INLOS) or nil
+		end
 		data[5] = losState
 		if not IterableMap.Get(enemyDraw, unitID) then
 			local airDraw, waterDraw, highDraw = GetEnemyDraw(data)
@@ -356,6 +359,9 @@ end
 
 local function DrawUnit(unitID, data, index, isEnemy)
 	if not (data and data[1]) then
+		return true
+	end
+	if Spring.GetUnitNoDraw(unitID) then
 		return true
 	end
 	UpdateUnit(unitID, data, index, isEnemy, true)
