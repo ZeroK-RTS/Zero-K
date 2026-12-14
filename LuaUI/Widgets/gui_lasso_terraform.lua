@@ -1909,7 +1909,7 @@ function widget:KeyRelease(key)
 	end
 end
 
-function widget:KeyPress(key, mods)
+function widget:KeyPress(key, mods, isRepeat)
 	
 	if key == KEYSYMS.ESCAPE then
 		if drawingLasso or setHeight or drawingRamp or simpleDrawingRamp or drawingRectangle or placingRectangle then
@@ -1925,6 +1925,10 @@ function widget:KeyPress(key, mods)
 		(terraform_type == 4 and (setHeight or drawingRamp or simpleDrawingRamp or drawingRectangle)) or
 		(terraform_type == 5 and (drawingLasso or drawingRectangle))
 	) then
+		if isRepeat then
+			-- Space is also held to insert the command into the queue.
+			return true
+		end
 		volumeSelection = volumeSelection+1
 		if volumeSelection > 2 then
 			volumeSelection = 0
@@ -1933,6 +1937,9 @@ function widget:KeyPress(key, mods)
 	end
 	
 	if key == KEYSYMS.SPACE and terraform_type == 6 then
+		if isRepeat then
+			return true
+		end
 		volumeSelection = volumeSelection+1
 		if volumeSelection > 1 then
 			volumeSelection = 0
