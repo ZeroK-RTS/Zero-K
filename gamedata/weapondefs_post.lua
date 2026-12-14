@@ -23,12 +23,8 @@ end
 
 VFS.FileExists = VFS.FileExists or function() return false end -- unitdef exporter compatibility
 
---[[ This lets mutators add a bit of weapondefs_post processing without
-     losing access to future gameside updates to weapondefs_post. ]]
-local MODSIDE_POSTS_FILEPATH = 'gamedata/weapondefs_mod.lua'
-if VFS.FileExists(MODSIDE_POSTS_FILEPATH, VFS.GAME) then
-	VFS.Include(MODSIDE_POSTS_FILEPATH, nil, VFS.GAME)
-end
+local IncludeModPosts = VFS.Include('gamedata/modposts.lua', nil, VFS.GAME)
+IncludeModPosts('gamedata/weapondefs_mod', VFS.Include)
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
