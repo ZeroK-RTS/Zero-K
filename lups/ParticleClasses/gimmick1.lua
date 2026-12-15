@@ -61,15 +61,25 @@ function SantaHat:EndDraw()
 	--gl.Culling(false)
 end
 
+local hatMaterial = {
+	ambient   = {},
+	specular  = {1,1,1,1},
+	shininess = 65,
+}
+
+local trimMaterial = {
+	ambient   = {0.5,0.5,0.5,1},
+	diffuse   = {1,1,1,1},
+	specular  = {1,1,1,1},
+	shininess = 120,
+}
+
 function SantaHat:Draw()
-	--gl.Color(self.color)
 	local color = self.color
-	gl.Material({
-		ambient   = {color[1]*0.68,color[2]*0.68,color[3]*0.68,color[4]},
-		diffuse   = color,
-		specular  = {1,1,1,1},
-		shininess = 65,
-	})
+	local ambient = hatMaterial.ambient
+	ambient[1], ambient[2], ambient[3], ambient[4] = color[1]*0.68, color[2]*0.68, color[3]*0.68, color[4]
+	hatMaterial.diffuse = color
+	gl.Material(hatMaterial)
 
 	gl.PushMatrix()
 	local pos  = self.pos
@@ -83,12 +93,7 @@ function SantaHat:Draw()
 	gl.PopMatrix()
 
 	gl.Color(1,1,1,1)
-	gl.Material({
-		ambient   = {0.5,0.5,0.5,1},
-		diffuse   = {1,1,1,1},
-		specular  = {1,1,1,1},
-		shininess = 120,
-	})
+	gl.Material(trimMaterial)
 
 	gl.PushMatrix()
 	gl.Translate(0,self.height,0)
