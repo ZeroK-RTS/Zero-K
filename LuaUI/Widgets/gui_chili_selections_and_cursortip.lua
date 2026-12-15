@@ -803,7 +803,7 @@ local function GetUnitShieldRegenString(unitID, ud)
 	if math.abs(math.ceil(regen) - regen) < 0.05 then
 		return " (" .. sign .. math.ceil(regen - 0.2) .. ")"
 	end
-	return " (" .. sign .. strFormat("%+.1f", regen) .. ")"
+	return " (" .. sign .. strFormat("%.1f", regen) .. ")"
 end
 
 local function IsUnitInLos(unitID)
@@ -2290,7 +2290,6 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 		else
 			unitDesc:SetText((featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
 		end
-		unitDesc:Invalidate()
 		local health = getunithea
 		
 		if econStructureDefs[unitDefID].isWind then
@@ -2389,9 +2388,13 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 				unitImage.tooltip = GetSingleUnitSelectionTooltip(ud, unitDefID)
 			end
 
-			unitImage.file = WG.GetRectangleBuildTexture(ud)
-			unitImage.file2 = GetUnitBorder(unitDefID)
-			unitImage:Invalidate()
+			local texture = WG.GetRectangleBuildTexture(ud)
+			local border = GetUnitBorder(unitDefID)
+			if unitImage.file ~= texture or unitImage.file2 ~= border then
+				unitImage.file = texture
+				unitImage.file2 = border
+				unitImage:Invalidate()
+			end
 
 			local unitCost = math.floor(GetUnitCost(unitID, unitDefID) or 0)
 			local smallCostDisplay = unitCost
@@ -2413,7 +2416,6 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 			else
 				unitDesc:SetText((featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
 			end
-			unitDesc:Invalidate()
 			
 			local unitName = (featureID and GetHumanNameForWreck or GetHumanName)(ud, unitID)
 			unitNameUpdate(true, unitName, Spring.Utilities.GetUnitIcon(unitDefID))
@@ -2649,7 +2651,6 @@ local function GetTooltipWindow()
 			return false
 		end
 		textTooltip:SetText(text)
-		textTooltip:Invalidate()
 		textTooltip:SetVisibility(true)
 		unitDisplay.SetVisible(false)
 		return true

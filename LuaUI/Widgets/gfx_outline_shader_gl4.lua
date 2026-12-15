@@ -15,7 +15,6 @@ local myvisibleUnits = {} -- table of unitID : unitDefID
 local resurrectionHalosVBO = nil
 local resurrectionHalosShader = nil
 local luaShaderDir = "LuaUI/Widgets/Include/"
---local texture = 'LuaUI/Images/halo.dds'
 local internalDisabled = false
 
 local BAR_COMPAT = Script.IsEngineMinVersion(105, 0, 500)
@@ -52,27 +51,7 @@ local SUBTLE_MIN = 50
 local SUBTLE_MAX = 3500
 
 local shaderConfig = {
-	TRANSPARENCY = 1, -- transparency of the stuff drawn
-	HEIGHTOFFSET = 0, -- Additional height added to everything
-	ANIMATION = 0, -- set to 0 if you dont want animation
-	INITIALSIZE = 1, -- What size the stuff starts off at when spawned
-	GROWTHRATE = 4, -- How fast it grows to full size
-	BREATHERATE = 30.0, -- how fast it periodicly grows
-	BREATHESIZE = 0, -- how much it periodicly grows
-	TEAMCOLORIZATION = 1.0, -- not used yet
 	CLIPTOLERANCE = 2, -- At 1.0 it wont draw at units just outside of view (may pop in), 1.1 is a good safe amount
-	USETEXTURE = 0, -- 1 if you want to use textures (atlasses too!) , 0 if not
-	BILLBOARD = 1, -- 1 if you want camera facing billboards, 0 is flat on ground
-	POST_ANIM = " ", -- what you want to do in the animation post function (glsl snippet, see shader source)
-	POST_VERTEX = "v_color = v_color;", -- noop
-	POST_GEOMETRY = "gl_Position.z = (gl_Position.z) - 256.0 / (gl_Position.w);",	--"g_uv.zw = dataIn[0].v_parameters.xy;", -- noop
-	POST_SHADING = "fragColor.rgba = texcolor;",
-	MAXVERTICES = 4, -- The max number of vertices we can emit, make sure this is consistent with what you are trying to draw (tris 3, quads 4, corneredrect 8, circle 64
-	--USE_CIRCLES = 1, -- set to nil if you dont want circles
-	--USE_CORNERRECT = 1, -- set to nil if you dont want cornerrect
-	--USE_TRIANGLES = 1,
-	FULL_ROTATION = 0, -- the primitive is fully rotated in the units plane
-	DISCARD = 0, -- Enable alpha threshold to discard fragments below 0.01
 	--DEBUGEDGES = 1, -- set to non-nil to debug the size of the rectangles
 	USEQUATERNIONS = Engine.FeatureSupport.transformsInGL4 and "1" or "0",
 }
@@ -258,7 +237,7 @@ local luaShaderDir = "LuaUI/Widgets/Include/"
 local LuaShader = VFS.Include(luaShaderDir.."LuaShader.lua")
 VFS.Include(luaShaderDir.."instancevbotable.lua")
 
-local vsSrc =  [[
+local vsSrc = [[
 #version 420
 #extension GL_ARB_uniform_buffer_object : require
 #extension GL_ARB_shader_storage_buffer_object : require
@@ -266,12 +245,9 @@ local vsSrc =  [[
 
 #line 5000
 
-layout (location = 0) in vec4 lengthwidthcornerheight;
-layout (location = 1) in uint teamID;
-layout (location = 2) in uint numvertices;
-layout (location = 3) in vec4 parameters; // lifestart, ismine
-layout (location = 4) in vec4 uvoffsets; // this is optional, for using an Atlas
-layout (location = 5) in uvec4 instData;
+layout (location = 0) in vec4 cornerUV;       // xy: quad corner offset (-0.5..0.5), zw: uv (0..1)
+layout (location = 1) in vec4 rectSizeHeight; // x: drawRectX, y: drawRectY, z: height offset, w: unused
+layout (location = 2) in uvec4 instData;
 
 //__ENGINEUNIFORMBUFFERDEFS__
 //__DEFINES__
@@ -299,21 +275,11 @@ layout(std140, binding=1) readonly buffer UniformsBuffer {
 
 #line 10000
 
-uniform float addRadius;
 uniform float iconDistance;
+uniform float expandY;
 
 out DataVS {
-	uint v_numvertices;
-	float v_rotationY;
-	vec4 v_color;
-	vec4 v_lengthwidthcornerheight;
-	vec4 v_centerpos;
-	vec4 v_uvoffsets;
-	vec4 v_parameters;
-	float v_cameraDistance;
-	#if (FULL_ROTATION == 1)
-		mat3 v_fullrotation;
-	#endif
+	vec2 v_uv;
 };
 
 #if USEQUATERNIONS == 0
@@ -330,172 +296,41 @@ bool vertexClipped(vec4 clipspace, float tolerance) {
 
 void main()
 {
-	uint baseIndex = instData.x; // this tells us which unit matrix to find
-	#if USEQUATERNIONS == 0	
-		mat4 modelMatrix = UnitPieces[baseIndex]; // This gives us the models  world pos and rot matrix
+	#if USEQUATERNIONS == 0
+		vec3 centerpos = UnitPieces[instData.x][3].xyz;
 	#else
-		Transform modelWorldTX = GetModelWorldTransform(instData.x);
-		mat4 modelMatrix = TransformToMatrix(modelWorldTX);
+		vec3 centerpos = GetModelWorldTransform(instData.x).trSc.xyz;
 	#endif
 
-	gl_Position = cameraViewProj * vec4(modelMatrix[3].xyz, 1.0); // We transform this vertex into the center of the model
-	v_rotationY = atan(modelMatrix[0][2], modelMatrix[0][0]); // we can get the euler Y rot of the model from the model matrix
-	v_uvoffsets = uvoffsets;
-	v_parameters = parameters;
-	v_color = teamColor[teamID];  // We can lookup the teamcolor right here
-	v_centerpos = vec4( modelMatrix[3].xyz, 1.0); // We are going to pass the centerpoint to the GS
-	v_lengthwidthcornerheight = lengthwidthcornerheight;
-	#if (ANIMATION == 1)
-		float animation = clamp(((timeInfo.x + timeInfo.w) - parameters.x)/GROWTHRATE + INITIALSIZE, INITIALSIZE, 1.0) + sin((timeInfo.x)/BREATHERATE)*BREATHESIZE;
-		v_lengthwidthcornerheight.xy *= animation; // modulate it with animation factor
-	#endif
-	POST_ANIM
-	v_numvertices = numvertices;
-	if (vertexClipped(gl_Position, CLIPTOLERANCE)) v_numvertices = 0; // Make no primitives on stuff outside of screen
-	// TODO: take into account size of primitive before clipping
+	vec4 clipCenter = cameraViewProj * vec4(centerpos, 1.0);
+	float cameraDistance = length(cameraViewInv[3].xyz - centerpos);
 
-	// this sets the num prims to 0 for units further from cam than iconDistance
-	v_cameraDistance = length((cameraViewInv[3]).xyz - v_centerpos.xyz);
-	if (v_cameraDistance > iconDistance) v_numvertices = 0;
+	bool culled =
+		vertexClipped(clipCenter, CLIPTOLERANCE) ||
+		cameraDistance > iconDistance ||
+		dot(centerpos, centerpos) < 1.0 || // center at (0,0,0) means matrix is not yet populated
+		((uni[instData.y].composite & 0x00000003u) < 1u); // drawFlag == 1 when unit is drawn as full model
 
-	if (dot(v_centerpos.xyz, v_centerpos.xyz) < 1.0) v_numvertices = 0; // if the center pos is at (0,0,0) then we probably dont have the matrix yet for this unit, because it entered LOS but has not been drawn yet.
-
-	v_centerpos.y += HEIGHTOFFSET; // Add some height to ensure above groundness
-	v_centerpos.y += lengthwidthcornerheight.w; // Add per-instance height offset
-	#if (FULL_ROTATION == 1)
-		v_fullrotation = mat3(modelMatrix);
-	#endif
-	if ((uni[instData.y].composite & 0x00000003u) < 1u ) v_numvertices = 0u; // this checks the drawFlag of wether the unit is actually being drawn (this is ==1 when then unit is both visible and drawn as a full model (not icon)) 
-	// TODO: allow overriding this check, to draw things even if unit (like a building) is not drawn
-	POST_VERTEX
-}
-]]
-
-local gsSrc = [[
-#version 330
-#extension GL_ARB_uniform_buffer_object : require
-#extension GL_ARB_shading_language_420pack: require
-//__ENGINEUNIFORMBUFFERDEFS__
-//__DEFINES__
-layout(points) in;
-layout(triangle_strip, max_vertices = MAXVERTICES) out;
-#line 20000
-
-uniform float addRadius;
-uniform float iconDistance;
-
-in DataVS {
-	uint v_numvertices;
-	float v_rotationY;
-	vec4 v_color;
-	vec4 v_lengthwidthcornerheight;
-	vec4 v_centerpos;
-	vec4 v_uvoffsets;
-	vec4 v_parameters;
-	float v_cameraDistance;
-	#if (FULL_ROTATION == 1)
-		mat3 v_fullrotation;
-	#endif
-} dataIn[];
-
-out DataGS {
-	vec4 g_color;
-	vec4 g_uv;
-	float g_cameraDistance;
-};
-
-mat3 rotY;
-vec4 centerpos;
-vec4 uvoffsets;
-
-// This function takes in a set of UV coordinates [0,1] and tranforms it to correspond to the correct UV slice of an atlassed texture
-vec2 transformUV(float u, float v){// this is needed for atlassing
-	//return vec2(uvoffsets.p * u + uvoffsets.q, uvoffsets.s * v + uvoffsets.t); old
-	float a = uvoffsets.t - uvoffsets.s;
-	float b = uvoffsets.q - uvoffsets.p;
-	return vec2(uvoffsets.s + a * u, uvoffsets.p + b * v);
-}
-
-void offsetVertex4( float x, float y, float z, float u, float v){
-	g_uv.xy = transformUV(u,v);
-	vec3 primitiveCoords = vec3(x,y,z);
-	vec3 vecnorm = normalize(primitiveCoords);
-	gl_Position = cameraViewProj * vec4(centerpos.xyz + rotY * ( addRadius * vecnorm + primitiveCoords ), 1.0);
-	g_uv.zw = dataIn[0].v_parameters.zw;
-	POST_GEOMETRY
-	EmitVertex();
-}
-#line 22000
-void main(){
-	uint numVertices = dataIn[0].v_numvertices;
-	centerpos = dataIn[0].v_centerpos;
-	g_cameraDistance = dataIn[0].v_cameraDistance;
-	#if (BILLBOARD == 1 )
-		rotY = mat3(cameraViewInv[0].xyz,cameraViewInv[2].xyz, cameraViewInv[1].xyz); // swizzle cause we use xz
-	#else
-		#if (FULL_ROTATION == 1)
-			rotY = dataIn[0].v_fullrotation; // Use the units true rotation
-		#else
-			rotY = rotation3dY(-1*dataIn[0].v_rotationY); // Create a rotation matrix around Y from the unit's rotation
-		#endif
-	#endif
-
-	g_color = dataIn[0].v_color;
-
-	uvoffsets = dataIn[0].v_uvoffsets; // if an atlas is used, then use this, otherwise dont
-
-	float length = dataIn[0].v_lengthwidthcornerheight.x;
-	float width = dataIn[0].v_lengthwidthcornerheight.y;
-	float cs = dataIn[0].v_lengthwidthcornerheight.z;
-	float height = dataIn[0].v_lengthwidthcornerheight.w;
-	#ifdef USE_TRIANGLES
-		if (numVertices == uint(3)){ // triangle pointing "forward"
-			offsetVertex4(0.0, 0.0, length, 0.5, 1.0); // xyz uv
-			offsetVertex4(-0.866 * width, 0.0, -0.5 * length, 0.0, 0.0);
-			offsetVertex4(0.866* width, 0.0, -0.5 * length, 1.0, 0.0);
-			EndPrimitive();
-		}
-	#endif
-	if (numVertices == uint(4)){ // A quad
-		offsetVertex4( width * 0.5, 0.0,  length * 0.5, 0.0, 1.0);
-		offsetVertex4( width * 0.5, 0.0, -length * 0.5, 0.0, 0.0);
-		offsetVertex4(-width * 0.5, 0.0,  length * 0.5, 1.0, 1.0);
-		offsetVertex4(-width * 0.5, 0.0, -length * 0.5, 1.0, 0.0);
-		EndPrimitive();
+	if (culled) {
+		gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+		v_uv = vec2(0.0);
+		return;
 	}
-	#ifdef USE_CORNERRECT
-		if (numVertices == uint(2)){ // A quad with chopped off corners
-			float csuv = (cs / (length + width))*2.0;
-			offsetVertex4( - width * 0.5 , 0.0,  - length * 0.5 + cs, 0, csuv); // bottom left
-			offsetVertex4( - width * 0.5 , 0.0,  + length * 0.5 - cs, 0, 1.0 - csuv); // top left
-			offsetVertex4( - width * 0.5 + cs, 0.0,  - length * 0.5 , csuv, 0); // bottom left
-			offsetVertex4( - width * 0.5 + cs, 0.0,  + length * 0.5, csuv, 1.0); // top left
-			offsetVertex4( + width * 0.5 - cs, 0.0,  - length * 0.5 , 1.0 - csuv, 0.0); // bottom right
-			offsetVertex4( + width * 0.5 - cs, 0.0,  + length * 0.5 ,1.0 - csuv, 1.0 ); // top right
-			offsetVertex4( + width * 0.5 , 0.0,  - length * 0.5 + cs , 1.0 , csuv ); // bottom right
-			offsetVertex4( + width * 0.5 , 0.0,  + length * 0.5 - cs , 1.0 -csuv , 1.0 ); // top right
-			EndPrimitive();
-		}
-	#endif
-	#ifdef USE_CIRCLES
-		if (numVertices > uint(5)) { //A circle with even subdivisions
-			numVertices = min(numVertices,62u); // to make sure that we dont emit more than 64 vertices
-			//left most vertex
-			offsetVertex4(- width * 0.5, 0.0,  0, 0.0, 0.5);
-			int numSides = int(numVertices) / 2;
-			//for each phi in (-PI/2, Pi/2) omit the first and last one
-			for (int i = 1; i < numSides; i++){
-				float phi = ((i * 3.141592) / numSides) -  1.5707963;
-				float sinphi = sin(phi);
-				float cosphi = cos(phi);
-				offsetVertex4( width * 0.5 * sinphi, 0.0,  length * 0.5 * cosphi, sinphi*0.5 + 0.5, cosphi * 0.5 + 0.5);
-				offsetVertex4( width * 0.5 * sinphi, 0.0,  -length * 0.5 * cosphi, sinphi*0.5 + 0.5, cosphi *(-0.5) + 0.5);
-			}
-			// add right most vertex
-			offsetVertex4(width * 0.5, 0.0,  0, 1.0, 0.5);
-			EndPrimitive();
-		}
-	#endif
+
+	centerpos.y += rectSizeHeight.z;
+
+	vec3 worldOffset =
+		cameraViewInv[0].xyz * (cornerUV.x * rectSizeHeight.x) +
+		cameraViewInv[1].xyz * (cornerUV.y * rectSizeHeight.y);
+
+	gl_Position = cameraViewProj * vec4(centerpos + worldOffset, 1.0);
+	if (expandY > 0.0) {
+		gl_Position.y += sign(cornerUV.y) * (expandY * 2.0 / viewGeometry.y) * gl_Position.w;
+		gl_Position.z = 0.5 * gl_Position.w;
+	} else {
+		gl_Position.z = gl_Position.z - 256.0 / gl_Position.w;
+	}
+	v_uv = cornerUV.zw;
 }
 ]]
 
@@ -508,119 +343,147 @@ local fsSrc =
 //__DEFINES__
 
 #line 30000
-uniform float addRadius;
-uniform float iconDistance;
 uniform float outlineWidth;
-in DataGS {
-	vec4 g_color;
-	vec4 g_uv;
-	float g_cameraDistance; 
+in DataVS {
+	vec2 v_uv;
 };
 
-uniform sampler2D DrawPrimitiveAtUnitTexture;
 uniform sampler2D mapDepths;
 uniform sampler2D modelDepths;
 uniform sampler2D modelMisc;
+uniform sampler2D horizDistTex;
 
-uniform float stencilPass = 0.0; // 1 if we are stenciling
+// 0 = stencil mark, 1 = single-pass 2D circle (small radius),
+// 2 = horizontal 1D nearest-unit pass (into R8 FBO),
+// 3 = vertical 1D exact Euclidean distance pass (reads horizDistTex)
+uniform int passMode = 0;
 out vec4 fragColor;
+
+bool isVisibleUnit(vec2 uv) {
+	if (textureLod(modelMisc, uv, 0.0).g > 0.5) {
+		return textureLod(mapDepths, uv, 0.0).x > textureLod(modelDepths, uv, 0.0).x;
+	}
+	return false;
+}
 
 void main(void)
 {
-	vec4 texcolor = vec4(1.0);
-	#if (USETEXTURE == 1)
-		texcolor = texture(DrawPrimitiveAtUnitTexture, g_uv.xy);
-	#endif
-	fragColor.rgba = vec4(g_color.rgb * texcolor.rgb + addRadius, texcolor.a * TRANSPARENCY + addRadius);
-	POST_SHADING
-	//fragColor.rgba = vec4(1.0);
-	#if (DISCARD == 1)
-	//	if (fragColor.a < 0.01) discard;
-	#endif
-	
+	if (passMode == 0) {
+		fragColor = vec4(1.0);
+		return;
+	}
+
 	int resolution = int(ceil(outlineWidth)) + 3;
 	float sqrtdist = outlineWidth * 1.4241;
-	
-	vec2 screenUV = gl_FragCoord.xy/ viewGeometry.xy;
-	float mapdepth = texture(mapDepths, screenUV).x;
-	float modeldepth = texture(modelDepths, screenUV).x;
-	
-	float fulldepth = min(mapdepth, modeldepth); 
-	
-	float my_misctexvalue = texture(modelMisc, screenUV).g;
-	float deltadepth = max(mapdepth - modeldepth, 0.0);
-	
-	//if (deltadepth > 0.0) discard; // we hit a model, bail!
-	//if ((modeldepth < 1.0) && (mapdepth > modeldepth)) discard; // model occluded behind map
-	
-	if (stencilPass > 0.5){
-		float nearest = (outlineWidth*20 + 1) * (outlineWidth*20 + 1) ;
-		vec2 viewGeometryInv = 1.0 / viewGeometry.xy;
-		
-		if (deltadepth > 0.0 && my_misctexvalue > 0.5) {
-			for (int x = -1; x <= 1; x++){
-				vec2 pixeloffset = vec2(float(x), float(0));
-				vec2 screendelta = pixeloffset * viewGeometryInv;
-				
-				float misctexvalue = texture(modelMisc, screenUV+ screendelta).g;
-				float mapd = texture(mapDepths, screenUV+ screendelta).x;
-				float modd = texture(modelDepths, screenUV + screendelta).x;
-				float dd = max(mapd - modd, 0.0);
-				if (misctexvalue > 0.5 && dd == 0) {
-					nearest = min(nearest, abs(x)); 
-				}
-			}
-			for (int y = -1; y <= 1; y++){
-				vec2 pixeloffset = vec2(float(0), float(y));
-				vec2 screendelta = pixeloffset * viewGeometryInv;
-				
-				float misctexvalue = texture(modelMisc, screenUV+ screendelta).g;
-				float mapd = texture(mapDepths, screenUV+ screendelta).x;
-				float modd = texture(modelDepths, screenUV + screendelta).x;
-				float dd = max(mapd - modd, 0.0);
-				if (misctexvalue > 0.5 && dd == 0) {
-					nearest = min(nearest, abs(y)); 
-				}
-			}
-			nearest = sqrt(nearest);
-			
-			fragColor.rgba = vec4(vec3(0.0), (1.0 - nearest * 1.5 / outlineWidth));
-		} else {
-			// alpha = 1 - (sqrt(nearest)/sqrtdist)^k is <= 0 for any tap with distSq >= sqrtdist^2,
-			// and the UNORM target clamps alpha to 0 before blending -> such taps never change the output.
-			int searchRadius = min(int(ceil(sqrtdist)), resolution);
-			float maxDistSq = sqrtdist * sqrtdist;
-			for (int x = -searchRadius; x <= searchRadius; x++){
-				for (int y = -searchRadius; y <= searchRadius; y++){
-					vec2 pixeloffset = vec2(float(x), float(y));
-					float distSq = dot(pixeloffset, pixeloffset);
-					if (distSq >= maxDistSq) continue;
-					vec2 screendelta = pixeloffset * viewGeometryInv;
-					
-					float misctexvalue = textureLod(modelMisc, screenUV + screendelta, 0.0).g;
-					if (misctexvalue > 0.5) {
-						float mapd = textureLod(mapDepths, screenUV + screendelta, 0.0).x;
-						float modd = textureLod(modelDepths, screenUV + screendelta, 0.0).x;
-						if (mapd > modd) nearest = min(nearest, distSq);
-					}
-				}
-			}
-			nearest = sqrt(nearest);
+	int searchRadius = min(int(ceil(sqrtdist)), resolution);
 
-			fragColor.rgba = vec4(vec3(0.0), (1.0 - pow((nearest/(sqrtdist)), 1 + int(outlineWidth / 2))));
+	vec2 screenUV = gl_FragCoord.xy / viewGeometry.xy;
+	vec2 viewGeometryInv = 1.0 / viewGeometry.xy;
+
+	if (passMode == 2) {
+		// Exact 1D horizontal nearest-unit distance (0..searchRadius, or 255 if none).
+		if (isVisibleUnit(screenUV)) {
+			fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+			return;
 		}
-		#ifdef DEBUGEDGES
-			// For debuging draw size
-			if (min(g_uv.x, g_uv.y) < 0.05 || max(g_uv.x, g_uv.y) > 0.95){ // we are on the edges
-				fragColor.rgba = vec4(vec3(fract(nearest/16)), 1.0);
-				fragColor.rgba = vec4(vec2(fract(gl_FragCoord.xy*0.1	)),0.0,  0.7);
+		for (int dx = 1; dx <= searchRadius; dx++) {
+			float offX = float(dx) * viewGeometryInv.x;
+			if (isVisibleUnit(vec2(screenUV.x - offX, screenUV.y)) ||
+			    isVisibleUnit(vec2(screenUV.x + offX, screenUV.y))) {
+				fragColor = vec4(float(dx) * (1.0 / 255.0), 0.0, 0.0, 1.0);
+				return;
 			}
-		#endif
-	}else{
-		//fragColor.rgba = vec4(vec2(fract(gl_FragCoord.xy*0.1	)),0.0,  0.3);
+		}
+		fragColor = vec4(1.0, 0.0, 0.0, 1.0);
+		return;
 	}
-	//fragColor.rgba = vec4(texture(modelMisc, screenUV).rgb, 1.0);
-	
+
+	float mapdepth = textureLod(mapDepths, screenUV, 0.0).x;
+	float modeldepth = textureLod(modelDepths, screenUV, 0.0).x;
+	float my_misctexvalue = textureLod(modelMisc, screenUV, 0.0).g;
+	float deltadepth = max(mapdepth - modeldepth, 0.0);
+
+	if (deltadepth > 0.0 && my_misctexvalue > 0.5) {
+		float nearest = (outlineWidth * 20.0 + 1.0) * (outlineWidth * 20.0 + 1.0);
+		vec2 offsets[4] = vec2[4](
+			vec2(-viewGeometryInv.x, 0.0),
+			vec2( viewGeometryInv.x, 0.0),
+			vec2(0.0, -viewGeometryInv.y),
+			vec2(0.0,  viewGeometryInv.y)
+		);
+		for (int i = 0; i < 4; i++) {
+			vec2 uv = screenUV + offsets[i];
+			if (textureLod(modelMisc, uv, 0.0).g > 0.5) {
+				if (textureLod(mapDepths, uv, 0.0).x <= textureLod(modelDepths, uv, 0.0).x) {
+					nearest = 1.0;
+					break;
+				}
+			}
+		}
+		nearest = sqrt(nearest);
+		fragColor.rgba = vec4(vec3(0.0), (1.0 - nearest * 1.5 / outlineWidth));
+	} else if (passMode == 3) {
+		// Exact 1D vertical reduction over horizontal distances:
+		// min_{dy} (dx(x, y+dy)^2 + dy^2) == exact 2D min_{dx,dy} (dx^2 + dy^2).
+		float maxDistSq = sqrtdist * sqrtdist;
+		float dx0 = floor(textureLod(horizDistTex, screenUV, 0.0).r * 255.0 + 0.5);
+		float minDistSq = min(maxDistSq, dx0 * dx0);
+		for (int dy = 1; dy <= searchRadius; dy++) {
+			float dySq = float(dy * dy);
+			if (dySq >= minDistSq) break;
+			float offY = float(dy) * viewGeometryInv.y;
+			float dxU = floor(textureLod(horizDistTex, vec2(screenUV.x, screenUV.y + offY), 0.0).r * 255.0 + 0.5);
+			float dxD = floor(textureLod(horizDistTex, vec2(screenUV.x, screenUV.y - offY), 0.0).r * 255.0 + 0.5);
+			float dxMin = min(dxU, dxD);
+			minDistSq = min(minDistSq, dxMin * dxMin + dySq);
+		}
+		if (minDistSq >= maxDistSq) {
+			fragColor = vec4(0.0);
+		} else {
+			float nearest = sqrt(minDistSq);
+			fragColor.rgba = vec4(vec3(0.0), (1.0 - pow((nearest / sqrtdist), 1 + int(outlineWidth / 2))));
+		}
+	} else {
+		float maxDistSq = sqrtdist * sqrtdist;
+		float minDistSq = maxDistSq;
+		for (int dx = 0; dx <= searchRadius; dx++) {
+			float dxSq = float(dx * dx);
+			if (dxSq >= minDistSq) break;
+			float offX = float(dx) * viewGeometryInv.x;
+			for (int dy = 0; dy <= searchRadius; dy++) {
+				if (dx == 0 && dy == 0) continue;
+				float distSq = dxSq + float(dy * dy);
+				if (distSq >= minDistSq) break;
+				float offY = float(dy) * viewGeometryInv.y;
+				bool hit = isVisibleUnit(vec2(screenUV.x + offX, screenUV.y + offY));
+				if (!hit && dx > 0) {
+					hit = isVisibleUnit(vec2(screenUV.x - offX, screenUV.y + offY));
+				}
+				if (!hit && dy > 0) {
+					hit = isVisibleUnit(vec2(screenUV.x + offX, screenUV.y - offY));
+				}
+				if (!hit && dx > 0 && dy > 0) {
+					hit = isVisibleUnit(vec2(screenUV.x - offX, screenUV.y - offY));
+				}
+				if (hit) {
+					minDistSq = distSq;
+					break;
+				}
+			}
+		}
+		if (minDistSq >= maxDistSq) {
+			fragColor = vec4(0.0);
+		} else {
+			float nearest = sqrt(minDistSq);
+			fragColor.rgba = vec4(vec3(0.0), (1.0 - pow((nearest / sqrtdist), 1 + int(outlineWidth / 2))));
+		}
+	}
+	#ifdef DEBUGEDGES
+		// For debuging draw size
+		if (min(v_uv.x, v_uv.y) < 0.05 || max(v_uv.x, v_uv.y) > 0.95){ // we are on the edges
+			fragColor.rgba = vec4(vec2(fract(gl_FragCoord.xy*0.1	)),0.0,  0.7);
+		}
+	#endif
 }
 ]]
 
@@ -638,55 +501,96 @@ end
 local function InitDrawPrimitiveAtUnit(modifiedShaderConf, DPATname)
 	local engineUniformBufferDefs = LuaShader.GetEngineUniformBufferDefs()
 	local quaternionDefs = LuaShader.GetQuaternionDefs()
-	vsSrc = vsSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
-	vsSrc = vsSrc:gsub("//__QUATERNIONDEFS__", quaternionDefs)
-	fsSrc = fsSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
-	gsSrc = gsSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
-	DrawPrimitiveAtUnitShader =  LuaShader(
+	local definesStr = LuaShader.CreateShaderDefinesString(modifiedShaderConf)
+	local vertexSrc = vsSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
+		:gsub("//__QUATERNIONDEFS__", quaternionDefs)
+		:gsub("//__DEFINES__", definesStr)
+	local fragmentSrc = fsSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineUniformBufferDefs)
+		:gsub("//__DEFINES__", definesStr)
+
+	DrawPrimitiveAtUnitShader = LuaShader(
 		{
-			vertex = vsSrc:gsub("//__DEFINES__", LuaShader.CreateShaderDefinesString(modifiedShaderConf)),
-			fragment = fsSrc:gsub("//__DEFINES__", LuaShader.CreateShaderDefinesString(modifiedShaderConf)),
-			geometry = gsSrc:gsub("//__DEFINES__", LuaShader.CreateShaderDefinesString(modifiedShaderConf)),
+			vertex = vertexSrc,
+			fragment = fragmentSrc,
 			uniformInt = {
-				DrawPrimitiveAtUnitTexture = 0;
 				mapDepths = 1,
 				modelDepths = 2,
-				modelMisc = 3, 
+				modelMisc = 3,
+				horizDistTex = 4,
+				passMode = 0,
 			},
 			uniformFloat = {
-				addRadius = 1,
 				iconDistance = 1,
 				outlineWidth = 1,
+				expandY = 0,
 			},
 		},
 		DPATname .. "Shader GL4"
-	  )
+	)
 	local shaderCompiled = DrawPrimitiveAtUnitShader:Initialize()
 	if not shaderCompiled then
 		goodbye("Failed to compile ".. DPATname .." GL4 ")
 		return
 	end
 
+	local quadVBO = gl.GetVBO(GL.ARRAY_BUFFER, false)
+	if quadVBO == nil then
+		DrawPrimitiveAtUnitShader:Finalize()
+		goodbye("Failed to create quadVBO")
+		return
+	end
+	quadVBO:Define(4, {
+		{id = 0, name = 'cornerUV', size = 4},
+	})
+	quadVBO:Upload({
+		 0.5,  0.5, 0.0, 1.0,
+		 0.5, -0.5, 0.0, 0.0,
+		-0.5,  0.5, 1.0, 1.0,
+		-0.5, -0.5, 1.0, 0.0,
+	})
+
+	local quadIndexVBO = gl.GetVBO(GL.ELEMENT_ARRAY_BUFFER, false)
+	if quadIndexVBO == nil then
+		quadVBO:Delete()
+		DrawPrimitiveAtUnitShader:Finalize()
+		goodbye("Failed to create quadIndexVBO")
+		return
+	end
+	quadIndexVBO:Define(6)
+	quadIndexVBO:Upload({0, 1, 2, 2, 1, 3})
+
 	DrawPrimitiveAtUnitVBO = makeInstanceVBOTable(
 		{
-			{id = 0, name = 'lengthwidthcorner', size = 4},
-			{id = 1, name = 'teamID', size = 1, type = GL.UNSIGNED_INT},
-			{id = 2, name = 'numvertices', size = 1, type = GL.UNSIGNED_INT},
-			{id = 3, name = 'parameters', size = 4},
-			{id = 4, name = 'uvoffsets', size = 4},
-			{id = 5, name = 'instData', size = 4, type = GL.UNSIGNED_INT},
+			{id = 1, name = 'rectSizeHeight', size = 4},
+			{id = 2, name = 'instData', size = 4, type = GL.UNSIGNED_INT},
 		},
 		64, -- maxelements
 		DPATname .. "VBO", -- name
-		5  -- unitIDattribID (instData)
+		2   -- unitIDattribID (instData)
 	)
 	if DrawPrimitiveAtUnitVBO == nil then
+		quadVBO:Delete()
+		quadIndexVBO:Delete()
+		DrawPrimitiveAtUnitShader:Finalize()
 		goodbye("Failed to create DrawPrimitiveAtUnitVBO")
 		return
 	end
 
-	local DrawPrimitiveAtUnitVAO = gl.GetVAO()
-	DrawPrimitiveAtUnitVAO:AttachVertexBuffer(DrawPrimitiveAtUnitVBO.instanceVBO)
+	local DrawPrimitiveAtUnitVAO = makeVAOandAttach(quadVBO, DrawPrimitiveAtUnitVBO.instanceVBO, quadIndexVBO)
+	if DrawPrimitiveAtUnitVAO == nil then
+		quadVBO:Delete()
+		quadIndexVBO:Delete()
+		DrawPrimitiveAtUnitVBO:Delete()
+		DrawPrimitiveAtUnitShader:Finalize()
+		goodbye("Failed to create DrawPrimitiveAtUnitVAO")
+		return
+	end
+
+	-- Anchor the static quad buffers on the instance table so Lua GC cannot
+	-- finalize them while the VAO is alive and resizeInstanceVBOTable()
+	-- reattaches them when growing past maxElements.
+	DrawPrimitiveAtUnitVBO.vertexVBO = quadVBO
+	DrawPrimitiveAtUnitVBO.indexVBO = quadIndexVBO
 	DrawPrimitiveAtUnitVBO.VAO = DrawPrimitiveAtUnitVAO
 	return DrawPrimitiveAtUnitVBO, DrawPrimitiveAtUnitShader
 end
@@ -695,7 +599,6 @@ function widget:VisibleUnitAdded(unitID, unitDefID, unitTeam)
 	if internalDisabled then
 		return
 	end
-	local gf = Spring.GetGameFrame()
 	myvisibleUnits[unitID] = unitDefID
 	local unitData = unitConf[unitDefID]
 	if unitData.seaConfig then
@@ -708,15 +611,11 @@ function widget:VisibleUnitAdded(unitID, unitDefID, unitTeam)
 	pushElementInstance(
 		resurrectionHalosVBO, -- push into this Instance VBO Table
 		{
-			(overrideDrawBoxes and options.overrideDrawBox_y.value) or unitData.drawRectY,
 			(overrideDrawBoxes and options.overrideDrawBox_x.value) or unitData.drawRectX,
-			8,
-			(overrideDrawBoxes and options.overrideDrawBox_yoff.value) or unitData.height,  -- lengthwidthcornerheight
-			0, -- teamID
-			4, -- how many trianges should we make (2 = cornerrect)
-			gf, 0, 0, 0, -- the gameFrame (for animations), and any other parameters one might want to add
-			0, 1, 0, 1, -- These are our default UV atlas tranformations
-			0, 0, 0, 0 -- these are just padding zeros, that will get filled in
+			(overrideDrawBoxes and options.overrideDrawBox_y.value) or unitData.drawRectY,
+			(overrideDrawBoxes and options.overrideDrawBox_yoff.value) or unitData.height,
+			0, -- padding
+			0, 0, 0, 0 -- instData, populated by unitID binding
 		},
 		unitID, -- this is the key inside the VBO TAble,
 		true, -- update existing element
@@ -747,13 +646,106 @@ end
 
 local GL_ALWAYS             = GL.ALWAYS
 local GL_EQUAL              = GL.EQUAL
-local GL_LINE_LOOP          = GL.LINE_LOOP
+local GL_LESS               = GL.LESS
 local GL_KEEP               = 0x1E00 --GL.KEEP
 local GL_REPLACE            = GL.REPLACE
 local GL_DECR               = 0x1E03
+local GL_R8                 = 0x8229
+local GL_DEPTH_COMPONENT24  = 0x81A6
+local GL_COLOR_ATTACHMENT0  = 0x8CE0
 
 local useStencil = true
 local STENCILOPPASS = GL_DECR -- KEEP OR DECR
+local SEPARABLE_MIN_RADIUS = 5
+
+local horizDistTex = nil
+local horizDepthTex = nil
+local horizFBO = nil
+local fboWidth = 0
+local fboHeight = 0
+local fboFailed = false
+
+local function DeleteHorizFBO()
+	if horizFBO then
+		gl.DeleteFBO(horizFBO)
+		horizFBO = nil
+	end
+	if horizDistTex then
+		gl.DeleteTexture(horizDistTex)
+		horizDistTex = nil
+	end
+	if horizDepthTex then
+		gl.DeleteTexture(horizDepthTex)
+		horizDepthTex = nil
+	end
+	fboWidth = 0
+	fboHeight = 0
+end
+
+local function EnsureHorizFBO()
+	if fboFailed or not gl.CreateFBO or not gl.ActiveFBO then
+		return false
+	end
+	local vsx, vsy = gl.GetViewSizes()
+	if vsx <= 0 or vsy <= 0 then
+		return false
+	end
+	if horizFBO and fboWidth == vsx and fboHeight == vsy then
+		return true
+	end
+	DeleteHorizFBO()
+	horizDistTex = gl.CreateTexture(vsx, vsy, {
+		format = GL_R8,
+		border = false,
+		min_filter = GL.NEAREST,
+		mag_filter = GL.NEAREST,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
+	})
+	horizDepthTex = gl.CreateTexture(vsx, vsy, {
+		format = GL_DEPTH_COMPONENT24,
+		border = false,
+		min_filter = GL.NEAREST,
+		mag_filter = GL.NEAREST,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
+	})
+	if not horizDistTex or not horizDepthTex then
+		DeleteHorizFBO()
+		fboFailed = true
+		return false
+	end
+	horizFBO = gl.CreateFBO({
+		color0 = horizDistTex,
+		depth = horizDepthTex,
+		drawbuffers = { GL_COLOR_ATTACHMENT0 },
+	})
+	if not horizFBO or not gl.IsValidFBO(horizFBO) then
+		DeleteHorizFBO()
+		fboFailed = true
+		return false
+	end
+	fboWidth = vsx
+	fboHeight = vsy
+	return true
+end
+
+local function DrawHorizPass(expandY)
+	gl.ColorMask(true, true, true, true)
+	gl.DepthMask(true)
+	gl.Clear(GL.COLOR_BUFFER_BIT, 1.0, 0.0, 0.0, 1.0)
+	gl.Clear(GL.DEPTH_BUFFER_BIT)
+
+	gl.Blending(false)
+	gl.StencilTest(false)
+	-- All quads write constant clip depth (0.5 * w) with GL.LESS so hardware
+	-- early-Z deduplicates overlapping quads in a single draw call.
+	gl.DepthTest(GL_LESS)
+
+	resurrectionHalosShader:SetUniform("expandY", expandY)
+	resurrectionHalosShader:SetUniformInt("passMode", 2)
+	resurrectionHalosVBO.VAO:DrawElements(GL.TRIANGLES, 6, 0, resurrectionHalosVBO.usedElements)
+end
 
 function widget:DrawWorld()
 	if (options.disableWithUi.value and Spring.IsGUIHidden()) or internalDisabled then
@@ -761,15 +753,24 @@ function widget:DrawWorld()
 	end
 
 	if resurrectionHalosVBO.usedElements > 0 then
-		--gl.Texture(0, texture)
-		gl.Texture(1, "$map_gbuffer_zvaltex")-- Texture file
-		gl.Texture(2, "$model_gbuffer_zvaltex")-- Texture file
-		gl.Texture(3, "$model_gbuffer_misctex")-- Texture file
+		local outlineWidth = GetThicknessWithZoomScale()
+		local searchRadius = math.min(math.ceil(outlineWidth * 1.4241), math.ceil(outlineWidth) + 3)
+		local useSeparable = useStencil and (searchRadius >= SEPARABLE_MIN_RADIUS) and EnsureHorizFBO()
+
+		gl.Texture(1, "$map_gbuffer_zvaltex")
+		gl.Texture(2, "$model_gbuffer_zvaltex")
+		gl.Texture(3, "$model_gbuffer_misctex")
 		resurrectionHalosShader:Activate()
-			resurrectionHalosShader:SetUniform("iconDistance", 99999) -- pass
-			resurrectionHalosShader:SetUniform("addRadius", 0)
-			resurrectionHalosShader:SetUniform("outlineWidth", GetThicknessWithZoomScale())
-		
+		resurrectionHalosShader:SetUniform("iconDistance", 99999)
+		resurrectionHalosShader:SetUniform("outlineWidth", outlineWidth)
+
+		if useSeparable then
+			gl.ActiveFBO(horizFBO, DrawHorizPass, searchRadius + 1)
+			gl.Texture(4, horizDistTex)
+		end
+
+		resurrectionHalosShader:SetUniform("expandY", 0.0)
+
 		if useStencil then -- https://learnopengl.com/Advanced-OpenGL/Stencil-testing
 			gl.DepthMask(false)
 			
@@ -781,33 +782,41 @@ function widget:DrawWorld()
 			
 			gl.StencilFunc(GL_ALWAYS, 1, 1) -- Always Passes, 1 Bit Plane, 1 As Mask
 			gl.StencilOp(GL_KEEP, GL_KEEP, GL_REPLACE) -- Set The Stencil Buffer To 1 Where Draw Any Polygon
-			--glStencilOp(GLenum sfail, GLenum dpfail, GLenum dppass) 
 			
-			resurrectionHalosShader:SetUniform("stencilPass", 0)
-			resurrectionHalosVBO.VAO:DrawArrays(GL.POINTS, resurrectionHalosVBO.usedElements)
+			resurrectionHalosShader:SetUniformInt("passMode", 0)
+			resurrectionHalosVBO.VAO:DrawElements(GL.TRIANGLES, 6, 0, resurrectionHalosVBO.usedElements)
 		
 			-- SECOND PASS
 			gl.ColorMask(true, true, true, true)
 		
 			gl.StencilFunc(GL_EQUAL, 1, 1)
-			gl.StencilOp(GL_KEEP, STENCILOPPASS, STENCILOPPASS	)
-			resurrectionHalosShader:SetUniform("stencilPass", 1.0)
-			resurrectionHalosVBO.VAO:DrawArrays(GL.POINTS, resurrectionHalosVBO.usedElements)
+			gl.StencilOp(GL_KEEP, STENCILOPPASS, STENCILOPPASS)
+			resurrectionHalosShader:SetUniformInt("passMode", useSeparable and 3 or 1)
+			resurrectionHalosVBO.VAO:DrawElements(GL.TRIANGLES, 6, 0, resurrectionHalosVBO.usedElements)
 		else
-			gl.DepthTest(false) -- dont do depth testing either
+			gl.DepthTest(false)
 			gl.DepthMask(false)
-			resurrectionHalosShader:SetUniform("stencilPass", 1.0)
-			resurrectionHalosVBO.VAO:DrawArrays(GL.POINTS, resurrectionHalosVBO.usedElements)
+			resurrectionHalosShader:SetUniformInt("passMode", 1)
+			resurrectionHalosVBO.VAO:DrawElements(GL.TRIANGLES, 6, 0, resurrectionHalosVBO.usedElements)
 		end
 		
-		gl.Clear( GL.STENCIL_BUFFER_BIT)
+		gl.Clear(GL.STENCIL_BUFFER_BIT)
 		resurrectionHalosShader:Deactivate()
-		gl.Texture(0, false)
-		gl.Texture(1, false)-- Texture file
-		gl.Texture(2, false)-- Texture file
-		gl.Texture(3, false)-- Texture file
+		if useSeparable then
+			gl.Texture(4, false)
+		end
+		gl.Texture(1, false)
+		gl.Texture(2, false)
+		gl.Texture(3, false)
 		
 		gl.StencilTest(false)
+	end
+end
+
+function widget:ViewResize()
+	fboFailed = false
+	if horizFBO then
+		EnsureHorizFBO()
 	end
 end
 
@@ -817,6 +826,9 @@ function widget:Initialize()
 		return
 	end
 	resurrectionHalosVBO, resurrectionHalosShader = InitDrawPrimitiveAtUnit(shaderConfig, "ResurrectionHalos")
+	if not resurrectionHalosVBO then
+		return
+	end
 	
 	if WG['unittrackerapi'] and WG['unittrackerapi'].visibleUnits then 
 		local visibleUnits =  WG['unittrackerapi'].visibleUnits
@@ -825,4 +837,24 @@ function widget:Initialize()
 		end
 	end
 	hello()
+end
+
+function widget:Shutdown()
+	DeleteHorizFBO()
+	if resurrectionHalosVBO then
+		if resurrectionHalosVBO.vertexVBO then
+			resurrectionHalosVBO.vertexVBO:Delete()
+			resurrectionHalosVBO.vertexVBO = nil
+		end
+		if resurrectionHalosVBO.indexVBO then
+			resurrectionHalosVBO.indexVBO:Delete()
+			resurrectionHalosVBO.indexVBO = nil
+		end
+		resurrectionHalosVBO:Delete()
+		resurrectionHalosVBO = nil
+	end
+	if resurrectionHalosShader then
+		resurrectionHalosShader:Finalize()
+		resurrectionHalosShader = nil
+	end
 end

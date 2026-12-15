@@ -287,9 +287,12 @@ local function UpdateUnitCollisionData(unitID, unitDefID, scales, force)
 		volumeType = 0 -- Set to ellipsoid to allow for stretching.
 	end
 	
-	-- Spheres poke more above the ground to give them more vulnerabilty.
+	-- Spheres and ellipsoids poke more above the ground to give them more vulnerabilty.
 	-- Otherwise only the tip would show. Other volumes show the entire surface area because they are prisms.
-	local scaleOff = scaleY - volumeBelow - ((isSphere and 8) or 2)
+	-- Weapons aim at least 2 elmos above the average ground height next to the unit (engine), so on uneven
+	-- ground they shoot over an ellipsoid that only shows 2 elmos.
+	local isEllipsoid = (volumeType == 0)
+	local scaleOff = scaleY - volumeBelow - ((isSphere and 8) or (isEllipsoid and 4) or 2)
 	local growScale = GetUnitGrowth(unitID, unitDefID, buildProgress)
 	
 	growUnit[unitID] = {

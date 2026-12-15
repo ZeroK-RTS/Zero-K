@@ -76,7 +76,7 @@ local icontypes = {
 
   building = {
     bitmap='icons/building.dds',
-    size=1.7,
+    size=2.5,
   },
 
   --------------------------------------------------------------------------------
