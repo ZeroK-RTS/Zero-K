@@ -154,4 +154,5 @@ function widget:DrawWorldPreUnit()
 	end
 	local curFrame = Spring.GetGameFrame()
 	IterableMap.Apply(points, DrawPoint, curFrame)
+	glLineWidth(1)
 end

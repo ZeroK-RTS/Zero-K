@@ -231,7 +231,6 @@ local function DrawWorldFunc()
 	local drawNames = options.drawNames.value
 
 	glDepthTest(true)
-	gl.LineWidth(2)
 
 	-- iterate over each haven and draw bounding circle and ?playername
 	for i = 1, #havens do
@@ -255,6 +254,7 @@ local function DrawWorldFunc()
 			gl.PopMatrix()
 		end
 	end --for
+	gl.LineWidth(1)
 
 	--iterate over havens again but this time paint ambulance indicator
 	local fade = abs((spGetGameFrame() % 40) - 20) / 20
