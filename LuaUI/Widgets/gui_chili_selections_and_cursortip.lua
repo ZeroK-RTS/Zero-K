@@ -803,7 +803,7 @@ local function GetUnitShieldRegenString(unitID, ud)
 	if math.abs(math.ceil(regen) - regen) < 0.05 then
 		return " (" .. sign .. math.ceil(regen - 0.2) .. ")"
 	end
-	return " (" .. sign .. strFormat("%+.1f", regen) .. ")"
+	return " (" .. sign .. strFormat("%.1f", regen) .. ")"
 end
 
 local function IsUnitInLos(unitID)
