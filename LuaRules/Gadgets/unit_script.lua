@@ -524,10 +524,14 @@ function Spring.UnitScript.Signal(mask)
 	-- (doesn't matter here as long as all threads get removed)
 	if type(mask) == "number" then
 		for _,thread in pairs(activeUnit.threads) do
-			local signal_mask = thread.signal_mask
-			if (type(signal_mask) == "number" and bit_and(signal_mask, mask) ~= 0 and thread.container) then
-				RemoveTableElement(thread.container, thread)
-				thread.container = nil
+			-- Only sleeping or waiting threads have a container to be removed from.
+			local container = thread.container
+			if container then
+				local signal_mask = thread.signal_mask
+				if (type(signal_mask) == "number" and bit_and(signal_mask, mask) ~= 0) then
+					RemoveTableElement(container, thread)
+					thread.container = nil
+				end
 			end
 		end
 	else
