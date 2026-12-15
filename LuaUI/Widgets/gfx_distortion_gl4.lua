@@ -120,6 +120,7 @@ local shaderConfig = {
 	DEBUGCOMBINER = autoupdate and 1 or 0, -- 1 is debug mode, 0 is normal mode
 	UNIFORMSBUFFERCOPY = nil, -- enable this for experimental unit uniforms buffer copy
 	USEQUATERNIONS = Engine.FeatureSupport.transformsInGL4 and "1" or "0",
+	DEPTH_CLIP01 = (Platform and Platform.glSupportClipSpaceControl) and 1 or 0,
 }
 
 local radiusMultiplier = 1.0
@@ -391,8 +392,8 @@ function widget:ViewResize()
 		border = false,
 		min_filter = GL.LINEAR,
 		mag_filter = GL.LINEAR,
-		wrap_s = GL.CLAMP,
-		wrap_t = GL.CLAMP,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
 	})
 	local GL_RGBA16F_ARB = 0x881A
 	--local GL_DEPTH_COMPONENT32 = 0x81A7
@@ -404,8 +405,8 @@ function widget:ViewResize()
 		format = GL_RGBA16F_ARB,
 		min_filter = GL.NEAREST,
 		mag_filter = GL.NEAREST,
-		wrap_s = GL.CLAMP,
-		wrap_t = GL.CLAMP,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
 		fbo = true,
 	})
 	if not ScreenCopy then

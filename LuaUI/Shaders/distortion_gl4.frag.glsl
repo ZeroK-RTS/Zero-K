@@ -6,6 +6,10 @@
 //__ENGINEUNIFORMBUFFERDEFS__
 //__DEFINES__
 
+#ifndef DEPTH_CLIP01
+#define DEPTH_CLIP01 1
+#endif
+
 #line 30000
 
 
@@ -19,7 +23,6 @@ in DataVS {
 	#ifdef UNIFORMSBUFFERCOPY
 		flat vec4 v_unibuffercopy;
 	#endif
-	noperspective vec2 v_screenUV; // i have no fucking memory as to why this is set as noperspective
 };
 
 #define LIFESTRENGTH v_baseparams.x
@@ -290,7 +293,7 @@ float capIntersect( in vec3 ro, in vec3 rd, in vec3 pa, in vec3 pb, in float ra 
 vec2 intersectRoundedCone(vec3 rayPos, vec3 rayDir, vec3 pointA, vec3 pointB, float radiusA, float radiusB) {
     // Compute the cone axis and its length
     vec3 ba = pointB - pointA;
-    float h = length(ba);
+    float h = max(length(ba), 1e-6);
     vec3 ba_norm = ba / h;  // Normalize the cone axis
 
     // Compute rate of change of radius along the cone axis
@@ -319,7 +322,7 @@ vec2 intersectRoundedCone(vec3 rayPos, vec3 rayDir, vec3 pointA, vec3 pointB, fl
     // Solve the quadratic equation A*t^2 + B*t + C = 0
     float discriminant = B * B - 4.0 * A * C;
     vec2 tCone = vec2(-1.0);
-    if (discriminant >= 0.0) {
+    if (discriminant >= 0.0 && abs(A) > 1e-6) {
         float sqrtDisc = sqrt(discriminant);
         float t0 = (-B - sqrtDisc) / (2.0 * A);
         float t1 = (-B + sqrtDisc) / (2.0 * A);
@@ -520,7 +523,8 @@ vec3 shockWaveDisplacement(vec3 centerpos, vec3 currentpos, vec3 viewDirection, 
 // returns the Screen UV coordinates [0-1] and estimated depth of a given world position
 vec3 worldToScreenUVZ(vec3 worldPosition){
 	vec4 screenPos = cameraViewProj * vec4(worldPosition, 1.0);
-	screenPos.xyz = screenPos.xyz / screenPos.w;
+	float safeW = (abs(screenPos.w) > 1e-5) ? screenPos.w : 1e-5;
+	screenPos.xyz = screenPos.xyz / safeW;
 	screenPos.xyz = screenPos.xyz * 0.5 + 0.5;
 	return screenPos.xyz;
 }		
@@ -553,10 +557,11 @@ void main(void)
 {
 	//-------------------------- BEGIN SHARED SECTION ---------------------
 	int effectType = int(round(EFFECTTYPE));
+	vec2 screenUV = gl_FragCoord.xy / viewGeometry.xy;
 	
 	// TODO: Get the view vector before fetching texels for speedups, we can't really bail on all that many fragments...
-	float mapdepth = texture(mapDepths, v_screenUV).x;
-	float modeldepth = texture(modelDepths, v_screenUV).x;
+	float mapdepth = texture(mapDepths, screenUV).x;
+	float modeldepth = texture(modelDepths, screenUV).x;
 
 	float worlddepth = min(mapdepth, modeldepth);
 	// TODO: isn't modeldepth 0 where there is no model fucking up everything later on?
@@ -569,7 +574,12 @@ void main(void)
 		ismodel = 1;
 	}
 	
-	vec4 fragWorldPos =  vec4( vec3(v_screenUV.xy * 2.0 - 1.0, worlddepth),  1.0);
+#if (DEPTH_CLIP01 == 1)
+	float clipZ = worlddepth;
+#else
+	float clipZ = worlddepth * 2.0 - 1.0;
+#endif
+	vec4 fragWorldPos =  vec4( vec3(screenUV.xy * 2.0 - 1.0, clipZ),  1.0);
 
 	// reconstruct view position from depth and camera view proj inv:
 
@@ -581,11 +591,11 @@ void main(void)
 	vec3 cameraDir = -1.0 * vec3(cameraView[0].z,cameraView[1].z,cameraView[2].z);
 
 	float fragDistance = length(camPos - fragWorldPos.xyz);
-	vec3 viewDirection = (camPos - fragWorldPos.xyz) / fragDistance; // vector pointing in the direction of the eye ray
+	vec3 viewDirection = (camPos - fragWorldPos.xyz) / max(fragDistance, 1e-6); // vector pointing in the direction of the eye ray
 
 	vec3 viewDirFromDepth = viewDirection;
 	
-	vec4 viewDirWithoutDepth = vec4( vec3(v_screenUV.xy * 2.0 - 1.0, 0.0),  1.0);
+	vec4 viewDirWithoutDepth = vec4( vec3(screenUV.xy * 2.0 - 1.0, 0.0),  1.0);
 	viewDirWithoutDepth = cameraViewProjInv * viewDirWithoutDepth;
 	viewDirWithoutDepth.xyz = viewDirWithoutDepth.xyz/viewDirWithoutDepth.w;
 	viewDirWithoutDepth.xyz = normalize(camPos - viewDirWithoutDepth.xyz);
@@ -659,7 +669,7 @@ void main(void)
 		vec3 coneDirection = normalize(v_worldPosRad2.xyz);
 	
 		float coneAngleCosine = v_worldPosRad2.w;
-		float coneHalfAngleSine = sqrt(1.0 - coneAngleCosine * coneAngleCosine);
+		float coneHalfAngleSine = sqrt(max(0.0, 1.0 - coneAngleCosine * coneAngleCosine));
 
 		//Cone maximizing sphere: http://mathcentral.uregina.ca/QQ/database/QQ.09.07/s/juan1.html
 		float coneHeight = distortionRadius;
@@ -676,9 +686,11 @@ void main(void)
 		// Calculate the closest point on the view ray to the cone
 		closestPointOnRay = ray_line_segment_closestpoint_on_ray_and_segment2(camPos, -viewDirection, distortionPosition, endPoint, distortionEmitPosition);
 	
-		distance_attenuation = clamp( 1.0 - length(MidPoint - distortionPosition)  / coneHeight, 0,1) * 1.0;
-		float distortionAngleCosine  = dot(coneDirection, normalize(MidPoint - distortionPosition));
-		float coneEdgeFactor = clamp((distortionAngleCosine - coneAngleCosine) / (1.0 - coneAngleCosine), 0.0, 1.0);
+		vec3 midToPos = MidPoint - distortionPosition;
+		float midToPosLen = length(midToPos);
+		distance_attenuation = clamp( 1.0 - midToPosLen / max(coneHeight, 1e-6), 0.0, 1.0) * 1.0;
+		float distortionAngleCosine  = (midToPosLen > 1e-6) ? dot(coneDirection, midToPos / midToPosLen) : 1.0;
+		float coneEdgeFactor = clamp((distortionAngleCosine - coneAngleCosine) / max(1.0 - coneAngleCosine, 1e-6), 0.0, 1.0);
 		coneEdgeFactor = sqrt(	coneEdgeFactor) * 4;
 		relativeDensity = clamp(length(EntryPoint- ExitPoint) / (2*biggestradius), 0.0, 1.0);
 
@@ -721,7 +733,9 @@ void main(void)
 			float timeFraction = fract((currentTime - lifeStart) / lifeTime);
 
 			// which direction is the effect going in in world coords?, always points towards us!
-			vec3 shockDirection = normalize(EntryPoint.xyz - distortionEmitPosition.xyz);
+			vec3 entryVec = EntryPoint.xyz - distortionEmitPosition.xyz;
+			float entryLen = length(entryVec);
+			vec3 shockDirection = (entryLen > 1e-6) ? (entryVec / entryLen) : viewDirection;
 			
 			// Parabolic mapping of 0-1 to [0-1-0] with a parabola on timeFraction
 			float parabolicStrength = pcurve_k(timeFraction, 0.5, 2.0, 3.5);
@@ -731,7 +745,6 @@ void main(void)
 
 			// Screen-space position of the center of the shockwave:
 			vec4 DistortionScreenPosition = cameraViewProj * vec4(distortionEmitPosition.xyz, 1.0);
-			DistortionScreenPosition.xyz = DistortionScreenPosition.xyz / DistortionScreenPosition.w;
 
 			// the normal of the shockwave sphere
 			// Get the noise sample:
@@ -752,21 +765,20 @@ void main(void)
 			vec4 noiseSampleNorm = (textureLod(noise3DCube, noisePosition - noiseOffset, 0.0) )* 2.0 - 1.0;
 
 
-			float refractiveIndex = EFFECTPARAM2 + (noiseSampleNorm.r + 0.5) * NOISESTRENGTH * 0.25 ;
+			float refractiveIndex = max(EFFECTPARAM2 + (noiseSampleNorm.r + 0.5) * NOISESTRENGTH * 0.25, 1e-3);
 
 			//Use Snell's law
-			float cosTheta1 = dot(-viewDirection, shockDirection);
-			float sinTheta1 = sqrt(1.0 - cosTheta1 * cosTheta1);
-			float sinTheta2 = sinTheta1 / refractiveIndex;
+			float cosTheta1 = clamp(dot(-viewDirection, shockDirection), -1.0, 1.0);
+			float sinTheta1 = sqrt(max(0.0, 1.0 - cosTheta1 * cosTheta1));
+			float sinTheta2 = clamp(sinTheta1 / refractiveIndex, 0.0, 1.0);
 
-			float rayBendElmos = 0;
-			rayBendElmos = sin(asin(sinTheta1) - asin(sinTheta2));
+			float rayBendElmos = sin(asin(clamp(sinTheta1, 0.0, 1.0)) - asin(sinTheta2));
 
 			// At extremely oblique angles, the refraction can be so strong that the ray bends back towards the camera
 			// This can be avoided, by softening the refraction at the edges
 			// So shockWidth should reduce rayBendElmos when abs(cosTheta) is near 0
 			float shockWidth = EFFECTPARAM1;
-			float shockWaveEdgeSoften = pow(distance_attenuation, abs(shockWidth));
+			float shockWaveEdgeSoften = pow(max(distance_attenuation, 1e-6), abs(shockWidth));
 			rayBendElmos *= shockWaveEdgeSoften;
 
 			// fragment we are checking is occluding the sphere
@@ -782,8 +794,10 @@ void main(void)
 
 			// The displacement is proportional to the distance of the fragment from the intersections of the sphere
 
-			// screen-space direction of the shockwave
-			vec2 displacementScreen = normalize((DistortionScreenPosition.xy * 0.5 + 0.5) - v_screenUV);
+			// screen-space direction of the shockwave (singularity-free across w <= 0 and zero center offset)
+			vec2 toCenter = DistortionScreenPosition.xy - (screenUV * 2.0 - 1.0) * DistortionScreenPosition.w;
+			float toCenterLenSq = dot(toCenter, toCenter);
+			vec2 displacementScreen = (toCenterLenSq > 1e-10) ? (toCenter * inversesqrt(toCenterLenSq)) : vec2(0.0);
 			float overallStrength = 10 * rayBendElmos *  distanceToCameraFactor * parabolicStrength * LIFESTRENGTH;
 			vec2 displacementAmount = displacementScreen * overallStrength;
 			
@@ -842,11 +856,11 @@ void main(void)
 		// Screen-space position of the center of the shockwave:
 		
 		vec4 DistortionScreenPosition = cameraViewProj * vec4(distortionEmitPosition.xyz, 1.0);
-		DistortionScreenPosition.xyz = DistortionScreenPosition.xyz / DistortionScreenPosition.w;
 
-
-		// screen-space direction of the shockwave
-		vec2 displacementScreen = normalize((DistortionScreenPosition.xy * 0.5 + 0.5) - v_screenUV);
+		// screen-space direction of the shockwave (singularity-free across w <= 0 and zero center offset)
+		vec2 toCenter = DistortionScreenPosition.xy - (screenUV * 2.0 - 1.0) * DistortionScreenPosition.w;
+		float toCenterLenSq = dot(toCenter, toCenter);
+		vec2 displacementScreen = (toCenterLenSq > 1e-10) ? (toCenter * inversesqrt(toCenterLenSq)) : vec2(0.0);
 		float overallStrength = effectStrength * distanceToCameraFactor * parabolicStrength * LIFESTRENGTH;
 		
 		vec2 displacementAmount = displacementScreen * overallStrength;
@@ -923,14 +937,13 @@ void main(void)
 	//------------------------- BEGIN MAGNIFIER -------------------------
 	else if (effectType == 8){
 		// Calculate the view-space vector that points from from distortion center to the view ray
-		vec3 magnifierDir = normalize(MidPoint - distortionPosition);
-		vec3 magnifierNormal = normalize(magnifierDir);
-
 		vec3 DistortionScreenPosition = worldToScreenUVZ(distortionEmitPosition.xyz); 
 
 		vec3 MagnifierScreenPosition = worldToScreenUVZ(MidPoint);
 
-		vec3 dirInCameraSpace2 = normalize(MagnifierScreenPosition - DistortionScreenPosition);
+		vec3 screenDelta = MagnifierScreenPosition - DistortionScreenPosition;
+		float screenDeltaLenSq = dot(screenDelta, screenDelta);
+		vec3 dirInCameraSpace2 = (screenDeltaLenSq > 1e-10) ? (screenDelta * inversesqrt(screenDeltaLenSq)) : vec3(0.0);
 		float relativeDistance = clamp(1.0 - length(MidPoint - distortionEmitPosition.xyz) / distortionRadius, 0.0, 1.0);
 		dirInCameraSpace2 *= 1.0 - sqrt(relativeDistance);
 		dirInCameraSpace2 *= -3.0;
@@ -1045,7 +1058,7 @@ else if (effectType == 13) { // Keeping type 13
     // Otherwise: Show on both
     if (abs(ONLYMODELMAP) > 0.5) { // Check if filtering is active
         // Sample the model depth map at the fragment's screen UV
-        float modelDepthValue = texture(modelDepths, v_screenUV).r;
+        float modelDepthValue = texture(modelDepths, screenUV).r;
 
         // --- CRITICAL: Depth Linearization ---
         // Ensure fragDistance and modelDepthValue are comparable (linear depth).

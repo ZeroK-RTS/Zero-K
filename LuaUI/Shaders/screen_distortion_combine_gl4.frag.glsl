@@ -46,8 +46,8 @@ void main(void) {
     vec4 distortion = texture2D(distortionTexture, gl_TexCoord[0].st);
     distortion.rgb = distortion.rgb;
     distortion.rg = (1536.0 * distortion.rg) * inverseScreenResolution;
-    if (length(distortion.rg) < 0.01) {
-        // Bail early if no real distortion is present
+    if (any(isnan(distortion.rg)) || any(isinf(distortion.rg)) || length(distortion.rg) < 0.01) {
+        // Bail early if no real distortion is present (or invalid values)
         gl_FragColor = vec4(0.0);
         return;
     }
