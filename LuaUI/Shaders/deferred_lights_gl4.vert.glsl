@@ -310,12 +310,12 @@ void main()
             //worldPos.xyz += vec3(50);
             //}
        
-        // TODO rotate this box
-        vec3 oldfw = vec3(0,1,0); // The old forward direction is -y
-        vec3 newfw = normalize(centertoend); // the new forward direction shall be the normal that we want
-        vec3 newright = normalize(cross(newfw, oldfw)); // the new right direction shall be the vector perpendicular to old and new forward
-        vec3 newup = normalize(cross(newright, newfw)); // the new up direction shall be the vector perpendicular to new right and new forward
-        // TODO: handle the two edge cases where newfw == (oldfw or -1*oldfw)
+        // Rotate box along beam direction (safe when beam is vertical along +/-Y)
+        vec3 oldfw = vec3(0.0, 1.0, 0.0);
+        vec3 newfw = normalize(centertoend);
+        vec3 refAxis = abs(newfw.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : oldfw;
+        vec3 newright = normalize(cross(newfw, refAxis));
+        vec3 newup = normalize(cross(newright, newfw));
         mat3 rotmat = mat3( // assemble the rotation matrix
                 newup,
                 newfw,
@@ -379,12 +379,12 @@ void main()
         worldPos.xz *= tan(worldposrad2.w); // Scale the flat of the cone by the half-angle of its opening
         worldPos.xyz *= lightRadius * 1.05; // scale it all by the height of the cone, and a bit of extra
        
-        // Now our cone is opening forward towards  -y, but we want it to point into the worldposrad2.xyz
-        vec3 oldfw = vec3(0, -1,0); // The old forward direction is -y
-        vec3 newfw = normalize(worldposrad2.xyz); // the new forward direction shall be the normal that we want
-        vec3 newright = normalize(cross(newfw, oldfw)); // the new right direction shall be the vector perpendicular to old and new forward
-        vec3 newup = normalize(cross(newright, newfw)); // the new up direction shall be the vector perpendicular to new right and new forward
-        // TODO: handle the two edge cases where newfw == (oldfw or -1*oldfw)
+        // Rotate cone to point along worldposrad2.xyz (safe when cone is vertical along +/-Y)
+        vec3 oldfw = vec3(0.0, -1.0, 0.0);
+        vec3 newfw = normalize(worldposrad2.xyz);
+        vec3 refAxis = abs(newfw.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : oldfw;
+        vec3 newright = normalize(cross(newfw, refAxis));
+        vec3 newup = normalize(cross(newright, newfw));
         mat3 rotmat = mat3( // assemble the rotation matrix
                 newup,
                 newfw,
