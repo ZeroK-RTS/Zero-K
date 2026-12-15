@@ -25,6 +25,7 @@ local HIGH_THRESHOLD = 750
 local HIGH_UPPER = 700
 local HIGH_LOWER = 350
 local UPDATE_RATE = 18
+local LINE_WIDTH = 1.4
 
 local WARN_TEXTURE  = "icons/kbotexclaim.dds"
 
@@ -752,15 +753,17 @@ function widget:DrawWorld()
 		lineInstVBO:Upload(lineBuf, nil, 0, 1, lineCount * LINE_FLOATS)
 		gl.DepthTest(true)
 		gl.Blending(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+		gl.LineWidth(LINE_WIDTH)
 		lineShader:Activate()
 		lineVAO:DrawArrays(GL_LINES, 2, 0, lineCount)
 		lineShader:Deactivate()
+		gl.LineWidth(1.0)
 		gl.DepthTest(false)
 		DrawWarningsGL4()
 	else
 		gl.PushAttrib(GL.LINE_BITS)
 		gl.DepthTest(true)
-		gl.LineWidth(1.4)
+		gl.LineWidth(LINE_WIDTH)
 		gl.BeginEnd(GL_LINES, DrawLinesLegacyBatch)
 		gl.DepthTest(false)
 		gl.Color(1, 1, 1, 1)
