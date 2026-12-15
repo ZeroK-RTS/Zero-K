@@ -328,6 +328,7 @@ function widget:DrawWorld()
 			if empty then gl.DrawGroundCircle(x, 0, z, recommendedStartposRadius, 64) end
 		end
 		gl.PolygonMode(GL.FRONT_AND_BACK, GL.FILL)
+		gl.LineWidth(1.0)
 	end
 
 	for _, teamID in ipairs(Spring.GetTeamList()) do
@@ -434,5 +435,6 @@ function widget:DrawInMiniMap(minimapX, minimapY)
 			gl.Utilities.DrawCircle(x, z, dotSize)
 		end
 	end
+	gl.LineWidth(1.0)
 	gl.PopMatrix()
 end

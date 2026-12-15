@@ -962,6 +962,7 @@ local function drawForUnit(unitID, tx, ty, tz, targetIsGround, cmd, info, rangeR
 		glColor(1, 0.3, 0.3, 0.6)
 		glLineWidth(2)
 		glDrawGroundCircle(fx, fy, fz, info.range * rangeMult, circleDivs)
+		glLineWidth(1)
 		glColor(1,1,1,1)
 	end
 	if rangeRingOnly then

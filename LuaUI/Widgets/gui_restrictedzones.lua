@@ -440,6 +440,7 @@ function widget:DrawWorld()
 		end
 	end
 	glLineStipple(false)
+	glLineWidth(1)
 	glDepthTest(false)
 	glColor(1,1,1,1)
 end

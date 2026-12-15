@@ -1020,6 +1020,7 @@ function widget:DrawWorldPreUnit()
 
 		attackRangeShader:Deactivate()
 
+		glLineWidth(1)
 		glTexture(0, false)
 		glTexture(1, false)
 		glDepthTest(false)
