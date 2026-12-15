@@ -36,10 +36,15 @@ function GetColor(colormap,life)
 				 col1[3]*ia + col2[3]*aa, col1[4]*ia + col2[4]*aa
 end
 
+function InitShieldColors(self)
+	-- Always give this effect its own draw colors, even if options supplied them.
+	self.shieldColor1 = {0, 0, 0, 0}
+	self.shieldColor2 = {0, 0, 0, 0}
+end
+
 local function MergeShieldColor(col, frac, out)
 	local a, b = col[1], col[2]
 	local inv = 1 - frac
-	out = out or {}
 	out[1] = frac*a[1] + inv*b[1]
 	out[2] = frac*a[2] + inv*b[2]
 	out[3] = frac*a[3] + inv*b[3]
@@ -70,7 +75,6 @@ function GetShieldColor(unitID, self)
 	-- Refill both colors on each pass, including alpha modified by the last draw.
 	local col1 = MergeShieldColor(self.colormap1, frac, self.shieldColor1)
 	local col2 = self.colormap2 and MergeShieldColor(self.colormap2, frac, self.shieldColor2)
-	self.shieldColor1, self.shieldColor2 = col1, col2
 	
 	local boundCharge = math.max(20, charge)
 	local changeAlphaMult = 0.1 + 0.9*boundCharge/(boundCharge + 100)
