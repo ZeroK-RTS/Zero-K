@@ -589,9 +589,8 @@ local function AddSelectedUnit(unitID, mouseover)
 					Spring.Echo("added", vaokey, s)
 				end
 			end
-			local instanceID = 10000000 * (mouseover and 1 or 0) + 1000000 * weaponType + unitID +
-				100000 *
-				j -- weapon index needs to be included here for uniqueness
+			-- The slot identifies the type. Encoding both made cannon 7 collide with nano 27.
+			local instanceID = 10000000 * (mouseover and 1 or 0) + 100000 * j + unitID
 			pushElementInstance(attackRangeVAOs[vaokey], cacheTable, instanceID, true, false, unitID)
 			addedRings = addedRings + 1
 			if collections[unitID] == nil then
