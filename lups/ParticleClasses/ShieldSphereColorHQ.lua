@@ -593,6 +593,7 @@ end
 
 function ShieldSphereColorHQParticle:CreateParticle()
 	self.dieGameFrame = Spring.GetGameFrame() + self.life
+	InitShieldColors(self)
 end
 
 -----------------------------------------------------------------------------------------------------------------
