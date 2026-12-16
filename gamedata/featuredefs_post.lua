@@ -224,6 +224,36 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+-- SpringBoard assigns resources to individual features after their definitions load.
+local emptyMetal = 0.001
+local function GetSpringBoardMetal()
+	local path = "mapconfig/s11n_model.lua"
+	-- Some maps ship unused exports. Check the SpringBoard loader's active path.
+	local loader = VFS.FileExists(path, VFS.MAP) and VFS.LoadFile("LuaGaia/Gadgets/s11n_load_map_features.lua", VFS.MAP)
+	if not loader or not loader:find("enabled%s*=%s*true") or loader:match('\nlocal modelPath = "([^"]+)"') ~= path then
+		return EMPTY_TABLE
+	end
+	local ok, model = pcall(VFS.Include, path, {}, VFS.MAP) -- data only, no access to the defs
+	if not ok or not istable(model) or not istable(model.featureS11N) then
+		return EMPTY_TABLE
+	end
+
+	local metal = {}
+	for _, feature in pairs(model.featureS11N) do
+		if istable(feature) and isstring(feature.defName) then
+			local name, res = feature.defName:lower(), feature.resources
+			-- The flag is shared, so every copy must have usable metal.
+			metal[name] = metal[name] ~= false and istable(res)
+				and (tonumber(res.metal) or 0) > emptyMetal
+				and (tonumber(res.metalMax) or 0) > emptyMetal
+				and (tonumber(res.reclaimLeft) or 0) > emptyMetal
+		end
+	end
+	return metal
+end
+
+local springBoardMetal = GetSpringBoardMetal()
+
 -- resurrectable = -1 seems to be broken, set it to 0 for all values which are not 1
 
 for name, def in pairs(FeatureDefs) do
@@ -231,8 +261,8 @@ for name, def in pairs(FeatureDefs) do
 		def.resurrectable = 0
 	end
 	if not def.metal or def.metal == 0 then
-		def.metal = 0.001 -- engine deprioritises things with 0m in force-reclaim mode
-		def.autoreclaimable = false
+		def.metal = emptyMetal -- engine deprioritises things with 0m in force-reclaim mode
+		def.autoreclaimable = springBoardMetal[name] or false
 	elseif (tonumber(def.metal) or 0) > 0 then
 		def.autoreclaimable = true -- some maps turn this off for features with metal, which hides them from area reclaim
 	end
