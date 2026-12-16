@@ -1787,7 +1787,7 @@ function widget:DrawWorld() -- We are drawing in world space, probably a bad ide
 
 		deferredLightShader:Deactivate()
 
-		for i = 0, 8 do glTexture(i, false) end
+		for i = 0, 9 do glTexture(i, false) end
 		glCulling(GL_BACK)
 		glDepthTest(true)
 		--gl.DepthMask(true) --"BK OpenGL state resets", was true but now commented out (redundant set of false states)

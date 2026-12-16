@@ -7,6 +7,10 @@
 //__ENGINEUNIFORMBUFFERDEFS__
 //__DEFINES__
 
+#ifndef DEPTH_CLIP01
+#define DEPTH_CLIP01 1
+#endif
+
 #line 30000
 
 
@@ -20,7 +24,6 @@ in DataVS {
 	vec4 v_lightcenter_gradient_height;
 	vec4 v_position;
 	vec4 v_noiseoffset;
-	noperspective vec2 v_screenUV;
 };
 
 uniform sampler2D mapDepths;
@@ -537,14 +540,19 @@ float FastApproximateScattering(vec3 campos, vec3 viewdirection, vec3 lightposit
 	vec2 closeandfardistance = raySphereIntersect(campos, -viewdirection,  lightposition, lightradius * mierayleighratio);
 	float depthratio = clamp(0.5 * (fragmentdistance - closeandfardistance.x) / (lightradius * mierayleighratio), 0.0, 1.0);
 	float tofrag = integratescatterocclusion(depthratio);
-	float fromeye = integratescatterocclusion( ( -closeandfardistance.x ) / (closeandfardistance.y - closeandfardistance.x));
+	float fromeye = integratescatterocclusion( ( -closeandfardistance.x ) / max(closeandfardistance.y - closeandfardistance.x, 0.0001));
 	return scatterfalloff(lightdistance, lightradius * mierayleighratio) * (tofrag - fromeye);
 }
 
 
 // Works fine, but 16 FMA
-vec3 ScreenToWorld(vec2 screen_uv, float depth){ // returns world XYZ from v_screenUV and depth
-	vec4 fragToScreen =  vec4( vec3(screen_uv * 2.0 - 1.0, depth),  1.0);
+vec3 ScreenToWorld(vec2 screen_uv, float depth){ // returns world XYZ from screenUV and depth
+#if (DEPTH_CLIP01 == 1)
+	float clipZ = depth;
+#else
+	float clipZ = depth * 2.0 - 1.0;
+#endif
+	vec4 fragToScreen =  vec4( vec3(screen_uv * 2.0 - 1.0, clipZ),  1.0);
 	fragToScreen = cameraViewProjInv * fragToScreen;
 	return fragToScreen.xyz / fragToScreen.w;
 }
@@ -552,7 +560,12 @@ vec3 ScreenToWorld(vec2 screen_uv, float depth){ // returns world XYZ from v_scr
 // Works fine, but 16 FMA
 vec3 WorldToScreen(vec3 worldCoords){ // returns screen UV and depth position
 	vec4 screenPosition = cameraViewProj * vec4(worldCoords,1.0);
-	return screenPosition.xyz / screenPosition.w;
+	float safeW = (abs(screenPosition.w) > 1e-5) ? screenPosition.w : 1e-5;
+	vec3 ndc = screenPosition.xyz / safeW;
+#if (DEPTH_CLIP01 == 0)
+	ndc.z = ndc.z * 0.5 + 0.5;
+#endif
+	return ndc;
 }
 
 // Interesting function, takes two depths in screen space, and given 
@@ -647,9 +660,10 @@ void main(void)
 {
 	fragColor.rgba = vec4(fract(gl_FragCoord.zzz * 1.0),1.0);
 	//return;
+	vec2 screenUV = (gl_FragCoord.xy - viewGeometry.zw) / viewGeometry.xy;
 	
-	float mapdepth = texture(mapDepths, v_screenUV).x;
-	float modeldepth = texture(modelDepths, v_screenUV).x;
+	float mapdepth = texture(mapDepths, screenUV).x;
+	float modeldepth = texture(modelDepths, screenUV).x;
 	float worlddepth = min(mapdepth, modeldepth);
 	vec4 normals = vec4(0, 1, 0, 0); // points up by default
 	vec4 extratex = vec4(0);
@@ -660,27 +674,32 @@ void main(void)
 	if (gl_FragCoord.z > worlddepth) {
 		if (modeldepth < mapdepth) { // We are processing a model fragment
 			ismodel = 1;
-			normals =  texture(modelNormals, v_screenUV) * 2.0 - 1.0;
-			extratex = texture(modelExtra  , v_screenUV);
-			targetcolor = texture(modelDiffuse  , v_screenUV);
+			normals =  texture(modelNormals, screenUV) * 2.0 - 1.0;
+			extratex = texture(modelExtra  , screenUV);
+			targetcolor = texture(modelDiffuse  , screenUV);
 			
 		}else{
-			normals =  texture(mapNormals  , v_screenUV) * 2.0 - 1.0;
-			extratex = texture(mapExtra    , v_screenUV);
-			targetcolor = texture(mapDiffuse    , v_screenUV) * nightFactor;
+			normals =  texture(mapNormals  , screenUV) * 2.0 - 1.0;
+			extratex = texture(mapExtra    , screenUV);
+			targetcolor = texture(mapDiffuse    , screenUV) * nightFactor;
 		}
 	}
-	normals.xyz = normalize(normals.xyz);
+	float normLenSq = dot(normals.xyz, normals.xyz);
+	normals.xyz = (normLenSq > 1e-6) ? (normals.xyz * inversesqrt(normLenSq)) : vec3(0.0, 1.0, 0.0);
 	
-	
-	vec4 fragWorldPos =  vec4( vec3(v_screenUV.xy * 2.0 - 1.0, worlddepth),  1.0);
+#if (DEPTH_CLIP01 == 1)
+	float clipZ = worlddepth;
+#else
+	float clipZ = worlddepth * 2.0 - 1.0;
+#endif
+	vec4 fragWorldPos =  vec4( vec3(screenUV * 2.0 - 1.0, clipZ),  1.0);
 	fragWorldPos = cameraViewProjInv * fragWorldPos;
 	fragWorldPos.xyz = fragWorldPos.xyz / fragWorldPos.w; // YAAAY this works!
 	
 	vec3 camPos = cameraViewInv[3].xyz;
 	vec3 camForward;
 	float fragDistance = length(camPos - fragWorldPos.xyz);
-	vec3 viewDirection = (camPos - fragWorldPos.xyz) / fragDistance; // vector pointing in the direction of the eye ray
+	vec3 viewDirection = (camPos - fragWorldPos.xyz) / max(fragDistance, 1e-6); // vector pointing in the direction of the eye ray
 	
 	float lightRadius = v_worldPosRad.w;
 	float lightRadiusInv = 1.0 / lightRadius;
@@ -738,8 +757,10 @@ void main(void)
 		
 		scatteringMie = FastApproximateScattering(camPos, viewDirection, lightPosition, lightRadius, fragDistance, closestpoint_dist.w, MIERAYLEIGHRATIO);
 		
-		lensFlare = step(v_depths_center_map_model_min.x, v_depths_center_map_model_min.w);
-		lensFlare = lensFlare * clamp( lensFlare * LensFlareDistanceSqrt(closestpoint_dist.xyz, lightPosition,lightRadius) *(-10/(0.01+v_modelfactor_specular_scattering_lensflare.w)) + 1.0, 0, 1);
+		if (v_modelfactor_specular_scattering_lensflare.w > 1e-4) {
+			lensFlare = step(v_depths_center_map_model_min.x, v_depths_center_map_model_min.w);
+			lensFlare = lensFlare * clamp( lensFlare * LensFlareDistanceSqrt(closestpoint_dist.xyz, lightPosition,lightRadius) *(-10/(0.01+v_modelfactor_specular_scattering_lensflare.w)) + 1.0, 0, 1);
+		}
 
 	#line 33000
 	}else if (pointbeamcone > 1.5){ // cone
@@ -769,8 +790,10 @@ void main(void)
 		scatteringRayleigh = iCone.z * 0.33;
 		scatteringMie = iCone.w;
 
-		lensFlare = step(v_depths_center_map_model_min.x, v_depths_center_map_model_min.w);
-		lensFlare = lensFlare * clamp( lensFlare * LensFlareDistanceSqrt(closestpoint_dist.xyz, lightPosition,lightRadius) *(-15 / (0.01 +v_modelfactor_specular_scattering_lensflare.w)) +1, 0, 1);
+		if (v_modelfactor_specular_scattering_lensflare.w > 1e-4) {
+			lensFlare = step(v_depths_center_map_model_min.x, v_depths_center_map_model_min.w);
+			lensFlare = lensFlare * clamp( lensFlare * LensFlareDistanceSqrt(closestpoint_dist.xyz, lightPosition,lightRadius) *(-15 / (0.01 +v_modelfactor_specular_scattering_lensflare.w)) +1, 0, 1);
+		}
 		
 		float lightandcameraangle = dot(coneDirection, viewDirection) + 1.0;
 		//lensFlare *= smoothstep(lightCosTheta, 1.0, lightandcameraangle);
@@ -886,9 +909,13 @@ void main(void)
 	// highlights that elongate naturally at grazing angles (more wet-metal/PBR look)
 	// instead of Phong's teardrop-then-pop. Exponent is ~4x Phong to match the
 	// equivalent highlight tightness.
-	vec3 halfVector = normalize(-lightDirection + viewDirection);
-	specular = max(0.0, dot(halfVector, normals.xyz));
-	specular = v_modelfactor_specular_scattering_lensflare.y * pow(specular, 32.0 * ( 1.0 + ismodel * v_modelfactor_specular_scattering_lensflare.x) ) * (1.0 + ismodel * v_modelfactor_specular_scattering_lensflare.x);
+	vec3 halfSum = -lightDirection + viewDirection;
+	float halfLenSq = dot(halfSum, halfSum);
+	if (diffuse > 0.0 && halfLenSq > 1e-8) {
+		vec3 halfVector = halfSum * inversesqrt(halfLenSq);
+		specular = max(0.0, dot(halfVector, normals.xyz));
+		specular = smoothstep(0.0, 0.05, diffuse) * v_modelfactor_specular_scattering_lensflare.y * pow(specular, 32.0 * ( 1.0 + ismodel * v_modelfactor_specular_scattering_lensflare.x) ) * (1.0 + ismodel * v_modelfactor_specular_scattering_lensflare.x);
+	}
 	// Smoothstep-shaped falloff: preserves endpoints (0 at radius, 1 at center)
 	// and the [0,1] mean stays 0.5 (same energy as the linear curve), but rounds
 	// off the harsh ring at the light boundary that linear `1 - d/r` produces.
@@ -906,7 +933,7 @@ void main(void)
 		if ((v_otherparams.w) > 0.01 && (screenSpaceShadows > 0)) {
 			const int sampleCount = screenSpaceShadows;
 			// Initialize the quad vectors, so we can do Pixel Quad Message Passing
-			quadVector = get_quad_vector(vec4(v_screenUV.xy, floor(gl_FragCoord.xy))).zw;
+			quadVector = get_quad_vector(vec4(screenUV, floor(gl_FragCoord.xy))).zw;
 			threadMask = quadGetThreadMask(quadVector);
 
 			// Split up a step evenly between the 4 threads in the quad
