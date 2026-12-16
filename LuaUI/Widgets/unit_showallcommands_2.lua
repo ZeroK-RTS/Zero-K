@@ -216,11 +216,6 @@ local function getTargetPosition(unitID)
 		return nil
 	end
 	local target_type = spGetUnitRulesParam(unitID,"target_type") or TARGET_NONE
-	local fireTowards = spGetUnitRulesParam(unitID,"target_towards")
-	if fireTowards == 0 then
-		fireTowards = false
-	end
-	
 	local tx, ty, tz
 	
 	if target_type == TARGET_GROUND then
@@ -241,6 +236,10 @@ local function getTargetPosition(unitID)
 		end
 	else
 		return nil
+	end
+	local fireTowards = spGetUnitRulesParam(unitID,"target_towards")
+	if fireTowards == 0 then
+		fireTowards = false
 	end
 	return tx, ty, tz, fireTowards
 end
@@ -291,14 +290,17 @@ end
 
 local function updateDrawing()
 	local drawSelected, drawAll = GetDrawLevel()
-	if drawAll then
-		local count = drawUnit.count
-		local units = drawUnit.data
+	if drawAll or (drawSelected and not options.includeallies.value) then
+		local count = drawAll and drawUnit.count or selectedUnitCount
+		local units = drawAll and drawUnit.data or selectedUnits
 		for i = 1, count do
 			drawUnitCommands(units[i])
 		end
-		spDrawUnitCommands(units)
+		if drawAll or count > 0 then
+			spDrawUnitCommands(units)
+		end
 	elseif drawSelected then
+		-- Only merging allied selections needs a new list and a duplicate check.
 		local sel = selectedUnits
 		local alreadyDrawn = {}
 		local toDraw = {}
@@ -309,16 +311,14 @@ local function updateDrawing()
 				toDraw[#toDraw + 1] = sel[i]
 			end
 		end
-		if options.includeallies.value then
-			local count = drawUnit.count
-			local units = drawUnit.data
-			for i = 1, count do
-				local unitID = units[i]
-				if unitID and WG.allySelUnits[unitID] and not alreadyDrawn[unitID] then
-					drawUnitCommands(unitID)
-					alreadyDrawn[unitID] = true
-					toDraw[#toDraw + 1] = unitID
-				end
+		local count = drawUnit.count
+		local units = drawUnit.data
+		for i = 1, count do
+			local unitID = units[i]
+			if unitID and WG.allySelUnits[unitID] and not alreadyDrawn[unitID] then
+				drawUnitCommands(unitID)
+				alreadyDrawn[unitID] = true
+				toDraw[#toDraw + 1] = unitID
 			end
 		end
 		if #toDraw > 0 then
