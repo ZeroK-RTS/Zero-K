@@ -202,20 +202,17 @@ void main()
 	}
 	#line 12000
 	else if (pointbeamcone < 1.5){ // beam
-		// we will transform along this vector, where Y shall be the upvector
-		// our null vector is +X
 		vec3 centertoend = distortionCenterPosition - worldposrad2.xyz;
 		float halfbeamlength = length(centertoend);
 
 		// Scale the box to correct size (along beam is Y dir)
 		worldPos.xyz = position.xyz * vec3( distortionRadius , step(position.y, 0) * halfbeamlength + distortionRadius, distortionRadius );
 
-		// TODO rotate this box
-		vec3 oldfw = vec3(0,1,0); // The old forward direction is -y
-		vec3 newfw = normalize(centertoend); // the new forward direction shall be the normal that we want
-		vec3 newright = normalize(cross(newfw, oldfw)); // the new right direction shall be the vector perpendicular to old and new forward
-		vec3 newup = normalize(cross(newright, newfw)); // the new up direction shall be the vector perpendicular to new right and new forward
-		// TODO: handle the two edge cases where newfw == (oldfw or -1*oldfw)
+		// Use X instead of Y near either vertical so the cross product stays nonzero.
+		vec3 newfw = normalize(centertoend);
+		vec3 refAxis = abs(newfw.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+		vec3 newright = normalize(cross(newfw, refAxis));
+		vec3 newup = normalize(cross(newright, newfw));
 		mat3 rotmat = mat3( // assemble the rotation matrix
 				newup,
 				newfw, 
