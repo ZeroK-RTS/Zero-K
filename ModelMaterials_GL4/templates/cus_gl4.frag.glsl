@@ -282,7 +282,8 @@ float GetShadowPCFRandom(float NdotL) {
 		*/
 	} else { //shadowSamples == 1
 		float shadowTexelSizeInv = 0.5 / textureSize(shadowTex, 0).x; // Used to be hard coded as 0.00005
-		float bias = shadowTexelSizeInv * tan(acos(NdotL));
+		float safeNdotL = clamp(NdotL, 1e-4, 1.0);
+		float bias = shadowTexelSizeInv * sqrt(1.0 - safeNdotL * safeNdotL) / safeNdotL;
 		bias = clamp(bias, 0.0, 5.0 * shadowTexelSizeInv);
 		shadowCoord.z -= bias;
 		shadow = texture( shadowTex, shadowCoord ).r;
@@ -786,7 +787,7 @@ void main(void){
 		normalTexVal = texture(normalTex, myUV);
 	}
 
-	float healthMix;
+	float healthMix = 0.0;
 	vec3 seedVec;
 
 	#ifdef ENABLE_OPTION_HEALTH_TEXTURING
@@ -1327,7 +1328,7 @@ void main(void){
 			if (isEnemy) {
 				texColor2.a = 1.0 - clamp(cloakedness * (1.0 + cloaknoise * 2.0), 0.0, 1.0);
 			} else {
-				outColor.rgb = mix(outColor.rgb, teamCol.rgb, cloakedness*(0.2 + (perlinline2 + perlinline2) * 1.5));
+				outColor.rgb = mix(outColor.rgb, teamCol.rgb, clamp(cloakedness * (0.2 + (perlinline1 + perlinline2) * 1.5), 0.0, 1.0));
 			}
 			outColor.rgb += cloaknoise;
 
@@ -1381,6 +1382,8 @@ void main(void){
 		#ifndef HASALPHASHADOWS
 			// This seems to be a silly way of forcing no bloom on trees, as only trees HASALPHASHADOWS
 			fragData[GBUFFER_EMITTEX_IDX] = vec4(vec3(albedoColor * emissiveness * 2.0) + outSpecularColor * 0.3, alphaBin);
+		#else
+			fragData[GBUFFER_EMITTEX_IDX] = vec4(0.0);
 		#endif
 		#ifdef ENABLE_OPTION_HEALTH_TEXTURING
 			fragData[GBUFFER_MISCTEX_IDX] = vec4(float(materialIndex) / 255.0, outlineValue, 0.0, alphaBin);
