@@ -77,6 +77,7 @@ local mapHeight = Game.mapSizeZ
 
 local CMD_OPT_RIGHT = CMD.OPT_RIGHT
 local CMD_OPT_ALT   = CMD.OPT_ALT
+local CMD_OPT_INTERNAL = CMD.OPT_INTERNAL
 local CMD_REPAIR    = CMD.REPAIR
 local CMD_INSERT    = CMD.INSERT
 
@@ -147,6 +148,7 @@ local decayCheckFrequency = 90 -- frequency of terraform decay checks
 local structureCheckLoopFrames = 300 -- frequency of slow update for building deformation check
 
 local terraUnitLeash = 100 -- how many elmos a terraunit is allowed to roam
+local siteExitMargin = 48 -- how far past the footprint a con moves before terraforming under its own structure
 
 local enemyDistConst = 36 -- Constant added to enemy distinct check
 local nearbyEnemyPenalty = 20 -- Cost multiplier for terraform on enemy units
@@ -203,6 +205,7 @@ local nextUpdateCheck       = 0 -- Time at which to check performance
 
 -- Map terraform commands given by teamID and tag.
 local fallbackCommands  = {}
+local siteExitChecks = {}
 
 local terraunitDefID = UnitDefNames["terraunit"].id
 local terraUnitHP = UnitDefs[terraunitDefID].health - 1000 -- Stop terraunit having full health to make it always able to be built.
@@ -3213,7 +3216,61 @@ local function DoTerraformUpdate(n, forceCompletion)
 	end
 end
 
+local function GetExitCoordinate(center, delta, reach, limit)
+	local offset = (delta < 0 and -1 or 1)*(reach + siteExitMargin)
+	-- Clamping to the edge can leave the constructor on the platform.
+	if center + offset < 1 or center + offset > limit - 1 then
+		offset = -offset
+	end
+	return center + offset
+end
+
+local function GetStructureSiteExit(unitID, terraID)
+	local queue = spGetUnitCommands(unitID, 3)
+	if not (queue and queue[3] and queue[1].id == CMD_REPAIR and queue[1].params[1] == terraID) then
+		return
+	end
+	-- Persistent Build Height inserts the build before or after the level order.
+	local level, build = queue[2], queue[3]
+	if build.id == CMD_LEVEL then
+		level, build = build, level
+	end
+	if level.id ~= CMD_LEVEL or build.id >= 0 or not build.params[3]
+			or level.params[1] ~= build.params[1] or level.params[3] ~= build.params[3] then
+		return
+	end
+	local buildDef = UnitDefs[-build.id]
+	local sx, sz = buildDef.xsize, buildDef.zsize
+	if (build.params[4] or 0)%2 == 1 then
+		sx, sz = sz, sx
+	end
+	local ud = UnitDefs[Spring.GetUnitDefID(unitID)]
+	local reachX, reachZ = 4*(ud.xsize + sx), 4*(ud.zsize + sz)
+	local ux, _, uz = spGetUnitPosition(unitID)
+	local dx, dz = ux - build.params[1], uz - build.params[3]
+	if abs(dx) >= reachX or abs(dz) >= reachZ then
+		return
+	end
+	if reachX - abs(dx) < reachZ - abs(dz) then
+		ux = GetExitCoordinate(build.params[1], dx, reachX, mapWidth)
+	else
+		uz = GetExitCoordinate(build.params[3], dz, reachZ, mapHeight)
+	end
+	return ux, spGetGroundHeight(ux, uz), uz
+end
+
 function gadget:GameFrame(n)
+	if next(siteExitChecks) then
+		local units = siteExitChecks
+		siteExitChecks = {}
+		for unitID, terraID in pairs(units) do
+			local exitX, exitY, exitZ = GetStructureSiteExit(unitID, terraID)
+			if exitX then
+				spGiveOrderToUnit(unitID, CMD_INSERT, {0, CMD_RAW_MOVE, CMD_OPT_INTERNAL, exitX, exitY, exitZ}, CMD_OPT_ALT)
+			end
+		end
+	end
+
 	if n == 0 and wantForceCompleteFrameZero then
 		DoTerraformUpdate(n, true)
 	end
@@ -3356,6 +3413,9 @@ function gadget:CommandFallback(unitID, unitDefID, teamID, cmdID, cmdParams, cmd
 	if closestID then
 		REPAIR_ORDER_PARAMS[4] = closestID
 		spGiveOrderToUnit(unitID, CMD_INSERT, REPAIR_ORDER_PARAMS, CMD_OPT_ALT)
+		if cmdID == CMD_LEVEL and not UnitDefs[unitDefID].canFly then
+			siteExitChecks[unitID] = closestID -- check for the accompanying build next frame
+		end
 		return true, false
 	end
 
