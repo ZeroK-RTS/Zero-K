@@ -74,7 +74,7 @@ return { hoverminer = {
       craterMult              = 0,
 
       customParams            = {
-        spawns_name = "wolverine_mine",--TODO implement unique mine!
+        spawns_name = "hoverminer_mine",--TODO make mine unique!
         spawns_expire = 60,
       },
 

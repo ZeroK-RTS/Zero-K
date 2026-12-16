@@ -14,7 +14,7 @@ return { staticheavyarty = {
   corpse                        = [[DEAD]],
 
   customParams                  = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="staticStrategic"},
+    unit_class_tags = {sectiontags = "baseGame", classtags ={"staticArti","super"}},
     neededlink     = 50,
     pylonrange     = 50,
     keeptooltip    = [[any string I want]],

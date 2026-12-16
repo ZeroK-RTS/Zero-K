@@ -69,8 +69,8 @@ local autoReinforceBudgetMult = tonumber(modOptions.reinforcement_drop_auto_valu
 
 local waveCount = 0
 
-local AUTO_WAVE_COUNT_BASE_MULT = 0.02
-local AUTO_WAVE_VALUE_BASE_MULT = 0.8 -- flattening the value curve
+local AUTO_WAVE_COUNT_BASE_MULT = 2/100
+local AUTO_WAVE_VALUE_BASE_MULT = 72/100 -- flattening the value curve
 local AUTO_WAVE_VALUE_OFFSET = -1000
 local AUTO_WAVE_COUNT_OFFSET = 2
 
@@ -100,12 +100,14 @@ local function SpendAllBudget(budget,compositions,defaultParams)
 	local nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
 	local previousUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
 	local nextUnitComposition = {}
-	while budget > 200 do -- most things have something that will go under this
+	local iteration = 0
+	while budget > 200 and iteration < 10 do -- most things have something that will go under this
 		nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
 		nextUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
 		previousUnitComposition = GG.UnitSpawnerAddCompositionLists({previousUnitComposition,nextUnitComposition})
+		iteration = iteration + 1
 	end
-	Spring.Echo(budget)
+	--Spring.Echo(budget) excess Printer
 	return previousUnitComposition
 end
 
@@ -133,9 +135,9 @@ local function TeamReinforcements(allyTeamIDInput,budgetInput)
         local x,z = position[1],position[2]
         local height = Spring.GetGroundHeight(x,z)
         local moveGroups = nil
-        if (height < 0  and waterAreaRatio > 0.3) or waterAreaRatio > 0.9 then -- we do ship things if the spawn is in water and there is alot of water on the map
+        if (height < -25  and waterAreaRatio > 0.3) or waterAreaRatio > 0.9 then -- we do ship things if the spawn is in water and there is alot of water on the map
             moveGroups = {"amph","hover","sea"}
-        elseif height < 0 or waterAreaRatio > 0.5 then -- we do amphibious things when theres not too much water
+        elseif height < -25 or waterAreaRatio > 0.5 then -- we do amphibious things when theres not too much water
             moveGroups = {"amph","hover"}
         end
         

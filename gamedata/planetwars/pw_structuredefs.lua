@@ -54,6 +54,8 @@ local structureConfig = {
 		unitDef.footprintz = 4
 		unitDef.metalcost = 5000
 
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
+		
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="greeble"}]]
 		unitDef.customparams.soundselect = "cloaker_select"
 
@@ -74,6 +76,8 @@ local structureConfig = {
 		unitDef.footprintx = 20
 		unitDef.footprintz = 16
 		unitDef.metalcost = 1200
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="factory"}]]
 		unitDef.customparams.soundselect = "building_select1"
@@ -106,6 +110,8 @@ local structureConfig = {
 		unitDef.footprintx = 16
 		unitDef.footprintz = 11
 		unitDef.metalcost = 1500
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="factory"}]]
 		unitDef.customparams.soundselect = "building_select1"
@@ -135,6 +141,8 @@ local structureConfig = {
 		unitDef.objectname = "pw_mine2.dae"
 		unitDef.script = "pw_mine2.lua"
 		unitDef.icontype = [[pw_energy]]
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams = unitDef.customparams or {}
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="ecoSupport"}]]
@@ -159,7 +167,9 @@ local structureConfig = {
 		unitDef.description = "Produces 100 energy/turn"
 		unitDef.objectname = "pw_mine.dae"
 		unitDef.script = "pw_mine.lua"
-
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
+		
 		unitDef.customparams = unitDef.customparams or {}
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="ecoSupport"}]]
 		unitDef.customparams.pylonrange = 400
@@ -227,7 +237,7 @@ local structureConfig = {
 		unitDef.footprintz = 6
 		unitDef.metalcost = 600
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"turretSkirm","turretHeavy"}}]] -- unsure if this is a fitting category
+		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"staticSupport","turretSkirm"}}]] -- unsure if this is a fitting category
 		unitDef.customparams.soundselect = "factory_select"
 
 		unitDef.weapondefs = {bogus_fake_targeter = CopyTable(fakeWeapondef, true)}
@@ -249,6 +259,8 @@ local structureConfig = {
 		unitDef.footprintx = 6
 		unitDef.footprintz = 6
 		unitDef.metalcost = 800
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"staticStrategic","staticSupport","radar"}}]]
 		unitDef.customparams.soundselect = "radar_select"
@@ -307,6 +319,8 @@ local structureConfig = {
 		unitDef.footprintx = 3
 		unitDef.footprintz = 3
 		unitDef.metalcost = 300
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.evacuation_speed = "1" -- 10 minutes
 
@@ -330,6 +344,8 @@ local structureConfig = {
 		unitDef.footprintx = 6
 		unitDef.footprintz = 6
 		unitDef.metalcost = 400
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.evacuation_speed = "1.25" -- 8 minutes
 
@@ -374,6 +390,8 @@ local structureConfig = {
 		unitDef.explodeas = "GRAV_BLAST"
 		unitDef.selfdestructas = "GRAV_BLAST"
 
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
+		
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"staticStrategic","staticSupport"}}]]
 		unitDef.customparams.soundselect = "radar_select"
 
@@ -403,6 +421,8 @@ local structureConfig = {
 		unitDef.footprintz = 5
 		unitDef.metalcost = 1000
 
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
+		
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="greeble"}]]
 		unitDef.customparams.soundselect = "shield_select"
 
@@ -423,7 +443,9 @@ local structureConfig = {
 		unitDef.footprintz = 5
 		unitDef.metalcost = 1000
 		unitDef.metalstorage = 100000
-		unitDef.energystorage = 0
+		unitDef.energystorage = 500
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"ecoSupport","greeble"}}]]
 		unitDef.customparams.soundselect = "shield_select"
@@ -444,6 +466,8 @@ local structureConfig = {
 		unitDef.footprintx = 6
 		unitDef.footprintz = 6
 		unitDef.metalcost = 2000
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="greeble"}]]
 		unitDef.customparams.soundselect = "shield_select"
@@ -465,6 +489,8 @@ local structureConfig = {
 		unitDef.objectname = "pw_mine3.dae"
 		unitDef.script = "pw_mine3.lua"
 		unitDef.icontype = [[pw_metal]]
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"ecoHeavy"}}]]
 		unitDef.customparams = unitDef.customparams or {}
@@ -496,6 +522,8 @@ local structureConfig = {
 		unitDef.footprintz = 9
 
 		unitDef.buildpic = "pw_generic.png"
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams = unitDef.customparams or {}
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="greeble"}]] -- still unsure

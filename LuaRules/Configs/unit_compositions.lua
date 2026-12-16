@@ -18,7 +18,7 @@
 
 --TODO GUUUUUUUUH! This sort of thing would be better no?...
 local namedAndTaggedCompositions = {
-    {compositionType = {"static"}, costMin = 100, costMax = 300, composition = {turretLight = 1, ecoLight = 1}},
+    {compositionType = {"static","FUCCNAMAZING"}, costMin = 100, costMax = 300, composition = {turretLight = 1, ecoLight = 1}},
     -- or?
     {compositionType = {"static"}, costBrackets = {"tiny","low"}, composition = {turretRiot = 1,turretLight = 0.5, ecoLight = 0.5}},
     -- hm, maybe composition type to compositionTags and then could have named brackets etc there.
@@ -54,70 +54,81 @@ local allCompositions = {
     
     neutralCamps = {
         -- core/points of interests
+        -- TODO with maxUnits and returning excess we have more control and can sort of recycle and filter down
         pointsOfInterest = {
             tinyCost = { -- less than 500 cost
-               {{classGroup = "radar", budgetFraction = 0, minUnits = 1},ecoSupport = 2, factoryPlate = 0.2,ecoLight = 1},
-               --{factoryPlate = 1,{classGroup = "staticRadar", budgetFraction = 0, minUnits = 1}}
+               {ecoSupport = 1},
+               {{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0, multiRandomise = false}},
+               {{classGroup = "radar",maxUnits = 1},ecoSupport = 1},
             },
             lowCost = { -- less than 1000 cost
                 {factory = 1},
-                {turretSkirm = 1,staticSupport = 1,ecoSupport = 1, ecoLight = 1}
+                {{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0, multiRandomise = false}},
+                {staticSupport = 1,ecoLight = 0.2}
             },
             mediumCost = { --less than 3000 cost
-                {{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0, multiRandomise = false},factory = 1,ecoSupport = 1, ecoLight = 0.5},
-                {{classGroup = "staticSupport",sectionGroups = {"planetWars"},budgetFraction = 0.5,},factory = 1,ecoSupport = 1,ecoLight = 0.5},
-                {{classGroup = "staticSupport",sectionGroups = {"planetWars"},},{classGroup = "ecoSupport",sectionGroups = {"planetWars"},spacing = 0,},factory = 1,ecoSupport = 1, ecoLight = 0.5},
-                {ecoHeavy = 1 ,factory = 1,ecoSupport = 0.5,ecoLight = 0.5},
-                {{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0, multiRandomise = false}, turretaaheavy = 3,ecoSupport = 1, ecoLight = 0.5},
-                {{classGroup = "factoryplane", minUnits = 1},pw_bomberfac = 1, {classGroup = "staticrearm",budgetFraction = 2, spacing = 0},bomberLight = 3, ecoLight = 0.5},
-                {staticStrategic = 1,ecoHeavy = 1 ,{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},factory = 1,turretsHeavy = 1,ecoSupport = 0.5, ecoLight = 0.5},
+                {ecoHeavy = 1,{classGroup = "factory", maxUnits = 1},{classGroup = "staticcon", maxUnits = 3}},
+                {ecoHeavy = 1,{classGroup = "factory", maxUnits = 1},{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0, multiRandomise = false}},
+                {ecoHeavy = 1,{classGroup = "factory", maxUnits = 1},{classGroup = "staticSupport",sectionGroups = {"planetWars"}, maxUnits = 1}},
+                {ecoHeavy = 1,{classGroup = "factory", maxUnits = 1},staticStrategic = 1},
+                {ecoHeavy = 1,{classGroup = "factory", maxUnits = 1},{classGroup = "striderDemi", maxUnits = 1,buildProgress = 0.5}},
+                {ecoHeavy = 1,{classGroup = "factory", maxUnits = 1},{classGroup = "turretHeavy", maxUnits = 1}},
+                {ecoHeavy = 1,{classGroup = "pw_bomberfac",minUnits = 1, maxUnits = 1}, {classGroup = "staticrearm",budgetFraction = 2, spacing = 0, maxUnits = 4}},
             },
             highCost = { -- less than 7500 cost
-                {{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0,},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
-                {staticStrategic = 1,{classGroup = "staticSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
-                {staticStrategic = 1,{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
-                {ecoHeavy = 1 ,factory = 1,turretsHeavy = 2,ecoSupport = 0.5,ecoLight = 0.5},
-                {staticStrategic = 1,ecoHeavy = 1 ,{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},factory = 1,turretsHeavy = 1,ecoSupport = 0.5, ecoLight = 0.5},
+                {ecoHeavy = 1,{classGroup = "staticShield", maxUnits = 3}},
+                {staticStrategic = 1,{classGroup = "staticSupport", maxUnits = 1}},
+                {ecoHeavy = 1,{classGroup = "factory", maxUnits = 1},{classGroup = "staticcon", maxUnits = 3}},
+                {ecoHeavy = 1,staticStrategic = 1},
+                {ecoHeavy = 1,{classGroup = "striderMedium", maxUnits = 1,buildProgress = 0.5}},
+                {ecoHeavy = 1, ecoSupport = 1,{classGroup = "striderMedium", maxUnits = 1,buildProgress = 0.5}},
+                {ecoHeavy = 1,{classGroup = "pw_bomberfac",maxUnits = 1}, {classGroup = "staticrearm",budgetFraction = 2, spacing = 0, maxUnits = 4}},
+                --{{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0,},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
+                --{staticStrategic = 1,{classGroup = "staticSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
+                --{staticStrategic = 1,{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
+                --{ecoHeavy = 1 ,factory = 1,turretsHeavy = 2,ecoSupport = 0.5,ecoLight = 0.5},
+                --{staticStrategic = 1,ecoHeavy = 1 ,{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},factory = 1,turretsHeavy = 1,ecoSupport = 0.5, ecoLight = 0.5},
             },
             ludicrousCost = {-- 7500 or more
-                {{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
-                {{classGroup = "staticSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
-                {staticStrategic = 1,{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
-                {ecoHeavy = 1 ,factory = 1,turretsHeavy = 2,ecoSupport = 0.5,ecoLight = 0.5},
+                {{classGroup = "factory", maxUnits = 1},{classGroup = "staticcon", maxUnits = 3}, staticStrategic = 1},
+                {{classGroup = "factory", maxUnits = 1},{classGroup = "staticcon", maxUnits = 3}, ecoHeavy = 1},
+                {{classGroup = "factory", maxUnits = 1},super = 1},
+                {{classGroup = "factory", maxUnits = 1},{classGroup = "striderHeavy", maxUnits = 1,buildProgress = 0.5}},
+                --{{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
+                --{{classGroup = "staticSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
+                --{staticStrategic = 1,{classGroup = "ecoSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
+                --{ecoHeavy = 1 ,factory = 1,turretsHeavy = 2,ecoSupport = 0.5,ecoLight = 0.5},
             },
         }, 
         -- only statics
         staticCompositions = {
             tinyCost = { -- less than 500 cost, a few light defences and eco structures
+                {turretLight = 1, ecoLight = 1,mine = 1},
                 {turretLight = 1, ecoLight = 1},
-                {turretRiot = 1,turretLight = 1, ecoLight = 0.5},
-                {turretLight = 1},
-                {turretLight = 1, ecoLight = 0.5},
-                {turretLight = 1, ecoLight = 0.5, ecoSupport = 0.5},
+                {turretRiot = 1, ecoLight = 1},
+                {turretAALight = 1, turretLight = 1, ecoLight = 1},
+                {turretSkirm = 1},
+                {turretRiot = 1},
+                {turretRiot = 1,mine = 1},
             },
             lowCost = { -- less than 1000 cost, riot turrets, maybe a factory, no skirmsher turrets yet, light aa
-                {turretRiot = 1,turretLight = 1, ecoLight = 1,},
-                {turretLight =3, ecoLight = 3, ecoSupport = 1},
-                {turretRiot = 1,turretLight = 3, ecoLight = 1, staticSupprt = 1},
-                {turretRiot = 1,turretLight = 3, ecoLight = 2, ecoSupport = 1},
-                {turretRiot = 1,turretLight = 3, ecoLight = 2, turretAALight = 1},
-                {turretLight = 3, ecoLight = 2, turretAALight = 1}
+                {turretSkirm = 1,turretRiot = 1, ecoLight = 1},
+                {turretSkirm = 1,turretRiot = 1,turretLight = 1, ecoSupport = 1, ecoLight = 1},
+                {turretSkirm = 1,turretAALight = 1,turretRiot = 1, ecoLight = 1},
+                {turretSkirm = 1,turretAALight = 1, ecoLight = 1}
             },
             mediumCost = { --less than 3000 cost, turrets skirm may struggle with, maybe a fusion or so tossed in
-                {turretLight =1,ecoLight =1, turretAALight = 1, ecoSupport = 1, turretRiot = 1,},
-                {ecoHeavy = 1,turretLight =1, ecoSupport = 3,  turretRiot = 1, turretAALight = 1,{classGroup = "staticSupport", budgetFraction = 0, minUnits = 1,}},
-                {turretSkirm = 1, ecoLight =2, ecoSupport = 1, turretAALight = 1, factoryPlate = 0.2,},
-                {turretSkirm = 1, turretLight =3, ecoLight =1, ecoSupport = 1, turretAALight = 1, factoryPlate = 0.2,},
-                {turretSkirm = 1, turretRiot = 3,ecoLight =1, ecoSupport = 1, turretAALight = 1,},
-                {ecoHeavy = 1, turretsHeavy = 1, ecoLight = 2, ecoSupport= 0.3,}
+                {{classGroup = "energypylon", budgetFraction = 0.01,},turretHeavy = 1, ecoLight = 0.2},
+                {turretSkirm = 1,turretRiot = 1, ecoLight = 1},
+                {turretSkirm = 1,turretRiot = 1,turretLight = 1, ecoSupport = 1, ecoLight = 1},
+                {turretSkirm = 1,turretAALight = 1,turretRiot = 1, ecoLight = 1},
+                {turretSkirm = 1,turretAALight = 1, ecoLight = 1}
             },
             highCost = { -- less than 7500 cost, a relatively developed base, turrets, factory, caretakers, maybe a desolator, big AA?
-                {ecoHeavy = 1,turretsHeavy = 1,turretSkirm = 1, ecoSupport = 0.5, turretLight =1, turretRiot = 1, {classGroup = "staticSupport", budgetFraction = 0, minUnits = 1,},ecoLight = 1,factory = 0.5,},
-                {ecoHeavy = 1,turretsHeavy = 1,turretSkirm = 1, ecoSupport = 0.5, ecoLight = 2, factory = 0.5,turretLight =1, turretRiot = 1, {classGroup = "staticSupport", budgetFraction = 0, minUnits = 1,}, },
-                {ecoHeavy = 1, staticStrategic = 1, turretRiot =1, ecoSupport = 0.5, turretSkirm =1,ecoLight = 2, factoryPlate = 0.05, factory = 0.5,}
+                {{classGroup = "energypylon", budgetFraction = 0.1,},turretHeavy = 1, turretAALight = 0.2, ecoLight = 0.2}
             },
             ludicrousCost = {-- 7500 or more, anything goes! but we may want another tier
-                {super = 1, turretsHeavy = 1, ecoHeavy = 1, staticStrategic = 1, turretRiot =1, turretSkirm =1,ecoLight = 0.5, factoryPlate = 0.05, factory = 0.1, ecoSupport = 0.3,energypylon = 0.1}
+                {{classGroup = "energypylon", budgetFraction = 0.05,},turretHeavy = 1,turretAAHeavy = 0.5, ecoLight = 0.2}
             }
         },
         --Only Mobiles
@@ -162,18 +173,18 @@ local allCompositions = {
                 {striderDemi = 1,antiSub = 0.5,riot = 1},
                 {aerialAA = 1,bomberLight = 1, assault = 1},
                 {bomberHeavy = 1,striderDemi = 1,antiSub = 0.5,},
-                {striderMedium = 1,skirm =1,{classGroup = "support", budgetFraction = 0, minUnits = 1,},},
+                {striderMedium = 1,skirm =1,{classGroup = "support", budgetFraction = 0.5, maxUnits = 1,},},
                 {striderDemi = 1,assault = 1,skirm =1,},
                 {antiHeavy = 1,assault = 1,artillery = 1,raider = 0.5,}
             },
             ludicrousCost = {-- 7500 or more, anything goes! but we may want another tier
-                {antiHeavy = 1,assault = 1,artillery = 1,raider = 0.5,constructor = 0.1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
-                {stirderDemi = 1,assault = 1,artillery = 1,raider = 0.5,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
+                {antiHeavy = 1,assault = 1,artillery = 1,raider = 0.5,constructor = 0.1,skirm = 1,{classGroup = "support", budgetFraction = 0.5, maxUnits = 1,}},
+                {stirderDemi = 1,assault = 1,artillery = 1,raider = 0.5,{classGroup = "support", budgetFraction = 0.4, maxUnits = 1,}},
                 {striderDemi = 1,bomberHeavy = 1,aerialAA = 1,constructor = 0.1,assault = 1,skirm = 1,},
-                {striderMedium = 3,assault = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
-                {striderMedium = 1,striderDemi = 1,antiAir = 0.5,raider=0.5,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
-                {striderDemi = 1,antiAir = 0.4,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},
-                {striderHeavy = 1, striderMedium = 1,aerialAA = 1,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}}
+                {striderMedium = 3,assault = 1,{classGroup = "support", budgetFraction = 0.5, minUnits = 1,}},
+                {striderMedium = 1,striderDemi = 1,antiAir = 0.5,raider=0.5,{classGroup = "support", budgetFraction = 0.5, maxUnits = 1,}},
+                {striderDemi = 1,antiAir = 0.4,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0.5, maxUnits = 1,}},
+                {striderHeavy = 1, striderMedium = 1,aerialAA = 1,constructor = 0.1,assault = 1,skirm = 1,{classGroup = "support", budgetFraction = 0.5, maxUnits = 1,}}
             }
         }
     },

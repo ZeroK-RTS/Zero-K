@@ -30,7 +30,7 @@ local mapSizeX, mapSizeZ = Game.mapSizeX, Game.mapSizeZ
 local classGroupings, sectionGroupings, defaultTaggedUnitDefNames , taggedUnitDefIDs = VFS.Include("LuaRules/Configs/unit_class_groupings.lua")
 local allCompositions = VFS.Include("LuaRules/Configs/unit_compositions.lua")
 local SPACING_MIN = 0
-local SPACING_MAX = 96
+local SPACING_MAX = 80
 local Y_OFFSET = 0
 
 --Utilities
@@ -97,13 +97,15 @@ end
 
 local function GetRandomUnitsFromDefListByCount(targetCount,unitDefNameList,multiRandomise)
 	if not unitDefNameList then
-		return {}
+		return {}, 0
 	end
+	local returnCost = 0
 	local unitDefName = unitDefNameList[math.random(#unitDefNameList)]
 	if not multiRandomise then
+		returnCost = UnitDefNames[unitDefName].metalCost * targetCount
 		local returnUnitArray = {} 
 		returnUnitArray[1] = {unitDefName = unitDefName, unitCount = targetCount}
-		return  returnUnitArray
+		return  returnUnitArray,returnCost
 	end
 	local unitCount = 0
 	local unitDefArrayKeys = {}
@@ -112,20 +114,22 @@ local function GetRandomUnitsFromDefListByCount(targetCount,unitDefNameList,mult
 		if not unitDefArrayKeys[unitDefName] then
 			local unitArrayKey = #returnUnitArray + 1
 			unitDefArrayKeys[unitDefName] = unitArrayKey
+			returnCost = returnCost + UnitDefNames[unitDefName].metalCost
 			returnUnitArray[unitArrayKey] = {unitDefName = unitDefName, unitCount = 1}
 		else
 			local unitArrayKey = unitDefArrayKeys[unitDefName]
 			local newUnitCount = returnUnitArray[unitArrayKey].unitCount + 1
+			returnCost = returnCost + UnitDefNames[unitDefName].metalCost
 			returnUnitArray[unitArrayKey] = {unitDefName = unitDefName, unitCount = newUnitCount}
 		end
 		unitCount = unitCount + 1
 		unitDefName = unitDefNameList[math.random(#unitDefNameList)]
 	end
-	return returnUnitArray
+	return returnUnitArray,returnCost
 end
 
 
-local function GetRandomUnitsFromDefListForCost(budget,unitDefNameList,multiRandomise)
+local function GetRandomUnitsFromDefListForCost(budget,unitDefNameList,multiRandomise,maxUnits)
 	if not unitDefNameList then
 		--Spring.Echo("unitDefName ended up empty")
 		--Spring.Echo(unitDefNameList)
@@ -133,7 +137,7 @@ local function GetRandomUnitsFromDefListForCost(budget,unitDefNameList,multiRand
 	end
 	local unitDefArrayKeys = {}
 	local returnUnitArray = {}
-	local excess = 0
+	local remainingBudget = budget
 	local unitCount = 0
 	local shuffledUnitDefNameList = unitDefNameList
 	if not shuffledUnitDefNameList then
@@ -149,12 +153,17 @@ local function GetRandomUnitsFromDefListForCost(budget,unitDefNameList,multiRand
 		for i = 1,  #shuffledUnitDefNameList, 1 do --we walk a shuffled list of all options instead of randomising to try and spend all budget
 			unitDefName = shuffledUnitDefNameList[i]
 			unitCost = Spring.Utilities.GetUnitCost(nil,UnitDefNames[unitDefName].id)--GetCostFromUnitDefName(unitDefName)
-			if not multiRandomise and unitCost <= budget then --we found a shuffled unit that fits and spend all budget
-				unitCount = math.floor(budget/unitCost)
+			if not multiRandomise and unitCost <= remainingBudget then --we found a shuffled unit that fits and spend all budget
+				unitCount = math.floor(remainingBudget/unitCost)
+				if maxUnits and unitCount > maxUnits then
+					unitCount = maxUnits
+					Spring.Echo("hit max units")
+					Spring.Echo(unitDefName)
+				end
 				returnUnitArray[1] = {unitDefName = unitDefName, unitCount = unitCount}
-				excess = budget%unitCost
-				return returnUnitArray,excess,unitCount
-			elseif unitCost <= budget then -- we found something that fits and add it to return table before looking for another 
+				remainingBudget = remainingBudget - (unitCost*unitCount)
+				return returnUnitArray,remainingBudget,unitCount
+			elseif unitCost <= remainingBudget then -- we found something that fits and add it to return table before looking for another 
 			-- TODO There is an argument to randomise here instead of walking the array, but it spends most budget this way
 				if not unitDefArrayKeys[unitDefName] then
 					local unitArrayKey = #returnUnitArray + 1
@@ -165,9 +174,12 @@ local function GetRandomUnitsFromDefListForCost(budget,unitDefNameList,multiRand
 					local newUnitCount = returnUnitArray[unitArrayKey].unitCount + 1
 					returnUnitArray[unitArrayKey] = {unitDefName = unitDefName, unitCount = newUnitCount}
 				end
-				budget = budget - unitCost
+				remainingBudget = remainingBudget - unitCost
 				loopWithHit = true
 				unitCount = unitCount + 1
+				if maxUnits and unitCount >= maxUnits then
+					return returnUnitArray,remainingBudget,unitCount
+				end
 			end
 		end
 		Spring.Utilities.PermuteList(shuffledUnitDefNameList)
@@ -177,7 +189,7 @@ local function GetRandomUnitsFromDefListForCost(budget,unitDefNameList,multiRand
 		Spring.Echo(key)
 		Spring.Echo(value)
 	end--]]
-	return returnUnitArray,budget,unitCount
+	return returnUnitArray,remainingBudget,unitCount
 end
 
 --[[ 
@@ -207,11 +219,13 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 	local defaultMovementGroups = defaultParams.movementGroups or defaultParams.moveGroups or {"veh","bot","amph","hover","spider"}
 	local defaultMultiRandomise =  true --math.random() > 0.3 -- guh false by default
 	if defaultParams["multiRandomise"] == false then defaultMultiRandomise = false end
-	local defaultMinUnits = defaultParams.minUnits or 0
-	local defaultWreckChance = defaultParams.wreckChance or 0
+	local defaultMinUnits = defaultParams.minUnits or nil
+	local defaultMaxUnits = defaultParams.maxUnits or nil
+	local defaultWreckChance = defaultParams.wreckChance or nil
 	local defaultSpacing = defaultParams.defaulSpacing or nil -- nil leads to slightly randomised spacing
 	local defaultTaggedUnitList = defaultParams.taggedUnitDefNames or defaultTaggedUnitDefNames
 	local defaultSpawnPattern = defaultParams.defaultSpawnPattern or nil
+	local defaultBuildProgress = defaultParams.buildProgress or nil
 	
 	local budgetTotalFractions = 0
 	local totalExcessBudget = 0
@@ -223,6 +237,9 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			budgetFraction = data or 1
 		else
 			Spring.Echo("Input of Compositionbuilder in unit_composition_spawner has error")
+			Spring.Echo(index)
+			Spring.Echo(data)
+			Spring.Utilities.TableEcho(data)
 		end
 		if not budgetFraction then
 			budgetFraction = 1
@@ -241,9 +258,11 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 		local budgetFraction = 1
 		local multiRandomise = defaultMultiRandomise
 		local minUnits = defaultMinUnits
+		local maxUnits = defaultMaxUnits
 		local wreckChance = defaultWreckChance
 		local spacing = defaultSpacing
 		local spawnPattern = defaultSpawnPattern
+		local buildProgress = defaultBuildProgress
 		local unitCount
 		local excessBudget = 0
 		if type(data) == "table" and data.classGroup then
@@ -252,9 +271,11 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			budgetFraction = data.budgetFraction or budgetFraction
 			multiRandomise = data.multiRandomise or multiRandomise
 			minUnits = data.minUnits or minUnits
+			maxUnits = data.maxUnit or maxUnits
 			wreckChance = data.wreckChance or wreckChance
 			spacing = data.spacing or spacing
 			spawnPattern = data.spawnPattern or spawnPattern
+			buildProgress = data.buildProgress or buildProgress
 		elseif type(data) == "number" then
 			classGroups = index
 			budgetFraction = data or 1
@@ -269,11 +290,19 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 		--Spring.Echo(budgetFraction)
 		--Spring.Echo(budgetTotalFractions)
 		--Spring.Utilities.TableEcho(classGroups)
+		--Spring.Echo(maxUnits)
+		
 		--A specific unitDefName is supplied
 		if UnitDefNames[classGroups] then
-			local count = math.floor(budgetToSpend/Spring.Utilities.GetUnitCost(nil,UnitDefNames[classGroups].id))
-			if count < minUnits then
+			local unitCost = Spring.Utilities.GetUnitCost(nil,UnitDefNames[classGroups].id)
+			local count = math.floor(budgetToSpend/unitCost)
+			excessBudget = budgetToSpend - (unitCost*count)
+			if minUnits and count < minUnits then
 				count = minUnits
+			end
+			if maxUnits and count > maxUnits then
+				count = maxUnits
+				excessBudget = budgetToSpend - (unitCost * maxUnits)
 			end
 			if count > 0 then
 				typeComposition = {{unitDefName = classGroups, unitCount = count}}
@@ -291,28 +320,35 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			end
 			local selectedUnitDefList = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitList,classGroups,sectionGroups,defaultMovementGroups)
 			--Spring.Utilities.TableEcho(selectedUnitDefList)
-			typeComposition,excessBudget,unitCount = GetRandomUnitsFromDefListForCost(budgetToSpend,selectedUnitDefList,multiRandomise)
-			totalExcessBudget = totalExcessBudget + excessBudget
+			typeComposition,excessBudget,unitCount = GetRandomUnitsFromDefListForCost(budgetToSpend,selectedUnitDefList,multiRandomise,maxUnits)
 			--Spring.Utilities.TableEcho(typeComposition)
-			if unitCount < minUnits then
+			if minUnits and unitCount < minUnits then
 				local unitsToMin = minUnits - unitCount
 				if not multiRandomise and unitCount > 0 then
 					-- we add to the existing unit!
 					typeComposition[1].count =  typeComposition[1].count + unitsToMin
+					if budgetFraction ~= 0 then -- if budgeted, eats excess
+						excessBudget = excessBudget - (UnitDefNames[typeComposition[1].unitDefName].metalCost * unitsToMin)
+					end
 				else
-					--TODO should we get the cheapest instead of any of the category?
 					--anything goes!
-					local minUnitComposition = GetRandomUnitsFromDefListByCount(unitsToMin,selectedUnitDefList,multiRandomise)
+					--TODO should we get the cheapest instead of any of the category?
+					local minUnitComposition,unitCost = GetRandomUnitsFromDefListByCount(unitsToMin,selectedUnitDefList,multiRandomise)
 					typeComposition = AddCompositionLists({minUnitComposition,typeComposition})
+					if budgetFraction ~= 0 then -- if budgeted, eats excess
+						excessBudget = excessBudget - unitCost
+					end
 				end
 			end
 		end
 		--Spring.Utilities.TableEcho(typeComposition)
-		for index, value in ipairs(typeComposition) do
-			value.wreckChance = wreckChance
-			value.spacing = spacing
-			value.spawnPattern = spawnPattern
+		for index, compositionUnit in ipairs(typeComposition) do
+			compositionUnit.wreckChance = wreckChance
+			compositionUnit.spacing = spacing
+			compositionUnit.spawnPattern = spawnPattern
+			compositionUnit.buildProgress = buildProgress
 		end
+		totalExcessBudget = totalExcessBudget + excessBudget
 		returnComposition = AddCompositionLists({returnComposition,typeComposition})
 	end
 	return returnComposition, totalExcessBudget  -- Bandaid fix!! there must be a better way
@@ -324,15 +360,15 @@ local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesIn
 	local theseNoGoZones = noGoZonesInput
 	local spawnedUnits = {}
 	local timeToGroundOffset = 5
-	local firstSearchSuccess = true
+	local localX,localZ= xInput,zInput
 	for index, data in pairs(unitDefParamTable) do -- { 1 ={ unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
-		local localX,localZ= xInput,zInput
 		local unitDefName = nil
 		local spawnCount = 1
 		local spawnAsWreckChance = 0 --TODO hmm chance vs ratio... I suppose we can have wrecks, and normal units defined, but a chance covers that too
 		local spacing = nil --if unset is randomised a little per spawn
 		local dropPod = true
-		local spawnPattern = "theWorm" -- we take the position of the last spawned unit to start the next search
+		local buildProgress = nil
+		local spawnPattern = "centered" -- we take the position of the last spawned unit to start the next search
 		if type(data) == "table" and data.unitDefName then
 			unitDefName = data.unitDefName
 			spawnCount = data.unitCount or 1
@@ -340,13 +376,10 @@ local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesIn
 			spacing = data.spacing or nil
 			dropPod = data.dropPod or dropPod
 			spawnPattern = data.spawnPattern or spawnPattern
-			--Spring.Echo(unitDefName)
-			--Spring.Echo(spawnCount)
+			buildProgress = data.buildProgress or buildProgress
 		elseif type(data) == "number" then -- alternate queue type {"vehriot" = 2, "cloakassault" = 3}
 			unitDefName = index
 			spawnCount = data
-			--Spring.Echo(unitDefName)
-			--Spring.Echo(spawnCount)
 		else
 			Spring.Echo("Content of composition list is faulty")
 			break
@@ -356,7 +389,7 @@ local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesIn
 
 		for i = 1, spawnCount, 1 do
 			local unitID = nil
-			--Spring.MarkerAddPoint(x, 0, z, "SearchStart")
+			--Spring.MarkerAddPoint(localX, 0, localZ, "SearchStart")
 			if not UnitDefNames[unitDefName] then
 				Spring.Echo("UnitdefName in spawnlist is faulty")
 				break
@@ -364,10 +397,6 @@ local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesIn
 			--Spring.MarkerAddPoint(localX, 0, localZ, "search Start")
 			local facing,sX,sZ,searchSuccess = 0,0,0,false -- no point but oh well
 			localX,localZ,facing,sX,sZ,searchSuccess = GG.NoGoZonesGetValidSpawnPositionForUnit(UnitDefNames[unitDefName].id,{localX,localZ},false,theseNoGoZones)
-			if spawnPattern == "centered" and firstSearchSuccess and searchSuccess then
-				localX,localZ = xInput,zInput  --TODO there is a different spawnpattern possible by using the following point for the next spawn start
-				firstSearchSuccess = false
-			end
 			if searchSuccess then
 				local localY = Spring.GetGroundHeight(localX, localZ) + Y_OFFSET 
 				if dropPod then
@@ -385,10 +414,11 @@ local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesIn
 				local localSpacing = spacing
 				if not localSpacing then
 					localSpacing = math.random (SPACING_MIN,SPACING_MAX)
-
 				end
 				theseNoGoZones = GG.NoGoZonesAddNoGoZone(localX,localZ,math.max(sX, sZ)+localSpacing,theseNoGoZones)
-				if spawnAsWreckChance == 1 or spawnAsWreckChance > math.random() then
+				if buildProgress and buildProgress < 1 then
+					Spring.SetUnitHealth(unitID, {build = buildProgress})
+				elseif spawnAsWreckChance == 1 or spawnAsWreckChance > math.random() then
 					local featureID = Spring.CreateUnitWreck(unitID)
 					if featureID then
 						Spring.TransferFeature(featureID,GaiaTeamID)--wrecks being neutral team seems good! makes base outlines decently visible
@@ -401,6 +431,12 @@ local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesIn
 			else
 				Spring.Echo("Failed to Spawn")
 			end
+			if spawnPattern == "centered" and searchSuccess then
+				localX,localZ = xInput,zInput  --there is a different spawnpattern possible by using the following point for the next spawn start
+			end
+		end
+		if true then -- especially at high counts of units the growth of tendrils can get quite far!
+			localX,localZ = xInput,zInput
 		end
 	end
 	return spawnedUnits, theseNoGoZones
@@ -441,17 +477,17 @@ end
 
 local function CompositionBuilderTest()
 	local spawnList = GG.UnitSpawnerCompositionBuilder(
-	1800,
+	10000,
 		{
-			--{classGroup = "ecoLight", budgetFraction = 0, minUnits = 2, multiRandomise = true, wreckChance = 1},
+			{classGroup = "factory", maxUnits = 1},{classGroup = "staticcon", maxUnits = 3},
 			assault = 1,
-			skirm = 1,
-			turretLight = 1,
+			--skirm = 1,
+			--turretLight = 1,
 			--energypylon = 1
 		},{sectionGroups = {"baseGame","extraUnits"},movementGroups = {"veh","bot","hover"}}
 	)
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
-	GG.UnitSpawnerQueueListSpawn(spawnList,x,z,GaiaTeamID)
+	GG.UnitSpawnerQueueListSpawn(spawnList,x,z,GaiaTeamID,nil)
 	Spring.MarkerAddPoint(x, 0, z, "TEST!")
 end
 
