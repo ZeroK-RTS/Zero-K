@@ -600,11 +600,11 @@ vec3 SampleEnvironmentWithRoughness(vec3 samplingVec, float roughness) {
 
 	// makes roughness of reflection scale perceptually much more linear
 	// Assumes "CubeTexSizeReflection" = 1024
-	maxLodLevel -= 4.0;
+	maxLodLevel = max(0.0, maxLodLevel - 4.0);
 
 	float lodBias = maxLodLevel * roughness;
 
-	return SampleReflectionMap(samplingVec, lodBias);
+	return SampleReflectionMapLod(samplingVec, lodBias);
 }
 
 vec3 SpherePoints_GoldenAngle(float i, float numSamples) {
@@ -679,8 +679,8 @@ vec3 FresnelSchlick(vec3 R0, vec3 R90, float VdotH) {
 }
 
 // Fresnel - Schlick with Roughness - LearnOpenGL
-vec3 FresnelSchlickWithRoughness(vec3 R0, vec3 R90, float VdotH, float roughness) {
-	return R0 + (max(R90 - vec3(roughness), R0) - R0) * pow(1.0 - VdotH, 5.0);
+vec3 FresnelSchlickWithRoughness(vec3 R0, vec3 R90, float NdotV, float roughness) {
+	return R0 + (max(R90 - vec3(roughness), R0) - R0) * pow(clamp(1.0 - NdotV, 0.0, 1.0), 5.0);
 }
 
 // Fresnel - Blender - Seems like it's not applicable for us
@@ -732,9 +732,12 @@ float ComputeSpecularAOFilament(float NoV, float diffuseAO, float roughness2) {
 float AdjustRoughnessByNormalMap(in float roughness, in vec3 normal) {
 	// Based on The Order : 1886 SIGGRAPH course notes implementation (page 21 notes)
 	float nlen2 = dot(normal, normal);
-	if (nlen2 < 1.0) {
+	if (nlen2 < 1e-6) {
+		return 1.0;
+	}
+	if (nlen2 < 0.9999) {
 		float nlen = sqrt(nlen2);
-		float kappa = (3.0 * nlen -  nlen2 * nlen) / (1.0 - nlen2);
+		float kappa = (3.0 * nlen - nlen2 * nlen) / (1.0 - nlen2);
 		// http://www.frostbite.com/2014/11/moving-frostbite-to-pbr/
 		// page 91 : they use 0.5/kappa instead
 		return min(1.0, sqrt(roughness * roughness + 1.0 / kappa));
@@ -802,6 +805,7 @@ void main(void){
 	#endif
 
 	vec3 tbnNormal;
+	vec3 tbnNormalRaw = vec3(0.0, 0.0, 1.0);
 	vec3 wrecknormal;
 	if (BITMASK_FIELD(bitOptions, OPTION_NORMALMAPPING)) {
 		tbnNormal = NORM2SNORM(normalTexVal.xyz);
@@ -816,7 +820,9 @@ void main(void){
 			}
 		#endif
 
-		tbnNormal = normalize(tbnNormal);
+		tbnNormalRaw = tbnNormal;
+		float tbnLenSq = dot(tbnNormal, tbnNormal);
+		tbnNormal = (tbnLenSq > 1e-6) ? (tbnNormal * inversesqrt(tbnLenSq)) : vec3(0.0, 0.0, 1.0);
 	} else {
 		tbnNormal = vec3(0.0, 0.0, 1.0);
 	}
@@ -864,8 +870,8 @@ void main(void){
 					healthMix *= (1.0 - 0.5 * texColor2.r); //emissive parts don't get too damaged
 					texColor1 = mix(texColor1, texColor1w, healthMix);
 					texColor2.xyz = mix(texColor2.xyz, texColor2w.xyz, healthMix);
-					texColor2.z += 0.5 * (1.0 - healthMix); //additional roughness
-					texColor2.y *= (0.8 + 0.2 * healthMix); //less reflectiveness
+					texColor2.z += 0.5 * healthMix; //additional roughness
+					texColor2.y *= (1.0 - 0.2 * healthMix); //less reflectiveness
 				}
 			}
 
@@ -929,7 +935,7 @@ void main(void){
 
 	// this is great to remove specular aliasing on the edges.
 	#ifdef ROUGHNESS_AA
-		roughness = mix(roughness, AdjustRoughnessByNormalMap(roughness, tbnNormal), ROUGHNESS_AA);
+		roughness = mix(roughness, AdjustRoughnessByNormalMap(roughness, tbnNormalRaw), ROUGHNESS_AA);
 	#endif
 
 	roughness = clamp(roughness, MIN_ROUGHNESS, 1.0);
@@ -959,7 +965,9 @@ void main(void){
 	vec3 V = normalize(cameraViewInv[3].xyz - worldVertexPos.xyz);
 
 	// H - worldHalfVec
-	vec3 H = normalize(L + V); //half vector
+	vec3 Hsum = L + V;
+	float HlenSq = dot(Hsum, Hsum);
+	vec3 H = (HlenSq > 1e-8) ? (Hsum * inversesqrt(HlenSq)) : N; //half vector
 
 	// R - reflection of worldCameraDir against worldFragNormal
 	vec3 Rv = -reflect(V, N);
@@ -1006,14 +1014,14 @@ void main(void){
 
 	vec2 envBRDF = textureLod(brdfLUT, vec2(NdotV, roughness), 0.0).rg;
 
-	vec3 energyCompensation = clamp(1.0 + F0 * (1.0 / max(envBRDF.x, EPS) - 1.0), vec3(1.0), vec3(2.0));
+	vec3 energyCompensation = clamp(1.0 + F0 * (1.0 / max(envBRDF.x + envBRDF.y, EPS) - 1.0), vec3(1.0), vec3(2.0));
 
 
 	//// Direct (sun) PBR lighting
 	vec3 dirContrib = vec3(0.0);
 	vec3 outSpecularColor = vec3(0.0);
 
-	if (any( greaterThan(vec2(NdotL, NdotV), vec2(EPS)) )) {
+	if (all( greaterThan(vec2(NdotL, NdotV), vec2(EPS)) )) {
 		// Cook-Torrance BRDF
 
 		vec3 F = FresnelSchlick(F0, F90, VdotH);
@@ -1063,7 +1071,7 @@ void main(void){
 	vec3 specular = vec3(0);
 	{
 		// ambient lighting (we now use IBL as the ambient term)
-		vec3 F = FresnelWithRoughness(F0, F90, VdotH, roughness, envBRDF);
+		vec3 F = FresnelWithRoughness(F0, F90, NdotV, roughness, envBRDF);
 
 		//vec3 kS = F;
 		vec3 kD = 1.0 - F;
@@ -1120,6 +1128,7 @@ void main(void){
 	#endif
 
 	outColor = TONEMAP(outColor);
+	outColor.rgb *= brightnessFactor; // this is to correct for lack of env mapping, the nastiest hack there has ever been...
 
 	if (BITMASK_FIELD(bitOptions, OPTION_MODELSFOG)) {
 		outColor = mix(fogColor.rgb, outColor, aoterm_fogFactor_selfIllumMod_healthFraction.y);
@@ -1130,8 +1139,6 @@ void main(void){
 		// AVOID THIS DISCARD LIKE THE PLAGUE, even DYNAMICALLY UNIFORM DISCARDS ARENT FREE!
 		//}
 	#endif
-
-	outColor.rgb *= brightnessFactor; // this is to correct for lack of env mapping, the nastiest hack there has ever been...
 	
 	//iblDiffuse, iblSpecular
 	//outColor.rgb = iblSpecular;
