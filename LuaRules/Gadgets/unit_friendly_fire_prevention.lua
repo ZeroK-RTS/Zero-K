@@ -29,6 +29,7 @@ local spGetUnitTeam         = Spring.GetUnitTeam
 local spGetUnitAllyTeam     = Spring.GetUnitAllyTeam
 local spGetUnitPosition     = Spring.GetUnitPosition
 local spGetUnitVelocity     = Spring.GetUnitVelocity
+local spGetGroundHeight     = Spring.GetGroundHeight
 local spGetUnitsInCylinder  = Spring.GetUnitsInCylinder
 local spGetUnitWeaponTarget = Spring.GetUnitWeaponTarget
 local spGetUnitCurrentCommand = Spring.GetUnitCurrentCommand
@@ -109,6 +110,24 @@ for unitDefID = 1, #UnitDefs do
 	end
 end
 
+-- Allies higher than this above ground or water are treated as airborne and ignored.
+-- Covers flying aircraft, jumping units, transported units and thrown units.
+-- Cruising aircraft fly at 78 elmos or higher (except Blastwing at 30), so 60 ignores
+-- them while units on the ground, landed aircraft and units about to land still count.
+local AIRBORNE_HEIGHT = 60
+
+local function IsAirborne(unitID)
+	local x, y, z = spGetUnitPosition(unitID)
+	if not x then
+		return false
+	end
+	local surface = spGetGroundHeight(x, z)
+	if surface < 0 then
+		surface = 0 -- Measure from the water surface, so ships and submarines are never airborne (unless they are flown by a transport gunship which looks really funny).
+	end
+	return (y - surface) > AIRBORNE_HEIGHT
+end
+
 local function AlliesNear(x, z, radius, allyTeam)
 	local key = allyTeam .. "_" .. radius .. "_" .. floor(x/CACHE_GRID) .. "_" .. floor(z/CACHE_GRID)
 	local cached = alliesNearCache[key]
@@ -120,7 +139,7 @@ local function AlliesNear(x, z, radius, allyTeam)
 	local units = spGetUnitsInCylinder(x, z, radius)
 	for i = 1, #units do
 		local unitID = units[i]
-		if spGetUnitAllyTeam(unitID) == allyTeam and not ignoredUnitDefs[spGetUnitDefID(unitID)] then
+		if spGetUnitAllyTeam(unitID) == allyTeam and not ignoredUnitDefs[spGetUnitDefID(unitID)] and not IsAirborne(unitID) then
 			found = true
 			break
 		end
