@@ -94,7 +94,6 @@ out DataVS {
 	#ifdef UNIFORMSBUFFERCOPY
 		flat vec4 v_unibuffercopy;
 	#endif
-	noperspective vec2 v_screenUV;
 };
 
 #define NOISESTRENGTH v_universalParams.x;
@@ -209,7 +208,7 @@ void main()
 		worldPos.xyz = position.xyz * vec3( distortionRadius , step(position.y, 0) * halfbeamlength + distortionRadius, distortionRadius );
 
 		// Use X instead of Y near either vertical so the cross product stays nonzero.
-		vec3 newfw = normalize(centertoend);
+		vec3 newfw = (halfbeamlength > 1e-6) ? (centertoend / halfbeamlength) : vec3(0.0, 0.0, 1.0);
 		vec3 refAxis = abs(newfw.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
 		vec3 newright = normalize(cross(newfw, refAxis));
 		vec3 newup = normalize(cross(newright, newfw));
@@ -255,8 +254,9 @@ void main()
 		worldPos.xyz *= distortionRadius * 1.05; // scale it all by the height of the cone, and a bit of extra 
 		
 		// Now our cone is opening forward towards  -y, but we want it to point into the worldposrad2.xyz
-		vec3 oldfw = vec3(0.001, -1, 0.001); // The old forward direction is -y, plus a tiny bit to avoid singularity in vector cross products
-		vec3 newfw = normalize(v_worldPosRad2.xyz); // the new forward direction shall be the normal that we want
+		float coneDirLen = length(v_worldPosRad2.xyz);
+		vec3 newfw = (coneDirLen > 1e-6) ? (v_worldPosRad2.xyz / coneDirLen) : vec3(0.0, -1.0, 0.0);
+		vec3 oldfw = (abs(newfw.y) > 0.99) ? vec3(1.0, 0.0, 0.0) : vec3(0.0, -1.0, 0.0); // avoid singularity in vector cross products
 		vec3 newright = normalize(cross(newfw, oldfw)); // the new right direction shall be the vector perpendicular to old and new forward
 		vec3 newup = normalize(cross(newright, newfw)); // the new up direction shall be the vector perpendicular to new right and new forward
 
@@ -331,5 +331,4 @@ void main()
 	v_universalParams = universalParams;
 	v_effectParams = effectParams;
 	gl_Position = cameraViewProj * vertexPosition;
-	v_screenUV = SNORM2NORM(gl_Position.xy / gl_Position.w);
 }
