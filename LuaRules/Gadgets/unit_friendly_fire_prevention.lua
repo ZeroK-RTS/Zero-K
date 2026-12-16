@@ -53,8 +53,12 @@ local CMD_FRIENDLY_FIRE_PREVENTION = Spring.Utilities.CMD.FRIENDLY_FIRE_PREVENTI
 local STATE_RADIUS = {[0] = 0, 100, 200, 400}
 local STATE_COUNT = 4
 
--- Ally lookups are cached for the current frame on a grid of this size (elmos).
+-- Ally lookups are cached on a grid of this size (elmos).
 local CACHE_GRID = 16
+-- The cache is cleared once per slow update. Clearing at frame 8 of 16 matches
+-- unit_target_priority: automatic targeting happens around n%16 == 0.
+local CACHE_PERIOD = 16
+local CACHE_PHASE = 8
 
 local friendlyFirePreventionCmdDesc = {
 	id      = CMD_FRIENDLY_FIRE_PREVENTION,
@@ -92,7 +96,6 @@ local unitState = {}
 local unitDefOf = {}
 
 local alliesNearCache = {}
-local alliesNearCacheUsed = false
 
 --------------------------------------------------------------------------------
 -- Safety checks
@@ -123,7 +126,6 @@ local function AlliesNear(x, z, radius, allyTeam)
 		end
 	end
 	alliesNearCache[key] = found
-	alliesNearCacheUsed = true
 	return found
 end
 
@@ -310,9 +312,8 @@ function GG.FriendlyFirePrevention_GetRadius(unitID)
 end
 
 function gadget:GameFrame(n)
-	if alliesNearCacheUsed then
+	if n%CACHE_PERIOD == CACHE_PHASE and next(alliesNearCache) then
 		alliesNearCache = {}
-		alliesNearCacheUsed = false
 	end
 end
 
