@@ -97,6 +97,15 @@ local alliesNearCacheUsed = false
 --------------------------------------------------------------------------------
 -- Safety checks
 
+-- Helper units such as terraform markers can't take damage, so friendly fire checks should ignore them.
+local ignoredUnitDefs = {} -- The ignored unit types are cached here for quick lookup
+for unitDefID = 1, #UnitDefs do
+	local customParams = UnitDefs[unitDefID].customParams
+	if customParams.dontkill or customParams.dontcount then
+		ignoredUnitDefs[unitDefID] = true
+	end
+end
+
 local function AlliesNear(x, z, radius, allyTeam)
 	local key = allyTeam .. "_" .. radius .. "_" .. floor(x/CACHE_GRID) .. "_" .. floor(z/CACHE_GRID)
 	local cached = alliesNearCache[key]
@@ -107,7 +116,8 @@ local function AlliesNear(x, z, radius, allyTeam)
 	-- The shooter itself counts as an ally, so it won't splash itself either.
 	local units = spGetUnitsInCylinder(x, z, radius)
 	for i = 1, #units do
-		if spGetUnitAllyTeam(units[i]) == allyTeam then
+		local unitID = units[i]
+		if spGetUnitAllyTeam(unitID) == allyTeam and not ignoredUnitDefs[spGetUnitDefID(unitID)] then
 			found = true
 			break
 		end
