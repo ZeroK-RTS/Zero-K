@@ -322,7 +322,7 @@ local function SetTeamEconomyRulesParams(
 		spSetTeamRulesParam(teamID, "OD_RoI_metalDue",    teamPayback[teamID].metalDueOD, privateTable)
 		spSetTeamRulesParam(teamID, "OD_base_metalDue",   teamPayback[teamID].metalDueBase, privateTable)
 	else
-		previousData[teamID] = {}
+		previousData[teamID] = {incomeMultiplier = select(8, spGetTeamInfo(teamID, false)) or 1}
 	end
 
 	local pd = previousData[teamID]
@@ -1097,7 +1097,7 @@ function gadget:GameFrame(n)
 			AddPylonsInQueueToGrid()
 			
 			--// Calculate personal and shared energy income, and shared constructor metal income.
-			-- Income is only from energy structures and constructors. Reclaim is always personal and unhandled by OD.
+			-- Reclaim goes straight to personal storage, so never add it to generator income.
 			local resourceShares = allyTeamResourceShares[allyTeamID]
 			local splitByShare = true
 			if (not resourceShares) or resourceShares < 1 then
@@ -1182,7 +1182,8 @@ function gadget:GameFrame(n)
 				local share = (splitByShare and teamResourceShare[teamID]) or 1
 				te.inc = te.inc + share*allyTeamSharedEnergyIncome/resourceShares
 
-				te.cur, te.max, te.pull, _, te.exp, _, te.sent, te.rec = spGetTeamResources(teamID, "energy")
+				local income
+				te.cur, te.max, te.pull, income, te.exp, _, te.sent, te.rec = spGetTeamResources(teamID, "energy")
 				te.exp = math.max(0, te.exp - (lastTeamOverdriveNetLoss[teamID] or 0))
 
 				te.max = math.max(MIN_STORAGE, te.max - HIDDEN_STORAGE) -- Caretakers spend in chunks of 0.33
@@ -1192,7 +1193,14 @@ function gadget:GameFrame(n)
 				allyTeamEnergyMax = allyTeamEnergyMax + te.max
 				allyTeamExpense = allyTeamExpense + te.exp
 
-				te.spare = te.inc - te.exp
+				-- Engine income includes our last deposit (including refunds). Only that
+				-- deposit gets the engine income multiplier. Reclaim can cover spending
+				-- on this team, freeing at most its generator income for overdrive.
+				-- The last deposit is unknown on the first update (after loading a save).
+				local last = previousData[teamID]
+				local deposit = last and max(0, last.overdriveEnergyChange) * last.incomeMultiplier or income
+				local reclaim = max(0, income - deposit)
+				te.spare = te.inc - max(0, te.exp - reclaim)
 				if te.max == MIN_STORAGE and te.spare < MIN_STORAGE then
 					te.spare = 0
 				end
