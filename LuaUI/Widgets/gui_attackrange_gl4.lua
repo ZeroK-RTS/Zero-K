@@ -819,15 +819,13 @@ end
 
 -- refresh all display according to toggle status
 local function RefreshEverything()
-	-- what about just reinitialize?
-	attackRangeVAOs = {}
-	selections = {}
-	selUnitCount = 0
-	selectedUnits = {}
+	-- Reinitializing with unchanged shaders removes the widget.
+	for unitID in pairs(selections) do RemoveSelectedUnit(unitID) end
+	RemoveSelectedUnit(mouseUnit, true)
+	mouseUnit = nil
 	selUnits = {}
-	mouseovers = {}
-
-	widget:Initialize()
+	RefreshSelectedUnits()
+	if isBuilding then DrawBuilders() end
 end
 
 -- direction should be 1 or -1 (next or previous bitmap value)
@@ -850,7 +848,21 @@ local function CycleUnitDisplay(direction)
 	local wToggleStatuses = {}
 	local newToggleStatuses = {}
 	unitToggles[name] = unitToggles[name] or {}
-	if not unitToggles[name][allystring] then -- default toggle is on, we set it to off (0)
+	local comm = GetCommRanges(unitID, unitDefID)
+	if comm then -- Cycle equipped slots only, keeping the saved indices for other loadouts.
+		local saved = unitToggles[name][allystring] or {}
+		local slots = {}
+		for j = 1, #unitDefRings[unitDefID].weapons do
+			if saved[j] == nil then saved[j] = true end
+			if comm[j] and j ~= comm.dual then slots[#slots + 1] = j end
+		end
+		if comm.dual then saved[comm.first] = saved[comm.first] or saved[comm.dual] end
+		for i, j in ipairs(slots) do wToggleStatuses[i] = saved[j] end
+		newToggleStatuses = getNextWeaponCombination(wToggleStatuses, direction)
+		for i, j in ipairs(slots) do saved[j] = newToggleStatuses[i] end
+		if comm.dual then saved[comm.dual] = saved[comm.first] end
+		unitToggles[name][allystring] = saved
+	elseif not unitToggles[name][allystring] then -- default toggle is on, we set it to off (0)
 		for i = 1, #unitDefRings[unitDefID].weapons do
 			wToggleStatuses[i] = true -- every ring defined weapon is on by default
 		end
