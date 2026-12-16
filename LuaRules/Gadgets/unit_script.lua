@@ -367,18 +367,31 @@ local function CallAsUnitNoReturn(unitID, fun, ...)
 	PopActiveUnitID()
 end
 
+-- Index each waiter once, even across repeated wakes. Signal prunes stale
+-- entries. Weak values let finished threads die even if Signal never runs.
+local weakValues = {__mode = "v"}
+local function QueueThread(unit, queue, thread)
+	queue[#queue+1] = thread
+	thread.container = queue
+	if not thread.inSignalList then
+		local list = unit.signalThreads
+		-- The list can have holes. #list + 1 is a free slot, not a count.
+		list[#list + 1] = thread
+		thread.inSignalList = true
+	end
+end
+
 -- Helper for WaitForMove and WaitForTurn
 -- Unsafe, because it does not check whether the animation to wait for actually exists.
-local function WaitForAnim(threads, waitingForAnim, piece, axis)
+local function WaitForAnim(activeUnit, waitingForAnim, piece, axis)
 	local index = piece * 3 + axis
 	local wthreads = waitingForAnim[index]
 	if (not wthreads) then
 		wthreads = {}
 		waitingForAnim[index] = wthreads
 	end
-	local thread = threads[co_running() or error("not in a thread", 2)]
-	wthreads[#wthreads+1] = thread
-	thread.container = wthreads
+	local thread = activeUnit.threads[co_running() or error("not in a thread", 2)]
+	QueueThread(activeUnit, wthreads, thread)
 	-- yield the running thread:
 	-- it will be resumed once the wait finished (in AnimFinished).
 	co_yield()
@@ -388,7 +401,7 @@ end
 function Spring.UnitScript.WaitForMove(piece, axis)
 	if sp_WaitForMove(piece, axis) then
 		local activeUnit = GetActiveUnit()
-		return WaitForAnim(activeUnit.threads, activeUnit.waitingForMove, piece, axis)
+		return WaitForAnim(activeUnit, activeUnit.waitingForMove, piece, axis)
 	end
 end
 
@@ -414,7 +427,7 @@ function Spring.UnitScript.WaitForTurn(piece, axis)
 	end
 
 	if sp_WaitForTurn(piece, axis) then
-		return WaitForAnim(activeUnit.threads, activeUnit.waitingForTurn, piece, axis)
+		return WaitForAnim(activeUnit, activeUnit.waitingForTurn, piece, axis)
 	end
 end
 
@@ -433,8 +446,7 @@ function Spring.UnitScript.WaitForScale(piece)
 	end
 
 	local thread = activeUnit.threads[co_running() or error("not in a thread", 2)]
-	wthreads[#wthreads+1] = thread
-	thread.container = wthreads
+	QueueThread(activeUnit, wthreads, thread)
 
 	co_yield()
 end
@@ -461,8 +473,7 @@ function Spring.UnitScript.Sleep(milliseconds)
 	local activeUnit = GetActiveUnit() or error("[Sleep] no active unit on stack?", 2)
 	local activeThread = activeUnit.threads[co_running() or error("[Sleep] not in a thread?", 2)]
 
-	zzz[#zzz+1] = activeThread
-	activeThread.container = zzz
+	QueueThread(activeUnit, zzz, activeThread)
 	-- yield the running thread:
 	-- it will be resumed in frame #n (in gadget:GameFrame).
 	co_yield()
@@ -520,26 +531,39 @@ end
 function Spring.UnitScript.Signal(mask)
 	local activeUnit = GetActiveUnit()
 
-	-- beware, unsynced loop order
-	-- (doesn't matter here as long as all threads get removed)
-	if type(mask) == "number" then
-		for _,thread in pairs(activeUnit.threads) do
-			-- Only sleeping or waiting threads have a container to be removed from.
-			local container = thread.container
-			if container then
-				local signal_mask = thread.signal_mask
-				if (type(signal_mask) == "number" and bit_and(signal_mask, mask) ~= 0) then
-					RemoveTableElement(container, thread)
-					thread.container = nil
-				end
-			end
-		end
-	else
+	-- Keep all comparisons that might invoke __eq, even on inactive threads.
+	local maskType = type(mask)
+	if maskType == "table" or maskType == "userdata" then
 		for _,thread in pairs(activeUnit.threads) do
 			if (thread.signal_mask == mask and thread.container) then
 				RemoveTableElement(thread.container, thread)
 				thread.container = nil
 			end
+		end
+		return
+	end
+
+	-- Order here is unspecified. No callbacks run, and each removal
+	-- preserves the order of the remaining threads in the real queue.
+	local list = activeUnit.signalThreads
+	for slot,thread in pairs(list) do
+		local container = thread.container
+		if container then
+			local signal_mask = thread.signal_mask
+			local matches
+			if maskType == "number" then
+				matches = type(signal_mask) == "number" and bit_and(signal_mask, mask) ~= 0
+			else
+				matches = signal_mask == mask
+			end
+			if matches then
+				RemoveTableElement(container, thread)
+				thread.container = nil
+			end
+		end
+		if not thread.container then
+			list[slot] = nil
+			thread.inSignalList = nil
 		end
 	end
 end
@@ -997,6 +1021,7 @@ function gadget:UnitCreated(unitID, unitDefID)
 		waitingForTurn = {},
 		waitingForScale = {},
 		threads = setmetatable({}, {__mode = "kv"}), -- weak table
+		signalThreads = setmetatable({}, weakValues),
 		pieceRotSpeeds = pieceRotSpeeds,
 		pieceRotTargets = pieceRotTargets,
 	}
