@@ -45,6 +45,11 @@ local directionSettingsChanged = false
 local fogSettingsChanged       = false
 local waterSettingsChanged     = false
 
+local mapGroundShadowDensity
+local mapModelShadowDensity
+local unclampedGroundShadowDensity
+local unclampedModelShadowDensity
+
 local skip = {
 	["enable_fog"] = true,
 	["save_map_settings"] = true,
@@ -117,6 +122,11 @@ end
 sunPitch, sunDir = GetSunDirection() -- Initialise defaults so they can be reset to.
 
 local function UpdateSunValue(name, value)
+	if name == "groundShadowDensity" then
+		unclampedGroundShadowDensity = value
+	elseif name == "modelShadowDensity" then
+		unclampedModelShadowDensity = value
+	end
 	Spring.SetSunLighting({[name] = value}) -- For specularExponent, which isn't in sunSettingsList
 	FullSunUpdate()
 	sunSettingsChanged = true
@@ -238,23 +248,33 @@ local function ToggleDefaultSunDir(self)
 	end
 end
 
-local function AdpplyShadowDensityAdjustment()
+local function ApplyShadowDensityAdjustment(markChanged)
 	options.skip_override_shadow_density.value = false
-	local ground = options.groundShadowDensity.default or 1
-	local unit = options.modelShadowDensity.default or 1
-	ground = math.min(ground, 0.75)
-	unit = math.min(ground, unit)
-	options.groundShadowDensity.value = ground
-	options.modelShadowDensity.value = unit
-	options.groundShadowDensity.OnChange(options.groundShadowDensity)
-	options.modelShadowDensity.OnChange(options.modelShadowDensity)
+	local ground = options.groundShadowDensity.value or 1
+	local unit = options.modelShadowDensity.value or 1
+	local clampedGround = math.min(ground, 0.75)
+	local clampedUnit = math.min(clampedGround, unit)
+	options.groundShadowDensity.value = clampedGround
+	options.modelShadowDensity.value = clampedUnit
+	if clampedGround ~= ground or clampedUnit ~= unit then
+		FullSunUpdate()
+		if markChanged then
+			sunSettingsChanged = true
+		end
+	end
 end
 
 local function ToggleShadowDensityAdjustment(self)
 	if self.value then
+		if unclampedGroundShadowDensity then
+			options.groundShadowDensity.value = unclampedGroundShadowDensity
+		end
+		if unclampedModelShadowDensity then
+			options.modelShadowDensity.value = unclampedModelShadowDensity
+		end
 		FullSunUpdate()
 	else
-		AdpplyShadowDensityAdjustment()
+		ApplyShadowDensityAdjustment(true)
 	end
 end
 
@@ -304,7 +324,9 @@ local function LoadSunAndFogSettings()
 	local fog = override.fog or defaultFog
 	if fog then
 		Spring.SetAtmosphere(fog)
-		fogSettingsChanged = true
+		if override.fog then
+			fogSettingsChanged = true
+		end
 		
 		for name, value in pairs(fog) do
 			if options[name] then
@@ -331,8 +353,12 @@ local function LoadSunAndFogSettings()
 	if override.defaultSunDir then
 		ApplyDefaultSunDir()
 	end
-	if not override.skipShadowDensityFix then
-		AdpplyShadowDensityAdjustment()
+	unclampedGroundShadowDensity = (sun and sun.groundShadowDensity) or mapGroundShadowDensity
+	unclampedModelShadowDensity  = (sun and sun.modelShadowDensity)  or mapModelShadowDensity
+	if override.skipShadowDensityFix then
+		options.skip_override_shadow_density.value = true
+	else
+		ApplyShadowDensityAdjustment(false)
 	end
 end
 
@@ -381,6 +407,17 @@ local waterNumberDefaults = {
 	{name = "repeatX", val = 0.0, minVal = 0, maxVal = 50},
 	{name = "repeatY", val = 0.0, minVal = 0, maxVal = 50},
 }
+
+local function GetAtmosphereMapSetting(name, defaultVal)
+	-- Read the map once, before overrides or defaultFog are applied.
+	if gl.GetAtmosphere then
+		local ok, r, g, b = pcall(gl.GetAtmosphere, name)
+		if ok and type(r) == "number" and g and b then
+			return {r, g, b, 1}
+		end
+	end
+	return defaultVal
+end
 
 local function GetWaterMapSetting(data)
 	-- Read the map once, before overrides or the default water fix are applied.
@@ -474,6 +511,8 @@ local function GetOptions()
 	
 	AddSunNumberOption("groundShadowDensity", "Shadow Density when cast on ground", {"ground", "shadowDensity"}, 0, 1)
 	AddSunNumberOption("modelShadowDensity", "Shadow Density when cast on units", {"unit", "shadowDensity"}, 0, 1)
+	mapGroundShadowDensity = options.groundShadowDensity.value
+	mapModelShadowDensity  = options.modelShadowDensity.value
 
 	options["sunDir"] = {
 		name = "Sun Direction",
@@ -517,7 +556,8 @@ local function GetOptions()
 ---------------------------------------
 	local fogThings = {"sun", "sky", "cloud", "fog"}
 	for _, thing in ipairs(fogThings) do
-		AddColorOption(thing .. "Color", thing .. " Color", fogPath, UpdateFogValue)
+		local name = thing .. "Color"
+		AddColorOption(name, thing .. " Color", fogPath, UpdateFogValue, GetAtmosphereMapSetting(name, {0.8, 0.8, 0.8, 1}))
 	end
 	AddNumberOption("fogStart", "Fog Start", fogPath, UpdateFogValue, 0.99, -1, 0.99)
 	AddNumberOption("fogEnd", "Fog End", fogPath, UpdateFogValue, 1, -1, 1)
