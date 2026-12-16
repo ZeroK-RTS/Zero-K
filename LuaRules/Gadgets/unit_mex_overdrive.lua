@@ -1196,7 +1196,7 @@ function gadget:GameFrame(n)
 				-- Engine income includes our last deposit (including refunds). Only that
 				-- deposit gets the engine income multiplier. Reclaim can cover spending
 				-- on this team, freeing at most its generator income for overdrive.
-				-- The last deposit is unknown on the first update (after loading a save).
+				-- The last deposit is unknown on the first update (game start or /luarules reload).
 				local last = previousData[teamID]
 				local deposit = last and max(0, last.overdriveEnergyChange) * last.incomeMultiplier or income
 				local reclaim = max(0, income - deposit)
