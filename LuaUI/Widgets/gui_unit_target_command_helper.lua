@@ -222,6 +222,11 @@ function widget:CommandNotify(id, params, opts)
 	-- Right click commands only occur if they are area commands.
 	-- Left click commands that miss a unit may turn into ground commands.
 	if clickRight or (not clickTargetID) or (#params ~= 3 and #params ~= 4) then
+		-- Check for unit target commands that have another unit impose itself
+		-- between mouse down and mouse up.
+		if clickTargetID and #params == 1 and params[1] ~= clickTargetID then
+			return MouseRelease(x, y)
+		end
 		Reset()
 		return false
 	end

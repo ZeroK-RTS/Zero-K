@@ -189,6 +189,14 @@ local function SaveSettings()
 	if OVERRIDE_CONFIG and OVERRIDE_CONFIG.forceIsland ~= nil then
 		writeTable.forceIsland = OVERRIDE_CONFIG.forceIsland
 	end
+	if writeTable.water and OVERRIDE_CONFIG and OVERRIDE_CONFIG.water then
+		-- Preserve map settings without a menu control, such as normalTexture.
+		for name, value in pairs(OVERRIDE_CONFIG.water) do
+			if writeTable.water[name] == nil then
+				writeTable.water[name] = value
+			end
+		end
+	end
 	
 	WG.SaveTable(writeTable, OVERRIDE_DIR, MAP_FILE, nil, {concise = true, prefixReturn = true, endOfFile = true})
 end
@@ -308,6 +316,11 @@ local function LoadSunAndFogSettings()
 	local water = override.water
 	if water then
 		Spring.SetWaterParams(water)
+		for name, value in pairs(water) do
+			if options[name] and options[name].path == waterpath then
+				options[name].value = value
+			end
+		end
 		waterSettingsChanged = true
 		ResetWater()
 	end
@@ -368,6 +381,22 @@ local waterNumberDefaults = {
 	{name = "repeatX", val = 0.0, minVal = 0, maxVal = 50},
 	{name = "repeatY", val = 0.0, minVal = 0, maxVal = 50},
 }
+
+local function GetWaterMapSetting(data)
+	-- Read the map once, before overrides or the default water fix are applied.
+	-- Engines without a particular key may raise an error instead of returning nil.
+	if gl.GetWaterRendering then
+		local ok, value, g, b = pcall(gl.GetWaterRendering, data.name)
+		if ok and type(value) == "number" then
+			if type(data.val) == "number" then
+				return value
+			elseif g and b then
+				return {value, g, b, 1}
+			end
+		end
+	end
+	return data.val
+end
 
 local function GetOptions()
 	local options = {}
@@ -499,12 +528,15 @@ local function GetOptions()
 	for i = 1, #waterNumberDefaults do
 		local data = waterNumberDefaults[i]
 		waterSettingsList[#waterSettingsList + 1] = data.name
-		AddNumberOption(data.name, data.name, waterpath, UpdateWaterValue, data.val, data.minVal, data.maxVal, ResetWaterDefault)
+		local value = GetWaterMapSetting(data)
+		-- Maps can exceed the usual slider range (e.g. specularPower).
+		AddNumberOption(data.name, data.name, waterpath, UpdateWaterValue, value,
+			math.min(data.minVal, value), math.max(data.maxVal, value), ResetWaterDefault)
 	end
 	for i = 1, #waterColorDefaults do
 		local data = waterColorDefaults[i]
 		waterSettingsList[#waterSettingsList + 1] = data.name
-		AddColorOption(data.name, data.name, waterpath, UpdateWaterValue, data.val, ResetWaterDefault)
+		AddColorOption(data.name, data.name, waterpath, UpdateWaterValue, GetWaterMapSetting(data), ResetWaterDefault)
 	end
 
 ---------------------------------------

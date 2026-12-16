@@ -6,7 +6,7 @@ function widget:GetInfo()
 	return {
 		name = "Deferred rendering GL4",
 		version = 3,
-		desc = "Collects and renders cone, point and beam lights",
+		desc = "Collects and renders cone, point, beam, and volumetric shaft lights",
 		author = "Beherith",
 		date = "2022.06.10",
 		license = "GNU GPL v2",
@@ -222,6 +222,7 @@ local GL_BACK = GL.BACK
 local GL_SRC_ALPHA = GL.SRC_ALPHA
 local GL_ONE = GL.ONE
 local GL_ONE_MINUS_SRC_ALPHA = GL.ONE_MINUS_SRC_ALPHA
+local GL_ONE_MINUS_SRC_COLOR = GL.ONE_MINUS_SRC_COLOR
 
 
 -- Strong:
@@ -274,11 +275,39 @@ local shaderConfig = {
 	VOIDWATER = gl.GetMapRendering("voidWater") and 1 or 0,
 	SCREENSPACESHADOWS = 1, -- set to nil to disable completely
 	USEQUATERNIONS = Engine.FeatureSupport.transformsInGL4 and "1" or "0",
+	DEPTH_CLIP01 = (Platform and Platform.glSupportClipSpaceControl) and 1 or 0,
 }
 
 local radiusMultiplier = 1.0
 local intensityMultiplier = 1.0
+local enableLightShafts = true
+local shaftIntensity = 1.0
 local screenSpaceShadows = 2
+
+options_path = 'Settings/Graphics/Effects'
+options_order = { 'volumetricShafts', 'volumetricShaftIntensity' }
+options = {
+	volumetricShafts = {
+		name = 'Volumetric Light Shafts',
+		desc = 'Render 3D depth-occluded volumetric light shafts on supported units (such as Singularity Reactors and Zeniths).',
+		type = 'bool',
+		value = true,
+		noHotkey = true,
+		OnChange = function(self)
+			enableLightShafts = self.value and true or false
+		end,
+	},
+	volumetricShaftIntensity = {
+		name = 'Light Shaft Intensity',
+		desc = 'Brightness multiplier for volumetric light shafts.',
+		type = 'number',
+		min = 0.25, max = 1.50, step = 0.05,
+		value = 1.0,
+		OnChange = function(self)
+			shaftIntensity = self.value
+		end,
+	},
+}
 
 local isPotatoGpu = false
 local gpuMem = (Platform.gpuMemorySize and Platform.gpuMemorySize or 1000) / 1000
@@ -324,13 +353,15 @@ local skipdraw = false
 local pointLightVBO = {} -- an instanceVBOTable
 local coneLightVBO = {} -- an instanceVBOTable
 local beamLightVBO = {} -- an instanceVBOTable
-local lightVBOMap -- a table of the above 3, keyed by light type, {point = pointLightVBO, ...}
+local shaftLightVBO = {} -- an instanceVBOTable
+local lightVBOMap -- a table of the above, keyed by light type, {point = pointLightVBO, ...}
 
 -- These contain the unitdef defined, cob-instanced and unit event based lights
 local unitPointLightVBO = {} -- an instanceVBOTable, with unit-attachment
 local unitConeLightVBO = {} -- an instanceVBOTable
 local unitBeamLightVBO = {} -- an instanceVBOTable
-local unitLightVBOMap -- a table of the above 3, keyed by light type,  {point = unitPointLightVBO, ...}
+local unitShaftLightVBO = {} -- an instanceVBOTable
+local unitLightVBOMap -- a table of the above, keyed by light type,  {point = unitPointLightVBO, ...}
 
 local unitAttachedLights = {} -- this is a table mapping unitID's to all their attached instanceIDs and vbos
 	--{unitID = { instanceID = targetVBO, ... }}
@@ -340,7 +371,8 @@ local visibleUnits = {} -- this is a proxy for the widget callins, used to ensur
 local projectilePointLightVBO = {}  -- for plasma balls
 local projectileBeamLightVBO = {}  -- for lasers
 local projectileConeLightVBO = {} -- for rockets
-local projectileLightVBOMap -- a table of the above 3, keyed by light type
+local projectileShaftLightVBO = {}
+local projectileLightVBOMap -- a table of the above, keyed by light type
 
 local cursorPointLightVBO = {} -- this will contain ally and player cursor lights
 
@@ -363,6 +395,7 @@ local lightParamKeyOrder = { -- This table is a 'quick-ish' way of building the 
 	r = 9, g = 10, b = 11, a = 12,
 	dirx = 5, diry = 6, dirz = 7, theta = 8,  -- specify direction and half-angle in radians
 	pos2x = 5, pos2y = 6, pos2z = 7, -- beam lights only, specifies the endpoint of the beam
+	coreRadius = 5, occlBias = 6, pulseFreq = 7, -- shaft lights only (reuses worldposrad2.xyz)
 	modelfactor = 13, specular = 14, scattering = 15, lensflare = 16,
 	lifetime = 18, sustain = 19, selfshadowing = 20, -- selfshadowing unused
 
@@ -387,6 +420,7 @@ local popElementInstance = InstanceVBOTable.popElementInstance
 local pushElementInstance = InstanceVBOTable.pushElementInstance
 
 local deferredLightShader = nil
+local deferredLightShaftShader = nil
 
 local shaderSourceCache = {
 	shaderName = 'Deferred Lights GL4',
@@ -418,6 +452,26 @@ local shaderSourceCache = {
 		radiusMultiplier = 1.0,
 		intensityMultiplier = 1.0,
 	  },
+}
+
+local shaftShaderSourceCache = {
+	shaderName = 'Deferred Light Shafts GL4',
+	vssrcpath = "LuaUI/Shaders/deferred_light_shafts_gl4.vert.glsl",
+	fssrcpath = "LuaUI/Shaders/deferred_light_shafts_gl4.frag.glsl",
+	shaderConfig = {
+		USEQUATERNIONS = shaderConfig.USEQUATERNIONS,
+		DEPTH_CLIP01 = shaderConfig.DEPTH_CLIP01,
+	},
+	uniformInt = {
+		mapDepths = 0,
+		modelDepths = 1,
+	},
+	uniformFloat = {
+		attachedtounitID = 0,
+		radiusMultiplier = 1.0,
+		intensityMultiplier = 1.0,
+		shaftIntensity = 1.0,
+	},
 }
 local testprojlighttable = {0,16,0,200, --pos + radius
 								0.25, 0.25,0.125, 5, -- color2, colortime
@@ -457,6 +511,7 @@ local function initGL4()
 		goodbye("Failed to compile Deferred Lights GL4 shader")
 		return false
 	end
+	deferredLightShaftShader = LuaShader.CheckShaderUpdates(shaftShaderSourceCache, 0)
 	-- init the VBO
 	local vboLayout = {
 			{id = 3, name = 'worldposrad', size = 4},
@@ -493,10 +548,14 @@ local function initGL4()
 	unitBeamLightVBO 		= createLightInstanceVBO(vboLayout, beamVBO, numBeamVertices, nil, "Unit Beam Light VBO", 10)
 	projectileBeamLightVBO 	= createLightInstanceVBO(vboLayout, beamVBO, numBeamVertices, nil, "Projectile Beam Light VBO")
 
-	projectileLightVBOMap = { point = projectilePointLightVBO,  beam = projectileBeamLightVBO,  cone = projectileConeLightVBO, }
-	unitLightVBOMap = { point = unitPointLightVBO,  beam = unitBeamLightVBO,  cone = unitConeLightVBO, }
-	lightVBOMap = { point = pointLightVBO,  beam = beamLightVBO,  cone = coneLightVBO, }
-	return pointLightVBO and unitPointLightVBO and coneLightVBO and beamLightVBO
+	shaftLightVBO 			= createLightInstanceVBO(vboLayout, pointVBO, nil, pointIndexVBO, "Shaft Light VBO")
+	unitShaftLightVBO 		= createLightInstanceVBO(vboLayout, pointVBO, nil, pointIndexVBO, "Unit Shaft Light VBO", 10)
+	projectileShaftLightVBO = createLightInstanceVBO(vboLayout, pointVBO, nil, pointIndexVBO, "Projectile Shaft Light VBO")
+
+	projectileLightVBOMap = { point = projectilePointLightVBO,  beam = projectileBeamLightVBO,  cone = projectileConeLightVBO, shaft = projectileShaftLightVBO, }
+	unitLightVBOMap = { point = unitPointLightVBO,  beam = unitBeamLightVBO,  cone = unitConeLightVBO, shaft = unitShaftLightVBO, }
+	lightVBOMap = { point = pointLightVBO,  beam = beamLightVBO,  cone = coneLightVBO, shaft = shaftLightVBO, }
+	return pointLightVBO and unitPointLightVBO and coneLightVBO and beamLightVBO and shaftLightVBO and unitShaftLightVBO
 end
 
 
@@ -1156,6 +1215,7 @@ function widget:VisibleUnitsChanged(extVisibleUnits, extNumVisibleUnits)
 	InstanceVBOTable.clearInstanceTable(unitPointLightVBO) -- clear all instances
 	InstanceVBOTable.clearInstanceTable(unitBeamLightVBO) -- clear all instances
 	InstanceVBOTable.clearInstanceTable(unitConeLightVBO) -- clear all instances
+	InstanceVBOTable.clearInstanceTable(unitShaftLightVBO) -- clear all instances
 	visibleUnits = {}
 
 	for unitID, unitDefID in pairs(extVisibleUnits) do
@@ -1165,6 +1225,7 @@ function widget:VisibleUnitsChanged(extVisibleUnits, extNumVisibleUnits)
 	uploadAllElements(unitPointLightVBO) -- upload them all
 	uploadAllElements(unitBeamLightVBO) -- upload them all
 	uploadAllElements(unitConeLightVBO) -- upload them all
+	uploadAllElements(unitShaftLightVBO) -- upload them all
 end
 
 function widget:VisibleUnitRemoved(unitID) -- remove all the lights for this unit
@@ -1185,6 +1246,10 @@ function widget:Shutdown()
 	widgetHandler:DeregisterGlobal('UnitScriptLight')
 
 	if deferredLightShader then deferredLightShader:Delete() end
+	if deferredLightShaftShader then
+		deferredLightShaftShader:Delete()
+		deferredLightShaftShader = nil
+	end
 	local ram = 0
 	if unitLightVBOMap then
 		for lighttype, vbo in pairs(unitLightVBOMap) do ram = ram + vbo:Delete() end
@@ -1316,6 +1381,9 @@ function widget:UnitIdle(unitID, unitDefID, teamID) -- oh man we need a sane way
 end
 function widget:UnitFinished(unitID, unitDefID, teamID)
 	eventLightSpawner("UnitFinished", unitID, unitDefID, teamID)
+	if visibleUnits[unitID] then
+		AddStaticLightsForUnit(unitID, unitDefID, false, "UnitFinished")
+	end
 end
 function widget:UnitCreated(unitID, unitDefID, teamID)
 	eventLightSpawner("UnitCreated", unitID, unitDefID, teamID)
@@ -1727,7 +1795,7 @@ function widget:DrawWorld() -- We are drawing in world space, probably a bad ide
 
 		deferredLightShader:Deactivate()
 
-		for i = 0, 8 do glTexture(i, false) end
+		for i = 0, 9 do glTexture(i, false) end
 		glCulling(GL_BACK)
 		glDepthTest(true)
 		--gl.DepthMask(true) --"BK OpenGL state resets", was true but now commented out (redundant set of false states)
@@ -1739,6 +1807,44 @@ function widget:DrawWorld() -- We are drawing in world space, probably a bad ide
 	--	spEcho("Deltat is ", dt,'us, so total load should be', dt * Spring.GetFPS() / 10 ,'%')
 	--	spEcho("epoch is ", Spring.DiffTimers(t1,tf))
 	--end
+end
+
+-- Draw 3D-depth-occluded volumetric light shafts after DrawWorld (and bloom) and before CAS/UI.
+-- Zero work when no 'shaft' lights are active or when disabled.
+function widget:DrawScreenEffects()
+	if skipdraw or not enableLightShafts or shaftIntensity <= 0 or not deferredLightShaftShader then
+		return
+	end
+	if shaftLightVBO.usedElements == 0 and unitShaftLightVBO.usedElements == 0 then
+		return
+	end
+
+	glCulling(GL_BACK)
+	glDepthTest(false)
+	glDepthMask(false)
+	glBlending(GL_ONE, GL_ONE_MINUS_SRC_COLOR)
+	glTexture(0, "$map_gbuffer_zvaltex")
+	glTexture(1, "$model_gbuffer_zvaltex")
+
+	deferredLightShaftShader:Activate()
+	deferredLightShaftShader:SetUniformFloat("intensityMultiplier", intensityMultiplier)
+	deferredLightShaftShader:SetUniformFloat("radiusMultiplier", radiusMultiplier)
+	deferredLightShaftShader:SetUniformFloat("shaftIntensity", shaftIntensity)
+
+	if shaftLightVBO.usedElements > 0 then
+		deferredLightShaftShader:SetUniformFloat("attachedtounitID", 0)
+		shaftLightVBO:draw()
+	end
+	if unitShaftLightVBO.usedElements > 0 then
+		deferredLightShaftShader:SetUniformFloat("attachedtounitID", 1)
+		unitShaftLightVBO:draw()
+	end
+
+	deferredLightShaftShader:Deactivate()
+	glTexture(0, false)
+	glTexture(1, false)
+	glCulling(false)
+	glBlending(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 end
 
 -- Register /luaui dlgl4stats to dump light statistics
@@ -1763,6 +1869,10 @@ end
 function widget:Initialize()
 
 	Spring.Debug.TraceEcho("Initialize DLGL4")
+	if not (Platform and Platform.glHaveGL4) then
+		widgetHandler:RemoveWidget()
+		return
+	end
 	if spGetConfigString("AllowDeferredMapRendering") == '0' or spGetConfigString("AllowDeferredModelRendering") == '0' then
 		spEcho('Deferred Rendering (gfx_deferred_rendering.lua) requires  AllowDeferredMapRendering and AllowDeferredModelRendering to be enabled in springsettings.cfg!')
 		widgetHandler:RemoveWidget()
@@ -1823,9 +1933,25 @@ function widget:Initialize()
 	WG['lightsgl4'].AddLight  = AddLight
 	WG['lightsgl4'].RemoveLight  = RemoveLight
 	WG['lightsgl4'].GetLightVBO  = GetLightVBO
+	-- Expose the live definitions, unit-attached VBOs and expiry queue to the light editor.
+	WG['lightsgl4'].GetUnitDefLights = function()
+		return unitDefLights
+	end
+	WG['lightsgl4'].GetLightVBOMap = function()
+		return unitLightVBOMap
+	end
+	WG['lightsgl4'].GetLightRemoveQueue = function()
+		return lightRemoveQueue
+	end
 
 	WG['lightsgl4'].IntensityMultiplier = function(value)
 		intensityMultiplier = value
+	end
+	WG['lightsgl4'].EnableLightShafts = function(value)
+		enableLightShafts = value and true or false
+	end
+	WG['lightsgl4'].ShaftIntensity = function(value)
+		shaftIntensity = value
 	end
 	WG['lightsgl4'].RadiusMultiplier = function(value)
 		radiusMultiplier = value
@@ -1869,6 +1995,8 @@ function widget:GetConfigData(_) -- Called by RemoveWidget
 	local savedTable = {
 		intensityMultiplier = intensityMultiplier,
 		radiusMultiplier = radiusMultiplier,
+		enableLightShafts = enableLightShafts,
+		shaftIntensity = shaftIntensity,
 		screenSpaceShadows = screenSpaceShadows,
 		showPlayerCursorLight = showPlayerCursorLight,
 		playerCursorLightRadius = playerCursorLightRadius,
@@ -1883,6 +2011,18 @@ function widget:SetConfigData(data) -- Called on load (and config change), just 
 	end
 	if data.radiusMultiplier ~= nil then
 		radiusMultiplier = data.radiusMultiplier
+	end
+	if data.enableLightShafts ~= nil then
+		enableLightShafts = data.enableLightShafts
+		if options and options.volumetricShafts then
+			options.volumetricShafts.value = enableLightShafts
+		end
+	end
+	if data.shaftIntensity ~= nil then
+		shaftIntensity = data.shaftIntensity
+		if options and options.volumetricShaftIntensity then
+			options.volumetricShaftIntensity.value = shaftIntensity
+		end
 	end
 	if data.screenSpaceShadows ~= nil then
 		screenSpaceShadows = data.screenSpaceShadows

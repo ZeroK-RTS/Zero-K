@@ -3,7 +3,7 @@
 
 function widget:GetInfo()
   return {
-    name      = "Icon Zoom Transition",
+    name      = "Icon Zoom Transition 2",
     desc      = "Smoothly transitions between icon view and model view",
     author    = "CrazyEddie",
     date      = "2017-08-28",
@@ -90,6 +90,8 @@ renderAtPos = {
 	[UnitDefNames["energywind"].id] = true,
 	[UnitDefNames["energysolar"].id] = true,
 	[UnitDefNames["staticradar"].id] = true,
+	[UnitDefNames["turretgauss"].id] = true,
+	[UnitDefNames["mahlazer"].id] = true,
 }
 
 --------------------------------------------------------------------------------
@@ -236,7 +238,7 @@ local function addUnitIcon(unitID, unitDefID)
 	local teamcolor = team and {spGetTeamColor(team)}
 	if not unitDefsToRender[unitDefID] then
 		local ud = UnitDefs[unitDefID]
-		local texture = icontypes[(ud and ud.iconType or "default")].bitmap or 'icons/' .. ud.iconType .. iconFormat
+		local texture = Spring.Utilities.GetUnitIcon(unitDefID)
 		local size = icontypes[(ud and ud.iconType or "default")].size or 1.8
 		local render_order
 		local midPos

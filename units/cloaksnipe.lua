@@ -22,7 +22,7 @@ return { cloaksnipe = {
     aim_lookahead      = 80,
     bait_level_default = 1,
     modelradius    = [[15]],
-    dontfireatradarcommand = '0',
+    dontfireatradarcommand = '1',
     no_decloak_on_weapon_fire = 1,
     reload_move_penalty = 0.66,
 

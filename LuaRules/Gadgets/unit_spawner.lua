@@ -220,7 +220,8 @@ computerTeams[gaiaTeamID] = nil
 humanTeams[gaiaTeamID] = nil
 
 local humanTeamsOrdered = {}
-for id,_ in ipairs(humanTeams) do humanTeamsOrdered[#humanTeamsOrdered+1] = id end
+for id in pairs(humanTeams) do humanTeamsOrdered[#humanTeamsOrdered+1] = id end
+table.sort(humanTeamsOrdered)
 for i=1, #humanTeamsOrdered do
 	if humanTeamsOrdered[i+1] and not Spring.AreTeamsAllied(humanTeamsOrdered[i], humanTeamsOrdered[i+1]) then
 		pvp = true
@@ -892,8 +893,8 @@ local function Wave()
 		data.endMiniQueenNum = data.endMiniQueenNum + 1
 		if data.endMiniQueenNum == endMiniQueenWaves then
 			for i=1,playerCount do SpawnMiniQueen() end
-				endMiniQueenNum = 0
-			end
+			data.endMiniQueenNum = 0
+		end
 	end
 	data.specialPowerCooldown = data.specialPowerCooldown - 1
 	ProcessSpecialPowers()

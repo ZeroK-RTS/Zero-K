@@ -1453,6 +1453,9 @@ explosionDistortionsNames.bomberprec_bombsabot = {
 explosionDistortionsNames.shieldskirm_storm_rocket = {
 	GetDistortionClass("ExploShockWaveS", "Micro", 0.8)
 }
+explosionDistortionsNames.hoverassault_dew = { -- smaller
+	GetDistortionClass("ExploShockWaveXS", "Pico")
+}
 explosionDistortionsNames.spideremp_spider = {
 	GetDistortionClass("ExploShockWaveS", "Smallest", 0.22),
 	GetDistortionClass("empWobble", "Smallest"),

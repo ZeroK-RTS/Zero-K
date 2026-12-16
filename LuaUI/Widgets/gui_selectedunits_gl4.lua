@@ -63,7 +63,7 @@ local GL_NOTEQUAL                                           = GL.NOTEQUAL
 local GL_KEEP                                               = 0x1E00 --GL.KEEP
 local GL_STENCIL_BUFFER_BIT                                 = GL.STENCIL_BUFFER_BIT
 local GL_REPLACE                                            = GL.REPLACE
-local GL_POINTS                                             = GL.POINTS
+local GL_TRIANGLES                                          = GL.TRIANGLES
 
 local selUnits                                              = {}
 local checkSelectionType = {}
@@ -300,6 +300,21 @@ local function UpdateCmdColorsConfig(isOn)
 	spLoadCmdColorsConfig('unitBox  0 1 0 ' .. (isOn and 0 or 1))
 end
 
+local function FreeSelectionVBO(vbo)
+	if not vbo then
+		return
+	end
+	if vbo.vertexVBO then
+		vbo.vertexVBO:Delete()
+		vbo.vertexVBO = nil
+	end
+	if vbo.indexVBO then
+		vbo.indexVBO:Delete()
+		vbo.indexVBO = nil
+	end
+	vbo:Delete()
+end
+
 function Init()
 	lineWidth = options.linewidth.value
 	drawDepthCheck = options.drawdepthcheck.value
@@ -312,6 +327,15 @@ function Init()
 
 	for unitID, _ in pairs(selUnits) do
 		RemoveSelected(unitID)
+	end
+
+	FreeSelectionVBO(hoverSelectionVBO)
+	FreeSelectionVBO(localSelectionVBO)
+	FreeSelectionVBO(otherSelectionVBO)
+	hoverSelectionVBO, localSelectionVBO, otherSelectionVBO = nil, nil, nil
+	if selectionShader then
+		selectionShader:Finalize()
+		selectionShader = nil
 	end
 
 	local DPatUnit = VFS.Include(luaShaderDir .. "DrawPrimitiveAtUnit.lua")
@@ -337,7 +361,7 @@ function Init()
 	localSelectionVBO = InitDrawPrimitiveAtUnitVBO("selectedUnits_local")
 	otherSelectionVBO = InitDrawPrimitiveAtUnitVBO("selectedUnits_other")
 
-	return selectionShader ~= nil
+	return selectionShader ~= nil and hoverSelectionVBO ~= nil and localSelectionVBO ~= nil and otherSelectionVBO ~= nil
 end
 
 local function DrawSelectionType(vbo, preUnit, allySel)
@@ -350,7 +374,7 @@ local function DrawSelectionType(vbo, preUnit, allySel)
 	-- Draw platter
 	glDepthTest(false)
 	glColorMask(preUnit) -- Only color in preUnit, stencil later
-	vbo.VAO:DrawArrays(GL_POINTS, vbo.usedElements)
+	vbo.VAO:DrawElements(GL_TRIANGLES, vbo.indexCount, 0, vbo.usedElements)
 
 	-- Draw outlines
 	-- Draw the below ground half of the outline in the preUnit pass, and the above ground half in the postUnit pass.
@@ -364,7 +388,7 @@ local function DrawSelectionType(vbo, preUnit, allySel)
 	end
 	glColorMask(true)
 	selectionShader:SetUniform("addRadius", lineWidth)
-	vbo.VAO:DrawArrays(GL_POINTS, vbo.usedElements)
+	vbo.VAO:DrawElements(GL_TRIANGLES, vbo.indexCount, 0, vbo.usedElements)
 end
 
 -- Callins
@@ -541,5 +565,13 @@ function widget:Initialize()
 end
 
 function widget:Shutdown()
+	FreeSelectionVBO(hoverSelectionVBO)
+	FreeSelectionVBO(localSelectionVBO)
+	FreeSelectionVBO(otherSelectionVBO)
+	hoverSelectionVBO, localSelectionVBO, otherSelectionVBO = nil, nil, nil
+	if selectionShader then
+		selectionShader:Finalize()
+		selectionShader = nil
+	end
 	UpdateCmdColorsConfig(false)
 end

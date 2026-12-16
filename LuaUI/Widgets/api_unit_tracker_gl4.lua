@@ -434,7 +434,7 @@ function widget:DrawWorldPreUnit()
 			unitTrackerShader:SetUniform("opacity", 1)
 			gl.DepthTest(true)
 			gl.DepthMask(false)
-			unitTrackerVBO.VAO:DrawArrays(GL.POINTS, unitTrackerVBO.usedElements)
+			unitTrackerVBO.VAO:DrawElements(GL.TRIANGLES, unitTrackerVBO.indexCount, 0, unitTrackerVBO.usedElements)
 			unitTrackerShader:Deactivate()
 			gl.Texture(0, false)
 		end

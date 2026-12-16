@@ -104,17 +104,9 @@ function HitByWeaponGadget()
 	end
 end
 
-local noFFWeaponDefs = {}
-for wdid = 1, #WeaponDefs do
-	local wd = WeaponDefs[wdid]
-	if wd.customParams and wd.customParams.nofriendlyfire then
-		noFFWeaponDefs[wdid] = true
-	end
-end
-
 -- this happens before PreDamaged but only in 97.0+
 function script.HitByWeapon(x, z, weaponDefID, damage)
-	if (damage > 0) and not (weaponDefID and noFFWeaponDefs[weaponDefID]) then
+	if (damage > 0) and not GG.NoFriendlyFireWeapon(weaponDefID) then
 		StartThread(DefensiveManeuver)
 	end
 end

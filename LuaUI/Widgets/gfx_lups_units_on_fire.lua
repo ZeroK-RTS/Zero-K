@@ -83,8 +83,8 @@ end
 
 local function UpdateBurningUnit(unitID, timeoutFrame, index, flameFX, gameFrame, passsChance)
 	if not spGetUnitHealth(unitID) then
-		--  Dead or outside LOS, just wait until update time to remove
-		return (timeoutFrame > gameFrame)
+		-- Allow brief LOS gaps, then drop the ID if health is still unavailable.
+		return gameFrame >= timeoutFrame
 	end
 	if not (spGetUnitRulesParam(unitID, "on_fire") == 1) then
 		return true -- Remove

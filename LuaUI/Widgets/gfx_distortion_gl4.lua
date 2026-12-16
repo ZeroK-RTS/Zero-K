@@ -120,6 +120,7 @@ local shaderConfig = {
 	DEBUGCOMBINER = autoupdate and 1 or 0, -- 1 is debug mode, 0 is normal mode
 	UNIFORMSBUFFERCOPY = nil, -- enable this for experimental unit uniforms buffer copy
 	USEQUATERNIONS = Engine.FeatureSupport.transformsInGL4 and "1" or "0",
+	DEPTH_CLIP01 = (Platform and Platform.glSupportClipSpaceControl) and 1 or 0,
 }
 
 local radiusMultiplier = 1.0
@@ -391,8 +392,8 @@ function widget:ViewResize()
 		border = false,
 		min_filter = GL.LINEAR,
 		mag_filter = GL.LINEAR,
-		wrap_s = GL.CLAMP,
-		wrap_t = GL.CLAMP,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
 	})
 	local GL_RGBA16F_ARB = 0x881A
 	--local GL_DEPTH_COMPONENT32 = 0x81A7
@@ -404,8 +405,8 @@ function widget:ViewResize()
 		format = GL_RGBA16F_ARB,
 		min_filter = GL.NEAREST,
 		mag_filter = GL.NEAREST,
-		wrap_s = GL.CLAMP,
-		wrap_t = GL.CLAMP,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
 		fbo = true,
 	})
 	if not ScreenCopy then
@@ -1374,6 +1375,8 @@ local function updateProjectileDistortions(newgameframe)
 							gib[3] = pz
 							AddDistortion(projectileID, nil, nil, projectilePointDistortionVBO, gib, noUpload)
 							distortionType = "point"
+						else
+							distortionType = nil
 						end
 					end
 				else
@@ -1427,6 +1430,8 @@ local function updateProjectileDistortions(newgameframe)
 								noUpload
 							)
 							distortionType = thisType
+						else
+							distortionType = nil
 						end
 						--AddDistortion(projectileID, nil, nil, projectilePointDistortionVBO, distortionParamTable)
 					end
@@ -1435,8 +1440,10 @@ local function updateProjectileDistortions(newgameframe)
 				if debugproj then
 					spEcho("Adding projdistortion", projectileID, spGetProjectileName(projectileID))
 				end
-				trackedProjectileTypes[projectileID] = distortionType
-				trackedProjectiles[projectileID] = gameFrame
+				if distortionType then
+					trackedProjectileTypes[projectileID] = distortionType
+					trackedProjectiles[projectileID] = gameFrame
+				end
 			end
 		end
 	end
@@ -1586,10 +1593,19 @@ local function DrawDistortionFunction2(gf) -- For render-to-texture
 end
 
 -- local tf = Spring.GetTimerMicros()
+local lastDrawWorldTimer
 function widget:DrawWorld() -- We are drawing in world space, probably a bad idea but hey
 	--local t0 = Spring.GetTimerMicros()
 	--if true then return end
-	if skipdraw then
+	-- Drawing pauses while the window is minimized. Restoring a fullscreen window can make the engine write
+	-- into textures whose names were reused meanwhile (#6171: ScreenCopy became the water normal map), so
+	-- make new ones after a pause.
+	local now = spGetTimer()
+	if lastDrawWorldTimer and spDiffTimers(now, lastDrawWorldTimer) > 1 then
+		widget:ViewResize()
+	end
+	lastDrawWorldTimer = now
+	if skipdraw or not ScreenCopy or not DistortionTexture then
 		return
 	end
 	if autoupdate then

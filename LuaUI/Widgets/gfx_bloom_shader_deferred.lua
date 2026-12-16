@@ -57,6 +57,7 @@ local blurShader = nil
 local brightShader = nil
 local brightTexture1 = nil
 local brightTexture2 = nil
+local brightTexture1Cleared = false
 
 local combineShader = nil
 
@@ -134,6 +135,7 @@ local function MakeBloomShaders()
 		RemoveMe("[BloomShader::ViewResize] removing widget, bad texture target")
 		return
 	end
+	brightTexture1Cleared = false
 
 
 	if glDeleteShader then
@@ -373,6 +375,7 @@ end
 
 function widget:Shutdown()
 	glDeleteTexture(brightTexture1 or "")
+	glDeleteTexture(brightTexture2 or "")
 	if glDeleteShader then
 		if brightShader ~= nil then glDeleteShader(brightShader or 0) end
 		if blurShader ~= nil then glDeleteShader(blurShader or 0) end
@@ -386,6 +389,13 @@ local function Bloom()
 	df = df + 1
 	gl.DepthMask(false)
 	gl.Color(1, 1, 1, 1)
+
+	if not brightTexture1Cleared then
+		brightTexture1Cleared = true
+		-- The bright pass blends over the previous contents of the texture's memory.
+		-- Those contents are undefined in new textures on some drivers. Define them:
+		gl.RenderToTexture(brightTexture1, gl.Clear, GL.COLOR_BUFFER_BIT, 0, 0, 0, 0)
+	end
 
 	glUseShader(brightShader)
 		glUniform(   brightShaderIllumLoc, illumThreshold)
@@ -448,4 +458,3 @@ end
 function widget:DrawWorld()
 	Bloom()
 end
-

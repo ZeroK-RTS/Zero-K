@@ -28,7 +28,7 @@ options = {
 	{
 		type='bool',
 		name='High Quality',
-		value=false,
+		value=true,
 		advanced=false,
 		OnChange = function(self) InitTextures() end,
 	},
@@ -36,7 +36,7 @@ options = {
 	{
 		type='bool',
 		name='Automatically Set Focus',
-		value=true,
+		value=false,
 	},
 	mousefocus =
 	{
@@ -86,8 +86,8 @@ options = {
 	{
 		type='number',
 		name='F-Stop (Manual Focus Only)',
-		min = 0.5, max = 80.0, step = 0.05,
-		value = 16.0,
+		min = 0.5, max = 50.0, step = 0.05,
+		value = 7.5,
 	},
 	fStop_up =
 	{

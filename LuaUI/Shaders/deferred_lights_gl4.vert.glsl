@@ -25,6 +25,10 @@ layout (location = 10) in uvec4 instData; // matoffset, uniformoffset, teamIndex
 //__ENGINEUNIFORMBUFFERDEFS__
 //__DEFINES__
 
+#ifndef DEPTH_CLIP01
+#define DEPTH_CLIP01 1
+#endif
+
 #if USEQUATERNIONS == 0
 	layout(std140, binding = 0) readonly buffer MatrixBuffer {
 		mat4 mat[];
@@ -97,7 +101,6 @@ out DataVS {
     vec4 v_lightcenter_gradient_height;
     vec4 v_position;
     vec4 v_noiseoffset;
-    noperspective vec2 v_screenUV;
 };
 
 
@@ -121,12 +124,17 @@ vec4 depthAtWorldPos(vec4 worldPosition){
     // takes a point, transforms it to worldspace, and checks for occlusion against map, model buffer, and returns all the depths
     // x: light pos depth, y: map depth, z: model depth, w: min(map, model)
     vec4 screenPosition = cameraViewProj * worldPosition;
-    screenPosition.xyz = screenPosition.xyz / screenPosition.w;
+    float safeW = (abs(screenPosition.w) > 1e-5) ? screenPosition.w : 1e-5;
+    screenPosition.xyz = screenPosition.xyz / safeW;
     // Transform from [-1,1] screen space into [0, 1] UV space
     vec2 screenUV = clamp(SNORM2NORM(screenPosition.xy), 0.001, 0.999);
     vec4 depths;
    
-    depths.x = screenPosition.z ;
+#if (DEPTH_CLIP01 == 1)
+    depths.x = screenPosition.z;
+#else
+    depths.x = SNORM2NORM(screenPosition.z);
+#endif
     float mapdepth = texture(mapDepths, screenUV).x;
     float modeldepth = texture(modelDepths, screenUV).x;
     depths.y = mapdepth;
@@ -203,7 +211,7 @@ void main()
     float sustain = otherparams.z;
     if (lifetime > 0 ){ //lifetime alpha control
         if (sustain >1 ){ // sustain is positive, keep it up for sustain frames, then ramp it down
-            v_lightcolor.a = clamp( v_lightcolor.a * ( lifetime - elapsedframes)/(lifetime - sustain ) , 0.0, v_lightcolor.a);
+            v_lightcolor.a = clamp( v_lightcolor.a * ( lifetime - elapsedframes) / max(lifetime - sustain, 1e-4) , 0.0, v_lightcolor.a);
            
         }else{ // sustain is <1, use exp falloff
             v_lightcolor.a = clamp( v_lightcolor.a * exp( -sustain * (elapsedframes) * 100 ) , 0.0, v_lightcolor.a);
@@ -310,12 +318,12 @@ void main()
             //worldPos.xyz += vec3(50);
             //}
        
-        // TODO rotate this box
-        vec3 oldfw = vec3(0,1,0); // The old forward direction is -y
-        vec3 newfw = normalize(centertoend); // the new forward direction shall be the normal that we want
-        vec3 newright = normalize(cross(newfw, oldfw)); // the new right direction shall be the vector perpendicular to old and new forward
-        vec3 newup = normalize(cross(newright, newfw)); // the new up direction shall be the vector perpendicular to new right and new forward
-        // TODO: handle the two edge cases where newfw == (oldfw or -1*oldfw)
+        // Rotate box along beam direction (safe when beam is vertical along +/-Y)
+        vec3 oldfw = vec3(0.0, 1.0, 0.0);
+        vec3 newfw = (halfbeamlength > 1e-6) ? (centertoend / halfbeamlength) : vec3(0.0, 0.0, 1.0);
+        vec3 refAxis = abs(newfw.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : oldfw;
+        vec3 newright = normalize(cross(newfw, refAxis));
+        vec3 newup = normalize(cross(newright, newfw));
         mat3 rotmat = mat3( // assemble the rotation matrix
                 newup,
                 newfw,
@@ -365,7 +373,7 @@ void main()
         v_worldPosRad2.xyz = (placeInWorldMatrix * vec4(v_worldPosRad2.xyz, 1.0)).xyz;;
         v_worldPosRad.xyz = (placeInWorldMatrix * vec4(lightCenterPosition.xyz, 1.0)).xyz;
         v_worldPosRad.xyz += (v_worldPosRad2.xyz - v_worldPosRad.xyz) * 0.5;
-        v_position.xyz = (placeInWorldMatrix * vec4(worldPos.xyz, 1.0)).xyz;
+        v_position = vec4((placeInWorldMatrix * vec4(worldPos.xyz, 1.0)).xyz, 1.0);
     }
     #line 13000
     else if (pointbeamcone > 1.5){ // cone
@@ -379,12 +387,13 @@ void main()
         worldPos.xz *= tan(worldposrad2.w); // Scale the flat of the cone by the half-angle of its opening
         worldPos.xyz *= lightRadius * 1.05; // scale it all by the height of the cone, and a bit of extra
        
-        // Now our cone is opening forward towards  -y, but we want it to point into the worldposrad2.xyz
-        vec3 oldfw = vec3(0, -1,0); // The old forward direction is -y
-        vec3 newfw = normalize(worldposrad2.xyz); // the new forward direction shall be the normal that we want
-        vec3 newright = normalize(cross(newfw, oldfw)); // the new right direction shall be the vector perpendicular to old and new forward
-        vec3 newup = normalize(cross(newright, newfw)); // the new up direction shall be the vector perpendicular to new right and new forward
-        // TODO: handle the two edge cases where newfw == (oldfw or -1*oldfw)
+        // Rotate cone to point along worldposrad2.xyz (safe when cone is vertical along +/-Y)
+        vec3 oldfw = vec3(0.0, -1.0, 0.0);
+        float coneDirLen = length(worldposrad2.xyz);
+        vec3 newfw = (coneDirLen > 1e-6) ? (worldposrad2.xyz / coneDirLen) : oldfw;
+        vec3 refAxis = abs(newfw.y) > 0.999 ? vec3(1.0, 0.0, 0.0) : oldfw;
+        vec3 newright = normalize(cross(newfw, refAxis));
+        vec3 newup = normalize(cross(newright, newfw));
         mat3 rotmat = mat3( // assemble the rotation matrix
                 newup,
                 newfw,
@@ -449,7 +458,7 @@ void main()
     v_lightcenter_gradient_height.w = textureLod(heightmapTex, uvhm, 0.0).x;
    
     vec4 mapnormals = textureLod(mapnormalsTex, uvhm, 0.0);
-    mapnormals.g = sqrt( 1.0 - mapnormals.r * mapnormals.r - mapnormals.a * mapnormals.a);
+    mapnormals.g = sqrt(max(0.0, 1.0 - mapnormals.r * mapnormals.r - mapnormals.a * mapnormals.a));
     v_lightcenter_gradient_height.xyz = mapnormals.rga;
    
     //  vec4 windInfo; // windx, windy, windz, windStrength
@@ -459,7 +468,6 @@ void main()
     //v_noiseoffset.y = windX + windZ;
    
     gl_Position = cameraViewProj * v_position;
-    v_screenUV = SNORM2NORM(gl_Position.xy / gl_Position.w);
    
     // pass everything on to fragment shader:
 

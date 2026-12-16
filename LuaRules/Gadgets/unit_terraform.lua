@@ -680,7 +680,10 @@ local function TerraformRamp(x1, y1, z1, x2, y2, z2, terraform_width, unit, unit
 		return
 	end
 	
-	if terraform_width < minTotalRampWidth or terraform_width > maxTotalRampWidth*2 then
+	if terraform_width < minTotalRampWidth*2 then
+		terraform_width = minTotalRampWidth*2
+	end
+	if terraform_width > maxTotalRampWidth*2 then
 		return
 	end
 
@@ -2066,6 +2069,9 @@ function gadget:AllowCommand(unitID, unitDefID, teamID, cmdID, cmdParams, cmdOpt
 		end
 		
 		local terraform_type = cmdParams[1]
+		if (not Game.mapDamage) or (modOptions.terrarestoreonly == "1" and terraform_type ~= 5) then
+			return false
+		end
 		local commandX = cmdParams[3]
 		local commandZ = cmdParams[4]
 		local commandTag = cmdParams[5]

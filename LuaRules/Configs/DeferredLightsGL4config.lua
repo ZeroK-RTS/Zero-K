@@ -3,10 +3,10 @@
 -- required.
 
 local exampleLight = {
-	lightType = 'point', -- point, cone or beam
+	lightType = 'point', -- point, cone, beam, or shaft
 	-- if pieceName == nil then the light is treated as WORLD-SPACE
 	-- if pieceName == valid piecename, then the light is attached to that piece
-	-- if pieceName == invalid piecename, then the light is attached to base of unit
+	-- if pieceName == invalid piecename (or ''), then the light is attached to base/origin of unit
 	pieceName = nil,
 	-- If you want to make the light be offset from the top of the unit, specify how many elmos above it should be!
 	aboveUnit = nil,
@@ -21,6 +21,8 @@ local exampleLight = {
 			dirx = 0, diry = 0, dirz = 1, theta = 0.5,
 		-- beam lights only, specifies the endpoint of the beam:
 			pos2x = 100, pos2y = 100, pos2z = 100,
+		-- shaft lights only, 3D depth-occluded volumetric light shafts:
+			coreRadius = 30, occlBias = 16, pulseFreq = 1.5,
 		modelfactor = 1, specular = 1, scattering = 1, lensflare = 1,
 		lifetime = 0, sustain = 1, aninmtype = 0 -- unused
 	},

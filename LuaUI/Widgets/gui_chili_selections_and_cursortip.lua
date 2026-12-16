@@ -92,6 +92,7 @@ local IMAGE = {
 	WIND_SPEED = 'LuaUI/images/windspeed.png',
 	METAL_RECLAIM = 'LuaUI/images/ibeamReclaim.png',
 	ENERGY_RECLAIM = 'LuaUI/images/energyReclaim.png',
+	TIME_RECLAIM = 'LuaUI/images/workReclaim.png',
 	NO_AMMO =  'LuaUI/images/noammo.png',
 }
 
@@ -104,9 +105,6 @@ local CURSOR_DRAW_NAME = "map_draw"
 
 local NO_TOOLTIP = "NONE"
 
-local iconTypesPath = LUAUI_DIRNAME .. "Configs/icontypes.lua"
-local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
-local _, iconFormat = VFS.Include(LUAUI_DIRNAME .. "Configs/chilitip_conf.lua" , nil, VFS.ZIP)
 local UNIT_BURST_DAMAGES = VFS.Include(LUAUI_DIRNAME .. "Configs/burst_damages.lua" , nil, VFS.ZIP)
 
 local terraformGeneralTip =
@@ -530,6 +528,7 @@ options = {
 			end
 		end,
 		hidden = true,
+		ignoreReset = true,
 		noHotkey = true,
 	},
 	leftPadding = {
@@ -662,23 +661,6 @@ local function SetPanelSkin(targetPanel, className)
 		targetPanel:UpdateClientArea()
 	end
 	targetPanel:Invalidate()
-end
-
-local iconTypeCache = {}
-local function GetUnitIcon(unitDefID)
-	if unitDefID and iconTypeCache[unitDefID] then
-		return iconTypeCache[unitDefID]
-	end
-	local ud = UnitDefs[unitDefID]
-	if not ud then
-		return
-	end
-	local iconTypes = icontypes[(ud and ud.iconType or "default")]
-	if not iconTypes then
-		return
-	end
-	iconTypeCache[unitDefID] = iconTypes.bitmap or 'icons/' .. ud.iconType .. iconFormat
-	return iconTypeCache[unitDefID]
 end
 
 local function GetCurrentBuildSpeed(unitID, buildSpeed)
@@ -821,7 +803,7 @@ local function GetUnitShieldRegenString(unitID, ud)
 	if math.abs(math.ceil(regen) - regen) < 0.05 then
 		return " (" .. sign .. math.ceil(regen - 0.2) .. ")"
 	end
-	return " (" .. sign .. strFormat("%+.1f", regen) .. ")"
+	return " (" .. sign .. strFormat("%.1f", regen) .. ")"
 end
 
 local function IsUnitInLos(unitID)
@@ -1921,6 +1903,9 @@ local function GetSelectionStatsDisplay(parentControl)
 	
 	function externalFunctions.SetVisibile(newVisible)
 		visible = newVisible
+		if newVisible and selectedUnits then
+			UpdateStaticGroupInfo()
+		end
 		holder:SetVisibility(newVisible)
 	end
 	
@@ -2189,7 +2174,7 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 	local metalInfo
 	local energyInfo
 	
-	local spaceClickLabel, shieldBarUpdate, buildBarUpdate, costInfo, playerNameLabel
+	local spaceClickLabel, shieldBarUpdate, buildBarUpdate, costInfoPanel, playerNameLabel
 	if isTooltipVersion then
 		playerNameLabel = Chili.Label:New{
 			name = "playerNameLabel",
@@ -2279,13 +2264,19 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 	end
 	
 	local function UpdateDynamicFeatureAttributes(featureID, unitDefID)
-		local metal, _, energy, _, _ = Spring.GetFeatureResources(featureID)
+		local metal, _, energy, _, reclaimProp = Spring.GetFeatureResources(featureID)
+		local reclaimOnlyTime = Spring.Utilities.GetFeatureReclaimOnlyTime(featureID)
 		local leftOffset = -2
 		if unitDefID then
 			leftOffset = picHeight + LEFT_SPACE
 		end
-		metalInfoUpdate(true, Format(metal), IMAGE.METAL_RECLAIM, leftOffset + 4)
-		energyInfoUpdate(true, Format(energy), IMAGE.ENERGY_RECLAIM, leftOffset + LEFT_SPACE + 4)
+		if reclaimOnlyTime then
+			metalInfoUpdate(true, Format(reclaimOnlyTime * (reclaimProp or 1)), IMAGE.TIME_RECLAIM, leftOffset + 4)
+			energyInfoUpdate(false)
+		else
+			metalInfoUpdate(true, Format(metal), IMAGE.METAL_RECLAIM, leftOffset + 4)
+			energyInfoUpdate(true, Format(energy), IMAGE.ENERGY_RECLAIM, leftOffset + LEFT_SPACE + 4)
+		end
 	end
 	
 	local function UpdateDynamicEconInfo(unitDefID, mousePlaceX, mousePlaceY)
@@ -2299,7 +2290,6 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 		else
 			unitDesc:SetText((featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
 		end
-		unitDesc:Invalidate()
 		local health = getunithea
 		
 		if econStructureDefs[unitDefID].isWind then
@@ -2398,9 +2388,13 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 				unitImage.tooltip = GetSingleUnitSelectionTooltip(ud, unitDefID)
 			end
 
-			unitImage.file = WG.GetRectangleBuildTexture(ud)
-			unitImage.file2 = GetUnitBorder(unitDefID)
-			unitImage:Invalidate()
+			local texture = WG.GetRectangleBuildTexture(ud)
+			local border = GetUnitBorder(unitDefID)
+			if unitImage.file ~= texture or unitImage.file2 ~= border then
+				unitImage.file = texture
+				unitImage.file2 = border
+				unitImage:Invalidate()
+			end
 
 			local unitCost = math.floor(GetUnitCost(unitID, unitDefID) or 0)
 			local smallCostDisplay = unitCost
@@ -2422,10 +2416,9 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 			else
 				unitDesc:SetText((featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
 			end
-			unitDesc:Invalidate()
 			
 			local unitName = (featureID and GetHumanNameForWreck or GetHumanName)(ud, unitID)
-			unitNameUpdate(true, unitName, GetUnitIcon(unitDefID))
+			unitNameUpdate(true, unitName, Spring.Utilities.GetUnitIcon(unitDefID))
 			
 			if unitID then
 				if playerNameLabel then
@@ -2658,7 +2651,6 @@ local function GetTooltipWindow()
 			return false
 		end
 		textTooltip:SetText(text)
-		textTooltip:Invalidate()
 		textTooltip:SetVisibility(true)
 		unitDisplay.SetVisible(false)
 		return true

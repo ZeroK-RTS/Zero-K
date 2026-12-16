@@ -538,9 +538,13 @@ local function Draw(extension,layer,water)
 				FxLayer[partClass]=nil
 			else
 				for unitID,UnitEffects in pairs(Units) do
-					if (not UnitEffects[1]) then
+					local first = UnitEffects[1]
+					if not first then
 						Units[unitID]=nil
-					else
+					-- Only a lone, bounded effect can skip the unit transforms. Use this
+					-- pass's camera, keep icons and leave radar-only units on the usual path.
+					elseif not first.unitDrawRadius or UnitEffects[2] or unitID < 0
+							or spIsUnitVisible(unitID, first.unitDrawRadius) or not Spring.IsUnitInLos(unitID) then
 
 						if (unitID>-1) then
 

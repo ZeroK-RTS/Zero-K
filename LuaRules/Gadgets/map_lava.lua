@@ -30,7 +30,7 @@ local function ProcessLavalConf(lavaDef)
 		return false
 	end
 	lavaDef.diffuseEmitTex = lavaDef.diffuseEmitTex or "LuaRules/Images/lava/lavaDiffuse.dds"
-	lavaDef.normalHeightTex = lavaDef.normalHeightTex or "LuaUI/images/lava/lavaNormal.dds"
+	lavaDef.normalHeightTex = lavaDef.normalHeightTex or "LuaRules/Images/lava/lavaNormal.dds"
 
 	-- TODO, add these
 	lavaDef.doBursts = (lavaDef.doBursts ~= false)
@@ -553,7 +553,7 @@ void main() {
 
 	// Specular Color
 	vec3 reflvect = reflect(normalize(-1.0 * sunDir.xyz), normalize(fragNormal));
-	float specular = clamp(pow(dot(normalize(worldtocam), normalize(reflvect)), SPECULAREXPONENT), 0.0, SPECULARSTRENGTH) * shadow;
+	float specular = clamp(pow(max(0.0, dot(normalize(worldtocam), normalize(reflvect))), SPECULAREXPONENT), 0.0, SPECULARSTRENGTH) * shadow;
 	fragColor.rgb += fragColor.rgb * specular;
 
 	fragColor.rgb += fragColor.rgb * (diffuseEmit.a * distortion.y * 700.0);

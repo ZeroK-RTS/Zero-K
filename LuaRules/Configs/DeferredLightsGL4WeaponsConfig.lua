@@ -200,6 +200,8 @@ end
 local explosionLightsNames = {}
 
 explosionLightsNames.staticnuke_crblmssl = GetLightClass("Explosion", nil, "Planetary", {
+	diry = 0,
+	theta = 1,
 	r = 2.92,
 	g = 2.64,
 	b = 1.76,
