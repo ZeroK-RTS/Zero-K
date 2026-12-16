@@ -156,18 +156,6 @@ local function SetMapTexture(texturePool, mapTexX, mapTexZ, topTexX, topTexZ, to
 	)
 
 	Spring.Echo("Generated blank fulltex")
-	local topSplattex = USE_SHADING_TEXTURE and gl.CreateTexture(MAP_X, MAP_Z,
-		{
-			format = GL_RGBA32F,
-			border = false,
-			min_filter = GL.LINEAR,
-			mag_filter = GL.LINEAR,
-			wrap_s = GL.CLAMP_TO_EDGE,
-			wrap_t = GL.CLAMP_TO_EDGE,
-			fbo = true,
-		}
-	)
-	Spring.Echo("Generated blank splattex")
 
 	local vertSrc = [[
 		void main(void)
@@ -204,6 +192,14 @@ local function SetMapTexture(texturePool, mapTexX, mapTexZ, topTexX, topTexZ, to
 	else
 		Spring.Echo("SHADER ERROR");
 		Spring.Echo(gl.GetShaderLog())
+		if fulltex then
+			gl.DeleteTextureFBO(fulltex)
+			glDeleteTexture(fulltex)
+		end
+		if spectex then
+			gl.DeleteTextureFBO(spectex)
+			glDeleteTexture(spectex)
+		end
 
 		mapfullyprocessed = true
 		return
@@ -398,6 +394,7 @@ local function SetMapTexture(texturePool, mapTexX, mapTexZ, topTexX, topTexZ, to
 		Spring.Echo("All squaretex rendered and applied in: "..(Spring.DiffTimers(cur, ago3, true)))
 
 		Spring.SetMapShadingTexture("$ssmf_specular", spectex)
+		gl.DeleteTextureFBO(spectex)
 		Spring.Echo("specular applied")
 
 		Spring.SetMapShadingTexture("$grass", texOut)
