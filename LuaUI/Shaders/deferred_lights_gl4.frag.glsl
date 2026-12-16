@@ -521,13 +521,14 @@ float SlowSphereRayMarchedScattering(vec3 campos, vec3 viewdirection, vec3 light
 	
 	float noise = 1.0;
 	#if (USE3DNOISE == 1 && RAYMARCHSTEPS >= 4)
+		noise = 0.0;
 		vec3 EntryPoint = (-viewdirection) * tStart + campos;
-		vec3 stepVec =  (-viewdirection) * (tEnd - tStart) / RAYMARCHSTEPS;
+		vec3 stepVec =  (-viewdirection) * (tEnd - tStart) / float(RAYMARCHSTEPS);
 		for (int i = 1; i < RAYMARCHSTEPS; i++){
-			vec3 marchPos = stepVec * i + EntryPoint;
-			noise += textureLod(noise3DCube, fract(marchPos * 0.005 + i / RAYMARCHSTEPS + v_noiseoffset.xyz), 0.0).r * 2.0 ;
+			vec3 marchPos = stepVec * float(i) + EntryPoint;
+			noise += textureLod(noise3DCube, fract(marchPos * 0.005 + float(i) / float(RAYMARCHSTEPS) + v_noiseoffset.xyz), 0.0).r * 2.0 ;
 		}
-		noise = noise / (RAYMARCHSTEPS -1);
+		noise = noise / float(RAYMARCHSTEPS - 1);
 	#endif
 	
 	float depthratio = clamp(0.5 * (fragmentdistance - closeandfardistance.x) / (lightradius * mierayleighratio), 0.0, 1.0);
@@ -568,13 +569,15 @@ vec3 WorldToScreen(vec3 worldCoords){ // returns screen UV and depth position
 	return ndc;
 }
 
-// Interesting function, takes two depths in screen space, and given 
-// nxp2 = 2 * nearPlane * farplane 
-// fpn = nearPlane * farPlane
-// fmn = nearPlane - farPlane
-// return the delta in elmos between the two depths
-float depthToDeltaElmos(float depthCloser, float depthFarther, float nxp2, float fpn, float fmn){
-	return 36.0 * ( nxp2 / (fpn - (depthCloser* 2.0 - 1.0) * fmn) - nxp2 / (fpn - (depthFarther * 2.0 - 1.0) * fmn));
+// Recover linear view-space depth (in elmos) from a [0, 1] depth buffer sample using cameraProj.
+float LinearViewDepth(float depthSample) {
+#if (DEPTH_CLIP01 == 1)
+	float clipZ = depthSample;
+#else
+	float clipZ = depthSample * 2.0 - 1.0;
+#endif
+	float denom = clipZ + cameraProj[2][2];
+	return cameraProj[3][2] / ((abs(denom) > 1e-6) ? denom : ((denom < 0.0) ? -1e-6 : 1e-6));
 }
 
 // Additional notes and reading:
@@ -854,7 +857,7 @@ void main(void)
 
 			// Sample 3D noise if needed (noise should be 0.5 centered)
 			#if (USE3DNOISE == 1 && RAYMARCHSTEPS >= 4)
-				float noise = textureLod(noise3DCube, fract(marchPos * 0.005 + i / RAYMARCHSTEPS + v_noiseoffset.xyz), 0.0).r * 2.0 ;
+				float noise = textureLod(noise3DCube, fract(marchPos * 0.005 + float(i) / float(RAYMARCHSTEPS) + v_noiseoffset.xyz), 0.0).r * 2.0 ;
 			#else
 				float noise = 1.0;
 			#endif
@@ -1012,49 +1015,6 @@ void main(void)
 				float rayStepWorldLength = length(lightEmitPosition.xyz - fragWorldPos.xyz) / sampleCount;
 				float threadRandom = dot(threadMask, threadOffset) + randomOffset;
 				
-				// Get the near and far planes from the viewProjection matrix:
-				float nearPlane = cameraProj[2][3] / (cameraProj[2][2] - 1.0);
-				float farPlane = cameraProj[2][3] / (cameraProj[2][2] + 1.0);
-				float nearplane_x_farplane_2 = 2.0 * nearPlane * farPlane;
-				float farplane_minus_nearplane = farPlane - nearPlane;
-				float farplane_plus_nearplane = farPlane + nearPlane;
-
-				// float LinearDepthGL(float z_s, float nearPlane, float farPlane){
-				//    float z_ndc   = z_s * 2.0 - 1.0;                // back-project to NDC
-    			// return (2.0 * nearPlane * farPlane) /  (farPlane + nearPlane - z_ndc * (farPlane - nearPlane));}
-				// same units as nearPlane & f
-				// Use the code below to verify the behavior of the depth buffer, and the linearity of the depth buffer
-				/*
-					float lightY = lightEmitPosition.y;
-					float groundY = fragWorldPos.y;
-					//printf(lightY);
-					//printf(groundY);
-					float dheight = lightY - groundY;
-					//printf(dheight);
-					//printf(nearPlane);
-					//printf(farPlane);
-
-					// For Proper debugging, we need to actually verify the Z distance between the light origin and the depth of the fragment at the cursor. 
-					float lightDistanceToCamera = 36.0 * nearplane_x_farplane_2 / (farplane_plus_nearplane - (rayStartScreen.z * 2.0 - 1.0) * farplane_minus_nearplane);
-
-					//printf(lightDistanceToCamera);
-
-					float fragDistance = 36.0 *  nearplane_x_farplane_2 / (farplane_plus_nearplane - (rayEndScreen.z * 2.0 - 1.0) * farplane_minus_nearplane);
-
-					//printf(fragDistance);
-
-					float elmoDistance = (lightDistanceToCamera - fragDistance); // Yup, 36.0 is the magic number that still provides decent linearity along the range. 
-					//printf(elmoDistance);
-
-					// Ok, elmodistance seems to be correct, now we need to simplify the above calculation
-					float nxp2 = 2.0 * nearPlane * farPlane;
-					float fmn  = farPlane - nearPlane;
-					float fpn  = farPlane + nearPlane;
-
-					float testDistance = depthToDeltaElmos(rayStartScreen.z, rayEndScreen.z, nearplane_x_farplane_2, farplane_plus_nearplane, farplane_minus_nearplane);
-					//printf(testDistance);	
-				*/
-
 				for (int i = 0; i < sampleCount; i++){ 
 					float stepSize =  (float(i) + threadRandom );
 
@@ -1069,12 +1029,11 @@ void main(void)
 					// Assume that any sample outside of the edges of the screen will not occlude
 					if (any(lessThan(rayScreenPos.xy, vec2(0.001))) || any(greaterThan(rayScreenPos.xy, vec2(1.0-0.001)))) rayScreenDepthSample = 1.0;
 					
-					// Since modeldepth is zero where there is no model, we need to convert this to 1.0
-					if (rayScreenDepthSample < 0.01) rayScreenDepthSample = 1.0;
+					// Guard against cleared-to-zero depth on drivers/passes without model depth
+					if (rayScreenDepthSample <= 0.0) rayScreenDepthSample = 1.0;
 
-					// we need to soften this, based on the squared world-space distance between the ray point and the sampled depth:
-					
-					float sampleDistance = depthToDeltaElmos(rayScreenPos.z, rayScreenDepthSample, nearplane_x_farplane_2, farplane_plus_nearplane, farplane_minus_nearplane);
+					// Delta in elmos (> 0 when model is closer to camera than the ray point)
+					float sampleDistance = LinearViewDepth(rayScreenPos.z) - LinearViewDepth(rayScreenDepthSample);
 
 					// Occlude down to 48 elmos in depth. 
 					#if 1
@@ -1172,10 +1131,10 @@ void main(void)
 	
 	fragColor.rgb *= intensityMultiplier;
 
-	// Add a half a bit of blue noise to the color to prevent banding, especially with contrast adaptive sharpening:
-	// Which should kinda be color dependent anyway, so lets find the max of all the color, and use that to ensure we get half a bit on the output:
-	//v_lightcolor.rgb
-	fragColor.rgb -=  (blueNoiseSample.rgb - 0.5) * (1.0 / 384.0);
+	// Add half a bit of blue noise only on lit fragments so empty light volumes do not accumulate positive haze
+	if (dot(fragColor.rgb, vec3(1.0)) > 1e-4) {
+		fragColor.rgb = max(vec3(0.0), fragColor.rgb - (blueNoiseSample.rgb - 0.5) * (1.0 / 384.0));
+	}
 	//fragColor.rgb *= v_lightcolor.a;
 	//fragColor.rgb = vec3(bleed);
 	//fragColor.rgb = vec3(targetcolor.rgb + blendedlights + additivelights);
