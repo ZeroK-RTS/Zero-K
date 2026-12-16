@@ -418,6 +418,7 @@ local function drawGraph(graphArray, statistic, graphMin, graphMax, teamID, team
 				gl.Color(teamColorDark)
 			end
 			gl.BeginEnd(GL.LINE_STRIP, drawLine)
+			gl.LineWidth(1)
 			gl.PopMatrix()
 		end
 	}

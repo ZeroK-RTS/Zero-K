@@ -818,6 +818,7 @@ function widget:DrawWorld()
 			gl.PopMatrix()
 		end
 	end
+	glLineWidth(1.0)
 end
 
 ------Crash location estimator---

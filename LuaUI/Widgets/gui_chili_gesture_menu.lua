@@ -681,6 +681,7 @@ function widget:DrawScreen()
 		glColor(1,1,1,0.5 + 0.5 * math.sin(osclock()*30))
 		glLineWidth(2)
 		glBeginEnd(GL_LINE_STRIP, BackPathFunc, menu_flash, MINDIST*3)
+		glLineWidth(1)
 
 		local sx,sy = unpack(menu_flash)
 		for i=level,1,-1 do

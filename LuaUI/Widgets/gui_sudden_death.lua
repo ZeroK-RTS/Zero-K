@@ -163,10 +163,12 @@ function widget:DrawWorldPreUnit()
 	end
 	
 	if preProgress < 1 then
+		glLineWidth(1)
 		return
 	end
 	local radius = Spring.GetGameRulesParam("suddenDeathRadius")
 	if (not radius) or radius < 0 or Spring.IsGUIHidden()then
+		glLineWidth(1)
 		return
 	end
 	

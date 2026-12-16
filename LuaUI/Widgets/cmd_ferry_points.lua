@@ -558,5 +558,6 @@ function widget:DrawWorld()
 		gl.BeginEnd(GL.LINE_STRIP, DrawPlacedRoute, pos)
 	end
 
+	gl.LineWidth(1)
 	gl.Color(1, 1, 1, 1)
 end

@@ -382,6 +382,7 @@ function widget:DrawWorld()
 	if anyLobstersSelected and cmd == CMD_MANUALFIRE then
 		-- Doing lots of logic in the draw step, but it's quite performant 
 		DrawLobsterLobProperties()
+		glLineWidth(1)
 	end
 end
 
