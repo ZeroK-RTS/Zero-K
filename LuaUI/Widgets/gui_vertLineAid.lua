@@ -13,8 +13,6 @@ end
 
 local IterableMap = VFS.Include("LuaRules/Gadgets/Include/IterableMap.lua")
 
-local last_frame = 0
-local disabled = false
 local enemyDots = IterableMap.New()
 local enemyDraw = IterableMap.New()
 local allyDots = IterableMap.New()
@@ -27,8 +25,8 @@ local HIGH_THRESHOLD = 750
 local HIGH_UPPER = 700
 local HIGH_LOWER = 350
 local UPDATE_RATE = 18
+local LINE_WIDTH = 1.4
 
-local ALLY_THROW_ALPHA = 0.5
 local WARN_TEXTURE  = "icons/kbotexclaim.dds"
 
 local spectating, fullview = Spring.GetSpectatingState()
@@ -39,6 +37,18 @@ local spectating, fullview = Spring.GetSpectatingState()
 
 local ally_air, ally_water, ally_high, enemy_air, enemy_water, enemy_high
 local enemy_air_radar_only, enemy_water_radar_only
+
+local spValidUnitID         = Spring.ValidUnitID
+local spGetUnitViewPosition = Spring.GetUnitViewPosition
+local spGetGroundHeight     = Spring.GetGroundHeight
+local spGetUnitLosState     = Spring.GetUnitLosState
+local spGetUnitNoDraw       = Spring.GetUnitNoDraw
+local spGetUnitTeam         = Spring.GetUnitTeam
+local spGetTeamColor        = Spring.GetTeamColor
+local spGetUnitDefID        = Spring.GetUnitDefID
+local max                   = math.max
+local min                   = math.min
+local LOS_INLOS = 1 -- LOS state bit, see rts/Sim/Units/Unit.h
 
 local function GetUnitIcon(unitDefID)
 	if not unitDefID then
@@ -52,12 +62,12 @@ local function WantDrawUnit(unitDefID)
 	if not unitDefID then
 		return true -- Fake enemy units are never detectable
 	end
-	if unitDefID and not wantDrawCache[unitDefID] then
-		ud = UnitDefs[unitDefID]
+	if not wantDrawCache[unitDefID] then
+		local ud = UnitDefs[unitDefID]
 		if not ud then
 			return true
 		end
-		wantDrawCache[unitDefID] = (ud.customParams.completely_hidden or ud.isImmobile)and 0 or 1
+		wantDrawCache[unitDefID] = (ud.customParams.completely_hidden or ud.isImmobile) and 0 or 1
 	end
 	return (wantDrawCache[unitDefID] == 1)
 end
@@ -87,13 +97,6 @@ local function GetAllyDraw(data)
 	end
 	return airDraw, waterDraw, highDraw
 end
-
-local spValidUnitID         = Spring.ValidUnitID
-local spGetUnitViewPosition = Spring.GetUnitViewPosition
-local spGetGroundHeight     = Spring.GetGroundHeight
-local spGetUnitLosState     = Spring.GetUnitLosState
-local max                   = math.max
-local LOS_INLOS = 1 -- LOS state bit, see rts/Sim/Units/Unit.h
 
 local function UpdateUnit(unitID, data, index, isEnemy)
 	if not spValidUnitID(unitID) then
@@ -144,13 +147,13 @@ local function UpdateShowSettings()
 	ally_air   = ((options.enable_vertical_lines_ally.value == "always") or (options.enable_vertical_lines_ally.value == "air"))
 	ally_water = ((options.enable_vertical_lines_ally.value == "always") or (options.enable_vertical_lines_ally.value == "water"))
 	ally_high  = options.enable_high.value == "always"
-	
+
 	enemy_high  = options.enable_high.value == "always" or options.enable_high.value == "enemies"
 	enemy_air   = (options.enable_vertical_lines_air.value == "always") or (options.enable_vertical_lines_air.value == "radar")
 	enemy_water = (options.enable_vertical_lines_water.value == "always") or (options.enable_vertical_lines_water.value == "radar")
 	enemy_air_radar_only = (options.enable_vertical_lines_air.value == "radar")
 	enemy_water_radar_only = (options.enable_vertical_lines_water.value == "radar")
-	
+
 	IterableMap.Apply(enemyDots, UpdateUnit, true)
 	IterableMap.Apply(allyDots, UpdateUnit)
 end
@@ -169,7 +172,7 @@ options = {
 			{key ='never',  name='Never'},
 		},
 		noHotkey = true,
-		OnChange = forceUpdate,
+		OnChange = UpdateShowSettings,
 	},
 	high_fly_size = {
 		name = 'High unit icon size',
@@ -194,7 +197,7 @@ options = {
 			{key ='never',  name='Never'},
 		},
 		noHotkey = true,
-		OnChange = forceUpdate,
+		OnChange = UpdateShowSettings,
 	},
 	enable_vertical_lines_water = {
 		name = 'Show for enemy underwater',
@@ -207,7 +210,7 @@ options = {
 			{key ='never',  name='Never'},
 		},
 		noHotkey = true,
-		OnChange = forceUpdate,
+		OnChange = UpdateShowSettings,
 	},
 	enable_vertical_lines_ally = {
 		name = 'Show for allied units',
@@ -221,10 +224,254 @@ options = {
 			{key ='never',  name='None'},
 		},
 		noHotkey = true,
-		OnChange = forceUpdate,
+		OnChange = UpdateShowSettings,
 	},
 }
 UpdateShowSettings() -- Set {ally,enemy}_{air,water, high} correctly
+
+----------------------------------------------------------------------------
+----------------------------------------------------------------------------
+-- GL4 Batched Renderer (falls back to batched GL2 if GL4 is unavailable)
+
+local GL_LINES               = GL.LINES
+local GL_TRIANGLES           = GL.TRIANGLES
+local GL_QUADS               = GL.QUADS
+local GL_BACK                = GL.BACK
+local GL_SRC_ALPHA           = GL.SRC_ALPHA
+local GL_ONE_MINUS_SRC_ALPHA = GL.ONE_MINUS_SRC_ALPHA
+
+local useGL4 = false
+local lineShader = nil
+local lineTemplateVBO = nil
+local lineInstVBO = nil
+local lineVAO = nil
+local lineCapacity = 0
+
+local quadShader = nil
+local quadTemplateVBO = nil
+local quadIndexVBO = nil
+local quadInstVBO = nil
+local quadVAO = nil
+local quadCapacity = 0
+
+local LINE_FLOATS = 8 -- vec4(x, yGround, yUnit, z), vec4(r, g, b, a)
+local QUAD_FLOATS = 8 -- vec4(x, y, z, size), vec4(r, g, b, a)
+
+local lineVsSrc = [[
+#version 420
+#extension GL_ARB_uniform_buffer_object : require
+#extension GL_ARB_shading_language_420pack : require
+
+layout (location = 0) in float endpointT; // 0 = ground, 1 = unit
+layout (location = 1) in vec4 posY;       // x, yGround, yUnit, z
+layout (location = 2) in vec4 lineColor;  // r, g, b, a
+
+//__ENGINEUNIFORMBUFFERDEFS__
+
+out vec4 vColor;
+
+void main()
+{
+	float y = mix(posY.y, posY.z, endpointT);
+	gl_Position = cameraViewProj * vec4(posY.x, y, posY.w, 1.0);
+	vColor = lineColor;
+}
+]]
+
+local lineFsSrc = [[
+#version 420
+#extension GL_ARB_shading_language_420pack : require
+
+in vec4 vColor;
+out vec4 fragColor;
+
+void main()
+{
+	fragColor = vColor;
+}
+]]
+
+local quadVsSrc = [[
+#version 420
+#extension GL_ARB_uniform_buffer_object : require
+#extension GL_ARB_shading_language_420pack : require
+
+layout (location = 0) in vec4 cornerUV;  // xy: (-1..1, -1..1), zw: uv
+layout (location = 1) in vec4 posSize;   // x, y, z, size
+layout (location = 2) in vec4 quadColor; // r, g, b, a
+
+//__ENGINEUNIFORMBUFFERDEFS__
+
+out vec2 vUV;
+out vec4 vColor;
+
+void main()
+{
+	vec3 worldPos = vec3(
+		posSize.x + cornerUV.x * posSize.w,
+		posSize.y,
+		posSize.z + cornerUV.y * posSize.w
+	);
+	gl_Position = cameraViewProj * vec4(worldPos, 1.0);
+	vUV = cornerUV.zw;
+	vColor = quadColor;
+}
+]]
+
+local quadFsSrc = [[
+#version 420
+#extension GL_ARB_shading_language_420pack : require
+
+uniform sampler2D iconTex;
+
+in vec2 vUV;
+in vec4 vColor;
+out vec4 fragColor;
+
+void main()
+{
+	fragColor = texture(iconTex, vUV) * vColor;
+}
+]]
+
+local function ShutdownGL4()
+	if lineVAO then lineVAO:Delete(); lineVAO = nil end
+	if lineInstVBO then lineInstVBO:Delete(); lineInstVBO = nil end
+	if lineTemplateVBO then lineTemplateVBO:Delete(); lineTemplateVBO = nil end
+	if lineShader then lineShader:Finalize(); lineShader = nil end
+	lineCapacity = 0
+
+	if quadVAO then quadVAO:Delete(); quadVAO = nil end
+	if quadInstVBO then quadInstVBO:Delete(); quadInstVBO = nil end
+	if quadIndexVBO then quadIndexVBO:Delete(); quadIndexVBO = nil end
+	if quadTemplateVBO then quadTemplateVBO:Delete(); quadTemplateVBO = nil end
+	if quadShader then quadShader:Finalize(); quadShader = nil end
+	quadCapacity = 0
+
+	useGL4 = false
+end
+
+local function EnsureLineVBO(needed)
+	if needed <= lineCapacity and lineInstVBO and lineVAO then
+		return true
+	end
+	local newCap = max(64, lineCapacity * 2)
+	while newCap < needed do
+		newCap = newCap * 2
+	end
+	if lineVAO then lineVAO:Delete(); lineVAO = nil end
+	if lineInstVBO then lineInstVBO:Delete(); lineInstVBO = nil end
+
+	lineInstVBO = gl.GetVBO(GL.ARRAY_BUFFER, true)
+	if not lineInstVBO then
+		return false
+	end
+	lineInstVBO:Define(newCap, {
+		{ id = 1, name = "posY",      size = 4 },
+		{ id = 2, name = "lineColor", size = 4 },
+	})
+	lineVAO = gl.GetVAO()
+	if not lineVAO then
+		return false
+	end
+	lineVAO:AttachVertexBuffer(lineTemplateVBO)
+	lineVAO:AttachInstanceBuffer(lineInstVBO)
+	lineCapacity = newCap
+	return true
+end
+
+local function EnsureQuadVBO(needed)
+	if needed <= quadCapacity and quadInstVBO and quadVAO then
+		return true
+	end
+	local newCap = max(32, quadCapacity * 2)
+	while newCap < needed do
+		newCap = newCap * 2
+	end
+	if quadVAO then quadVAO:Delete(); quadVAO = nil end
+	if quadInstVBO then quadInstVBO:Delete(); quadInstVBO = nil end
+
+	quadInstVBO = gl.GetVBO(GL.ARRAY_BUFFER, true)
+	if not quadInstVBO then
+		return false
+	end
+	quadInstVBO:Define(newCap, {
+		{ id = 1, name = "posSize",   size = 4 },
+		{ id = 2, name = "quadColor", size = 4 },
+	})
+	quadVAO = gl.GetVAO()
+	if not quadVAO then
+		return false
+	end
+	quadVAO:AttachVertexBuffer(quadTemplateVBO)
+	quadVAO:AttachInstanceBuffer(quadInstVBO)
+	quadVAO:AttachIndexBuffer(quadIndexVBO)
+	quadCapacity = newCap
+	return true
+end
+
+local function InitGL4()
+	if not (Platform and Platform.glHaveGL4 and gl.CreateShader and gl.GetVBO and gl.GetVAO) then
+		return false
+	end
+	local LuaShader = VFS.Include("LuaUI/Widgets/Include/LuaShader.lua")
+	if not LuaShader then
+		return false
+	end
+
+	local eubDefs = LuaShader.GetEngineUniformBufferDefs()
+
+	lineShader = LuaShader({
+		vertex = lineVsSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", eubDefs),
+		fragment = lineFsSrc,
+	}, "VertLineAidLineShader GL4")
+	if not lineShader or not lineShader:Initialize() then
+		ShutdownGL4()
+		return false
+	end
+
+	quadShader = LuaShader({
+		vertex = quadVsSrc:gsub("//__ENGINEUNIFORMBUFFERDEFS__", eubDefs),
+		fragment = quadFsSrc,
+		uniformInt = { iconTex = 0 },
+	}, "VertLineAidQuadShader GL4")
+	if not quadShader or not quadShader:Initialize() then
+		ShutdownGL4()
+		return false
+	end
+
+	lineTemplateVBO = gl.GetVBO(GL.ARRAY_BUFFER, false)
+	if not lineTemplateVBO then
+		ShutdownGL4()
+		return false
+	end
+	lineTemplateVBO:Define(2, { { id = 0, name = "endpointT", size = 1 } })
+	lineTemplateVBO:Upload({ 0.0, 1.0 })
+
+	quadTemplateVBO = gl.GetVBO(GL.ARRAY_BUFFER, false)
+	quadIndexVBO = gl.GetVBO(GL.ELEMENT_ARRAY_BUFFER, false)
+	if not quadTemplateVBO or not quadIndexVBO then
+		ShutdownGL4()
+		return false
+	end
+	quadTemplateVBO:Define(4, { { id = 0, name = "cornerUV", size = 4 } })
+	quadTemplateVBO:Upload({
+		-1.0, -1.0, 0.0, 0.0,
+		-1.0,  1.0, 0.0, 1.0,
+		 1.0,  1.0, 1.0, 1.0,
+		 1.0, -1.0, 1.0, 0.0,
+	})
+	quadIndexVBO:Define(6)
+	quadIndexVBO:Upload({ 0, 1, 2, 0, 2, 3 })
+
+	if not EnsureLineVBO(64) or not EnsureQuadVBO(32) then
+		ShutdownGL4()
+		return false
+	end
+
+	useGL4 = true
+	return true
+end
 
 ----------------------------------------------------------------------------
 ----------------------------------------------------------------------------
@@ -244,16 +491,17 @@ function widget:UnitLeftLos(unitID, unitDefID, unitTeam)
 end
 
 function widget:UnitEnteredLos(unitID, unitTeam)
-	widget:UnitLeftLos(unitID, unitDefID, unitTeam)
+	widget:UnitLeftLos(unitID, spGetUnitDefID(unitID), unitTeam)
 end
 
 function widget:UnitEnteredRadar(unitID, unitTeam)
-	widget:UnitLeftLos(unitID, Spring.GetUnitDefID(unitID), unitTeam)
+	widget:UnitLeftLos(unitID, spGetUnitDefID(unitID), unitTeam)
 end
 
 function widget:UnitLeftRadar(unitID, unitTeam)
 	if not fullview then
-		IterableMap.Remove(enemyDots. unitID)
+		IterableMap.Remove(enemyDots, unitID)
+		IterableMap.Remove(enemyDraw, unitID)
 	end
 end
 
@@ -269,12 +517,15 @@ function widget:UnitCreated(unitID, unitDefID)
 		return
 	end
 	local x, y, z = Spring.GetUnitPosition(unitID)
-	local r, g, b = Spring.GetTeamColor(Spring.GetUnitTeam(unitID) or Spring.GetGaiaTeamID())
+	if not x then
+		return
+	end
+	local r, g, b = spGetTeamColor(spGetUnitTeam(unitID) or Spring.GetGaiaTeamID())
 	if (Spring.GetUnitAllyTeam(unitID) == myAllyTeamID) then
-		IterableMap.Add(allyDots, unitID, {x, y, z, math.max(Spring.GetGroundHeight(x,z), 0), true, r, g, b}) -- x, y, z, ground, inlos, r, g, b
+		IterableMap.Add(allyDots, unitID, {x, y, z, max(spGetGroundHeight(x,z), 0), true, r, g, b}) -- x, y, z, ground, inlos, r, g, b
 	else
-		local losState = Spring.GetUnitLosState(unitID, myAllyTeamID)
-		IterableMap.Add(enemyDots, unitID, {x, y, z, math.max(Spring.GetGroundHeight(x,z), 0), losState.los, r, g, b}) -- x, y, z, ground, inlos, r, g, b
+		local losState = spGetUnitLosState(unitID, myAllyTeamID)
+		IterableMap.Add(enemyDots, unitID, {x, y, z, max(spGetGroundHeight(x,z), 0), losState and losState.los, r, g, b}) -- x, y, z, ground, inlos, r, g, b
 	end
 end
 
@@ -289,7 +540,7 @@ local function DoFullUnitReload()
 		local unitID = units[i]
 		local unitAllyTeam = Spring.GetUnitAllyTeam(unitID)
 		if unitAllyTeam == myAllyTeam then
-			widget:UnitCreated(unitID, Spring.GetUnitDefID(unitID))
+			widget:UnitCreated(unitID, spGetUnitDefID(unitID))
 		else
 			widget:UnitEnteredRadar(unitID)
 		end
@@ -308,6 +559,11 @@ end
 function widget:Initialize()
 	UpdateSpec()
 	DoFullUnitReload()
+	InitGL4()
+end
+
+function widget:Shutdown()
+	ShutdownGL4()
 end
 
 function widget:GameFrame(n)
@@ -319,49 +575,19 @@ end
 ----------------------------------------------------------------------------
 -- Drawing
 
+local lineBuf = {}
+local lineCount = 0
+
 local warningDraw = false
+local warningCount = 0
+local warningByTex = {}
+local quadBuf = {}
 
-local function DrawGroundquad(x, y, z, size)
-	gl.TexCoord(0, 0)
-	gl.Vertex(x - size, y, z - size)
-	gl.TexCoord(0, 1)
-	gl.Vertex(x - size, y, z + size)
-	gl.TexCoord(1, 1)
-	gl.Vertex(x + size, y, z + size)
-	gl.TexCoord(1, 0)
-	gl.Vertex(x + size, y, z - size)
-end
-
-local function DrawWarnings(warnings)
-	if not warnings then
-		return
-	end
-	gl.MatrixMode(GL.TEXTURE)
-	
-	gl.Culling(GL.BACK)
-	gl.DepthTest(false)
-	for i = 1, #warnings do
-		local data = warnings[i]
-		gl.Texture(GetUnitIcon(data[5]))
-		gl.Color(data[6] or 1, data[7] or 1, data[8] or 1, 0.65*data[4])
-		gl.PushMatrix()
-		--gl.Translate(data[1], data[2], data[3])
-		gl.BeginEnd(GL.QUADS, DrawGroundquad, data[1], data[2], data[3], options.high_fly_size.value*(0.5 + 0.5*data[4]))
-		gl.PopMatrix()
-	end
-	gl.Texture(false)
-	gl.DepthTest(false)
-	gl.Culling(false)
-	gl.PolygonOffset(false)
-	
-	gl.MatrixMode(GL.MODELVIEW)
-end
-
-local function DrawUnit(unitID, data, index, isEnemy)
+local function CollectUnit(unitID, data, index, isEnemy)
 	if not (data and data[1]) then
 		return true
 	end
-	if Spring.GetUnitNoDraw(unitID) then
+	if spGetUnitNoDraw(unitID) then
 		return true
 	end
 	UpdateUnit(unitID, data, index, isEnemy, true)
@@ -375,43 +601,173 @@ local function DrawUnit(unitID, data, index, isEnemy)
 		return true
 	end
 	local alpha = 1
-	local teamID = Spring.GetUnitTeam(unitID)
+	local teamID = spGetUnitTeam(unitID)
 	if not teamID then
 		return true
 	end
-	local r, g, b = Spring.GetTeamColor(teamID)
+	local r, g, b = spGetTeamColor(teamID)
 	if not (data[1] and r) then
 		return false
 	end
 	if highDraw then
-		warningAlpha = math.max(0, math.min(1, (data[2] - data[4] - HIGH_LOWER) / (HIGH_UPPER - HIGH_LOWER)))
-		warningDraw = warningDraw or {}
-		warningDraw[#warningDraw + 1] = {data[1], data[4], data[3], warningAlpha, Spring.GetUnitDefID(unitID), r, g, b}
-		if not(airDraw or waterDraw) then
+		local warningAlpha = max(0, min(1, (data[2] - data[4] - HIGH_LOWER) / (HIGH_UPPER - HIGH_LOWER)))
+		if not warningDraw then
+			warningDraw = {}
+		end
+		warningCount = warningCount + 1
+		local entry = warningDraw[warningCount]
+		if entry then
+			entry[1], entry[2], entry[3], entry[4], entry[5], entry[6], entry[7], entry[8] =
+				data[1], data[4], data[3], warningAlpha, spGetUnitDefID(unitID), r, g, b
+		else
+			warningDraw[warningCount] = {data[1], data[4], data[3], warningAlpha, spGetUnitDefID(unitID), r, g, b}
+		end
+		if not (airDraw or waterDraw) then
 			alpha = warningAlpha
 		end
 	end
-	gl.Color(r, g, b, alpha)
-	gl.BeginEnd(GL.LINES, function()
-		gl.Vertex(data[1], data[4], data[3])
-		gl.Vertex(data[1], data[2], data[3])
-	end)
+	local base = lineCount * LINE_FLOATS
+	lineBuf[base + 1] = data[1]
+	lineBuf[base + 2] = data[4]
+	lineBuf[base + 3] = data[2]
+	lineBuf[base + 4] = data[3]
+	lineBuf[base + 5] = r
+	lineBuf[base + 6] = g
+	lineBuf[base + 7] = b
+	lineBuf[base + 8] = alpha
+	lineCount = lineCount + 1
+end
+
+local function DrawGroundquad(x, y, z, size)
+	gl.TexCoord(0, 0)
+	gl.Vertex(x - size, y, z - size)
+	gl.TexCoord(0, 1)
+	gl.Vertex(x - size, y, z + size)
+	gl.TexCoord(1, 1)
+	gl.Vertex(x + size, y, z + size)
+	gl.TexCoord(1, 0)
+	gl.Vertex(x + size, y, z - size)
+end
+
+local function DrawWarningsLegacy()
+	if warningCount == 0 then
+		return
+	end
+	local highFlySize = options.high_fly_size.value
+	gl.MatrixMode(GL.TEXTURE)
+	gl.Culling(GL_BACK)
+	gl.DepthTest(false)
+	for i = 1, warningCount do
+		local data = warningDraw[i]
+		gl.Texture(GetUnitIcon(data[5]))
+		gl.Color(data[6] or 1, data[7] or 1, data[8] or 1, 0.65 * data[4])
+		gl.PushMatrix()
+		gl.BeginEnd(GL_QUADS, DrawGroundquad, data[1], data[2], data[3], highFlySize * (0.5 + 0.5 * data[4]))
+		gl.PopMatrix()
+	end
+	gl.Texture(false)
+	gl.DepthTest(false)
+	gl.Culling(false)
+	gl.PolygonOffset(false)
+	gl.MatrixMode(GL.MODELVIEW)
+end
+
+local function DrawWarningsGL4()
+	if warningCount == 0 then
+		return
+	end
+	local highFlySize = options.high_fly_size.value
+	for tex, list in pairs(warningByTex) do
+		list.n = 0
+	end
+	for i = 1, warningCount do
+		local data = warningDraw[i]
+		local tex = GetUnitIcon(data[5])
+		local list = warningByTex[tex]
+		if not list then
+			list = { n = 0 }
+			warningByTex[tex] = list
+		end
+		local n = list.n + 1
+		list.n = n
+		list[n] = data
+	end
+
+	gl.Culling(GL_BACK)
+	gl.DepthTest(false)
+	gl.Blending(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+	quadShader:Activate()
+
+	for tex, list in pairs(warningByTex) do
+		local count = list.n
+		if count > 0 and EnsureQuadVBO(count) then
+			for i = 1, count do
+				local d = list[i]
+				local base = (i - 1) * QUAD_FLOATS
+				quadBuf[base + 1] = d[1]
+				quadBuf[base + 2] = d[2]
+				quadBuf[base + 3] = d[3]
+				quadBuf[base + 4] = highFlySize * (0.5 + 0.5 * d[4])
+				quadBuf[base + 5] = d[6] or 1
+				quadBuf[base + 6] = d[7] or 1
+				quadBuf[base + 7] = d[8] or 1
+				quadBuf[base + 8] = 0.65 * d[4]
+			end
+			quadInstVBO:Upload(quadBuf, nil, 0, 1, count * QUAD_FLOATS)
+			gl.Texture(0, tex)
+			quadVAO:DrawElements(GL_TRIANGLES, 6, 0, count)
+		end
+	end
+
+	gl.Texture(0, false)
+	quadShader:Deactivate()
+	gl.Culling(false)
+end
+
+local function DrawLinesLegacyBatch()
+	local glColor = gl.Color
+	local glVertex = gl.Vertex
+	for i = 0, lineCount - 1 do
+		local base = i * LINE_FLOATS
+		glColor(lineBuf[base + 5], lineBuf[base + 6], lineBuf[base + 7], lineBuf[base + 8])
+		glVertex(lineBuf[base + 1], lineBuf[base + 2], lineBuf[base + 4])
+		glVertex(lineBuf[base + 1], lineBuf[base + 3], lineBuf[base + 4])
+	end
 end
 
 function widget:DrawWorld()
 	if IterableMap.IsEmpty(enemyDraw) and IterableMap.IsEmpty(allyDraw) then
 		return
 	end
-	gl.PushAttrib(GL.LINE_BITS)
-	gl.DepthTest(true)
-	gl.LineWidth(1.4)
 
-	warningDraw = false
-	IterableMap.Apply(enemyDraw, DrawUnit, true)
-	IterableMap.Apply(allyDraw, DrawUnit)
+	lineCount = 0
+	warningCount = 0
+	IterableMap.Apply(enemyDraw, CollectUnit, true)
+	IterableMap.Apply(allyDraw, CollectUnit)
 
-	gl.DepthTest (false)
-	gl.Color (1,1,1,1)
-	gl.PopAttrib()
-	DrawWarnings(warningDraw)
+	if lineCount == 0 then
+		return
+	end
+
+	if useGL4 and EnsureLineVBO(lineCount) then
+		lineInstVBO:Upload(lineBuf, nil, 0, 1, lineCount * LINE_FLOATS)
+		gl.DepthTest(true)
+		gl.Blending(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+		gl.LineWidth(LINE_WIDTH)
+		lineShader:Activate()
+		lineVAO:DrawArrays(GL_LINES, 2, 0, lineCount)
+		lineShader:Deactivate()
+		gl.LineWidth(1.0)
+		gl.DepthTest(false)
+		DrawWarningsGL4()
+	else
+		gl.PushAttrib(GL.LINE_BITS)
+		gl.DepthTest(true)
+		gl.LineWidth(LINE_WIDTH)
+		gl.BeginEnd(GL_LINES, DrawLinesLegacyBatch)
+		gl.DepthTest(false)
+		gl.Color(1, 1, 1, 1)
+		gl.PopAttrib()
+		DrawWarningsLegacy()
+	end
 end
