@@ -177,7 +177,7 @@ function GenBrdfLut:Initialize()
 	self.shader = gl.CreateShader({
 		vertex = lutVS,
 		fragment = lutFS,
-		uniformInt = {
+		uniformFloat = {
 			texSize = {self.textureSize, self.textureSize},
 		},
 	})

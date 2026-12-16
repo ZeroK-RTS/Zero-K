@@ -1003,8 +1003,8 @@ local function initBinsAndTextures()
 				[5] = false,
 				[6] = "$shadow",
 				[7] = "$reflection",
-				[8] = "$info",
-				[9] = brdfLUT,
+				[8] = "$info:los",
+				[9] = GG.GetBrdfTexture(),
 				[10] = noisetex3dcube,
 			}
 			--Spring.Echo("Assigned normal map to", featureDef.name, normalTex)

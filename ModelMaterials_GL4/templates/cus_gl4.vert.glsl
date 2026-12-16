@@ -423,14 +423,15 @@ void GetModelSpaceVertex(in vec3 displacedPos, out vec4 msPosition, out vec3 msN
 				weights[bi] *= float(boneTx.trSc.w > 0.0);
 
 				// emulate boneTx * bposeInvTra * bposeTra * piecePos
-				vec4 txPiecePos = ApplyTransform(ApplyTransform(boneTx, ApplyTransform(bposeInvTra, bposeTra)), piecePos);
+				Transform compTx = ApplyTransform(boneTx, ApplyTransform(bposeInvTra, bposeTra));
+				vec4 txPiecePos = ApplyTransform(compTx, piecePos);
 
-				tx.trSc = vec4(0, 0, 0, 1); //nullify the transform part
+				compTx.trSc = vec4(0.0, 0.0, 0.0, 1.0); // nullify translation & scale for direction vectors
 
 				// emulate boneTx * bposeInvTra * bposeTra * normal
-				vec3 txPieceNormal = ApplyTransform(ApplyTransform(boneTx, ApplyTransform(bposeInvTra, bposeTra)), normal);
-				vec3 txPieceTangent = ApplyTransform(ApplyTransform(boneTx, ApplyTransform(bposeInvTra, bposeTra)), safeTangent);
-				vec3 txPieceBitangent = ApplyTransform(ApplyTransform(boneTx, ApplyTransform(bposeInvTra, bposeTra)), safeBitangent);
+				vec3 txPieceNormal = ApplyTransform(compTx, normal);
+				vec3 txPieceTangent = ApplyTransform(compTx, safeTangent);
+				vec3 txPieceBitangent = ApplyTransform(compTx, safeBitangent);
 
 				msPosition += txPiecePos    * weights[bi];
 				msNormal   += txPieceNormal * weights[bi];
@@ -528,10 +529,13 @@ void main(void)
 			vec3 seedVec = 0.1 * piecePos.xyz;
 			seedVec.y += 1024.0 * hash11(float(UNITID));
 			float damageAmount = (1.0 - aoterm_fogFactor_selfIllumMod_healthFraction.w) * 0.8;
-			piecePos.xyz +=
-				max(damageAmount , baseVertexDisplacement) *
-				vertexDisplacement *							//vertex displacement value
-				Perlin3D(seedVec) * normalize(piecePos.xyz);
+			float piecePosLenSq = dot(piecePos.xyz, piecePos.xyz);
+			if (piecePosLenSq > 1e-8) {
+				piecePos.xyz +=
+					max(damageAmount , baseVertexDisplacement) *
+					vertexDisplacement *							//vertex displacement value
+					Perlin3D(seedVec) * (piecePos.xyz * inversesqrt(piecePosLenSq));
+			}
 
 		}
 	}
@@ -700,7 +704,8 @@ void main(void)
 
 		//use old bias formula from GetShadowPCFRandom(), but this time to write down shadow depth map values
 		const float cb = 5e-5;
-		float bias = cb * tan(acos(NdotL));
+		float safeNdotL = clamp(NdotL, 1e-4, 1.0);
+		float bias = cb * sqrt(1.0 - safeNdotL * safeNdotL) / safeNdotL;
 		bias = clamp(bias, 0.0, 5.0 * cb);
 		shadowVertexPos.w = UNITUNIFORMS.userDefined[0].x; // pass in construction progress 0-1
 
