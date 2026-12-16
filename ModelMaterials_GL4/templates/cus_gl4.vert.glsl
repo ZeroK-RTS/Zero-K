@@ -139,7 +139,7 @@ out Data {
 	vec4 pieceVertexPosOrig; // .w contains model maxY
 	vec4 worldVertexPos; //.w contains cloakTime
 	// TBN matrix components
-	vec3 worldTangent_VS;
+	vec4 worldTangent_VS; // .xyz = world tangent, .w = bitangent handedness (+1 / -1)
 	//vec3 worldBitangent;
 	vec3 worldNormal_VS;
 
@@ -543,18 +543,22 @@ void main(void)
 
 	vec4 modelPos = vec4(pos, 1.0); // model-space position	
 
-	//no need to do Gram-Schmidt re-orthogonalization, because engine does it for us anyway
+	// Build an orthonormal tangent/bitangent fallback for degenerate/tangentless vertices
+	vec3 safeN = (dot(normal, normal) > 1e-6) ? normalize(normal) : vec3(0.0, 1.0, 0.0);
 	vec3 safeT = T; // already defined REM
 	vec3 safeB = B; // already defined REM
 	if (dot(safeT, safeT) < 0.1 || dot(safeB, safeB) < 0.1) {
-		safeT = vec3(1.0, 0.0, 0.0);
-		safeB = vec3(0.0, 0.0, 1.0);
+		vec3 refAxis = (abs(safeN.x) > 0.9) ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+		safeT = normalize(cross(refAxis, safeN));
+		safeB = cross(safeN, safeT);
 	}
 
 	vec3 modelSpaceTangent;
 	vec3 modelSpaceBitangent;
 	GetModelSpaceVertex(piecePos.xyz, modelPos, modelVertexNormal, safeT, modelSpaceTangent, safeB, modelSpaceBitangent);
 
+	vec3 worldTangentVec;
+	vec3 worldBitangentVec;
 	#if USEQUATERNIONS == 1
 		Transform modelToWorldTX = Lerp(
 			transforms[instData.x + 0u],
@@ -563,25 +567,23 @@ void main(void)
 		);
 		vec4 worldPos = ApplyTransform(modelToWorldTX, modelPos);
 
-		// Rotate normals with quaternions (this is incorrect, as modelvertexnormal is purely in modelspace, whereas T and B are in piece space!)
-		worldTangent_VS   = RotateByQuaternion(modelToWorldTX.quat, modelSpaceTangent);
-		//worldBitangent = RotateByQuaternion(modelToWorldTX.quat, modelSpaceBitangent);
+		worldTangentVec   = RotateByQuaternion(modelToWorldTX.quat, modelSpaceTangent);
+		worldBitangentVec = RotateByQuaternion(modelToWorldTX.quat, modelSpaceBitangent);
 		worldNormal_VS    = RotateByQuaternion(modelToWorldTX.quat, modelVertexNormal);
 	#else
-		// pieceMatrix looks up the model-space transform matrix for unit being drawn
-		mat4 pieceMatrix = mat[instData.x + pieceIndex + 1u];
-		// Then it places it in the world
+		// GetModelSpaceVertex already applied pieceMatrix / skinning into model space;
+		// only worldMatrix is needed to reach world space.
 		mat4 worldMatrix = mat[instData.x];
 		vec4 worldPos = worldMatrix * modelPos;
 
-		// Calculate Normals:
-		// tangent --> world space transformation (for vectors)
-		mat4 worldPieceMatrix = worldMatrix * pieceMatrix; // for the below
-		mat3 normalMatrix = mat3(worldPieceMatrix);
-		worldTangent_VS   = normalMatrix * modelSpaceTangent;
-		//worldBitangent = normalMatrix * modelSpaceBitangent;
-		worldNormal_VS    = normalMatrix * normal; 
+		mat3 worldNormalMatrix = mat3(worldMatrix);
+		worldTangentVec   = worldNormalMatrix * modelSpaceTangent;
+		worldBitangentVec = worldNormalMatrix * modelSpaceBitangent;
+		worldNormal_VS    = worldNormalMatrix * modelVertexNormal;
 	#endif
+
+	float bitangentSign = (dot(cross(worldNormal_VS, worldTangentVec), worldBitangentVec) < 0.0) ? -1.0 : 1.0;
+	worldTangent_VS = vec4(worldTangentVec, bitangentSign);
 
 
 
@@ -698,11 +700,9 @@ void main(void)
 	#elif (RENDERING_MODE == 2) //shadow pass
 
 		vec4 lightVertexPos = shadowView * worldPos;
-		vec3 lightVertexNormal = normal;
+		vec3 worldN = (dot(worldNormal_VS, worldNormal_VS) > 1e-6) ? normalize(worldNormal_VS) : vec3(0.0, 1.0, 0.0);
+		float NdotL = clamp(dot(worldN, normalize(sunDir.xyz)), 0.0, 1.0);
 
-		float NdotL = clamp(dot(lightVertexNormal, vec3(0.0, 0.0, 1.0)), 0.0, 1.0);
-
-		//use old bias formula from GetShadowPCFRandom(), but this time to write down shadow depth map values
 		const float cb = 5e-5;
 		float safeNdotL = clamp(NdotL, 1e-4, 1.0);
 		float bias = cb * sqrt(1.0 - safeNdotL * safeNdotL) / safeNdotL;
