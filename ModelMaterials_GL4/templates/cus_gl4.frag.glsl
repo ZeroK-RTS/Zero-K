@@ -870,8 +870,8 @@ void main(void){
 					healthMix *= (1.0 - 0.5 * texColor2.r); //emissive parts don't get too damaged
 					texColor1 = mix(texColor1, texColor1w, healthMix);
 					texColor2.xyz = mix(texColor2.xyz, texColor2w.xyz, healthMix);
-					texColor2.z += 0.5 * healthMix; //additional roughness
-					texColor2.y *= (1.0 - 0.2 * healthMix); //less reflectiveness
+					texColor2.z += 0.5 * (1.0 - healthMix); //additional roughness
+					texColor2.y *= (0.8 + 0.2 * healthMix); //less reflectiveness
 				}
 			}
 
