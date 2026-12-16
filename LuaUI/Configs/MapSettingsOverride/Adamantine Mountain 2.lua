@@ -11,14 +11,7 @@ return {
 		["unitDiffuseColor"]= {1, 1, 1.10000002, 1},
 		["unitAmbientColor"]= {0.51428574, 0.63809526, 0.65238094, 1},
 	},
-	["fog"]= {
-		["sunColor"]= {0.80000001, 0.80000001, 0.80000001, 1},
-		["fogStart"]= 0.99000001,
-		["fogColor"]= {0.80000001, 0.80000001, 0.80000001, 1},
-		["cloudColor"]= {0.80000001, 0.80000001, 0.80000001, 1},
-		["skyColor"]= {0.80000001, 0.80000001, 0.80000001, 1},
-		["fogEnd"]= 1,
-	},
+	["fog"]= false,
 	["water"]= false,
 	["fixDefaultWater"]= false,
 	["direction"]= {
