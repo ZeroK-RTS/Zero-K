@@ -65,6 +65,10 @@ local DefensiveManeuverDefs = {
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+function GG.NoFriendlyFireWeapon(weaponDefID)
+	return noFFWeaponDefs[weaponDefID]
+end
+
 function gadget:ProjectileCreated(projID, unitID, weaponDefID)
 	if not haxWeapons[weaponDefID] then
 		return
