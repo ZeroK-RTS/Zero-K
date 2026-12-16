@@ -57,7 +57,6 @@ local blurShader = nil
 local brightShader = nil
 local brightTexture1 = nil
 local brightTexture2 = nil
-local brightTexture1Cleared = false
 
 local combineShader = nil
 
@@ -121,12 +120,12 @@ local function MakeBloomShaders()
 	brightTexture1 = glCreateTexture(math.max(1,qvsx), math.max(1,qvsy), {
 		fbo = true,
 		min_filter = GL.LINEAR, mag_filter = GL.LINEAR,
-		wrap_s = GL.CLAMP, wrap_t = GL.CLAMP,
+		wrap_s = GL.CLAMP_TO_EDGE, wrap_t = GL.CLAMP_TO_EDGE,
 	})
 	brightTexture2 = glCreateTexture(math.max(1,qvsx), math.max(1,qvsy), {
 		fbo = true,
 		min_filter = GL.LINEAR, mag_filter = GL.LINEAR,
-		wrap_s = GL.CLAMP, wrap_t = GL.CLAMP,
+		wrap_s = GL.CLAMP_TO_EDGE, wrap_t = GL.CLAMP_TO_EDGE,
 	})
 
 	if (brightTexture1 == nil or brightTexture2 == nil) then
@@ -135,7 +134,6 @@ local function MakeBloomShaders()
 		RemoveMe("[BloomShader::ViewResize] removing widget, bad texture target")
 		return
 	end
-	brightTexture1Cleared = false
 
 
 	if glDeleteShader then
@@ -278,7 +276,7 @@ local function MakeBloomShaders()
 				// This results in an all 0/1 vector if its over the threshold
 				float illumCond = float(illum > illuminationThreshold) ;
 
-				vec4 brightOutput = vec4(color.rgb * (illum-illuminationThreshold), 1.0) * fragGlowAmplifier * unoccludedModel ;
+				vec4 brightOutput = vec4(color.rgb * (illum - illuminationThreshold) * fragGlowAmplifier * unoccludedModel, 1.0);
 
 				// mix each channel on wether illumCond is 1.0
 				gl_FragColor = mix(
@@ -345,13 +343,15 @@ function widget:Initialize()
 		return
 	end
 
-	local hasdeferredmodelrendering = (Spring.GetConfigString("AllowDeferredModelRendering")=='1')
-	if hasdeferredmodelrendering == false then
+	local hasdeferredmodelrendering = (Spring.GetConfigInt("AllowDeferredModelRendering", 0) == 1)
+	if not hasdeferredmodelrendering then
 		RemoveMe("[BloomShader::Initialize] removing widget, AllowDeferredModelRendering is required")
+		return
 	end
-	local hasdeferredmaprendering = (Spring.GetConfigString("AllowDeferredMapRendering")=='1')
-	if hasdeferredmaprendering == false then
+	local hasdeferredmaprendering = (Spring.GetConfigInt("AllowDeferredMapRendering", 0) == 1)
+	if not hasdeferredmaprendering then
 		RemoveMe("[BloomShader::Initialize] removing widget, AllowDeferredMapRendering is required")
+		return
 	end
 
 	WG['bloomdeferred'] = {}
@@ -388,14 +388,8 @@ local df = 0
 local function Bloom()
 	df = df + 1
 	gl.DepthMask(false)
+	gl.Blending(false)
 	gl.Color(1, 1, 1, 1)
-
-	if not brightTexture1Cleared then
-		brightTexture1Cleared = true
-		-- The bright pass blends over the previous contents of the texture's memory.
-		-- Those contents are undefined in new textures on some drivers. Define them:
-		gl.RenderToTexture(brightTexture1, gl.Clear, GL.COLOR_BUFFER_BIT, 0, 0, 0, 0)
-	end
 
 	glUseShader(brightShader)
 		glUniform(   brightShaderIllumLoc, illumThreshold)
