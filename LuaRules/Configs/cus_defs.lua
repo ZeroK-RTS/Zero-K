@@ -70,7 +70,7 @@ local uniformBins = {
 	},
 	treepbr = {
 		-- Currently unused?
-		bitOptions = defaultBitShaderOptions + OPTION_TREEWIND + OPTION_PBROVERRIDE,
+		bitOptions = defaultBitShaderOptions + OPTION_TREEWIND,
 		baseVertexDisplacement = 0.0,
 		brightnessFactor = 1,
 	},
@@ -82,7 +82,7 @@ local uniformBins = {
 	},
 	wreck = {
 		-- any feature referenced in a unitDef.corpse, or featureDef.featureDead or with '_x', '_dead' or '_heap' in the name
-		bitOptions = defaultBitShaderOptions + OPTION_VERTEX_AO,
+		bitOptions = defaultBitShaderOptions,
 		baseVertexDisplacement = 0.0,
 		brightnessFactor = 1.15,
 	},

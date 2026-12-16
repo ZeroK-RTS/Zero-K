@@ -1201,12 +1201,14 @@ local function AssignObjectToBin(objectID, objectDefID, flag, shader, textures, 
 		mybinVAO:AttachIndexBuffer(modelsIndexVBO)
 		mybinVAO:AttachInstanceBuffer(mybinIBO)
 
-		-- delete the old IBO and VAO
-		unitDrawBinsFlagShaderUniformsTexKey.IBO = nil
-		unitDrawBinsFlagShaderUniformsTexKey.IBO = mybinIBO
+		-- delete the old VAO and IBO
 		unitDrawBinsFlagShaderUniformsTexKey.VAO:ClearSubmission()
 		unitDrawBinsFlagShaderUniformsTexKey.VAO:Delete()
 		unitDrawBinsFlagShaderUniformsTexKey.VAO = mybinVAO
+		if unitDrawBinsFlagShaderUniformsTexKey.IBO then
+			unitDrawBinsFlagShaderUniformsTexKey.IBO:Delete()
+		end
+		unitDrawBinsFlagShaderUniformsTexKey.IBO = mybinIBO
 		binLayoutStamp = binLayoutStamp + 1 -- recorded passes hold VAOs
 
 		local newObjectsCount = 0
@@ -1299,7 +1301,7 @@ local function AddObject(objectID, drawFlag, reason)
 		cusUnitIDtoDrawFlag[objectID] = drawFlag
 		local health, maxHealth, paralyzeDamage, capture, build = spGetUnitHealth(objectID)
 		if health then
-			uniformCache[1] = buildProgresses[unitID] or ((build < 1) and build) or -1
+			uniformCache[1] = buildProgresses[objectID] or ((build < 1) and build) or -1
 			gl.SetUnitBufferUniforms(objectID, uniformCache, 0) -- buildprogress (0.x)
 			if build < 1 then
 				buildProgresses[objectID] = build
