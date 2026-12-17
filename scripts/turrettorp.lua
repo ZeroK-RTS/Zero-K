@@ -38,6 +38,9 @@ function script.Create()
 		Turn(arm1, z_axis, math.rad(-70), math.rad(80))
 		Turn(arm2, z_axis, math.rad(70), math.rad(80))
 		Move(base, y_axis, 20, 25)
+		-- Raise the hit volume and aim point too (15 in the unit def + 20).
+		Spring.SetUnitRulesParam(unitID, "midpos_override", 35)
+		Spring.SetUnitRulesParam(unitID, "aimpos_override", 35)
 	elseif y > -19 then
 		StartThread(Bob, 0)
 	else
