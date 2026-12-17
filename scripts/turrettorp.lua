@@ -18,15 +18,15 @@ local smokePiece = {base}
 -- Signal definitions
 local SIG_AIM = 2
 
-local function Bob(rot)
+local function Bob(rot, y_base)
 	while true do
-		Turn(base, x_axis, rot + math.rad(10)*math.random() - math.rad(5), math.rad(1) + math.rad(1)*math.random())
-		Turn(base, z_axis, math.rad(10)*math.random() - math.rad(5), math.rad(1) + math.rad(1)*math.random())
-		Move(base, y_axis, 48 + math.rad(math.random(0,2)), math.rad(math.random(1,2)))
+		Turn(base, x_axis, math.rad(10) * math.random() - math.rad(5) + rot   , math.rad(1) * math.random() + math.rad(1))
+		Turn(base, z_axis, math.rad(10) * math.random() - math.rad(5)         , math.rad(1) * math.random() + math.rad(1))
+		Move(base, y_axis, -2           * math.random() + y_base              , 0.15        * math.random())
 		Sleep(2000)
-		Turn(base, x_axis, rot + math.rad(10)*math.random() - math.rad(5), math.rad(1) + math.rad(1)*math.random())
-		Turn(base, z_axis, math.rad(10)*math.random() - math.rad(5), math.rad(1) + math.rad(1)*math.random())
-		Move(base, y_axis, 48 + math.rad(math.random(-2,0)), math.rad(math.random(1,2)))
+		Turn(base, x_axis, math.rad(10) * math.random() - math.rad(5) + rot   , math.rad(1) * math.random() + math.rad(1))
+		Turn(base, z_axis, math.rad(10) * math.random() - math.rad(5)         , math.rad(1) * math.random() + math.rad(1))
+		Move(base, y_axis, -2           * math.random() + y_base              , 0.15        * math.random())
 		Sleep(1000)
 	end
 end
@@ -42,10 +42,10 @@ function script.Create()
 		Spring.SetUnitRulesParam(unitID, "midpos_override", 35)
 		Spring.SetUnitRulesParam(unitID, "aimpos_override", 35)
 	elseif y > -19 then
-		StartThread(Bob, 0)
+		StartThread(Bob, 0, 0)
 	else
 		waterFire = true
-		StartThread(Bob, math.rad(180))
+		StartThread(Bob, math.rad(180), 48)
 		Turn(base, x_axis, math.rad(180))
 		Move(base, y_axis, 48)
 		Turn(arm1, x_axis, math.rad(180))
