@@ -117,8 +117,8 @@ local function MakeShader()
 		border = false,
 		min_filter = GL.LINEAR,
 		mag_filter = GL.LINEAR,
-		wrap_s = GL.CLAMP,
-		wrap_t = GL.CLAMP,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
 	})
 	if screenCopyTex == nil then
 		Spring.Echo("CAS: failed to gl.CreateTexture")
