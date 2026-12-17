@@ -82,7 +82,7 @@ local uniformBins = {
 	},
 	wreck = {
 		-- any feature referenced in a unitDef.corpse, or featureDef.featureDead or with '_x', '_dead' or '_heap' in the name
-		bitOptions = defaultBitShaderOptions,
+		bitOptions = defaultBitShaderOptions + OPTION_VERTEX_AO,
 		baseVertexDisplacement = 0.0,
 		brightnessFactor = 1.15,
 	},
