@@ -70,7 +70,7 @@ local uniformBins = {
 	},
 	treepbr = {
 		-- Currently unused?
-		bitOptions = defaultBitShaderOptions + OPTION_TREEWIND + OPTION_PBROVERRIDE,
+		bitOptions = defaultBitShaderOptions + OPTION_TREEWIND,
 		baseVertexDisplacement = 0.0,
 		brightnessFactor = 1,
 	},
