@@ -71,7 +71,7 @@ local friendlyFirePreventionCmdDesc = {
 }
 
 local defaultStates = {}
-local unitWeaponData = {} -- unitDefID -> weaponNum -> {speed, gravity}
+local unitWeaponData = {} -- unitDefID -> weaponNum -> {speed, gravity, leadLimit}
 local unitHighTrajectoryType = {}
 local defaultGravity = Game.gravity/900 -- elmos/frame^2 (Game.gravity is in elmos/second^2 we need to convert to elmos/frame^2. The game runs at 30 frames per second, so we divide by 30^2 = 900)
 
@@ -83,10 +83,13 @@ for unitDefID = 1, #UnitDefs do
 		local weapons = {}
 		for i = 1, #ud.weapons do
 			local wd = WeaponDefs[ud.weapons[i].weaponDef]
-			local ballistic = (wd.type == "Cannon")
+			local leadLimit = wd.leadLimit
 			weapons[i] = {
 				speed = math.max(0.01, wd.projectilespeed or 1),
-				gravity = (ballistic and ((wd.myGravity and wd.myGravity > 0 and wd.myGravity) or defaultGravity)) or 0,
+				-- The engine's lead prediction uses myGravity or else map gravity for every weapon type, missiles included.
+				gravity = (wd.myGravity and wd.myGravity > 0 and wd.myGravity) or defaultGravity,
+				-- Negative means unlimited, as in the engine.
+				leadLimit = (leadLimit and leadLimit >= 0) and leadLimit or nil,
 			}
 		end
 		unitWeaponData[unitDefID] = weapons
@@ -161,7 +164,9 @@ local function IsHighTrajectory(unitID, unitDefID)
 	return false
 end
 
--- Rough projectile flight time in frames. Ignores height difference and drag.
+-- Flight time in frames that the engine uses to lead the target (CWeapon::GetAccuratePredictedImpactTime).
+-- The engine treats every weapon as ballistic here, including missiles, and falls back to
+-- distance/speed when the target is beyond ballistic reach. Ignores height difference.
 local function GetFlightFrames(unitID, unitDefID, weaponNum, dist)
 	local weapons = unitWeaponData[unitDefID]
 	local data = weapons and weapons[weaponNum]
@@ -169,18 +174,22 @@ local function GetFlightFrames(unitID, unitDefID, weaponNum, dist)
 		return 0
 	end
 	local speed, gravity = data.speed, data.gravity
-	if gravity <= 0 then
-		return dist/speed
-	end
 	local s = dist*gravity/(speed*speed) -- What fraction of the maximum possible range (at 45 degrees) is used for the shot
-	if s > 1 then -- Clamp to the maximum possible range fraction
-		s = 1
+	if s > 1 then -- Beyond ballistic reach: the engine keeps its first guess
+		return dist/speed
 	end
 	local angle = 0.5*asin(s) -- Initial angle for the shot (automatic calculates low trajectory)
 	if IsHighTrajectory(unitID, unitDefID) then
 		angle = HALF_PI - angle
 	end
 	return dist/(speed*cos(angle))
+end
+
+-- The engine never leads a target further than the weapon's leadLimit.
+local function GetLeadLimit(unitDefID, weaponNum)
+	local weapons = unitWeaponData[unitDefID]
+	local data = weapons and weapons[weaponNum]
+	return data and data.leadLimit
 end
 
 -- Checks the target position and, if a velocity is given, the predicted position at impact.
@@ -190,18 +199,28 @@ local function IsPositionUnsafe(unitID, weaponNum, radius, tx, tz, vx, vz)
 	local allyTeam = spGetUnitAllyTeam(unitID)
 	if not allyTeam then
 		return false
-	end
-	if AlliesNear(tx, tz, radius, allyTeam) then
-		return true
-	end
+	end	
 	if vx and (vx ~= 0 or vz ~= 0) then
 		local ux, _, uz = spGetUnitPosition(unitID)
 		if not ux then
 			return false
 		end
 		local dist = sqrt((tx - ux)^2 + (tz - uz)^2)
-		local frames = GetFlightFrames(unitID, unitDefOf[unitID], weaponNum, dist)
-		if AlliesNear(tx + vx*frames, tz + vz*frames, radius, allyTeam) then
+		local unitDefID = unitDefOf[unitID]
+		local frames = GetFlightFrames(unitID, unitDefID, weaponNum, dist)
+		local leadX, leadZ = vx*frames, vz*frames
+		local leadLimit = GetLeadLimit(unitDefID, weaponNum)
+		if leadLimit then
+			local leadLength = sqrt(leadX*leadX + leadZ*leadZ)
+			if leadLength > leadLimit then
+				leadX, leadZ = leadX*leadLimit/leadLength, leadZ*leadLimit/leadLength
+			end
+		end
+		if AlliesNear(tx + leadX, tz + leadZ, radius, allyTeam) then
+			return true
+		end
+	else
+		if AlliesNear(tx, tz, radius, allyTeam) then
 			return true
 		end
 	end
