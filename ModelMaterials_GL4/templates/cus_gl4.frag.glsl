@@ -158,7 +158,7 @@ in Data {
 	vec4 pieceVertexPosOrig; // .w contains model maxY
 	vec4 worldVertexPos; //.w contains cloakTime
 	// TBN matrix components
-	vec3 worldTangent_VS; // needs to be normalized due to varying interpolation
+	vec4 worldTangent_VS; // .xyz = world tangent (needs renormalization), .w = bitangent handedness (+1 / -1)
 	//vec3 worldBitangent;
 	vec3 worldNormal_VS; // needs to be normalized due to varying interpolation
 
@@ -775,10 +775,17 @@ void main(void){
 	vec2 myUV = uvCoords.xy;
 	float unitID = floor(uvCoords.z + 0.5); // Because it sometimes interpolated to a bit below integer value
 
-	vec3 worldNormal = normalize(worldNormal_VS.xyz);
-	vec3 worldTangent = normalize(worldTangent_VS.xyz);
-	
-	vec3 worldBitangent = normalize(cross(worldNormal, worldTangent));
+	vec3 worldNormal = (dot(worldNormal_VS, worldNormal_VS) > 1e-6) ? normalize(worldNormal_VS) : vec3(0.0, 1.0, 0.0);
+	vec3 orthoTangent = worldTangent_VS.xyz - dot(worldTangent_VS.xyz, worldNormal) * worldNormal;
+	vec3 worldTangent;
+	if (dot(orthoTangent, orthoTangent) > 1e-6) {
+		worldTangent = normalize(orthoTangent);
+	} else {
+		vec3 refAxis = (abs(worldNormal.x) > 0.9) ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+		worldTangent = normalize(cross(refAxis, worldNormal));
+	}
+	float bitangentSign = (worldTangent_VS.w < 0.0) ? -1.0 : 1.0;
+	vec3 worldBitangent = cross(worldNormal, worldTangent) * bitangentSign;
 	mat3 worldTBN = mat3(worldTangent, worldBitangent, worldNormal);
 	float outlineValue = 255.0;
 
