@@ -166,6 +166,7 @@ end
 
 function script.Create()
 	Move(Root, z_axis, -0.1)
+	Turn(Nanoframe, x_axis, math.rad(90))
 	
 	--Move(Root, z_axis, -40)
 	--StartThread(Test)
