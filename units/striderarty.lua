@@ -17,6 +17,7 @@ return { striderarty = {
   customParams           = {
     aim_lookahead      = 80,
     bait_level_default = 2,
+    friendly_fire_prevention_default = 0,
     normaltex = [[unittextures/Catapult_normals.dds]],
   },
 

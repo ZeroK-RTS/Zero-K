@@ -17,6 +17,7 @@ return { jumparty = {
   customParams           = {
     aim_lookahead      = 100,
     bait_level_default = 1,
+    friendly_fire_prevention_default = 0,
     selection_scale   = 0.88,
 
     outline_x = 125,

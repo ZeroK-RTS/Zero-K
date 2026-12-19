@@ -250,6 +250,10 @@ function script.EndBurst()
 	Turn(triple, z_axis, math.rad(-120)*(gun_1 - 1), TRIPLE_SPEED)
 end
 
+function script.BlockShot(num, targetID)
+	return GG.FriendlyFirePrevention_CheckBlock(unitID, num)
+end
+
 function script.QueryWeapon(num)
 	if gun_1 == 1 then
 		return flare1

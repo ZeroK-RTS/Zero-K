@@ -16,6 +16,7 @@ return { shiparty = {
   customParams           = {
     aim_lookahead      = 180,
     bait_level_default = 1,
+    friendly_fire_prevention_default = 0,
     --extradrawrange = 200,
     modelradius    = [[55]],
     turnatfullspeed = [[1]],
