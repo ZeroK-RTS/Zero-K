@@ -24,12 +24,8 @@ for i = 1, #files do
 	suCopyTable(lowerkeys(vfsInclude(files[i])), false, explosionDefs)
 end
 
---[[ This lets mutators add a bit of explosions_post processing without
-     losing access to future gameside updates to explosions_post. ]]
-local MODSIDE_POSTS_FILEPATH = 'gamedata/explosions_mod.lua'
-if VFS.FileExists(MODSIDE_POSTS_FILEPATH, VFS.GAME) then
-	vfsInclude(MODSIDE_POSTS_FILEPATH, nil, VFS.GAME)
-end
+local IncludeModPosts = vfsInclude('gamedata/modposts.lua', nil, VFS.GAME)
+IncludeModPosts('gamedata/explosions_mod', vfsInclude)
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------

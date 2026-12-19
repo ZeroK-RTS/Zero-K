@@ -85,12 +85,8 @@ if VFS.FileExists(MAPSIDE_POSTS_FILEPATH, VFS_MAP) then
 	VFS_Include(MAPSIDE_POSTS_FILEPATH, nil, VFS_MAP)
 end
 
---[[ This lets mutators add a bit of unitdefs_posts processing without
-     losing access to future gameside updates to unitdefs_posts.]]
-local MODSIDE_POSTS_FILEPATH = 'gamedata/unitdefs_mod.lua'
-if VFS.FileExists(MODSIDE_POSTS_FILEPATH, VFS_GAME) then
-	VFS_Include(MODSIDE_POSTS_FILEPATH, nil, VFS_GAME)
-end
+local IncludeModPosts = VFS_Include('gamedata/modposts.lua', nil, VFS.GAME)
+IncludeModPosts('gamedata/unitdefs_mod', VFS_Include)
 
 VFS_Include('gamedata/unitdefs_post.lua', nil, VFS_GAME)
 
