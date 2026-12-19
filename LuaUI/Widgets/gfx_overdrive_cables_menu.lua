@@ -44,11 +44,7 @@ local function SendDetail()
 	local detail = options.cabletree_detail.value
 	if detail == "auto" then
 		Spring.Echo("Cable autodetect:", Platform.osFamily, Platform.gpuVendor, Platform.glVendor, Platform.glVersion)
-		if (Platform.gpuVendor == "ATI" or Platform.gpuVendor == "AMD") and Platform.osFamily == "Linux" then
-			detail = "off"
-		else
-			detail = "full"
-		end
+		detail = "full"
 	end
 	Spring.SendCommands("luarules cabletree detail " .. detail)
 end
@@ -61,7 +57,7 @@ options = {
 		name  = 'Energy grid cables',
 		type  = 'radioButton',
 		items = {
-			{ key = 'auto',   name = 'Autodetect',             desc = 'Show cables unless you are on Linux with ATI graphics because someone with this combination has yet to take on a simple investigation of graphics bugs.' },
+			{ key = 'auto',   name = 'Autodetect',             desc = 'Automatically choose cable detail (currently enables Full for all hardware).' },
 			{ key = 'full',   name = 'Full (animated flows)',  desc = 'Show overdrive energy flowing through the grid (default).' },
 			{ key = 'noflow', name = 'Static (no flows)',      desc = 'Cheaper: gray pipes only, no per-tick flow reads or shader bubble pass.' },
 			{ key = 'off',    name = 'Off (no cables)',        desc = 'Hide the cables/wires entirely.' },

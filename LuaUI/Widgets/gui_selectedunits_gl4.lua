@@ -27,8 +27,6 @@ local DPatUnit
 local selectionShader, hoverSelectionVBO, localSelectionVBO, otherSelectionVBO
 local luaShaderDir                                          = "LuaUI/Widgets/Include/"
 
-local hasBadCulling                                         = ((Platform.gpuVendor == "AMD" and Platform.osFamily == "Linux") == true)
-
 -- Localize for speedups:
 local spIsUnitAllied                                        = Spring.IsUnitAllied
 local spGetGameFrame                                        = Spring.GetGameFrame
@@ -453,10 +451,6 @@ local function DrawSelections(preUnit)
 	end
 	if not selectionShader then
 		return
-	end
-
-	if hasBadCulling then
-		gl.Culling(false)
 	end
 
 	selectionShader:Activate()
