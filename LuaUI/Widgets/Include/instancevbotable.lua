@@ -350,7 +350,6 @@ function resizeInstanceVBOTable(iT)
 		local new_instanceIDtoIndex = {}
 		local new_indextoInstanceID = {}
 		local new_indextoUnitID = {}
-		local invalidcount = 0
 		local iTStep = iT.instanceStep
 
 		for i, objectID in ipairs(iT.indextoUnitID) do
@@ -358,7 +357,7 @@ function resizeInstanceVBOTable(iT)
 			if iT.featureIDs then isValidID = Spring.ValidFeatureID(objectID)
 			else isValidID = Spring.ValidUnitID(objectID) end
 			if isValidID then
-				local offset = new_usedElements * iTStep
+				local offset = (i - 1) * iTStep
 				for j = 1, iTStep do
 					new_instanceData_count = new_instanceData_count + 1
 					new_instanceData[new_instanceData_count] = iT.instanceData[j + offset]
@@ -369,17 +368,9 @@ function resizeInstanceVBOTable(iT)
 				new_indextoUnitID[new_usedElements] =  iT.indextoUnitID[i]
 				new_instanceIDtoIndex[currentInstanceID] = new_usedElements
 				--Spring.Echo("Resize:",currentInstanceID, iT.indextoUnitID[i] )
-				invalidcount = invalidcount + 1
 			else
 				Spring.Echo("Warning: Found invalid unit/featureID",objectID,"at",i,"while resizing",iT.myName)
 			end
-		end
-
-		if invalidcount == 0 then
-			comparetables( iT.instanceData, new_instanceData, "instanceData")
-			comparetables( iT.instanceIDtoIndex, new_instanceIDtoIndex, "instanceIDtoIndex")
-			comparetables( iT.indextoInstanceID, new_indextoInstanceID, "indextoInstanceID")
-			comparetables( iT.indextoUnitID, new_indextoUnitID, "indextoUnitID")
 		end
 
 		iT.instanceData = new_instanceData
@@ -389,14 +380,16 @@ function resizeInstanceVBOTable(iT)
 		iT.indextoUnitID = new_indextoUnitID
 	end
 
-	iT.instanceVBO:Upload(iT.instanceData,nil,0,1,iT.usedElements * iT.instanceStep)
+	if iT.usedElements > 0 then
+		iT.instanceVBO:Upload(iT.instanceData,nil,0,1,iT.usedElements * iT.instanceStep)
+	end
 
 	if iT.VAO then -- reattach new if updated :D
 		iT.VAO:Delete()
 		iT.VAO = makeVAOandAttach(iT.vertexVBO,iT.instanceVBO, iT.indexVBO)
 	end
 
-	if iT.indextoUnitID then
+	if iT.indextoUnitID and iT.usedElements > 0 then
 		if iT.featureIDs then
 			iT.instanceVBO:InstanceDataFromFeatureIDs(iT.indextoUnitID, iT.unitIDattribID)
 		else
@@ -437,6 +430,7 @@ function pushElementInstance(iT,thisInstance, instanceID, updateExisting, noUplo
 	if (iTusedElements + 1 ) >= iT.maxElements then -- add 1 extra for safety (not the best idea, but we seem to be running over it by 1)
 		resizeInstanceVBOTable(iT)
 		iTusedElements = iT.usedElements -- because during validation of unitIDs during resizing, we can decrease the actual size of the table!
+		endOffset = iTusedElements * iTStep
 		thisInstanceIndex = iT.instanceIDtoIndex[instanceID]  -- this too, can change, TODO, also do this in VBOIDtable!
 	end
 
