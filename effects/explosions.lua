@@ -71,6 +71,187 @@
 -- flashnuke768
 -- flashsmallunitex
 
+local function MakeUnitDeathExplosion(s, flashSize, flashTTL, flashAlpha)
+	local fbCount    = math.max(3, math.floor(7 * s + 0.5))
+	local smCount    = math.max(3, math.floor(7 * s + 0.5))
+	local sparkCount = math.max(6, math.floor(18 * s + 0.5))
+	local spikeCount = math.max(3, math.floor(7 * s + 0.5))
+	local dirtCount  = math.max(3, math.floor(8 * s + 0.5))
+	local baseY      = math.floor(8 * s + 2)
+	local spreadY    = math.floor(7 * s + 2)
+	local spreadXZ   = math.floor(5 * s + 1)
+
+	return {
+		usedefaultexplosions = false,
+		groundflash = {
+			circlealpha        = 0,
+			circlegrowth       = 0,
+			flashalpha         = flashAlpha,
+			flashsize          = flashSize,
+			ttl                = flashTTL,
+			color = {
+				[1]  = 1.0,
+				[2]  = 0.68,
+				[3]  = 0.26,
+			},
+		},
+		coreflash = {
+			air                = true,
+			class              = [[CSimpleParticleSystem]],
+			count              = 1,
+			ground             = true,
+			water              = true,
+			properties = {
+				airdrag            = 0.85,
+				colormap           = [[1.0 0.98 0.88 0.01   1.0 0.68 0.22 0.01   0 0 0 0]],
+				directional        = false,
+				emitrot            = 0,
+				emitrotspread      = 180,
+				emitvector         = [[0, 1, 0]],
+				gravity            = [[0, 0, 0]],
+				numparticles       = 2,
+				particlelife       = math.floor(5 + 2 * s),
+				particlelifespread = 2,
+				particlesize       = 18 * s,
+				particlesizespread = 6 * s,
+				particlespeed      = 0,
+				particlespeedspread = 0.2,
+				pos                = string.format([[0, %d, 0]], baseY + 2),
+				sizegrowth         = 3.0 * s,
+				sizemod            = 0.92,
+				texture            = [[glow2]],
+			},
+		},
+		fireball = {
+			air                = true,
+			class              = [[CSimpleParticleSystem]],
+			count              = 1,
+			ground             = true,
+			water              = true,
+			properties = {
+				airdrag            = 0.88,
+				animParams         = [[8,8,20 r10]],
+				colormap           = [[1.0 0.96 0.78 0.03   1.0 0.60 0.18 0.08   0.85 0.28 0.06 0.14   0.22 0.07 0.02 0.10   0 0 0 0]],
+				directional        = false,
+				emitrot            = 0,
+				emitrotspread      = 70,
+				emitvector         = [[0, 1, 0]],
+				gravity            = [[0, 0.08, 0]],
+				numparticles       = fbCount,
+				particlelife       = math.floor(13 + 5 * s),
+				particlelifespread = math.floor(5 + 2 * s),
+				particlesize       = 11 * s,
+				particlesizespread = 5 * s,
+				particlespeed      = 1.1 * s,
+				particlespeedspread = 2.6 * s,
+				pos                = string.format([[%d r%d, %d r%d, %d r%d]], -spreadXZ, spreadXZ * 2, baseY, spreadY, -spreadXZ, spreadXZ * 2),
+				rotParams          = [[-3 r6, 0, -180 r360]],
+				sizegrowth         = 0.85 * s,
+				sizemod            = 0.985,
+				texture            = [[FireBall02_8x8]],
+			},
+		},
+		smokecloud = {
+			air                = true,
+			class              = [[CSimpleParticleSystem]],
+			count              = 1,
+			ground             = true,
+			water              = true,
+			properties = {
+				airdrag            = 0.91,
+				colormap           = [[0.36 0.20 0.10 0.06   0.15 0.14 0.14 0.48   0.10 0.10 0.11 0.44   0.07 0.07 0.08 0.25   0 0 0 0]],
+				directional        = false,
+				emitrot            = 15,
+				emitrotspread      = 65,
+				emitvector         = [[0, 1, 0]],
+				gravity            = [[0, 0.055, 0]],
+				numparticles       = smCount,
+				particlelife       = math.floor(28 + 12 * s),
+				particlelifespread = math.floor(14 + 6 * s),
+				particlesize       = 10 * s,
+				particlesizespread = 5 * s,
+				particlespeed      = 1.0 * s,
+				particlespeedspread = 2.4 * s,
+				pos                = string.format([[%d r%d, %d r%d, %d r%d]], -spreadXZ, spreadXZ * 2, baseY - 2, spreadY, -spreadXZ, spreadXZ * 2),
+				rotParams          = [[-2 r4, 0, -180 r360]],
+				sizegrowth         = 0.72 * s,
+				sizemod            = 0.992,
+				texture            = [[bar_dirt]],
+			},
+		},
+		sparks = {
+			air                = true,
+			class              = [[CSimpleParticleSystem]],
+			count              = 1,
+			ground             = true,
+			water              = true,
+			properties = {
+				airdrag            = 0.95,
+				colormap           = [[1.0 0.94 0.68 0.01   1.0 0.54 0.14 0.01   0.75 0.22 0.04 0.01   0 0 0 0]],
+				directional        = true,
+				emitrot            = 10,
+				emitrotspread      = 75,
+				emitvector         = [[0, 1, 0]],
+				gravity            = [[0, -0.22, 0]],
+				numparticles       = sparkCount,
+				particlelife       = math.floor(15 + 6 * s),
+				particlelifespread = math.floor(10 + 4 * s),
+				particlesize       = 2.8 + 0.9 * s,
+				particlesizespread = 1.4,
+				particlespeed      = 3.0 * s,
+				particlespeedspread = 4.8 * s,
+				pos                = string.format([[%d r%d, %d r%d, %d r%d]], -spreadXZ, spreadXZ * 2, baseY, 4, -spreadXZ, spreadXZ * 2),
+				sizegrowth         = 0,
+				sizemod            = 0.96,
+				texture            = [[smallflare]],
+			},
+		},
+		spikes = {
+			air                = true,
+			class              = [[explspike]],
+			count              = spikeCount,
+			ground             = true,
+			water              = true,
+			properties = {
+				alpha              = 0.95,
+				alphadecay         = 0.18,
+				color              = [[1.0, 0.80, 0.40]],
+				dir                = string.format([[%d r%d, %d r%d, %d r%d]], -math.floor(12 * s), math.floor(24 * s), 2, math.floor(16 * s), -math.floor(12 * s), math.floor(24 * s)),
+				length             = 4.2 * s,
+				width              = 4.8 * s,
+			},
+		},
+		dirt = {
+			air                = false,
+			class              = [[CSimpleParticleSystem]],
+			count              = 1,
+			ground             = true,
+			water              = false,
+			properties = {
+				airdrag            = 0.90,
+				colormap           = [[0.14 0.12 0.10 0.42   0.10 0.09 0.08 0.25   0 0 0 0]],
+				directional        = false,
+				emitrot            = 72,
+				emitrotspread      = 18,
+				emitvector         = [[0, 1, 0]],
+				gravity            = [[0, -0.04, 0]],
+				numparticles       = dirtCount,
+				particlelife       = math.floor(18 + 6 * s),
+				particlelifespread = 8,
+				particlesize       = 6.0 * s,
+				particlesizespread = 3.0 * s,
+				particlespeed      = 2.4 * s,
+				particlespeedspread = 3.0 * s,
+				pos                = [[-4 r8, 2, -4 r8]],
+				rotParams          = [[-4 r8, 0, -180 r360]],
+				sizegrowth         = 0.55 * s,
+				sizemod            = 0.985,
+				texture            = [[bar_dirt]],
+			},
+		},
+	}
+end
+
 return {
   ["empflash240"] = {
     usedefaultexplosions = false,
@@ -88,21 +269,7 @@ return {
     },
   },
 
-  ["flashmediumbuildingex"] = {
-    usedefaultexplosions = true,
-    groundflash = {
-      circlealpha        = 2.1,
-      circlegrowth       = 6,
-      flashalpha         = 1.8,
-      flashsize          = 134,
-      ttl                = 15,
-      color = {
-        [1]  = 1,
-        [2]  = 0.89999997615814,
-        [3]  = 0.60000002384186,
-      },
-    },
-  },
+  ["flashmediumbuildingex"] = MakeUnitDeathExplosion(1.48, 124, 13, 0.90),
 
   ["empflash20"] = {
     usedefaultexplosions = false,
@@ -740,21 +907,7 @@ return {
     },
   },
 
-  ["flashsmallbuildingex"] = {
-    usedefaultexplosions = true,
-    groundflash = {
-      circlealpha        = 0.8,
-      circlegrowth       = 4.8,
-      flashalpha         = 1.3,
-      flashsize          = 128,
-      ttl                = 14,
-      color = {
-        [1]  = 1,
-        [2]  = 0.89999997615814,
-        [3]  = 0.60000002384186,
-      },
-    },
-  },
+  ["flashsmallbuildingex"] = MakeUnitDeathExplosion(1.18, 108, 11, 0.80),
 
   ["bigbomb_explosion2"] = {
     dirtypoof = {
@@ -1668,21 +1821,7 @@ return {
     },
   },
 
-  ["flashbigunit"] = {
-    usedefaultexplosions = true,
-    groundflash = {
-      circlealpha        = 1,
-      circlegrowth       = 4,
-      flashalpha         = 2.65,
-      flashsize          = 80,
-      ttl                = 13,
-      color = {
-        [1]  = 1,
-        [2]  = 0.89999997615814,
-        [3]  = 0.60000002384186,
-      },
-    },
-  },
+  ["flashbigunit"] = MakeUnitDeathExplosion(1.42, 86, 12, 0.95),
 
   ["purple_explosion"] = {
     generatorpop1 = {
@@ -1847,37 +1986,9 @@ return {
     },
   },
 
-  ["flashbigunitex"] = {
-    usedefaultexplosions = true,
-    groundflash = {
-      circlealpha        = 1,
-      circlegrowth       = 5.5,
-      flashalpha         = 2,
-      flashsize          = 68,
-      ttl                = 7,
-      color = {
-        [1]  = 1,
-        [2]  = 0.89999997615814,
-        [3]  = 0.60000002384186,
-      },
-    },
-  },
+  ["flashbigunitex"] = MakeUnitDeathExplosion(1.16, 70, 9, 0.82),
 
-  ["flashbigbuildingex"] = {
-    usedefaultexplosions = true,
-    groundflash = {
-      circlealpha        = 2.2,
-      circlegrowth       = 11,
-      flashalpha         = 2.3,
-      flashsize          = 144,
-      ttl                = 11,
-      color = {
-        [1]  = 1,
-        [2]  = 0.89999997615814,
-        [3]  = 0.60000002384186,
-      },
-    },
-  },
+  ["flashbigbuildingex"] = MakeUnitDeathExplosion(1.75, 142, 13, 1.00),
 
   ["flashnuke1920"] = {
     usedefaultexplosions = true,
@@ -2068,21 +2179,7 @@ return {
     },
   },
 
-  ["flashsmallunitex"] = {
-    usedefaultexplosions = true,
-    groundflash = {
-      circlealpha        = 1,
-      circlegrowth       = 4.8,
-      flashalpha         = 1.3,
-      flashsize          = 60,
-      ttl                = 6,
-      color = {
-        [1]  = 1,
-        [2]  = 0.89999997615814,
-        [3]  = 0.60000002384186,
-      },
-    },
-  },
+  ["flashsmallunitex"] = MakeUnitDeathExplosion(0.46, 44, 6, 0.58),
 
 }
 
