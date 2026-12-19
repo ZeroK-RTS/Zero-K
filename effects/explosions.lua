@@ -217,9 +217,9 @@ local function MakeUnitDeathExplosion(tag, s, flashSize, flashTTL, flashAlpha, c
 		groundflash = {
 			circlealpha        = 0,
 			circlegrowth       = 0,
-			flashalpha         = flashAlpha,
-			flashsize          = flashSize,
-			ttl                = flashTTL,
+			flashalpha         = flashAlpha * 0.45,
+			flashsize          = flashSize * 0.85,
+			ttl                = math.max(4, math.floor(flashTTL * 0.75)),
 			color = {
 				[1]  = 1.0,
 				[2]  = 0.66,
