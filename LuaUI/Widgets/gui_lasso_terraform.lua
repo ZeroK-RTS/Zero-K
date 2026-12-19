@@ -2026,7 +2026,7 @@ function widget:Initialize()
 	--set WG content at initialize rather than during file read to avoid conflict with local copy (for dev/experimentation)
 	WG.Terraform_SetPlacingRectangle = Terraform_SetPlacingRectangle
 	WG.Terraform_SetPlacingRectangleCheck = Terraform_SetPlacingRectangleCheck
-	widgetHandler:AddAction(MODE_TOGGLE_ACTION, ToggleMode, nil, "p")
+	widgetHandler.actionHandler:AddAction(widget, MODE_TOGGLE_ACTION, ToggleMode, nil, "p")
 end
 
 --------------------------------------------------------------------------------
@@ -2208,7 +2208,6 @@ end
 --------------------------------------------------------------------------------
 
 function widget:Shutdown()
-	widgetHandler:RemoveAction(MODE_TOGGLE_ACTION, "p")
 	if (volumeDraw) then
 		gl.DeleteList(volumeDraw); volumeDraw=nil
 		gl.DeleteList(mouseGridDraw); mouseGridDraw=nil
