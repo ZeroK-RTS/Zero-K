@@ -22,6 +22,7 @@ function widget:GetInfo()
 end
 
 include("keysym.lua")
+local _, ToKeysyms = include("Configs/integral_menu_special_keys.lua")
 
 --------------------------------------------------------------------------------
 -- Speedups
@@ -91,9 +92,10 @@ local Grid = 16 -- grid size, do not change without other changes.
 -- Epic Menu
 ---------------------------------
 local HOTKEY_PATH = 'Hotkeys/Construction'
+local MODE_TOGGLE_ACTION = 'epic_lasso_terraform_gui_mode_toggle'
 
 options_path = 'Settings/Interface/Building Placement'
-options_order = {'catlabel', 'structure_holdMouse', 'structure_altSelect', 'staticMouseTime', 'staticMouseThreshold', 'label_preset', 'text_hotkey_level', 'text_hotkey_raise'}
+options_order = {'catlabel', 'structure_holdMouse', 'structure_altSelect', 'staticMouseTime', 'staticMouseThreshold', 'mode_toggle', 'label_preset', 'text_hotkey_level', 'text_hotkey_raise'}
 options = {
 	catlabel = {
 		name = 'Build Height',
@@ -124,6 +126,15 @@ options = {
 		type = "number",
 		value = 20, min = 0, max = 400, step = 1,
 		desc = "Dragging the mouse more than this many pixels to start registering as a mouse movement.",
+	},
+	mode_toggle = {
+		name = 'Terraform Raise/Lower Toggle',
+		desc = 'Press while placing a terraform command to switch between normal, only raise and only lower.',
+		type = 'button',
+		hotkey = "Space",
+		bindWithAny = true,
+		dontRegisterAction = true,
+		path = HOTKEY_PATH,
 	},
 	label_preset = {
 		type = 'label',
@@ -1909,6 +1920,11 @@ function widget:KeyRelease(key)
 	end
 end
 
+local function IsModeToggleKey(key)
+	local hotkey = WG.crude.GetHotkeyRaw(MODE_TOGGLE_ACTION)
+	return hotkey and key == ToKeysyms(hotkey[1])
+end
+
 function widget:KeyPress(key, mods, isRepeat)
 	
 	if key == KEYSYMS.ESCAPE then
@@ -1918,7 +1934,8 @@ function widget:KeyPress(key, mods, isRepeat)
 		end
 	end
 	
-	if key == KEYSYMS.SPACE and (
+	local modeToggle = IsModeToggleKey(key)
+	if modeToggle and (
 		(terraform_type == 1 and (setHeight or drawingLasso or placingRectangle or drawingRectangle)) or
 		(terraform_type == 2 and (setHeight or drawingLasso or placingRectangle or drawingRectangle)) or
 		(terraform_type == 3 and (drawingLasso or drawingRectangle)) or
@@ -1936,7 +1953,7 @@ function widget:KeyPress(key, mods, isRepeat)
 		return true
 	end
 	
-	if key == KEYSYMS.SPACE and terraform_type == 6 then
+	if modeToggle and terraform_type == 6 then
 		if isRepeat then
 			return true
 		end
