@@ -22,7 +22,6 @@ function widget:GetInfo()
 end
 
 include("keysym.lua")
-local _, ToKeysyms = include("Configs/integral_menu_special_keys.lua")
 
 --------------------------------------------------------------------------------
 -- Speedups
@@ -93,6 +92,7 @@ local Grid = 16 -- grid size, do not change without other changes.
 ---------------------------------
 local HOTKEY_PATH = 'Hotkeys/Construction'
 local MODE_TOGGLE_ACTION = 'epic_lasso_terraform_gui_mode_toggle'
+local ToggleMode -- defined after the terraform state it changes
 
 options_path = 'Settings/Interface/Building Placement'
 options_order = {'catlabel', 'structure_holdMouse', 'structure_altSelect', 'staticMouseTime', 'staticMouseThreshold', 'mode_toggle', 'label_preset', 'text_hotkey_level', 'text_hotkey_raise'}
@@ -133,8 +133,11 @@ options = {
 		type = 'button',
 		hotkey = "Space",
 		bindWithAny = true,
-		dontRegisterAction = true,
+		dontRegisterAction = true, -- registered in Initialize as a press-only action, so key repeat does not toggle
 		path = HOTKEY_PATH,
+		OnChange = function(self)
+			ToggleMode()
+		end,
 	},
 	label_preset = {
 		type = 'label',
@@ -1920,9 +1923,26 @@ function widget:KeyRelease(key)
 	end
 end
 
-local function IsModeToggleKey(key)
-	local hotkey = WG.crude.GetHotkeyRaw(MODE_TOGGLE_ACTION)
-	return hotkey and key == ToKeysyms(hotkey[1])
+ToggleMode = function()
+	if (terraform_type == 1 and (setHeight or drawingLasso or placingRectangle or drawingRectangle)) or
+		(terraform_type == 2 and (setHeight or drawingLasso or placingRectangle or drawingRectangle)) or
+		(terraform_type == 3 and (drawingLasso or drawingRectangle)) or
+		(terraform_type == 4 and (setHeight or drawingRamp or simpleDrawingRamp or drawingRectangle)) or
+		(terraform_type == 5 and (drawingLasso or drawingRectangle)) then
+		volumeSelection = volumeSelection+1
+		if volumeSelection > 2 then
+			volumeSelection = 0
+		end
+		return true
+	end
+	
+	if terraform_type == 6 then
+		volumeSelection = volumeSelection+1
+		if volumeSelection > 1 then
+			volumeSelection = 0
+		end
+		return true
+	end
 end
 
 function widget:KeyPress(key, mods, isRepeat)
@@ -1932,36 +1952,6 @@ function widget:KeyPress(key, mods, isRepeat)
 			completelyStopCommand()
 			return true
 		end
-	end
-	
-	local modeToggle = IsModeToggleKey(key)
-	if modeToggle and (
-		(terraform_type == 1 and (setHeight or drawingLasso or placingRectangle or drawingRectangle)) or
-		(terraform_type == 2 and (setHeight or drawingLasso or placingRectangle or drawingRectangle)) or
-		(terraform_type == 3 and (drawingLasso or drawingRectangle)) or
-		(terraform_type == 4 and (setHeight or drawingRamp or simpleDrawingRamp or drawingRectangle)) or
-		(terraform_type == 5 and (drawingLasso or drawingRectangle))
-	) then
-		if isRepeat then
-			-- Space is also held to insert the command into the queue.
-			return true
-		end
-		volumeSelection = volumeSelection+1
-		if volumeSelection > 2 then
-			volumeSelection = 0
-		end
-		return true
-	end
-	
-	if modeToggle and terraform_type == 6 then
-		if isRepeat then
-			return true
-		end
-		volumeSelection = volumeSelection+1
-		if volumeSelection > 1 then
-			volumeSelection = 0
-		end
-		return true
 	end
 end
 
@@ -2036,6 +2026,7 @@ function widget:Initialize()
 	--set WG content at initialize rather than during file read to avoid conflict with local copy (for dev/experimentation)
 	WG.Terraform_SetPlacingRectangle = Terraform_SetPlacingRectangle
 	WG.Terraform_SetPlacingRectangleCheck = Terraform_SetPlacingRectangleCheck
+	widgetHandler:AddAction(MODE_TOGGLE_ACTION, ToggleMode, nil, "p")
 end
 
 --------------------------------------------------------------------------------
@@ -2217,6 +2208,7 @@ end
 --------------------------------------------------------------------------------
 
 function widget:Shutdown()
+	widgetHandler:RemoveAction(MODE_TOGGLE_ACTION, "p")
 	if (volumeDraw) then
 		gl.DeleteList(volumeDraw); volumeDraw=nil
 		gl.DeleteList(mouseGridDraw); mouseGridDraw=nil
