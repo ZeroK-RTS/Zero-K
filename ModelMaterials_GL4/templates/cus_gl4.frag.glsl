@@ -1119,7 +1119,8 @@ void main(void){
 	//vec3 debugloscolor;
 	#ifdef USE_LOSMAP
 		vec2 losMapUV = worldVertexPos.xz;
-		losMapUV /= mapSize.zw; //xz, xzPO2
+		losMapUV /= mapSize.zw; // For los texture $info
+		//losMapUV /= mapSize.xy; // For los texture $info:los
 		//debugloscolor = texture(losMapTex, losMapUV).rgb * 2.0 ;
 		float losValue =  texture(losMapTex, losMapUV).r * 2.0;
 		losValue = clamp(losValue,0.5, 1.0);

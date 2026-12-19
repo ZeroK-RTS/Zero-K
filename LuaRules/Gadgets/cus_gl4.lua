@@ -1003,7 +1003,7 @@ local function initBinsAndTextures()
 				[5] = false,
 				[6] = "$shadow",
 				[7] = "$reflection",
-				[8] = "$info:los",
+				[8] = "$info", -- Use $info over $info:los because the latter seems to lack smoothing so is more liable to cause features to rapidly pop in and out of vision as units move.
 				[9] = GG.GetBrdfTexture(),
 				[10] = noisetex3dcube,
 			}
