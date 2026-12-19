@@ -17,7 +17,10 @@ VFS.Include("LuaUI/Utilities/debug.lua")
 local HOVER_SEL, LOCAL_SEL, OTHER_SEL = 1, 2, 3
 
 -- Configurable Parts:
-local lineWidth, drawDepthCheck, platterOpacity, outlineOpacity
+local lineWidth, drawDepthCheck, platterOpacity, outlineOpacity, selectionHeight
+local compiledPlatterOpacity, compiledOutlineOpacity, compiledSelectionHeight
+local shaderDirty = false
+local DPatUnit
 
 ---- GL4 Backend Stuff----
 -- FIXME: Make VBOs into a table?
@@ -71,7 +74,25 @@ local lastHoverUnitID, lastAllySelStaleCheck
 local otherOpacityMult = 0.4
 local oldUiHidden = Spring.IsGUIHidden()
 
-local Init
+local RemoveSelected
+
+local function MarkShaderDirty()
+	if selectionShader then
+		shaderDirty = true
+	end
+end
+
+local function RefreshOtherSelections()
+	if otherSelectionVBO then
+		for unitID, selType in pairs(selUnits) do
+			if selType == OTHER_SEL then
+				RemoveSelected(unitID)
+			end
+		end
+	end
+	checkSelectionType[OTHER_SEL] = true
+end
+
 options_path = 'Settings/Interface/Selection/Default Selections'
 options_order = {
 	'linewidth', 'platteropacity', 'outlineopacity', 
@@ -88,7 +109,7 @@ options = {
 		step = 0.1,
 		value = 1.8,
 		OnChange = function(self)
-			Init()
+			lineWidth = self.value
 		end,
 	},
 	platteropacity = {
@@ -100,7 +121,8 @@ options = {
 		step = 0.05,
 		value = 0.15,
 		OnChange = function(self)
-			Init()
+			platterOpacity = self.value
+			MarkShaderDirty()
 		end,
 	},
 	outlineopacity = {
@@ -112,7 +134,8 @@ options = {
 		step = 0.05,
 		value = 0.75,
 		OnChange = function(self)
-			Init()
+			outlineOpacity = self.value
+			MarkShaderDirty()
 		end,
 	},
 	selectionColor = {
@@ -123,9 +146,7 @@ options = {
 			{name = 'Shown as yellow', key='yellow', desc="Show selected ally units."},
 		},
 		value = 'teamcolor',
-		OnChange = function(self)
-			Init()
-		end,
+		OnChange = RefreshOtherSelections,
 	},
 	ally_strength = {
 		name = 'Ally Selection Strength',
@@ -135,9 +156,7 @@ options = {
 		max = 1,
 		step = 0.05,
 		value = 0.4,
-		OnChange = function(self)
-			Init()
-		end,
+		OnChange = RefreshOtherSelections,
 	},
 	spec_strength = {
 		name = 'Player Selection Strength (as spectator)',
@@ -147,9 +166,7 @@ options = {
 		max = 1,
 		step = 0.05,
 		value = 0.75,
-		OnChange = function(self)
-			Init()
-		end,
+		OnChange = RefreshOtherSelections,
 	},
 	selectionheight = {
 		name = 'Selection Height',
@@ -160,7 +177,8 @@ options = {
 		step = 1.0,
 		value = 2,
 		OnChange = function(self)
-			Init()
+			selectionHeight = self.value
+			MarkShaderDirty()
 		end,
 		advanced = true,
 	},
@@ -168,9 +186,9 @@ options = {
 		name = 'Draw Selections in Unit Plane',
 		desc = 'If disabled, selections are only drawn below units and never above - even for planes. This can cause the selection to be invisible. On the other hand, disabling this can increase performance.',
 		type = 'bool',
-		value = 'true',
+		value = true,
 		OnChange = function(self)
-			Init()
+			drawDepthCheck = self.value
 		end,
 		advanced = true,
 	}
@@ -266,15 +284,15 @@ local function AddSelected(unitID, unitTeam, vbo, animate)
 	)
 end
 
-local function RemoveSelected(unitID)
+function RemoveSelected(unitID)
 	selUnits[unitID] = nil
-	if hoverSelectionVBO.instanceIDtoIndex[unitID] then
+	if hoverSelectionVBO and hoverSelectionVBO.instanceIDtoIndex[unitID] then
 		popElementInstance(hoverSelectionVBO, unitID)
 	end
-	if localSelectionVBO.instanceIDtoIndex[unitID] then
+	if localSelectionVBO and localSelectionVBO.instanceIDtoIndex[unitID] then
 		popElementInstance(localSelectionVBO, unitID)
 	end
-	if otherSelectionVBO.instanceIDtoIndex[unitID] then
+	if otherSelectionVBO and otherSelectionVBO.instanceIDtoIndex[unitID] then
 		popElementInstance(otherSelectionVBO, unitID)
 	end
 end
@@ -315,12 +333,7 @@ local function FreeSelectionVBO(vbo)
 	vbo:Delete()
 end
 
-function Init()
-	lineWidth = options.linewidth.value
-	drawDepthCheck = options.drawdepthcheck.value
-	platterOpacity = options.platteropacity.value
-	outlineOpacity = options.outlineopacity.value
-
+local function ResetSelections()
 	checkSelectionType[HOVER_SEL] = true
 	checkSelectionType[LOCAL_SEL] = true
 	checkSelectionType[OTHER_SEL] = true
@@ -328,40 +341,78 @@ function Init()
 	for unitID, _ in pairs(selUnits) do
 		RemoveSelected(unitID)
 	end
+end
 
-	FreeSelectionVBO(hoverSelectionVBO)
-	FreeSelectionVBO(localSelectionVBO)
-	FreeSelectionVBO(otherSelectionVBO)
-	hoverSelectionVBO, localSelectionVBO, otherSelectionVBO = nil, nil, nil
+local function InitShader()
+	platterOpacity = options.platteropacity.value
+	outlineOpacity = options.outlineopacity.value
+	selectionHeight = options.selectionheight.value
+
+	if selectionShader
+		and compiledPlatterOpacity == platterOpacity
+		and compiledOutlineOpacity == outlineOpacity
+		and compiledSelectionHeight == selectionHeight
+	then
+		shaderDirty = false
+		return true
+	end
+
 	if selectionShader then
 		selectionShader:Finalize()
 		selectionShader = nil
 	end
 
-	local DPatUnit = VFS.Include(luaShaderDir .. "DrawPrimitiveAtUnit.lua")
+	DPatUnit = DPatUnit or VFS.Include(luaShaderDir .. "DrawPrimitiveAtUnit.lua")
 	if not DPatUnit then
 		return false
 	end
 
-	local InitDrawPrimitiveAtUnitShader = DPatUnit.InitDrawPrimitiveAtUnitShader
-	local InitDrawPrimitiveAtUnitVBO = DPatUnit.InitDrawPrimitiveAtUnitVBO
 	local shaderConfig = DPatUnit.shaderConfig
 	shaderConfig.BILLBOARD = 0
 	shaderConfig.ANIMATION = 1
 	shaderConfig.CLIPTOLERANCE = 2
 	shaderConfig.INITIALSIZE = 0.85
 	shaderConfig.GROWTHRATE = 18.0
-	shaderConfig.HEIGHTOFFSET = options.selectionheight.value .. ' - min(0.0, max(-lengthwidthcornerheight.x / 4.0, v_centerpos.y))' -- When under water raise the selection height by up to 1/4 the unit height. This helps avoid ground clipping issues.
+	shaderConfig.HEIGHTOFFSET = selectionHeight .. ' - min(0.0, max(-lengthwidthcornerheight.x / 4.0, v_centerpos.y))' -- When under water raise the selection height by up to 1/4 the unit height. This helps avoid ground clipping issues.
 	shaderConfig.USETEXTURE = 0
 	shaderConfig.POST_GEOMETRY = "gl_Position.z = (gl_Position.z) - 16.0 / gl_Position.w;" -- Pull forward a little to reduce ground clipping. This only affects the drawWorld pass.
 	shaderConfig.POST_SHADING = "fragColor.rgba = vec4(g_color.rgb, opacity * (texcolor.a * " .. platterOpacity .. " + texcolor.a * sign(addRadius) * " .. (outlineOpacity - platterOpacity) .. "));"
 	shaderConfig.USEQUATERNIONS = Engine.FeatureSupport.transformsInGL4 and "1" or "0"
-	selectionShader = InitDrawPrimitiveAtUnitShader(shaderConfig, "selectedUnits")
+	selectionShader = DPatUnit.InitDrawPrimitiveAtUnitShader(shaderConfig, "selectedUnits")
+	if not selectionShader then
+		return false
+	end
+
+	compiledPlatterOpacity = platterOpacity
+	compiledOutlineOpacity = outlineOpacity
+	compiledSelectionHeight = selectionHeight
+	shaderDirty = false
+	return true
+end
+
+local function InitVBOs()
+	FreeSelectionVBO(hoverSelectionVBO)
+	FreeSelectionVBO(localSelectionVBO)
+	FreeSelectionVBO(otherSelectionVBO)
+	hoverSelectionVBO, localSelectionVBO, otherSelectionVBO = nil, nil, nil
+
+	DPatUnit = DPatUnit or VFS.Include(luaShaderDir .. "DrawPrimitiveAtUnit.lua")
+	if not DPatUnit then
+		return false
+	end
+
+	local InitDrawPrimitiveAtUnitVBO = DPatUnit.InitDrawPrimitiveAtUnitVBO
 	hoverSelectionVBO = InitDrawPrimitiveAtUnitVBO("selectedUnits_hover")
 	localSelectionVBO = InitDrawPrimitiveAtUnitVBO("selectedUnits_local")
 	otherSelectionVBO = InitDrawPrimitiveAtUnitVBO("selectedUnits_other")
+	return hoverSelectionVBO ~= nil and localSelectionVBO ~= nil and otherSelectionVBO ~= nil
+end
 
-	return selectionShader ~= nil and hoverSelectionVBO ~= nil and localSelectionVBO ~= nil and otherSelectionVBO ~= nil
+local function Init()
+	lineWidth = options.linewidth.value
+	drawDepthCheck = options.drawdepthcheck.value
+	ResetSelections()
+	return InitShader() and InitVBOs()
 end
 
 local function DrawSelectionType(vbo, preUnit, allySel)
@@ -394,6 +445,16 @@ end
 -- Callins
 
 local function DrawSelections(preUnit)
+	if shaderDirty then
+		if not InitShader() then
+			widgetHandler:RemoveWidget()
+			return
+		end
+	end
+	if not selectionShader then
+		return
+	end
+
 	if hasBadCulling then
 		gl.Culling(false)
 	end
@@ -553,7 +614,7 @@ end
 
 function widget:VisibleUnitsChanged()
 	-- Only called on start/stop of api_unit_tracker
-	Init()
+	ResetSelections()
 end
 
 function widget:Initialize()
@@ -573,5 +634,7 @@ function widget:Shutdown()
 		selectionShader:Finalize()
 		selectionShader = nil
 	end
+	compiledPlatterOpacity, compiledOutlineOpacity, compiledSelectionHeight = nil, nil, nil
+	shaderDirty = false
 	UpdateCmdColorsConfig(false)
 end
