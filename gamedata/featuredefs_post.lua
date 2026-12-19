@@ -41,6 +41,23 @@ local mapEnergyMultThreshold = 60
 local energyDefaultBound     = 5
 local energyDefault          = 25
 
+-- Maps made with SpringBoard give these features their metal per object after the
+-- definitions load, so the definitions have none and metal-only area reclaim skips them.
+local springBoardMetal = {
+	["Desert Rumble 1.02"]        = {cranetruck1 = 30, crateorange = 30, cratered = 30, minitruck1 = 30},
+	["Doldrums v2.3"]             = {["ancient device"] = 200, ["ancient device2"] = 100},
+	["Mechadansonia v1.02"]       = {cranetruck1 = 50, crateblue = 50, minitruck1 = 50},
+	["Mecharavaged v1.01"]        = {cranetruck1 = 50, crateblue = 50, crateorange = 25},
+	["Painted Desert Redux v1.2"] = {pdrock4 = 25},
+	["Skate Park v1.00"]          = {cratered = 100},
+}
+for name, metal in pairs(springBoardMetal[Game.mapName] or EMPTY_TABLE) do
+	local fd = FeatureDefs[name]
+	if fd and not ((tonumber(fd.metal) or 0) > 0) then
+		fd.metal = metal
+	end
+end
+
 -- scale energy/reclaimtime of map's features
 for name, fd in pairs(FeatureDefs) do
 	fd.customparams = fd.customparams or {} -- Give every feature customparams.
@@ -224,36 +241,6 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
--- SpringBoard assigns resources to individual features after their definitions load.
-local emptyMetal = 0.001
-local function GetSpringBoardMetal()
-	local path = "mapconfig/s11n_model.lua"
-	-- Some maps ship unused exports. Check the SpringBoard loader's active path.
-	local loader = VFS.FileExists(path, VFS.MAP) and VFS.LoadFile("LuaGaia/Gadgets/s11n_load_map_features.lua", VFS.MAP)
-	if not loader or not loader:find("enabled%s*=%s*true") or loader:match('\nlocal modelPath = "([^"]+)"') ~= path then
-		return EMPTY_TABLE
-	end
-	local ok, model = pcall(VFS.Include, path, {}, VFS.MAP) -- data only, no access to the defs
-	if not ok or not istable(model) or not istable(model.featureS11N) then
-		return EMPTY_TABLE
-	end
-
-	local metal = {}
-	for _, feature in pairs(model.featureS11N) do
-		if istable(feature) and isstring(feature.defName) then
-			local name, res = feature.defName:lower(), feature.resources
-			-- The flag is shared, so every copy must have usable metal.
-			metal[name] = metal[name] ~= false and istable(res)
-				and (tonumber(res.metal) or 0) > emptyMetal
-				and (tonumber(res.metalMax) or 0) > emptyMetal
-				and (tonumber(res.reclaimLeft) or 0) > emptyMetal
-		end
-	end
-	return metal
-end
-
-local springBoardMetal = GetSpringBoardMetal()
-
 -- resurrectable = -1 seems to be broken, set it to 0 for all values which are not 1
 
 for name, def in pairs(FeatureDefs) do
@@ -261,8 +248,8 @@ for name, def in pairs(FeatureDefs) do
 		def.resurrectable = 0
 	end
 	if not def.metal or def.metal == 0 then
-		def.metal = emptyMetal -- engine deprioritises things with 0m in force-reclaim mode
-		def.autoreclaimable = springBoardMetal[name] or false
+		def.metal = 0.001 -- engine deprioritises things with 0m in force-reclaim mode
+		def.autoreclaimable = false
 	elseif (tonumber(def.metal) or 0) > 0 then
 		def.autoreclaimable = true -- some maps turn this off for features with metal, which hides them from area reclaim
 	end
