@@ -72,6 +72,7 @@ local friendlyFirePreventionCmdDesc = {
 
 local defaultStates = {}
 local unitWeaponData = {} -- unitDefID -> weaponNum -> {speed, gravity, leadLimit}
+local watchedWeaponDefs = {} -- weaponDefIDs that need the AllowWeaponTarget callin
 local unitHighTrajectoryType = {}
 local defaultGravity = Game.gravity/900 -- elmos/frame^2 (Game.gravity is in elmos/second^2 we need to convert to elmos/frame^2. The game runs at 30 frames per second, so we divide by 30^2 = 900)
 
@@ -83,6 +84,7 @@ for unitDefID = 1, #UnitDefs do
 		local weapons = {}
 		for i = 1, #ud.weapons do
 			local wd = WeaponDefs[ud.weapons[i].weaponDef]
+			watchedWeaponDefs[wd.id] = true
 			local leadLimit = wd.leadLimit
 			weapons[i] = {
 				speed = math.max(0.01, wd.projectilespeed or 1),
@@ -192,9 +194,11 @@ local function GetLeadLimit(unitDefID, weaponNum)
 	return data and data.leadLimit
 end
 
--- Checks the target position and, if a velocity is given, the predicted position at impact.
--- This code could really benefit from the actual fire at position for the check.
--- Unfortunately, we don't have access to the actual fire position, so we approximate using the unit's current position, velocity and the estimated projectile's flight time.
+-- Checks whether the shot would land near allies. Moving targets are checked at the
+-- predicted impact position (the engine aims there, capped at leadLimit), stationary
+-- targets and ground positions at their current position.
+-- The engine's actual aim point is not accessible from Lua, so it is approximated from
+-- the target's position, velocity and the estimated projectile flight time.
 local function IsPositionUnsafe(unitID, weaponNum, radius, tx, tz, vx, vz)
 	local allyTeam = spGetUnitAllyTeam(unitID)
 	if not allyTeam then
@@ -228,7 +232,9 @@ local function IsPositionUnsafe(unitID, weaponNum, radius, tx, tz, vx, vz)
 end
 
 local function IsUnitTargetUnsafe(unitID, weaponNum, radius, targetID)
-	local tx, _, tz = spGetUnitPosition(targetID)
+	-- Read the position as the shooter's team sees it, so radar dots include their
+	-- position error like the engine's aim point does.
+	local tx, _, tz = CallAsTeam(spGetUnitTeam(unitID), spGetUnitPosition, targetID)
 	if not tx then
 		return false
 	end
@@ -376,6 +382,11 @@ end
 
 function gadget:Initialize()
 	gadgetHandler:RegisterCMDID(CMD_FRIENDLY_FIRE_PREVENTION)
+
+	-- The engine only calls AllowWeaponTarget for watched weapons.
+	for weaponDefID in pairs(watchedWeaponDefs) do
+		Script.SetWatchAllowTarget(weaponDefID, true)
+	end
 
 	for _, unitID in ipairs(Spring.GetAllUnits()) do
 		gadget:UnitCreated(unitID, spGetUnitDefID(unitID), spGetUnitTeam(unitID))
