@@ -16,6 +16,7 @@ return { assaultcruiser = {
   corpse                 = [[DEAD]],
 
   customParams           = {
+    unit_class_tags = {sectiontags = "extraUnits", classtags ={"assault","antiSub","striderDemi"}},
   },
 
   explodeAs              = [[BIG_UNIT]],
@@ -23,7 +24,7 @@ return { assaultcruiser = {
   footprintX             = 5,
   footprintZ             = 5,
   health                 = 9600,
-  iconType               = [[vanquisher]],
+  iconType               = [[shipassault_alt]],
   metalCost              = 1600,
   minWaterDepth          = 15,
   movementClass          = [[BOAT5]],
@@ -176,7 +177,7 @@ return { assaultcruiser = {
       sprayangle              = 800,
       stages                  = 32,
       turret                  = true,
-      waterbounce             = 1,
+      waterWeapon             = true,
       weaponType              = [[Cannon]],
       weaponVelocity          = 2400,
     },
@@ -215,7 +216,6 @@ return { assaultcruiser = {
       trajectoryHeight        = 0.5,
       turnrate                = 30000,
       turret                  = true,
-      waterWeapon             = true,
       weaponAcceleration      = 300,
       weaponType              = [[MissileLauncher]],
       weaponVelocity          = 600,
