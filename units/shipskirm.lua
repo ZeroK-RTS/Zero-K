@@ -84,7 +84,8 @@ return { shipskirm = {
 
       customParams        = {
         force_ignore_ground = [[1]],
-        light_camera_height = 1800,
+        light_camera_height = 2500,
+        light_radius = 150,
       },
       
       damage                  = {
