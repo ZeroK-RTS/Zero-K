@@ -38,6 +38,7 @@ local NON_BLOCK_BUILD_FRAMES = 30
 local MIN_METAL_FOR_GROW_AND_TARGET = 15
 local NEUTRAL_TIMEOUT_FRAMES = 30*45
 
+local hasInit = false
 local growUnit = {}
 local completeGrowUnit = {}
 local offsets = {}
@@ -366,6 +367,9 @@ local function OverrideBaseColvol(unitID, scaleX, scaleY, scaleZ, offsetX, offse
 		scaleX, scaleY, scaleZ, offsetX, offsetY, offsetZ,
 		volumeType, testType, primaryAxis
 	}
+	if not hasInit then
+		return
+	end
 	UpdateUnitCollisionData(unitID, Spring.GetUnitDefID(unitID), false, true)
 end
 
@@ -435,6 +439,9 @@ end
 local function SetColvolScales(unitID, scales)
 	-- Wants a list of three values
 	unitScales[unitID] = scales
+	if not hasInit then
+		return
+	end
 	UpdateUnitCollisionData(unitID, Spring.GetUnitDefID(unitID), scales)
 end
 
@@ -459,13 +466,14 @@ function gadget:Shutdown()
 	end
 end
 
+GG.OverrideBaseColvol = OverrideBaseColvol
+GG.SetColvolScales = SetColvolScales
 function gadget:Initialize()
 	GG.OverrideMidAndAimPos = OverrideMidAndAimPos
-	GG.OverrideBaseColvol = OverrideBaseColvol
-	GG.SetColvolScales = SetColvolScales
 	GG.GetColvolScales = GetColvolScales
 	GG.OffsetColVol = OffsetColVol
 	GG.GetOrigColvolData = GetOrigColvolData
+	hasInit = true
 	
 	for _, unitID in ipairs(Spring.GetAllUnits()) do
 		local unitDefID = Spring.GetUnitDefID(unitID)
