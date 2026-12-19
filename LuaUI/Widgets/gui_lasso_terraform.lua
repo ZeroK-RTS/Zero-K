@@ -133,7 +133,6 @@ options = {
 		type = 'button',
 		hotkey = "Space",
 		bindWithAny = true,
-		dontRegisterAction = true, -- registered in Initialize as a press-only action, so key repeat does not toggle
 		path = HOTKEY_PATH,
 		OnChange = function(self)
 			ToggleMode()
@@ -1945,12 +1944,22 @@ ToggleMode = function()
 	end
 end
 
-function widget:KeyPress(key, mods, isRepeat)
+function widget:KeyPress(key, mods, isRepeat, label, unicode, scanCode, actions)
 	
 	if key == KEYSYMS.ESCAPE then
 		if drawingLasso or setHeight or drawingRamp or simpleDrawingRamp or drawingRectangle or placingRectangle then
 			completelyStopCommand()
 			return true
+		end
+	end
+	
+	if isRepeat and actions then
+		-- The toggle key is also held, for example Space to insert at the front of the queue,
+		-- so key repeat does not reach the toggle action.
+		for i = 1, #actions do
+			if actions[i].command == MODE_TOGGLE_ACTION then
+				return true
+			end
 		end
 	end
 end
@@ -2026,7 +2035,6 @@ function widget:Initialize()
 	--set WG content at initialize rather than during file read to avoid conflict with local copy (for dev/experimentation)
 	WG.Terraform_SetPlacingRectangle = Terraform_SetPlacingRectangle
 	WG.Terraform_SetPlacingRectangleCheck = Terraform_SetPlacingRectangleCheck
-	widgetHandler.actionHandler:AddAction(widget, MODE_TOGGLE_ACTION, ToggleMode, nil, "p")
 end
 
 --------------------------------------------------------------------------------
