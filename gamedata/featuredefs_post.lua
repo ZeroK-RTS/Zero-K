@@ -41,6 +41,23 @@ local mapEnergyMultThreshold = 60
 local energyDefaultBound     = 5
 local energyDefault          = 25
 
+-- Maps made with SpringBoard give these features their metal per object after the
+-- definitions load, so the definitions have none and metal-only area reclaim skips them.
+local springBoardMetal = {
+	["Desert Rumble 1.02"]        = {cranetruck1 = 30, crateorange = 30, cratered = 30, minitruck1 = 30},
+	["Doldrums v2.3"]             = {["ancient device"] = 200, ["ancient device2"] = 100},
+	["Mechadansonia v1.02"]       = {cranetruck1 = 50, crateblue = 50, minitruck1 = 50},
+	["Mecharavaged v1.01"]        = {cranetruck1 = 50, crateblue = 50, crateorange = 25},
+	["Painted Desert Redux v1.2"] = {pdrock4 = 25},
+	["Skate Park v1.00"]          = {cratered = 100},
+}
+for name, metal in pairs(springBoardMetal[Game.mapName] or EMPTY_TABLE) do
+	local fd = FeatureDefs[name]
+	if fd and not ((tonumber(fd.metal) or 0) > 0) then
+		fd.metal = metal
+	end
+end
+
 -- scale energy/reclaimtime of map's features
 for name, fd in pairs(FeatureDefs) do
 	fd.customparams = fd.customparams or {} -- Give every feature customparams.
