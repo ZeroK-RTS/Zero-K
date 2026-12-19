@@ -1594,6 +1594,18 @@ local projectileDefDistortions = {
 	},
 }
 
+-- Heavy unit & medium/large building death explosion screen-space shockwave distortions
+-- (Small/medium units keep their default subtle AoE air-shimmer without ground shockwave spam)
+explosionDistortionsNames.big_unit = {
+	GetDistortionClass("ExploShockWaveM", "SmallMedium", 1.35),
+	GetDistortionClass("GroundShockWaveDeath", "Medium", 1.35),
+}
+explosionDistortionsNames.medium_buildingex = {
+	GetDistortionClass("ExploShockWaveM", "Medium", 1.40),
+	GetDistortionClass("GroundShockWaveDeath", "MediumLarge", 1.40),
+}
+explosionDistortionsNames.fac_plateex = explosionDistortionsNames.medium_buildingex
+
 -- convert weaponname -> weaponDefID
 for name, distortionList in pairs(explosionDistortionsNames) do
 	if WeaponDefNames[name] then

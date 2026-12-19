@@ -215,11 +215,11 @@ local function MakeUnitDeathExplosion(tag, s, flashSize, flashTTL, flashAlpha, c
 	local def = {
 		usedefaultexplosions = false,
 		groundflash = {
-			circlealpha        = 0,
-			circlegrowth       = 0,
+			circlealpha        = withRing and circleAlpha or 0,
+			circlegrowth       = withRing and circleGrowth or 0,
 			flashalpha         = flashAlpha * 0.45,
 			flashsize          = flashSize * 0.85,
-			ttl                = math.max(4, math.floor(flashTTL * 0.75)),
+			ttl                = withRing and flashTTL or math.max(4, math.floor(flashTTL * 0.75)),
 			color = {
 				[1]  = 1.0,
 				[2]  = 0.66,
@@ -341,7 +341,7 @@ local defs = {
     },
   },
 
-  ["flashmediumbuildingex"] = MakeUnitDeathExplosion("medbldg", 1.48, 124, 13, 0.90, 0.65, 6.2, true),
+  ["flashmediumbuildingex"] = MakeUnitDeathExplosion("medbldg", 1.48, 124, 15, 0.90, 1.45, 7.0, true),
 
   ["empflash20"] = {
     usedefaultexplosions = false,
@@ -1893,7 +1893,7 @@ local defs = {
     },
   },
 
-  ["flashbigunit"] = MakeUnitDeathExplosion("heavyunit", 1.42, 86, 12, 0.95, 0.60, 5.8, true),
+  ["flashbigunit"] = MakeUnitDeathExplosion("heavyunit", 1.42, 86, 14, 0.95, 1.35, 6.5, true),
 
   ["purple_explosion"] = {
     generatorpop1 = {
@@ -2060,7 +2060,7 @@ local defs = {
 
   ["flashbigunitex"] = MakeUnitDeathExplosion("bigunit", 1.16, 70, 9, 0.82, 0, 0, false),
 
-  ["flashbigbuildingex"] = MakeUnitDeathExplosion("bigbldg", 1.75, 142, 13, 1.00, 0.75, 8.5, true),
+  ["flashbigbuildingex"] = MakeUnitDeathExplosion("bigbldg", 1.75, 142, 16, 1.00, 1.65, 9.0, true),
 
   ["flashnuke1920"] = {
     usedefaultexplosions = true,
