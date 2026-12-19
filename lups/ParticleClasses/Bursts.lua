@@ -242,6 +242,14 @@ end
 
 function Bursts:Update(n)
 	local l = self.lists
+	if n == 1 and self.life == math.huge and self.rotairdrag == 1 and self.sizeGrowth == 0 and #self.colormap == 1 then
+		-- Permanent effect with a fixed size and colour: only the rotation changes.
+		for i=1,#l do
+			local partList = l[i]
+			partList.rotArc = partList.rotArc + partList.rotspeed
+		end
+		return
+	end
 	for i=1,#l do
 		local partList = l[i]
 		if (partList.life<1) then
