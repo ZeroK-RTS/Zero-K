@@ -180,7 +180,8 @@ local function initializeUnitDefRing(unitDefID)
 			local fadeparams = colorConfig[weaponTypeMap[weaponType]].fadeparams
 
 			local isCylinder = weaponDef.cylinderTargeting and 1 or 0
-			local isDgun = (weaponDef.type == "DGun") and 1 or 0
+			-- The shader adds 5% for BAR DGuns. Commander ranges are already final.
+			local isDgun = (weaponDef.type == "DGun" and not UnitDefs[unitDefID].customParams.dynamic_comm) and 1 or 0
 
 			local wName = weaponDef.name
 			if (weaponDef.type == "AircraftBomb") or (wName:find("bogus")) then
@@ -452,6 +453,33 @@ local mouseovers = {} -- mirroring selections, but for mouseovers
 local unitsOnOff = {} -- unit weapon toggle states, tracked from CommandNotify (also building on off status)
 local myTeam = Spring.GetMyTeamID()
 
+local function GetCommWeapon(unitID, weapons, param)
+	local slot = Spring.GetUnitRulesParam(unitID, param)
+	if not weapons[slot] then return end
+	local range = Spring.GetUnitWeaponState(unitID, slot, "range")
+	if not range then -- Enemy in LOS. Match RangeUpdate in scripts/dynamicCommander.lua.
+		local boost = Spring.GetUnitRulesParam(unitID, "comm_range_boost") or 0
+		range = WeaponDefs[weapons[slot].weaponDef].range + boost * (Spring.GetUnitRulesParam(unitID, "rangeMult") or 1)
+	end
+	return slot, range
+end
+
+local function GetCommRanges(unitID, unitDefID, old)
+	if not UnitDefs[unitDefID].customParams.dynamic_comm then return end
+	local weapons = unitWeapons[unitDefID]
+	local first, range1 = GetCommWeapon(unitID, weapons, "comm_weapon_num_1")
+	local second, range2 = GetCommWeapon(unitID, weapons, "comm_weapon_num_2")
+	if old and old.first == first and old.second == second and old[first] == range1 and old[second] == range2 then return old end
+
+	local ranges = {first = first, second = second, [#weapons + 1] = unitBuildDistance[unitDefID]}
+	if first then ranges[first] = range1 end
+	if second then ranges[second] = range2 end
+	if first and second and first ~= second and weapons[first].weaponDef == weapons[second].weaponDef and range1 == range2 then
+		ranges.dual = second
+	end
+	return ranges
+end
+
 -- mirrors functionality of UnitDetected
 local function AddSelectedUnit(unitID, mouseover)
 	--if not show_selected_weapon_ranges then return end
@@ -507,6 +535,7 @@ local function AddSelectedUnit(unitID, mouseover)
 	--for weaponNum = 1, #weapons do
 	local addedRings = 0
 	local weaponTypes = unitDefRings[unitDefID]['weapons']
+	local comm = GetCommRanges(unitID, unitDefID)
 	for j, weaponType in pairs(weaponTypes) do
 		local drawIt = true
 		-- we need to check if the unit has on/off weapon states, and only add the one active
@@ -526,6 +555,7 @@ local function AddSelectedUnit(unitID, mouseover)
 			local wToggleStatuses = unitToggles[currentUnitName][allystring]
 			if type(wToggleStatuses) == 'table' then
 				drawIt = wToggleStatuses[j] and drawIt
+				if comm and comm.dual and j == comm.first then drawIt = drawIt or wToggleStatuses[comm.dual] end
 			else
 				-- fixing the unitToggles table since something was corrupted
 				local entry = {}
@@ -537,13 +567,15 @@ local function AddSelectedUnit(unitID, mouseover)
 		end
 
 		local ringParams = unitDefRings[unitDefID]['rings'][j]
-		if drawIt and ringParams[1] > 0 then
+		local range = comm and (comm[j] or 0) or ringParams[1]
+		if drawIt and range > 0 and not (comm and j == comm.dual) then
 			cacheTable[1] = mpx
 			cacheTable[2] = mpy
 			cacheTable[3] = mpz
 			local vaokey = allystring .. weaponTypeToString[weaponType]
 
-			for i = 1, 17 do
+			cacheTable[4] = range
+			for i = 2, 17 do
 				cacheTable[i + 3] = ringParams[i]
 			end
 
@@ -557,9 +589,8 @@ local function AddSelectedUnit(unitID, mouseover)
 					Spring.Echo("added", vaokey, s)
 				end
 			end
-			local instanceID = 10000000 * (mouseover and 1 or 0) + 1000000 * weaponType + unitID +
-				100000 *
-				j -- weapon index needs to be included here for uniqueness
+			-- The slot identifies the type. Encoding both made cannon 7 collide with nano 27.
+			local instanceID = 10000000 * (mouseover and 1 or 0) + 100000 * j + unitID
 			pushElementInstance(attackRangeVAOs[vaokey], cacheTable, instanceID, true, false, unitID)
 			addedRings = addedRings + 1
 			if collections[unitID] == nil then
@@ -569,6 +600,7 @@ local function AddSelectedUnit(unitID, mouseover)
 					posy = mpy,
 					posz = mpz,
 					vaokeys = {},
+					comm = comm,
 					allied = alliedUnit,
 					unitDefID = unitDefID
 				}
@@ -727,8 +759,21 @@ end
 
 local gameFrame = 0
 
+local function RefreshCommanders(collections, mouseover)
+	for unitID, entry in pairs(collections) do
+		if entry.comm and GetCommRanges(unitID, entry.unitDefID, entry.comm) ~= entry.comm then
+			RemoveSelectedUnit(unitID, mouseover)
+			AddSelectedUnit(unitID, mouseover)
+		end
+	end
+end
+
 function widget:GameFrame(gf)
 	gameFrame = gf
+	if gf % 6 == 0 then
+		RefreshCommanders(selections, false)
+		RefreshCommanders(mouseovers, true)
+	end
 end
 
 local function RefreshSelectedUnits()
@@ -774,15 +819,13 @@ end
 
 -- refresh all display according to toggle status
 local function RefreshEverything()
-	-- what about just reinitialize?
-	attackRangeVAOs = {}
-	selections = {}
-	selUnitCount = 0
-	selectedUnits = {}
+	-- Reinitializing with unchanged shaders removes the widget.
+	for unitID in pairs(selections) do RemoveSelectedUnit(unitID) end
+	RemoveSelectedUnit(mouseUnit, true)
+	mouseUnit = nil
 	selUnits = {}
-	mouseovers = {}
-
-	widget:Initialize()
+	RefreshSelectedUnits()
+	if isBuilding then DrawBuilders() end
 end
 
 -- direction should be 1 or -1 (next or previous bitmap value)
@@ -805,7 +848,21 @@ local function CycleUnitDisplay(direction)
 	local wToggleStatuses = {}
 	local newToggleStatuses = {}
 	unitToggles[name] = unitToggles[name] or {}
-	if not unitToggles[name][allystring] then -- default toggle is on, we set it to off (0)
+	local comm = GetCommRanges(unitID, unitDefID)
+	if comm then -- Cycle equipped slots only, keeping the saved indices for other loadouts.
+		local saved = unitToggles[name][allystring] or {}
+		local slots = {}
+		for j = 1, #unitDefRings[unitDefID].weapons do
+			if saved[j] == nil then saved[j] = true end
+			if comm[j] and j ~= comm.dual then slots[#slots + 1] = j end
+		end
+		if comm.dual then saved[comm.first] = saved[comm.first] or saved[comm.dual] end
+		for i, j in ipairs(slots) do wToggleStatuses[i] = saved[j] end
+		newToggleStatuses = getNextWeaponCombination(wToggleStatuses, direction)
+		for i, j in ipairs(slots) do saved[j] = newToggleStatuses[i] end
+		if comm.dual then saved[comm.dual] = saved[comm.first] end
+		unitToggles[name][allystring] = saved
+	elseif not unitToggles[name][allystring] then -- default toggle is on, we set it to off (0)
 		for i = 1, #unitDefRings[unitDefID].weapons do
 			wToggleStatuses[i] = true -- every ring defined weapon is on by default
 		end
@@ -871,7 +928,7 @@ function widget:Update(dt)
 
 		local desc, args = spTraceScreenRay(mx, my, false)
 		local mUnitID
-		if desc and desc == "unit" then
+		if desc == "unit" and not selections[args] then
 			mUnitID = args
 		else
 			mUnitID = nil
@@ -906,7 +963,7 @@ function widget:Update(dt)
 end
 
 function widget:UnitCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOpts, cmdTag)
-	if unitTeam == myTeam and cmdID == 85 then -- my unit, "OnOff" command
+	if unitTeam == myTeam and cmdID == 85 and not UnitDefs[unitDefID].customParams.dynamic_comm then -- commander on/off is for the jammer
 		unitsOnOff[unitID] = cmdParams[1]
 		RemoveSelectedUnit(unitID)          -- need to refresh this unit's ring
 		AddSelectedUnit(unitID)
