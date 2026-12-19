@@ -11,6 +11,7 @@ local OPTION_HEALTH_TEXRAPTORS  = 512   -- Progressive blood pooling on damaged 
 local OPTION_MODELSFOG          = 1024  -- Applies linear fog effect to units based on zoom level
 local OPTION_TREEWIND           = 2048  -- Makes trees sway gently in the breeze
 local OPTION_PBROVERRIDE        = 4096  -- Forces Recoil default tex2 (non PBR) behaviour
+local OPTION_WRECK_AO           = 8192  -- Analytical sky + ground-contact AO and subtle charring for wrecks
 
 local defaultBitShaderOptions = OPTION_SHADOWMAPPING + OPTION_MODELSFOG
 local defaultUnitBitShaderOptions = defaultBitShaderOptions + OPTION_HEALTH_TEXTURING + OPTION_HEALTH_DISPLACE + OPTION_NORMALMAPPING -- + OPTION_VERTEX_AO
@@ -82,7 +83,7 @@ local uniformBins = {
 	},
 	wreck = {
 		-- any feature referenced in a unitDef.corpse, or featureDef.featureDead or with '_x', '_dead' or '_heap' in the name
-		bitOptions = defaultBitShaderOptions + OPTION_VERTEX_AO,
+		bitOptions = defaultBitShaderOptions + OPTION_WRECK_AO,
 		baseVertexDisplacement = 0.0,
 		brightnessFactor = 1.15,
 	},

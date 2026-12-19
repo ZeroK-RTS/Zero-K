@@ -32,6 +32,7 @@
 
 #define OPTION_TREEWIND 11
 #define OPTION_PBROVERRIDE 12
+#define OPTION_WRECK_AO 13
 
 
 %%GLOBAL_OPTIONS%%
@@ -1087,8 +1088,21 @@ void main(void){
 
 		iblDiffuse = sunAmbientModel.rgb;
 
+		float aoTerm = aoterm_fogFactor_selfIllumMod_healthFraction.x;
+		if (BITMASK_FIELD(bitOptions, OPTION_WRECK_AO)) {
+			// Deterministic hemisphere sky visibility + ground-contact occlusion + subtle 3D soot mottling
+			// Replaces UV-hash OPTION_VERTEX_AO while preserving wreck contrast without affecting units
+			float skyVis    = smoothstep(-0.55, 0.85, N.y);
+			float groundVis = smoothstep(0.0, 14.0, max(pieceVertexPosOrig.w, 0.0));
+			float geomAO    = mix(0.16, 0.88, skyVis * (0.42 + 0.58 * groundVis));
+			vec3 scorchPos  = pieceVertexPosOrig.xyz * 0.035 + vec3(hash11(unitID) * 7.3);
+			vec4 sootTex    = textureLod(noisetex3dcube, fract(scorchPos), 0.0);
+			float sootNoise = 0.55 * sootTex.g + 0.45 * sootTex.b;
+			aoTerm *= clamp(geomAO * mix(0.62, 1.08, sootNoise), 0.12, 0.92);
+		}
+
 		//vec4 debugColor = vec4(albedoColor.rgb ,1.0);
-		vec3 diffuse = iblDiffuse * albedoColor * aoterm_fogFactor_selfIllumMod_healthFraction.x;
+		vec3 diffuse = iblDiffuse * albedoColor * aoTerm;
 
 		// sample both the pre-filter map and the BRDF lut and combine them together as per the Split-Sum approximation to get the IBL specular part.
 
@@ -1101,7 +1115,7 @@ void main(void){
 		//vec3 specular = reflectionColor * (F * envBRDF.x + (1.0 - F) * envBRDF.y);
 
 		// specular ambient occlusion (see Filament)
-		float aoTermSpec = ComputeSpecularAOFilament(NdotV, aoterm_fogFactor_selfIllumMod_healthFraction.x, roughness2);
+		float aoTermSpec = ComputeSpecularAOFilament(NdotV, aoTerm, roughness2);
 		//vec3 specular = reflectionColor * mix(vec3(envBRDF.y), vec3(envBRDF.x), F);
 		specular = reflectionColor * (F0 * envBRDF.x + F90 * envBRDF.y);
 		specular *= aoTermSpec * energyCompensation;
