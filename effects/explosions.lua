@@ -90,16 +90,16 @@ local function MakeUnitDeathExplosionSubCEGs(subDefs, tag, s)
 			water              = true,
 			properties = {
 				airdrag            = 0.88,
-				animParams         = [[8,8,20 r10]],
-				colormap           = [[1.0 0.96 0.78 0.03   1.0 0.60 0.18 0.08   0.85 0.28 0.06 0.14   0.22 0.07 0.02 0.10   0 0 0 0]],
+				animParams         = [[8,8,14 r5]],
+				colormap           = [[1.0 0.96 0.78 0.03   1.0 0.56 0.15 0.07   0.45 0.14 0.03 0.08   0.06 0.04 0.03 0.04   0 0 0 0]],
 				directional        = false,
 				emitrot            = 0,
 				emitrotspread      = 70,
 				emitvector         = [[0, 1, 0]],
 				gravity            = [[0, 0.08, 0]],
 				numparticles       = fbCount,
-				particlelife       = math.floor(13 + 5 * s),
-				particlelifespread = math.floor(5 + 2 * s),
+				particlelife       = math.floor(9 + 4 * s),
+				particlelifespread = math.floor(3 + 1.5 * s),
 				particlesize       = 11 * s,
 				particlesizespread = 5 * s,
 				particlespeed      = 1.1 * s,
@@ -150,7 +150,7 @@ local function MakeUnitDeathExplosionSubCEGs(subDefs, tag, s)
 			water              = true,
 			properties = {
 				airdrag            = 0.91,
-				colormap           = [[0.36 0.20 0.10 0.06   0.15 0.14 0.14 0.48   0.10 0.10 0.11 0.44   0.07 0.07 0.08 0.25   0 0 0 0]],
+				colormap           = [[0.16 0.13 0.12 0.14   0.15 0.14 0.14 0.48   0.10 0.10 0.11 0.44   0.07 0.07 0.08 0.25   0 0 0 0]],
 				directional        = false,
 				emitrot            = 15,
 				emitrotspread      = 65,
@@ -979,7 +979,7 @@ local defs = {
     },
   },
 
-  ["flashsmallbuildingex"] = MakeUnitDeathExplosion("smlbldg", 1.18, 108, 11, 0.80, 0, 0, false),
+  ["flashsmallbuildingex"] = MakeUnitDeathExplosion("smlbldg", 1.00, 96, 10, 0.75, 0, 0, false),
 
   ["bigbomb_explosion2"] = {
     dirtypoof = {

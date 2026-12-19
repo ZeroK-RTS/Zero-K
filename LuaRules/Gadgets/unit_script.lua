@@ -113,6 +113,7 @@ local co_running = coroutine.running
 local debugMode = false
 
 local bit_and = math.bit_and
+local bit_or = math.bit_or
 local floor = math.floor
 
 local sp_GetGameFrame = Spring.GetGameFrame
@@ -127,6 +128,8 @@ local sp_WaitForMove = Spring.UnitScript.WaitForMove
 local sp_WaitForTurn = Spring.UnitScript.WaitForTurn
 local sp_WaitForScale = Spring.UnitScript.WaitForScale
 local sp_SetPieceVisibility = Spring.UnitScript.SetPieceVisibility
+local sp_Explode = Spring.UnitScript.Explode
+local SFX_NO_HEATCLOUD = SFX.NO_HEATCLOUD or 128
 local sp_SetDeathScriptFinished = Spring.UnitScript.SetDeathScriptFinished
 local sp_Turn = Spring.UnitScript.Turn
 
@@ -574,6 +577,10 @@ end
 
 function Spring.UnitScript.Show(piece)
 	return sp_SetPieceVisibility(piece, true)
+end
+
+function Spring.UnitScript.Explode(piece, flags)
+	return sp_Explode(piece, bit_or(flags or 0, SFX_NO_HEATCLOUD))
 end
 
 -- may be useful to other gadgets
