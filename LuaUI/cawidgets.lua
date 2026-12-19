@@ -61,8 +61,8 @@ local CONFIG_FILENAME    = LUAUI_DIRNAME .. 'Config/ZK_data.lua'
 local WIDGET_DIRNAME     = LUAUI_DIRNAME .. 'Widgets/'
 
 -- make/load backup config in case of corruption
-CheckLUAFileAndBackup(ORDER_FILENAME)
-CheckLUAFileAndBackup(CONFIG_FILENAME)
+local initialOrderList = CheckLUAFileAndBackup(ORDER_FILENAME)
+local initialConfigData = CheckLUAFileAndBackup(CONFIG_FILENAME)
 
 local HANDLER_BASENAME = "cawidgets.lua"
 local SELECTOR_BASENAME = 'selector.lua'
@@ -107,15 +107,13 @@ local disableLocalWidgets = (
 	not (Spring.GetSpectatingState() or Spring.IsReplay())
 )
 
-if VFS.FileExists(CONFIG_FILENAME) then --check config file whether user want to use localWidgetsFirst
-	if not disableLocalWidgets then
-		local cadata = VFS.Include(CONFIG_FILENAME)
-		if cadata and cadata["Local Widgets Config"] then
-			local config = cadata["Local Widgets Config"]
-			-- Unset options default to true, as in localWidgets.lua.
-			localWidgets = (config.useLocalWidgets ~= false)
-			localWidgetsFirst = localWidgets and (config.useLocalWidgetsFirst ~= false)
-		end
+if not disableLocalWidgets then --check config file whether user want to use localWidgetsFirst
+	local cadata = initialConfigData or (VFS.FileExists(CONFIG_FILENAME) and VFS.Include(CONFIG_FILENAME))
+	if cadata and cadata["Local Widgets Config"] then
+		local config = cadata["Local Widgets Config"]
+		-- Unset options default to true, as in localWidgets.lua.
+		localWidgets = (config.useLocalWidgets ~= false)
+		localWidgetsFirst = localWidgets and (config.useLocalWidgetsFirst ~= false)
 	end
 end
 
@@ -413,27 +411,30 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-function widgetHandler:LoadOrderList()
-	local chunk, err = loadfile(ORDER_FILENAME)
-	if (chunk == nil) then
-		self.orderList = {} -- safety
-		return {}
+function widgetHandler:LoadOrderList(preloaded)
+	if preloaded ~= nil then
+		self.orderList = preloaded
 	else
+		local chunk, err = loadfile(ORDER_FILENAME)
+		if (chunk == nil) then
+			self.orderList = {} -- safety
+			return {}
+		end
 		local tmp = {}
 		setfenv(chunk, tmp)
 		self.orderList = chunk()
-		if (not self.orderList) then
-			self.orderList = {} -- safety
-		end
-		if (self.orderList.version or 0) < ORDER_VERSION then
-			self.orderList = {}
-			self.orderList.version = ORDER_VERSION
-		end
-		local detailLevel = Spring.GetConfigInt("widgetDetailLevel", 2)
-		if (self.orderList.lastWidgetDetailLevel ~= detailLevel) then
-			resetWidgetDetailLevel = true
-			self.orderList.lastWidgetDetailLevel = detailLevel
-		end
+	end
+	if (not self.orderList) then
+		self.orderList = {} -- safety
+	end
+	if (self.orderList.version or 0) < ORDER_VERSION then
+		self.orderList = {}
+		self.orderList.version = ORDER_VERSION
+	end
+	local detailLevel = Spring.GetConfigInt("widgetDetailLevel", 2)
+	if (self.orderList.lastWidgetDetailLevel ~= detailLevel) then
+		resetWidgetDetailLevel = true
+		self.orderList.lastWidgetDetailLevel = detailLevel
 	end
 end
 
@@ -449,28 +450,33 @@ end
 
 --------------------------------------------------------------------------------
 
-function widgetHandler:LoadConfigData()
-	local chunk, err = loadfile(CONFIG_FILENAME)
-	if (chunk == nil) then
-		return {}
+function widgetHandler:LoadConfigData(preloaded)
+	if preloaded ~= nil then
+		self.configData = preloaded
 	else
+		local chunk, err = loadfile(CONFIG_FILENAME)
+		if (chunk == nil) then
+			return {}
+		end
 		local tmp = {}
 		setfenv(chunk, tmp)
 		self.configData = chunk()
-		if (not self.configData) then
-			self.configData = {} -- safety
-		end
-		if (self.configData.version or 0) < DATA_VERSION then
-			self.configData = {}
-			self.configData.version = DATA_VERSION
-		end
+	end
+	if (not self.configData) then
+		self.configData = {} -- safety
+	end
+	if (self.configData.version or 0) < DATA_VERSION then
+		self.configData = {}
+		self.configData.version = DATA_VERSION
 	end
 end
 
 
-function widgetHandler:SaveConfigData()
+function widgetHandler:SaveConfigData(skipReload)
 	resetWidgetDetailLevel = false
-	self:LoadConfigData()
+	if not skipReload then
+		self:LoadConfigData()
+	end
 	for _, w in ipairs(self.widgets) do
 		if (w.GetConfigData) then
 			local ok, err = pcall(function()
@@ -545,9 +551,11 @@ function widgetHandler:Initialize()
 	customkeys = nil
 	TimeLoad("Add ignorelist")
 
-	self:LoadOrderList()
+	self:LoadOrderList(initialOrderList)
+	initialOrderList = nil
 	TimeLoad("LoadOrderList")
-	self:LoadConfigData()
+	self:LoadConfigData(initialConfigData)
+	initialConfigData = nil
 	TimeLoad("LoadConfigData")
 
 	local autoModWidgets = Spring.GetConfigInt('LuaAutoModWidgets', 1)
@@ -623,7 +631,7 @@ function widgetHandler:Initialize()
 	-- save the active widgets, and their ordering
 	self:SaveOrderList()
 	TimeLoad("SaveOrderList")
-	self:SaveConfigData()
+	self:SaveConfigData(true)
 	TimeLoad("SaveConfigData")
 end
 
