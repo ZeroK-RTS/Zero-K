@@ -24,8 +24,6 @@ local lineWidth, drawDepthCheck, platterOpacity, outlineOpacity
 local selectionShader, hoverSelectionVBO, localSelectionVBO, otherSelectionVBO
 local luaShaderDir                                          = "LuaUI/Widgets/Include/"
 
-local hasBadCulling                                         = ((Platform.gpuVendor == "AMD" and Platform.osFamily == "Linux") == true)
-
 -- Localize for speedups:
 local spIsUnitAllied                                        = Spring.IsUnitAllied
 local spGetGameFrame                                        = Spring.GetGameFrame
@@ -394,10 +392,6 @@ end
 -- Callins
 
 local function DrawSelections(preUnit)
-	if hasBadCulling then
-		gl.Culling(false)
-	end
-
 	selectionShader:Activate()
 
 	selectionShader:SetUniform("iconDistance", 99999) -- pass
