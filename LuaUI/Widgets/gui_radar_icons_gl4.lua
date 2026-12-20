@@ -47,6 +47,8 @@ local MAX_SLOTS = 8192
 local OFFSET_REFRESH_FRAMES = 30
 local GHOST_CHECK_FRAMES = 15
 local RADAR_BINDING = 5
+local TWO_PI = 2 * math.pi
+local NANO_FLASH_SPEED = 0.24 * 30 -- matches sin(simFrame * 0.24) at 30 sim frames/sec
 
 local luaShaderDir = "LuaUI/Widgets/Include/"
 local LuaShader = VFS.Include(luaShaderDir .. "LuaShader.lua")
@@ -89,6 +91,8 @@ local ghosts = {}
 local refreshSlot = 0
 local ghostCheck = 0
 local lastPosFrame = -1
+local nanoFlashPhase = 0
+local nanoFlash = 0.85
 
 local radiusCache = {}
 local seenBy = {} -- unitID -> set of ally teams that saw it in LOS (the engine's PREVLOS)
@@ -199,6 +203,7 @@ uniform sampler2D heightTex;
 uniform float iconDistance;
 uniform float fadeRange;
 uniform float fadeSize;
+uniform float nanoFlash;
 
 float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightmap square
 {
@@ -252,8 +257,7 @@ void main()
 	
 	float buildprogress = uni[instData.y].userDefined[0].x;
 	if (buildprogress > 0) {
-		float simFrame = (timeInfo.x + timeInfo.w);
-		vColor = vColor * mix(1.0, ((sin(simFrame * 0.24) + 1.0) * 0.15 + 0.7), min(1.0, buildprogress*1000.0));
+		vColor = vColor * mix(1.0, nanoFlash, min(1.0, buildprogress*1000.0));
 	}
 	vColor.a = alpha;
 }
@@ -696,6 +700,11 @@ local function UpdatePositions()
 	end
 end
 
+function widget:Update(dt)
+	nanoFlashPhase = (nanoFlashPhase + dt * NANO_FLASH_SPEED) % TWO_PI
+	nanoFlash = (math.sin(nanoFlashPhase) + 1) * 0.15 + 0.7
+end
+
 function widget:DrawWorld()
 	UpdatePositions()
 	if count == 0 then
@@ -712,6 +721,7 @@ function widget:DrawWorld()
 	iconShader:SetUniform("iconDistance", (Spring.GetConfigInt("UnitIconDist", 151) or 151) * ICON_DIST_TO_ELMO)
 	iconShader:SetUniform("fadeRange", options.fadeRange.value)
 	iconShader:SetUniform("fadeSize", options.fadeSize.value)
+	iconShader:SetUniform("nanoFlash", nanoFlash)
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	iconShader:Deactivate()
 	radarVBO:UnbindBufferRange(RADAR_BINDING)
@@ -864,7 +874,7 @@ function widget:Initialize()
 		vertex = worldVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
 		fragment = fsSrc,
 		uniformInt = {iconTex = 0, heightTex = 1},
-		uniformFloat = {exactMode = 0, iconDistance = 150, fadeRange = 0.6, fadeSize = 0.35},
+		uniformFloat = {exactMode = 0, iconDistance = 150, fadeRange = 0.6, fadeSize = 0.35, nanoFlash = 0.85},
 	}, "Radar Icons GL4")
 	minimapShader = LuaShader({
 		vertex = minimapVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
