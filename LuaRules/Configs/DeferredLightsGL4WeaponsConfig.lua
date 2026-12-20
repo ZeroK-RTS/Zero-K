@@ -243,11 +243,11 @@ local function MakeDeathExplosionLight(sizeKey, alpha, life, sustain, flare, yOf
 	return light
 end
 
-explosionLightsNames.small_unitex      = MakeDeathExplosionLight("Tiny",        0.42, 10, 2, 0.3, 12)
-explosionLightsNames.big_unitex        = MakeDeathExplosionLight("Small",       0.62, 14, 3, 0.7, 16)
-explosionLightsNames.big_unit          = MakeDeathExplosionLight("SmallMedium", 0.72, 17, 4, 1.0, 20)
-explosionLightsNames.small_buildingex  = MakeDeathExplosionLight("Smallish",    0.62, 15, 3, 0.8, 16)
-explosionLightsNames.medium_buildingex = MakeDeathExplosionLight("Medium",      0.75, 18, 4, 1.1, 22)
+explosionLightsNames.small_unitex      = MakeDeathExplosionLight("Tiny",        0.42, 10, 2, 0.3, 40)
+explosionLightsNames.big_unitex        = MakeDeathExplosionLight("Small",       0.62, 14, 3, 0.7, 46)
+explosionLightsNames.big_unit          = MakeDeathExplosionLight("SmallMedium", 0.72, 17, 4, 1.0, 40)
+explosionLightsNames.small_buildingex  = MakeDeathExplosionLight("Smallish",    0.62, 15, 3, 0.8, 45)
+explosionLightsNames.medium_buildingex = MakeDeathExplosionLight("Medium",      0.75, 18, 4, 1.1, 40)
 explosionLightsNames.fac_plateex       = explosionLightsNames.medium_buildingex
 
 for name, params in pairs(explosionLightsNames) do
