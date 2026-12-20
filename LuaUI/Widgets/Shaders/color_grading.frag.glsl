@@ -31,13 +31,17 @@ uniform vec4 uGradeParams;
 // z = emitBoost (0.0..0.8),      w = highlightDesat (0.0..0.5)
 uniform vec4 uToneParams;
 
+// x = darkFloor (0.20..0.80),    y = unitDarkProtection (0.0..1.0),
+// z/w = reserved
+uniform vec4 uUnitParams;
+
 float Luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
 // Smooth asymmetric luminance curve around linear pivot P = 0.28 (~56% sRGB).
 // Deepens lifted shadows cleanly while keeping midtones and highlights controlled.
-float AsymmetricToneLuma(float lum, float shadowContrast, float highlightGain, float shadowDepth) {
+float AsymmetricToneLuma(float lum, float shadowContrast, float highlightGain, float shadowDepth, float darkFloor) {
 	const float P = 0.28;
 
 	// Shadow branch (lum <= P): power toe with smooth dark-floor protection
@@ -56,7 +60,7 @@ float AsymmetricToneLuma(float lum, float shadowContrast, float highlightGain, f
 	float mapped = mix(lowCurve, highCurve, blend);
 
 	// Smooth dark-crush floor so dark maps and dark unit armor remain legible
-	return max(mapped, lum * 0.32);
+	return max(mapped, lum * darkFloor);
 }
 
 // Soft highlight shoulder: prevents sunlit armor and bright team colors from
@@ -102,17 +106,22 @@ void main() {
 		}
 	}
 
-	float shadowContrast   = uGradeParams.x;
-	float highlightGain    = uGradeParams.y;
-	float shadowDepth      = uGradeParams.z;
-	float splitTone        = uGradeParams.w;
-	float vibrance         = uToneParams.x;
-	float shoulderStrength = uToneParams.y;
-	float highlightDesat   = uToneParams.w;
+	float shadowContrast     = uGradeParams.x;
+	float highlightGain      = uGradeParams.y;
+	float shadowDepth        = uGradeParams.z;
+	float splitTone          = uGradeParams.w;
+	float vibrance           = uToneParams.x;
+	float shoulderStrength   = uToneParams.y;
+	float highlightDesat     = uToneParams.w;
+	float darkFloor          = uUnitParams.x;
+	float unitDarkProtection = uUnitParams.y;
 
 	// 1. Asymmetric luminance mapping (deepens washed-out shadows, protects highlights)
 	float lum = max(Luma(lin), 1e-5);
-	float targetLum = AsymmetricToneLuma(lum, shadowContrast, highlightGain, shadowDepth);
+	float targetLum = AsymmetricToneLuma(lum, shadowContrast, highlightGain, shadowDepth, darkFloor);
+	if (isModel && targetLum < lum && unitDarkProtection > 0.001) {
+		targetLum = mix(targetLum, lum, unitDarkProtection);
+	}
 	float scale = mix(targetLum / lum, 1.0, emitMask * 0.70);
 	lin *= scale;
 
