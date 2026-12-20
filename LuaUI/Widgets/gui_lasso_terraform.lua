@@ -91,9 +91,11 @@ local Grid = 16 -- grid size, do not change without other changes.
 -- Epic Menu
 ---------------------------------
 local HOTKEY_PATH = 'Hotkeys/Construction'
+local MODE_TOGGLE_ACTION = 'epic_lasso_terraform_gui_mode_toggle'
+local ToggleMode -- defined after the terraform state it changes
 
 options_path = 'Settings/Interface/Building Placement'
-options_order = {'catlabel', 'structure_holdMouse', 'structure_altSelect', 'staticMouseTime', 'staticMouseThreshold', 'label_preset', 'text_hotkey_level', 'text_hotkey_raise'}
+options_order = {'catlabel', 'structure_holdMouse', 'structure_altSelect', 'staticMouseTime', 'staticMouseThreshold', 'mode_toggle', 'label_preset', 'text_hotkey_level', 'text_hotkey_raise'}
 options = {
 	catlabel = {
 		name = 'Build Height',
@@ -124,6 +126,18 @@ options = {
 		type = "number",
 		value = 20, min = 0, max = 400, step = 1,
 		desc = "Dragging the mouse more than this many pixels to start registering as a mouse movement.",
+	},
+	mode_toggle = {
+		name = 'Terraform Raise/Lower Toggle',
+		desc = 'Press while placing a terraform command to switch between normal, only raise and only lower.',
+		type = 'button',
+		hotkey = "Any+space",
+		bindWithAny = true,
+		bindMod = true,
+		path = HOTKEY_PATH,
+		OnChange = function(self)
+			ToggleMode()
+		end,
 	},
 	label_preset = {
 		type = 'label',
@@ -1909,26 +1923,12 @@ function widget:KeyRelease(key)
 	end
 end
 
-function widget:KeyPress(key, mods, isRepeat)
-	
-	if key == KEYSYMS.ESCAPE then
-		if drawingLasso or setHeight or drawingRamp or simpleDrawingRamp or drawingRectangle or placingRectangle then
-			completelyStopCommand()
-			return true
-		end
-	end
-	
-	if key == KEYSYMS.SPACE and (
-		(terraform_type == 1 and (setHeight or drawingLasso or placingRectangle or drawingRectangle)) or
+ToggleMode = function()
+	if (terraform_type == 1 and (setHeight or drawingLasso or placingRectangle or drawingRectangle)) or
 		(terraform_type == 2 and (setHeight or drawingLasso or placingRectangle or drawingRectangle)) or
 		(terraform_type == 3 and (drawingLasso or drawingRectangle)) or
 		(terraform_type == 4 and (setHeight or drawingRamp or simpleDrawingRamp or drawingRectangle)) or
-		(terraform_type == 5 and (drawingLasso or drawingRectangle))
-	) then
-		if isRepeat then
-			-- Space is also held to insert the command into the queue.
-			return true
-		end
+		(terraform_type == 5 and (drawingLasso or drawingRectangle)) then
 		volumeSelection = volumeSelection+1
 		if volumeSelection > 2 then
 			volumeSelection = 0
@@ -1936,15 +1936,31 @@ function widget:KeyPress(key, mods, isRepeat)
 		return true
 	end
 	
-	if key == KEYSYMS.SPACE and terraform_type == 6 then
-		if isRepeat then
-			return true
-		end
+	if terraform_type == 6 then
 		volumeSelection = volumeSelection+1
 		if volumeSelection > 1 then
 			volumeSelection = 0
 		end
 		return true
+	end
+end
+
+function widget:KeyPress(key, mods, isRepeat, label, unicode, scanCode, actions)
+	if key == KEYSYMS.ESCAPE then
+		if drawingLasso or setHeight or drawingRamp or simpleDrawingRamp or drawingRectangle or placingRectangle then
+			completelyStopCommand()
+			return true
+		end
+	end
+	
+	if isRepeat and actions then
+		-- The toggle key is also held, for example Space to insert at the front of the queue,
+		-- so key repeat does not reach the toggle action.
+		for i = 1, #actions do
+			if actions[i].command == MODE_TOGGLE_ACTION then
+				return true
+			end
+		end
 	end
 end
 
