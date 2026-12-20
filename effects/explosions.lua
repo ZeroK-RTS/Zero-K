@@ -276,7 +276,19 @@ local function MakeUnitDeathExplosion(tag, s, flashSize, flashTTL, flashAlpha, c
 
 	-- Beat 0 (delay = 0): crisp white-gold ignition flash, radial spikes, fast initial sparks
 	local def = {
-		groundflash = oldGroundFlashes[tag],
+		usedefaultexplosions = false,
+		groundflash = {
+			circlealpha        = withRing and circleAlpha or 0,
+			circlegrowth       = withRing and circleGrowth or 0,
+			flashalpha         = flashAlpha * 0.45,
+			flashsize          = flashSize * 0.85,
+			ttl                = withRing and flashTTL or math.max(4, math.floor(flashTTL * 0.75)),
+			color = {
+				[1]  = 1.0,
+				[2]  = 0.66,
+				[3]  = 0.24,
+			},
+		},
 		coreflash = {
 			air                = true,
 			class              = [[CSimpleParticleSystem]],
