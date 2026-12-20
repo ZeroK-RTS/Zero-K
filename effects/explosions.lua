@@ -71,6 +71,69 @@
 -- flashnuke768
 -- flashsmallunitex
 
+local oldGroundFlashes = {
+	medbldg = {
+		circlealpha        = 2.1,
+		circlegrowth       = 6,
+		flashalpha         = 1.8,
+		flashsize          = 134,
+		ttl                = 15,
+		color = {
+			[1]  = 1,
+			[2]  = 0.89999997615814,
+			[3]  = 0.60000002384186,
+		},
+	},
+	smlbldg = {
+		circlealpha        = 0.8,
+		circlegrowth       = 4.8,
+		flashalpha         = 1.3,
+		flashsize          = 128,
+		ttl                = 14,
+		color = {
+			[1]  = 1,
+			[2]  = 0.89999997615814,
+			[3]  = 0.60000002384186,
+		},
+	},
+	bigunit = {
+		circlealpha        = 1,
+		circlegrowth       = 5.5,
+		flashalpha         = 2,
+		flashsize          = 68,
+		ttl                = 7,
+		color = {
+			[1]  = 1,
+			[2]  = 0.89999997615814,
+			[3]  = 0.60000002384186,
+		},
+	},
+	bigbldg = {
+		circlealpha        = 2.2,
+		circlegrowth       = 11,
+		flashalpha         = 2.3,
+		flashsize          = 144,
+		ttl                = 11,
+		color = {
+			[1]  = 1,
+			[2]  = 0.89999997615814,
+			[3]  = 0.60000002384186,
+		},
+	},
+	smlunit = {
+		circlealpha        = 1,
+		circlegrowth       = 4.8,
+		flashalpha         = 1.3,
+		flashsize          = 60,
+		ttl                = 6,
+		color = {
+			[1]  = 1,
+			[2]  = 0.89999997615814,
+			[3]  = 0.60000002384186,
+		},
+	},
+}
+
 local function MakeUnitDeathExplosionSubCEGs(subDefs, tag, s)
 	local fbCount    = math.max(3, math.floor(7 * s + 0.5))
 	local smCount    = math.max(3, math.floor(7 * s + 0.5))
@@ -157,8 +220,8 @@ local function MakeUnitDeathExplosionSubCEGs(subDefs, tag, s)
 				emitvector         = [[0, 1, 0]],
 				gravity            = [[0, 0.055, 0]],
 				numparticles       = smCount,
-				particlelife       = math.floor(28 + 12 * s),
-				particlelifespread = math.floor(14 + 6 * s),
+				particlelife       = math.floor(28 + 8 * s),
+				particlelifespread = math.floor(14 + 3 * s),
 				particlesize       = 10 * s,
 				particlesizespread = 5 * s,
 				particlespeed      = 1.0 * s,
@@ -187,8 +250,8 @@ local function MakeUnitDeathExplosionSubCEGs(subDefs, tag, s)
 				numparticles       = dirtCount,
 				particlelife       = math.floor(18 + 6 * s),
 				particlelifespread = 8,
-				particlesize       = 6.0 * s,
-				particlesizespread = 3.0 * s,
+				particlesize       = 5.0 * s,
+				particlesizespread = 2.0 * s,
 				particlespeed      = 2.4 * s,
 				particlespeedspread = 3.0 * s,
 				pos                = [[-4 r8, 2, -4 r8]],
@@ -213,19 +276,7 @@ local function MakeUnitDeathExplosion(tag, s, flashSize, flashTTL, flashAlpha, c
 
 	-- Beat 0 (delay = 0): crisp white-gold ignition flash, radial spikes, fast initial sparks
 	local def = {
-		usedefaultexplosions = false,
-		groundflash = {
-			circlealpha        = withRing and circleAlpha or 0,
-			circlegrowth       = withRing and circleGrowth or 0,
-			flashalpha         = flashAlpha * 0.45,
-			flashsize          = flashSize * 0.85,
-			ttl                = withRing and flashTTL or math.max(4, math.floor(flashTTL * 0.75)),
-			color = {
-				[1]  = 1.0,
-				[2]  = 0.66,
-				[3]  = 0.24,
-			},
-		},
+		groundflash = oldGroundFlashes[tag],
 		coreflash = {
 			air                = true,
 			class              = [[CSimpleParticleSystem]],
@@ -260,13 +311,13 @@ local function MakeUnitDeathExplosion(tag, s, flashSize, flashTTL, flashAlpha, c
 			ground             = true,
 			water              = true,
 			properties = {
-				airdrag            = 0.95,
+				airdrag            = 0.92,
 				colormap           = [[1.0 0.96 0.72 0.01   1.0 0.56 0.16 0.01   0.75 0.22 0.04 0.01   0 0 0 0]],
 				directional        = true,
 				emitrot            = 8,
 				emitrotspread      = 72,
 				emitvector         = [[0, 1, 0]],
-				gravity            = [[0, -0.22, 0]],
+				gravity            = [[0, -0.25, 0]],
 				numparticles       = sparkCount,
 				particlelife       = math.floor(14 + 5 * s),
 				particlelifespread = math.floor(8 + 4 * s),
