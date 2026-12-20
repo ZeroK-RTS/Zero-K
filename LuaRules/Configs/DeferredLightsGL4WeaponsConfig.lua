@@ -218,6 +218,38 @@ explosionLightsNames.staticnuke_crblmssl = GetLightClass("Explosion", nil, "Plan
 	lensflare = 4,
 })
 
+-- Unit & building death explosion dynamic lights (replaces flat 2D groundflash brightness with real 3D lighting)
+local function MakeDeathExplosionLight(sizeKey, alpha, life, sustain, flare, yOffset)
+	local light = GetLightClass("Explosion", nil, sizeKey, {
+		diry = 0,
+		theta = 1,
+		r = 2.0,
+		g = 1.45,
+		b = 0.72,
+		a = alpha,
+		color2r = 0.95,
+		color2g = 0.42,
+		color2b = 0.12,
+		colortime = 0.12,
+		modelfactor = 0.45,
+		specular = 0.45,
+		scattering = 0.35,
+		lensflare = flare,
+		lifetime = life,
+		sustain = sustain,
+		selfshadowing = 4,
+	})
+	light.yOffset = yOffset
+	return light
+end
+
+explosionLightsNames.small_unitex      = MakeDeathExplosionLight("Tiny",        0.42, 10, 2, 0.3, 12)
+explosionLightsNames.big_unitex        = MakeDeathExplosionLight("Small",       0.62, 14, 3, 0.7, 16)
+explosionLightsNames.big_unit          = MakeDeathExplosionLight("SmallMedium", 0.72, 17, 4, 1.0, 20)
+explosionLightsNames.small_buildingex  = MakeDeathExplosionLight("Smallish",    0.62, 15, 3, 0.8, 16)
+explosionLightsNames.medium_buildingex = MakeDeathExplosionLight("Medium",      0.75, 18, 4, 1.1, 22)
+explosionLightsNames.fac_plateex       = explosionLightsNames.medium_buildingex
+
 for name, params in pairs(explosionLightsNames) do
 	if WeaponDefNames[name] then
 		explosionLights[WeaponDefNames[name].id] = params
