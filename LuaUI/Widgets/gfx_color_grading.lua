@@ -279,16 +279,6 @@ local function SetParam(key, value)
 	end
 end
 
-local function FormatLuaSnippet()
-	local lines = { "{" }
-	for i = 1, #PARAM_SPECS do
-		local spec = PARAM_SPECS[i]
-		lines[#lines + 1] = string.format("\t%-18s = %.2f,", spec.key, cfg[spec.key] or 0)
-	end
-	lines[#lines + 1] = "}"
-	return table.concat(lines, "\n")
-end
-
 --------------------------------------------------------------------------------
 -- Menu Options (Settings -> Graphics -> Effects -> Color Grading)
 --------------------------------------------------------------------------------
@@ -324,6 +314,7 @@ for i = 1, #PARAM_SPECS do
 		min   = spec.min,
 		max   = spec.max,
 		step  = spec.step,
+		advanced = true,
 		noHotkey = true,
 		update_on_the_fly = true,
 		tooltipFunction = function(self)
@@ -368,25 +359,6 @@ function widget:Initialize()
 
 	cfgEnabled = (cfgPreset ~= PRESET_OFF)
 
-	-- Shared API for LuaUI/Widgets/dbg_color_grading_tuner.lua
-	WG.ColorGrading = {
-		PARAM_SPECS     = PARAM_SPECS,
-		PRESET_OFF      = PRESET_OFF,
-		PRESET_BALANCED = PRESET_BALANCED,
-		PRESET_STRONG   = PRESET_STRONG,
-		PRESET_CUSTOM   = PRESET_CUSTOM,
-		GetState = function()
-			return {
-				enabled = cfgEnabled,
-				preset  = cfgPreset,
-				params  = CopyTable(cfg),
-			}
-		end,
-		ApplyPreset      = ApplyPreset,
-		SetParam         = SetParam,
-		FormatLuaSnippet = FormatLuaSnippet,
-	}
-
 	if cfgEnabled then
 		if not EnableRendering() then
 			widget:Shutdown()
@@ -407,7 +379,6 @@ end
 
 function widget:Shutdown()
 	initialized = false
-	WG.ColorGrading = nil
 	DeleteTextures()
 	if gradeShader then
 		gradeShader:Finalize()
