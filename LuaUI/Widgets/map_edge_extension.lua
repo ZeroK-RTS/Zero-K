@@ -55,11 +55,11 @@ end
 --------------------------------------------------------------------------------
 
 local function ResetWidget()
-	if dList and not drawingEnabled then
+	if dList then
 		gl.DeleteList(dList)
 		dList = nil
 	end
-	if mirrorShader and not drawingEnabled then
+	if mirrorShader and (options.useShader.value or not drawingEnabled) then
 		gl.DeleteShader(mirrorShader)
 		mirrorShader = nil
 	end
@@ -484,8 +484,9 @@ local function Initialize()
 	widgetHandler:RemoveCallIn("Update")
 end
 
+local heightmapReady = false
 function widget:Initialize()
-	if Spring.GetGameRulesParam("waterLevelModifier") or Spring.GetGameRulesParam("mapgen_enabled") then
+	if not heightmapReady and (Spring.GetGameRulesParam("waterLevelModifier") or Spring.GetGameRulesParam("mapgen_enabled")) then
 		return
 	end
 	Initialize()
@@ -497,6 +498,7 @@ function widget:Update()
 		firstUpdate = false
 		return
 	end
+	heightmapReady = true
 	Initialize()
 end
 

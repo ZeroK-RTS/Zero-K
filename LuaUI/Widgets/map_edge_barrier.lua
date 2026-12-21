@@ -210,8 +210,9 @@ local function Initialize()
 	widgetHandler:RemoveCallIn("Update")
 end
 
+local heightmapReady = false
 function widget:Initialize()
-	if Spring.GetGameRulesParam("waterLevelModifier") or Spring.GetGameRulesParam("mapgen_enabled") then
+	if not heightmapReady and (Spring.GetGameRulesParam("waterLevelModifier") or Spring.GetGameRulesParam("mapgen_enabled")) then
 		return
 	end
 	Initialize()
@@ -223,6 +224,7 @@ function widget:Update()
 		firstUpdate = false
 		return
 	end
+	heightmapReady = true
 	Initialize()
 end
 
@@ -231,7 +233,7 @@ function widget:Shutdown()
 end
 
 local function DrawWorldFunc()
-  if (not island) or options.drawForIslands.value then
+  if dListWall and ((not island) or options.drawForIslands.value) then
       gl.DepthTest(GL.LEQUAL)
       gl.CallList(dListWall)
       gl.DepthTest(false)
