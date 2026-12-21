@@ -31,6 +31,8 @@ local spGetMyAllyTeamID     = Spring.GetMyAllyTeamID
 local spAreTeamsAllied      = Spring.AreTeamsAllied
 local spIsUnitAllied        = Spring.IsUnitAllied
 local spIsUnitInLos         = Spring.IsUnitInLos
+local spGetTimer            = Spring.GetTimer
+local spDiffTimers          = Spring.DiffTimers
 
 local glDepthTest      = gl.DepthTest
 local glDepthMask      = gl.DepthMask
@@ -110,7 +112,7 @@ local textureColors = {}
 local hideIcons = {}
 local pulseIcons = {}
 
-local updateTime, iconFade = 0, 0
+local startTimer = spGetTimer()
 
 WG.icons = {}
 
@@ -158,7 +160,6 @@ layout(std140, binding = 1) readonly buffer UniformsBuffer {
 
 uniform float iconSize;
 uniform float yBaseOffset;
-uniform float iconFade;
 uniform int drawFlagMask;
 
 out DataVS {
@@ -189,6 +190,7 @@ void main()
 	gl_Position = cameraViewProj * vec4(worldPos, 1.0);
 	vUV = cornerUV.zw;
 	if (iconGeom.z > 0.5) {
+		float iconFade = min(abs(mod(timeInfo.y * 30.0, 60.0) - 20.0) / 20.0, 1.0);
 		vColor = vec4(1.0, 1.0, 1.0, iconFade);
 	} else {
 		vColor = iconColor;
@@ -417,7 +419,6 @@ local function InitGL4()
 		uniformFloat = {
 			iconSize = iconsize,
 			yBaseOffset = -5.0,
-			iconFade = 1.0,
 		},
 	}, "UnitIconsShader GL4")
 
@@ -702,6 +703,8 @@ local function DrawWorldFuncLegacy()
 		return -- avoid unnecessary GL calls
 	end
 
+	local iconFade = min(abs(((spDiffTimers(spGetTimer(), startTimer) * 30) % 60) - 20) / 20, 1)
+
 	gl.Color(1,1,1,1)
 	glDepthMask(true)
 	glDepthTest(true)
@@ -799,7 +802,6 @@ local function DrawWorldFuncGL4(isRefraction)
 	iconShader:Activate()
 	iconShader:SetUniform("iconSize", iconsize)
 	iconShader:SetUniform("yBaseOffset", forRadarIcons and -5.0 or -9.0)
-	iconShader:SetUniform("iconFade", iconFade)
 	-- SO_OPAQUE_FLAG (1) | SO_ALPHAF_FLAG (2) | SO_REFRAC_FLAG (8) | SO_DRICON_FLAG (128)
 	local mask
 	if forRadarIcons then
@@ -836,11 +838,6 @@ function widget:DrawWorldRefraction()
 	else
 		DrawWorldFuncLegacy()
 	end
-end
-
-function widget:Update(dt)
-	updateTime = (updateTime + dt)%2
-	iconFade = min(abs(((updateTime*30) % 60) - 20) / 20, 1 )
 end
 
 function widget:Initialize()
