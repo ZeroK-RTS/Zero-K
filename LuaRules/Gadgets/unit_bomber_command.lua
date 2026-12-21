@@ -624,12 +624,6 @@ function gadget:GameFrame(n)
 					if spotCount>0 then
 						local padPiece = airpadsData[padID].emptySpot[spotCount]
 						table.remove(airpadsData[padID].emptySpot) --remove used spot
-						if Spring.Utilities.GetUnitRepeat(bomberID) then
-							cmdIgnoreSelf = true
-							-- InsertCommand(bomberID, 99999, CMD_REARM, {targetPad})
-							spGiveOrderToUnit(bomberID, CMD_INSERT, {-1, CMD_REARM, CMD_OPT_SHIFT + CMD_OPT_INTERNAL, targetPad}, CMD_OPT_ALT) --Internal to avoid repeat
-							cmdIgnoreSelf = false
-						end
 						if GG.SendBomberToPad then
 							GG.SendBomberToPad(bomberID, padID, padPiece)
 						end
