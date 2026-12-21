@@ -269,10 +269,6 @@ local function MakeProbe(lines, statistic, graphLength, generalHistory, totalTim
 			local line = lines[i]
 			local value = line.values[index]
 			local text = labelScaleFunc[statistic] and labelScaleFunc[statistic](value) or numFormat(value)
-			local exact = tostring(labelScaleFunc[statistic] and math.exp(value) or value)
-			if text ~= exact then
-				text = text .. " (" .. exact .. ")"
-			end
 			line.label:SetCaption(line.name .. ": " .. text)
 			local column = math.floor((i - 1)/rows) + 1
 			columnWidths[column] = math.max(columnWidths[column] or 0, line.label.font:GetTextWidth(line.label.caption, 13) + 8)
