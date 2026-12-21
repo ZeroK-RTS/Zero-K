@@ -1,0 +1,148 @@
+name: Lua Lint
+
+on:
+  pull_request:
+    paths:
+      - "**.lua"
+      - ".luacheckrc"
+      - ".github/workflows/lint.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  luacheck:
+    name: Lua 5.1 syntax & luacheck (changed lines)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Only fetch Lua files and luacheck config, skipping game art/audio assets.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.luacheckrc
+            *.lua
+
+      - uses: leafo/gh-actions-lua@v10
+        with:
+          luaVersion: "5.1"
+
+      - uses: leafo/gh-actions-luarocks@v4
+
+      - name: Install luacheck 1.2.0
+        run: luarocks install luacheck 1.2.0
+
+      - uses: reviewdog/action-setup@v1
+        with:
+          reviewdog_version: v0.20.3
+
+      - name: Run Lua 5.1 syntax check and luacheck on changed lines
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          # Always validate that .luacheckrc itself loads cleanly, even on PRs
+          # that only edit .luacheckrc or this workflow.
+          set +e
+          luacheck --codes --formatter plain modinfo.lua > /dev/null 2> config_check.err
+          config_status=$?
+          set -e
+          if [ -s config_check.err ]; then
+            echo "Failed to load .luacheckrc:" >&2
+            cat config_check.err >&2
+            exit "${config_status:-1}"
+          fi
+
+          # GitHub builds refs/pull/N/merge against current master, while
+          # github.event.pull_request.base.sha may be older. Parent 1 of the
+          # merge commit is the exact base this merge was built against.
+          parents=$(git cat-file commit HEAD | awk '/^parent /{print $2}')
+          if [ "$(printf '%s\n' "$parents" | grep -c .)" -eq 2 ]; then
+            BASE_SHA=$(printf '%s\n' "$parents" | head -1)
+            echo "Base is $BASE_SHA (parent 1 of merge commit)."
+          fi
+
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+
+          # Zero-K tracks 200+ Lua files whose paths contain spaces, so keep
+          # the file list NUL-separated all the way into luac and luacheck.
+          git diff --name-only -z --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.lua' > changed.txt
+          if [ ! -s changed.txt ]; then
+            echo "No Lua files changed."
+            exit 0
+          fi
+
+          # luacheck's parser accepts Lua 5.2-5.4 syntax (e.g. //, <<, &, goto),
+          # whereas Spring/Recoil runs Lua 5.1. Check changed files with Lua 5.1 luac -p.
+          luac_status=0
+          : > luac.err
+          while IFS= read -r -d '' file; do
+            if ! luac -p "$file" 2>> luac.err; then
+              luac_status=1
+            fi
+          done < changed.txt
+          if [ "$luac_status" -ne 0 ]; then
+            cat luac.err >&2
+            {
+              echo "### Lua 5.1 syntax errors (\`luac -p\`)"
+              echo
+              echo '```'
+              head -c 4000 luac.err
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          set +e
+          xargs -0r luacheck --codes --formatter plain < changed.txt > luacheck.out 2> luacheck.err
+          luacheck_status=$?
+          set -e
+          cat luacheck.out
+          if [ -s luacheck.err ]; then
+            cat luacheck.err >&2
+          fi
+
+          # xargs collapses non-zero child exits into 123, so non-zero with
+          # empty stdout indicates a configuration or invocation failure.
+          if [ "$luacheck_status" -ne 0 ] && [ ! -s luacheck.out ]; then
+            echo "luacheck failed to run (exit $luacheck_status)" >&2
+            exit "$luacheck_status"
+          fi
+
+          # reviewdog's errorformat parser drops paths containing spaces, so
+          # pass structured rdjsonl instead.
+          jq -R -c 'capture("^(?<path>.+?):(?<line>[0-9]+):(?<col>[0-9]+): \\((?<code>[EW][0-9]+)\\) (?<msg>.*)$")
+                    | { message: .msg,
+                        code: { value: .code },
+                        location: { path: .path, range: { start: { line: (.line | tonumber), column: (.col | tonumber) } } },
+                        severity: (if .code | startswith("E") then "ERROR" else "WARNING" end) }' \
+            < luacheck.out > luacheck.rdjsonl
+
+          # The local reporter needs no write token, so fork PRs work identically.
+          # -filter-mode=added ensures pre-existing warnings in touched files do not fail the PR.
+          set +e
+          reviewdog \
+            -f=rdjsonl \
+            -diff="git diff $BASE_SHA HEAD -- '*.lua'" \
+            -reporter=local \
+            -filter-mode=added \
+            -fail-level=any \
+            < luacheck.rdjsonl > reviewdog.out 2>&1
+          reviewdog_status=$?
+          set -e
+          cat reviewdog.out
+
+          if [ "$reviewdog_status" -ne 0 ] && [ -s reviewdog.out ]; then
+            {
+              echo "### Luacheck findings on added lines"
+              echo
+              echo '```'
+              head -c 8000 reviewdog.out
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$luac_status" -ne 0 ] || [ "$reviewdog_status" -ne 0 ]; then
+            exit 1
+          fi
