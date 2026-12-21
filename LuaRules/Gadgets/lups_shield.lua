@@ -376,6 +376,33 @@ function gadget:GameFrame(n)
 	end
 end
 
+local function ShieldHexCmd(cmd, line, words, playerID)
+	if playerID ~= Spring.GetMyPlayerID() then
+		return
+	end
+	local sub = (words and words[1]) or ""
+	if sub == "set" then
+		local key = words[2]
+		local val = tonumber(words[3])
+		if key and val then
+			GG.ShieldHexOverrides = GG.ShieldHexOverrides or {}
+			GG.ShieldHexOverrides[key] = val
+			if GG.SetShieldHexParam then
+				GG.SetShieldHexParam(key, val)
+			end
+		end
+	elseif sub == "reset" then
+		GG.ShieldHexOverrides = nil
+		if GG.ResetShieldHexParams then
+			GG.ResetShieldHexParams()
+		end
+	elseif sub == "dump" then
+		if GG.DumpShieldHexParams then
+			GG.DumpShieldHexParams()
+		end
+	end
+end
+
 function gadget:Initialize(n)
 	if (not Lups) then
 		Lups = GG.Lups
@@ -390,6 +417,7 @@ function gadget:Initialize(n)
 		gadgetHandler:AddSyncAction("AddShieldHitDataHandler", AddShieldHitData)
 		GG.GetShieldHitPositions = GetShieldHitPositions
 	end
+	gadgetHandler:AddChatAction("shieldhex", ShieldHexCmd)
 
 	local allUnits = Spring.GetAllUnits()
 	for i = 1, #allUnits do
@@ -400,6 +428,7 @@ function gadget:Initialize(n)
 end
 
 function gadget:Shutdown()
+	gadgetHandler:RemoveChatAction("shieldhex")
 	if highEnoughQuality then
 		gadgetHandler:RemoveSyncAction("AddShieldHitDataHandler", AddShieldHitData)
 		GG.GetShieldHitPositions = nil
