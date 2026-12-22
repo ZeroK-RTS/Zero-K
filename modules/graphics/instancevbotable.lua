@@ -1,3 +1,5 @@
+local vboReport = VFS.Include("modules/graphics/instancevboreport.lua")
+
 local GL_BUFFER = 0x82E0
 local gldebugannotations = (Spring.GetConfigInt("gldebugannotations") == 1)
 --Spring.Echo("gldebugannotations", gldebugannotations)
@@ -495,7 +497,7 @@ local function resizeInstanceVBOTable(iT)
 				--Spring.Echo("Resize:",currentInstanceID, iT.indextoUnitID[i] )
 				invalidcount = invalidcount + 1
 			else
-				Spring.Echo("Warning: Found invalid unit/featureID", objectID, "at", i, "while resizing", iT.myName)
+				vboReport(iT, "resizeInstanceVBOTable", "staleObject", iT.indextoInstanceID[i], objectID, nil, "at index " .. i, "Removed from the table.")
 			end
 		end
 
@@ -562,14 +564,7 @@ local function pushElementInstance(iT, thisInstance, instanceID, updateExisting,
 	-- unitID: if given, it will store then unitID corresponding to this instance, and will try to update the InstanceDataFromUnitIDs for this unit
 	-- returns: the index of the instanceID in the table on success, else nil
 	if #thisInstance ~= iT.instanceStep then
-		Spring.Echo(
-			"Trying to upload an oddly sized instance into",
-			iT.myName,
-			#thisInstance,
-			"instead of ",
-			iT.instanceStep
-		)
-		BAR.Debug.TraceFullEcho(20, 20, 20, "pushElementInstance Failure:" .. iT.myName)
+		vboReport(iT, "pushElementInstance", "wrongSize", instanceID, unitID, nil, "got " .. #thisInstance .. " values, the layout needs " .. iT.instanceStep, "Added anyway.")
 	end
 	local iTusedElements = iT.usedElements
 	local iTStep = iT.instanceStep
@@ -593,7 +588,7 @@ local function pushElementInstance(iT, thisInstance, instanceID, updateExisting,
 		iT.indextoInstanceID[thisInstanceIndex] = instanceID
 	else -- pre-existing ID, update or bail
 		if updateExisting == nil then
-			Spring.Echo("Tried to add existing element to an instanceTable", iT.myName, instanceID)
+			vboReport(iT, "pushElementInstance", "duplicate", instanceID, unitID, nil, nil, "Not added.")
 			return nil
 		else
 			endOffset = (thisInstanceIndex - 1) * iTStep
@@ -612,9 +607,8 @@ local function pushElementInstance(iT, thisInstance, instanceID, updateExisting,
 			isvalidid = Spring.ValidUnitID(unitID)
 		end
 		if isvalidid == false then
-			Spring.Echo("Error: Attempted to push an invalid unit/featureID", unitID, "into", iT.myName)
+			vboReport(iT, "pushElementInstance", "invalidObject", instanceID, unitID, nil, nil, "Added anyway, without upload; the table is left dirty.")
 			noUpload = true
-			BAR.Debug.TraceFullEcho(20, 20, 20, "invalid unit/featureID in " .. iT.myName)
 		end
 		iT.indextoUnitID[thisInstanceIndex] = unitID
 	end
@@ -650,23 +644,16 @@ local function popElementInstance(iT, instanceID, noUpload)
 	-- noUpload: prevent the VBO from being uploaded, if you feel like you are going to do a lot of ops and wish to manually upload when done instead
 	-- returns nil on failure, the the index of the element on success
 	if instanceID == nil then
-		Spring.Echo("Tried to remove element with nil instanceID from instanceTable " .. iT.myName)
+		vboReport(iT, "popElementInstance", "nilInstanceID", instanceID, nil, nil, nil, "Nothing removed.")
 		return nil
 	end
 
 	if iT.instanceIDtoIndex[instanceID] == nil then -- if key is instanceID yet does not exist, then warn and bail
-		Spring.Echo(
-			"Tried to remove element ",
-			instanceID,
-			"From instanceTable",
-			iT.myName,
-			"but it does not exist in it"
-		)
-		BAR.Debug.TraceFullEcho(10, 10, 3, iT.myName)
+		vboReport(iT, "popElementInstance", "notFound", instanceID, nil, nil, nil, "Nothing removed.")
 		return nil
 	end
 	if iT.usedElements == 0 then -- Dont remove the last element
-		Spring.Echo("Tried to remove element ", instanceID, "From instanceTable", iT.myName, "but it should be empty")
+		vboReport(iT, "popElementInstance", "empty", instanceID, nil, nil, nil, "Nothing removed.")
 		return nil
 	end
 
@@ -697,10 +684,7 @@ local function popElementInstance(iT, instanceID, noUpload)
 	else
 		local lastElementInstanceID = iT.indextoInstanceID[lastElementIndex]
 		if lastElementInstanceID == nil then --
-			Spring.Echo(
-				"We somehow have a nil element at the back of the array, which is completely invalid, probably about to crash",
-				iT.myName
-			)
+			vboReport(iT, "popElementInstance", "brokenTail", instanceID, nil, nil, "last element index " .. lastElementIndex, "A Lua error follows.")
 			dbgt(iT.instanceIDtoIndex, "instanceIDtoIndex")
 			dbgt(iT.indextoInstanceID, "indextoInstanceID")
 			dbgt(iT.indextoUnitID, "indextoUnitID")
@@ -730,10 +714,7 @@ local function popElementInstance(iT, instanceID, noUpload)
 			--Spring.Echo("popElementInstance,unitID, iT.unitIDattribID, thisInstanceIndex",unitID, iT.unitIDattribID, oldElementIndex)
 			local popunitID = iT.indextoUnitID[lastElementIndex]
 			if popunitID == nil then
-				Spring.Echo(
-					"TODO: what the f is happening here?, how the f could we have popped a nil from the back of?",
-					iT.myName
-				) -- TODO TODO
+				vboReport(iT, "popElementInstance", "missingObject", lastElementInstanceID, nil, nil, "found while removing instanceID " .. tostring(instanceID))
 			end
 
 			if iT.debugZombies then
@@ -747,17 +728,7 @@ local function popElementInstance(iT, instanceID, noUpload)
 					if iT.lastpopgameframe ~= gf then -- New gameframe
 						iT.lastpopgameframe = gf
 						if iT.numZombies and iT.numZombies > 0 then -- WE HAVE ZOMBIES AAAAARGH
-							local s = "Warning: We have "
-								.. tostring(iT.numZombies)
-								.. " zombie units left over in "
-								.. iT.myName
-							for zombie, gf in pairs(iT.zombies) do
-								s = s .. " " .. tostring(zombie) .. "/" .. tostring(gf)
-								Spring.Echo("ZOMBIE instanceID", zombie, "gf", gf)
-								--Spring.SendCommands({"pause 1"})
-								BAR.Debug.TraceFullEcho(nil, nil, nil, iT.myName)
-							end
-							Spring.Echo(s)
+							vboReport(iT, "popElementInstance", "zombies", instanceID, lastElementInstanceID, nil, iT.zombies, "They stay in the table.")
 							iT.zombies = {}
 							iT.numZombies = 0
 						end
@@ -818,7 +789,7 @@ local function getElementInstanceData(iT, instanceID, cacheTable)
 	-- instanceID: an optional key given to the item, so it can be easily removed by reference, defaults to the index of the instance in the buffer (1 based)
 	local instanceIndex = iT.instanceIDtoIndex[instanceID]
 	if instanceIndex == nil then
-		Spring.Echo("Tried to getElementInstanceData from", iT.myName, instanceID, "but it does not exist")
+		vboReport(iT, "getElementInstanceData", "notFound", instanceID, nil, nil, nil, "Returned nil.")
 		return nil
 	end
 	local iData = cacheTable or {}

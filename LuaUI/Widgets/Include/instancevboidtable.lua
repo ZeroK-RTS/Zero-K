@@ -1,3 +1,5 @@
+local vboReport = VFS.Include("modules/graphics/instancevboreport.lua")
+
 local function makeInstanceVBOTable(layout, maxElements, myName, objectTypeAttribID, objecttype)
 	-- layout: this must be an array of tables with at least the following specified: {{id = 1, name = 'optional', size = 4}}
 	-- maxElements: will be dynamic anyway, but defaults to 64
@@ -166,7 +168,7 @@ local function resizeInstanceVBOTable(iT)
 		if objecttype == "unitID" then
 			-- Sanity check for unitIDs
 			if Spring.ValidUnitID(unitID) ~= true then
-				Spring.Echo("Invalid unitID",unitID, "at", i, "during resizing", iT.myName)
+				vboReport(iT, "resizeInstanceVBOTable", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It still exists but is out of sight, and stays in the table.")
 			else
 				iT.instanceVBO:InstanceDataFromUnitIDs(unitID, iT.objectTypeAttribID, i-1)
 			end
@@ -176,7 +178,7 @@ local function resizeInstanceVBOTable(iT)
 			iT.VAO:AddUnitDefsToSubmission(unitID)
 		elseif objecttype == "featureID" then
 			if Spring.ValidFeatureID(unitID) ~= true then
-				Spring.Echo("Invalid featureID",unitID, "at", i, "during resizing", iT.myName)
+				vboReport(iT, "resizeInstanceVBOTable", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It still exists but is out of sight, and stays in the table.")
 			else
 				iT.instanceVBO:InstanceDataFromFeatureIDs(unitID, iT.objectTypeAttribID, i-1)
 			end
@@ -212,12 +214,12 @@ local function pushElementInstance(iT,thisInstance, instanceID, updateExisting, 
 		(objecttype == "featureID" and (Spring.ValidFeatureID(unitID) == false)) or
 		(objecttype == "unitDefID" and (UnitDefs[unitID] == nil)) or
 		(objecttype == "featureDefID" and (FeatureDefs[unitID] == nil)) then
-		Spring.Echo("Tried to push invalid",objecttype,unitID,"into", iT.myName,"with instanceID", instanceID, "returning nil")
+		vboReport(iT, "pushElementInstance", "invalidObject", instanceID, unitID, objecttype, nil, "Not added.")
 		return nil
 	end
 
 	if #thisInstance ~= iT.instanceStep then
-		Spring.Echo("Trying to upload an oddly sized instance into",iT.myName, #thisInstance, "instead of ",iT.instanceStep)
+		vboReport(iT, "pushElementInstance", "wrongSize", instanceID, unitID, objecttype, "got " .. #thisInstance .. " values, the layout needs " .. iT.instanceStep, "Added anyway.")
 	end
 	local iTusedElements = iT.usedElements
 	local iTStep		= iT.instanceStep
@@ -240,7 +242,7 @@ local function pushElementInstance(iT,thisInstance, instanceID, updateExisting, 
 		isnewid = true
 	else -- pre-existing ID, update or bail
 		if updateExisting == nil then
-			Spring.Echo("Tried to add existing element to an instanceTable",iT.myName, instanceID)
+			vboReport(iT, "pushElementInstance", "duplicate", instanceID, unitID, objecttype, nil, "Not added.")
 			return nil
 		else
 			endOffset = (thisInstanceIndex - 1) * iTStep
@@ -294,11 +296,11 @@ local function popElementInstance(iT, instanceID, noUpload)
 	if instanceID == nil then instanceID = iT.usedElements	end
 
 	if iT.instanceIDtoIndex[instanceID] == nil then -- if key is instanceID yet does not exist, then warn and bail
-		Spring.Echo("Tried to remove element ",instanceID,'From instanceTable', iT.myName, 'but it does not exist in it')
+		vboReport(iT, "popElementInstance", "notFound", instanceID, nil, nil, nil, "Nothing removed.")
 		return nil
 	end
 	if iT.usedElements == 0 then -- Dont remove the last element
-		Spring.Echo("Tried to remove element ",instanceID,'From instanceTable', iT.myName, 'but it should be empty')
+		vboReport(iT, "popElementInstance", "empty", instanceID, nil, nil, nil, "Nothing removed.")
 		return nil
 	end
 
@@ -376,14 +378,7 @@ local function popElementInstance(iT, instanceID, noUpload)
 							end
 
 							if iT.numZombies and iT.numZombies > 0 then -- WE HAVE ZOMBIES AAAAARGH
-								--Error: validateInstanceVBOIDTable [string "LuaUI/'
-								local s = 'Error: popElementInstance [string "LuaUI/  We have ' .. tostring(iT.numZombies) .. " zombie units left over in " .. iT.myName .. " after removing:" .. tostring(instanceID) .. " zombies:"
-								for zombie, gf in pairs(iT.zombies) do
-									s = s .. " " .. tostring(zombie)
-									--Spring.SendCommands({"pause 1"})
-								end
-								Spring.Echo(s)
-								Spring.Debug.TraceFullEcho(nil,nil, nil, dbgt(iT.indextoUnitID), dbgt(iT.indextoInstanceID))
+								vboReport(iT, "popElementInstance", "zombies", instanceID, lastElementInstanceID, nil, iT.zombies, "They stay in the table.")
 								iT.zombies = {}
 								iT.numZombies = 0
 							end
@@ -435,8 +430,7 @@ local function popElementInstance(iT, instanceID, noUpload)
 								iT.numZombies = iT.numZombies + 1
 							end
 						else
-							Spring.Echo("Tried to pop back an invalid unitID ", myunitID, "from", iT.myName, "while removing instance", instanceID,". Ensure that you remove invalid units from your instance tables")
-							Spring.Debug.TraceFullEcho()
+							vboReport(iT, "popElementInstance", "staleObject", lastElementInstanceID, myunitID, objecttype, "found while removing instanceID " .. tostring(instanceID), "It stays in the table.")
 						end
 					end
 				elseif objecttype == "unitDefID" then
@@ -469,6 +463,7 @@ popDeletedObjects = function(iT)
 			exists = pcall(iT.instanceVBO.InstanceDataFromFeatureIDs, iT.instanceVBO, objectID, iT.objectTypeAttribID, i-1)
 		end
 		if not exists then
+			vboReport(iT, "popDeletedObjects", "staleObject", iT.indextoInstanceID[i], objectID, objecttype, "at index " .. i, "It no longer exists, so it was removed from the table.")
 			popElementInstance(iT, iT.indextoInstanceID[i])
 		end
 	end
@@ -555,7 +550,7 @@ local function uploadAllElements(iT)
 		if objecttype == "unitID" then
 			-- Sanity check for unitIDs
 			if Spring.ValidUnitID(unitID) ~= true then
-				Spring.Echo("Invalid unitID",unitID, "at", i, "during resizing", iT.myName)
+				vboReport(iT, "uploadAllElements", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It still exists but is out of sight, and stays in the table.")
 			else
 				iT.instanceVBO:InstanceDataFromUnitIDs(unitID, iT.objectTypeAttribID, i-1)
 			end
@@ -565,7 +560,7 @@ local function uploadAllElements(iT)
 			iT.VAO:AddUnitDefsToSubmission(unitID)
 		elseif objecttype == "featureID" then
 			if Spring.ValidFeatureID(unitID) ~= true then
-				Spring.Echo("Invalid featureID",unitID, "at", i, "during resizing", iT.myName)
+				vboReport(iT, "uploadAllElements", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It still exists but is out of sight, and stays in the table.")
 			else
 				iT.instanceVBO:InstanceDataFromFeatureIDs(unitID, iT.objectTypeAttribID, i-1)
 			end
