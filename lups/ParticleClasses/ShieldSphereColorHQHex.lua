@@ -73,6 +73,14 @@ local function DumpShieldHexParams()
 	Spring.Echo(table.concat(lines, "\n"))
 end
 
+local function GetShieldHexPopConfig()
+	local pEn  = cfgState.byKey.POP_ENABLED
+	local pDur = cfgState.byKey.POP_DURATION
+	local enabled  = (not pEn)  or (cfgState.arr[pEn.index]  >= 0.5)
+	local duration = (pDur and cfgState.arr[pDur.index]) or 0.65
+	return enabled, duration
+end
+
 -----------------------------------------------------------------------------------------------------------------
 -----------------------------------------------------------------------------------------------------------------
 
@@ -80,7 +88,7 @@ function ShieldSphereColorHQHexParticle.GetInfo()
 	return {
 		name		= "ShieldSphereColorHQHex",
 		backup		= "ShieldSphereColor", --// backup class, if this class doesn't work (old cards,ati's,etc.)
-		desc		= "High-quality linked hex forcefield shield dome with per-fragment Fresnel, seamless 3D hex lattice with ground conduction, hotspot-modulated pixel-bloom ground seam, curved glass reflection, per-fragment Air LOS clip, and per-allyTeam semi-fused GL_MAX stacking",
+		desc		= "High-quality linked hex forcefield shield dome with per-fragment Fresnel, seamless 3D hex lattice with ground conduction, hotspot-modulated pixel-bloom ground seam, static curved glass sheen, per-fragment Air LOS clip, and per-allyTeam semi-fused GL_MAX stacking",
 
 		layer		= -23, --// extreme simply z-ordering :x
 
@@ -106,6 +114,9 @@ ShieldSphereColorHQHexParticle.Default = {
 	startOfRechargeDelay = -999999,
 	isPlasma            = false,
 	noFuse              = false,
+	isPop               = false,
+	popStartSec         = 0,
+	popDuration         = 0.65,
 
 	colormap1	= { {0, 0, 0, 0} },
 	colormap2	= { {0, 0, 0, 0} },
@@ -160,6 +171,9 @@ local fuseState = {
 	countLoc = nil,
 	neighborsLoc = nil,
 	plasmaLoc = nil,
+	popLoc = nil,
+	sunDirLoc = nil,
+	getSun = gl.GetSun,
 	useFbo = false,
 	byAlly = {},
 	allyOrder = {},
@@ -171,6 +185,10 @@ local fuseState = {
 	getUnitViewPos = Spring.GetUnitViewPosition,
 	getUnitPos = Spring.GetUnitPosition,
 	getUnitMat = Spring.GetUnitTransformMatrix,
+	getUnitShieldState = Spring.GetUnitShieldState,
+	getUnitIsStunned = Spring.GetUnitIsStunned,
+	getUnitRulesParam = Spring.GetUnitRulesParam,
+	isSphereInView = Spring.IsSphereInView,
 	pushMatrix = gl.PushMatrix,
 	popMatrix = gl.PopMatrix,
 	translate = gl.Translate,
@@ -255,13 +273,20 @@ local function DrawQueuedShield(e, allyList, selfIdx)
 	gl.Uniform(color1Uniform, e.c1, e.c2, e.c3, e.c4)
 	gl.Uniform(shieldPosUniform, 0, 0, 0, 0)
 	gl.Uniform(shieldSizeUniform, e.size)
-	gl.UniformInt(unitIdUniform, e.unit)
+	gl.UniformInt(unitIdUniform, e.unit or 0)
 	if fuseState.plasmaLoc then
 		gl.Uniform(fuseState.plasmaLoc, e.isPlasma and 1.0 or 0.0, e.noiseVal or 0.0)
 	end
+	if fuseState.popLoc then
+		if e.popT and e.popT >= 0.0 then
+			gl.Uniform(fuseState.popLoc, e.impX or 0.0, e.impY or 1.0, e.impZ or 0.0, e.popT)
+		else
+			gl.Uniform(fuseState.popLoc, 0.0, 1.0, 0.0, -1.0)
+		end
+	end
 
 	if airLosState.maskLoc then
-		local maskEnemy = (not airLosState.fullView) and (e.unit ~= nil) and (e.allyKey ~= airLosState.myAllyTeam)
+		local maskEnemy = (not airLosState.fullView) and (e.allyKey ~= nil) and (e.allyKey >= 0) and (e.allyKey ~= airLosState.myAllyTeam)
 		gl.Uniform(airLosState.maskLoc, maskEnemy and 1.0 or 0.0)
 	end
 
@@ -457,6 +482,16 @@ function ShieldSphereColorHQHexParticle:EndDraw()
 			if cfgState.loc then
 				gl.UniformArray(cfgState.loc, 2, cfgState.arr)
 			end
+			if fuseState.sunDirLoc then
+				local sx, sy, sz
+				if fuseState.getSun then
+					sx, sy, sz = fuseState.getSun("pos")
+				end
+				if not sx or (sx == 0 and sy == 0 and sz == 0) then
+					sx, sy, sz = 0.45, 0.80, 0.38
+				end
+				gl.Uniform(fuseState.sunDirLoc, sx, sy, sz)
+			end
 
 			if deferredDepthOK then
 				gl.Texture(0, "$map_gbuffer_zvaltex")
@@ -465,8 +500,7 @@ function ShieldSphereColorHQHexParticle:EndDraw()
 			else
 				gl.Uniform(hasDepthUniform, 0.0)
 			end
-			gl.Texture(2, "$reflection")
-			gl.Texture(3, "$info:airlos")
+			gl.Texture(2, "$info:airlos")
 			if airLosState.invMapSizeLoc then
 				gl.Uniform(airLosState.invMapSizeLoc, airLosState.invMapX, airLosState.invMapZ)
 			end
@@ -483,7 +517,6 @@ function ShieldSphereColorHQHexParticle:EndDraw()
 				gl.Texture(1, false)
 			end
 			gl.Texture(2, false)
-			gl.Texture(3, false)
 			gl.Culling(false)
 
 			if fboState.active then
@@ -514,11 +547,94 @@ function ShieldSphereColorHQHexParticle:EndDraw()
 end
 
 function ShieldSphereColorHQHexParticle:Draw()
+	-- Freestanding directional shield pop tear particle (world-space, short-lived)
+	if self.isPop then
+		local nowSec = spGetGameSecondsInterpolated()
+		local dur = math.max(self.popDuration or 0.65, 0.05)
+		local popT = (nowSec - (self.popStartSec or nowSec)) / dur
+		if popT > 1.0 then
+			return
+		end
+		if popT < 0.0 then
+			popT = 0.0
+		end
+		local pos = self.pos
+		local cx, cy, cz = pos[1], pos[2], pos[3]
+		if not fuseState.isSphereInView(cx, cy, cz, self.size) then
+			return
+		end
+
+		local popBucket = 20000 + (self.popSerial or 0)
+		fuseState.poolUsed = fuseState.poolUsed + 1
+		local e = fuseState.pool[fuseState.poolUsed]
+		if not e then
+			e = {}
+			fuseState.pool[fuseState.poolUsed] = e
+		end
+
+		local col = self.popColor
+		local imp = self.impDir
+		e.cx = cx
+		e.cy = cy
+		e.cz = cz
+		e.size = self.size
+		e.unit = self.popSeedUnit or 0
+		e.allyKey = self.allyKey
+		e.inView = true
+		e.isPlasma = self.isPlasma
+		e.noFuse = true
+		e.c1 = col[1]
+		e.c2 = col[2]
+		e.c3 = col[3]
+		e.c4 = col[4]
+		e.noiseVal = self.isPlasma and ((self.popNoiseBase or 0.0) + math.min(popT / 0.30, 1.0) * 0.75) or 0.0
+		e.shieldSize = self.shieldSize
+		e.drawBackHQ = self.drawBackHQ
+		e.hitTable = nil
+		e.popT = popT
+		e.impX = imp[1]
+		e.impY = imp[2]
+		e.impZ = imp[3]
+
+		local list = fuseState.byAlly[popBucket]
+		if not list then
+			list = {}
+			fuseState.byAlly[popBucket] = list
+		end
+		if #list == 0 then
+			fuseState.allyOrder[#fuseState.allyOrder + 1] = popBucket
+		end
+		list[#list + 1] = e
+		return
+	end
+
+	-- Completely invisible when disabled, EMPed/disarmed, or at zero charge;
+	-- whenever operational and charge > 0, stay visible (smoothly fading back if a tear just cleared)
+	local recoverMult = 1.0
+	local shEnabled, shCharge = fuseState.getUnitShieldState(self.unit)
+	local stunnedOrInbuild = fuseState.getUnitIsStunned(self.unit)
+	local curCharge = shCharge or 0
+	if (not shEnabled) or stunnedOrInbuild or curCharge <= 0 or fuseState.getUnitRulesParam(self.unit, "att_shieldDisabled") == 1 then
+		return
+	end
+	if self.popHideUntil then
+		local nowSec = spGetGameSecondsInterpolated()
+		if nowSec < self.popHideUntil then
+			return
+		end
+		local fadeT = (nowSec - self.popHideUntil) / 0.35
+		if fadeT >= 1.0 then
+			self.popHideUntil = nil
+		else
+			recoverMult = fadeT * fadeT * (3.0 - 2.0 * fadeT)
+		end
+	end
+
 	-- Update Funnelweb / Odin disruption noise state every pass (even when frustum-culled)
 	local noiseVal = 0.0
 	if self.isPlasma then
 		if (self.rechargeDelay or 0) > 0 then
-			local hitTime = Spring.GetUnitRulesParam(self.unit, "shieldHitFrame") or -999999
+			local hitTime = fuseState.getUnitRulesParam(self.unit, "shieldHitFrame") or -999999
 			local currTime = Spring.GetGameFrame() + Spring.GetFrameTimeOffset()
 			local cooldown = hitTime + self.rechargeDelay * 30 - currTime
 			if cooldown > 0 and self.rechargeSpinupTime then
@@ -538,6 +654,7 @@ function ShieldSphereColorHQHexParticle:Draw()
 		end
 		noiseVal = noiseVal + (self.shieldNoise or 0)
 	end
+	self.lastNoiseVal = noiseVal
 
 	local ux, uy, uz = fuseState.getUnitViewPos(self.unit)
 	if not ux then
@@ -560,6 +677,7 @@ function ShieldSphereColorHQHexParticle:Draw()
 			cx, cy, cz = ux + px, uy + py, uz + pz
 		end
 	end
+	self.lastCx, self.lastCy, self.lastCz = cx, cy, cz
 
 	local inView = IsShieldSphereInView(self)
 	local allyKey = (self.unit and airLosState.getUnitAlly(self.unit)) or -1
@@ -583,18 +701,33 @@ function ShieldSphereColorHQHexParticle:Draw()
 	e.inView = inView
 	e.isPlasma = self.isPlasma
 	e.noFuse = self.noFuse
+	e.popT = nil
 
 	if inView then
+		-- Suppress GetShieldColor's unscaled 2-frame whole-dome hit flash (prevents rapid light fire like Glaive from blinking the entire dome)
+		local prevHitResp = self.hitResposeMult
+		self.hitResposeMult = 0
 		local col1 = GetShieldColor(self.unit, self)
+		self.hitResposeMult = prevHitResp
+
 		local c4 = col1[4]
-		-- Normalize high-alpha >10k shield colormaps (e.g. Funnelweb 0.80 -> 0.30) to match standard 0.22 opacity scale
+		-- Normalize high-alpha >10k shield colormaps (Funnelweb 0.80 -> 0.22 scale) and apply per-family brightness balance
 		if self.isPlasma and self.colormap1 and self.colormap1[1] and (self.colormap1[1][4] or 0) > 0.35 then
-			c4 = c4 * (0.22 / self.colormap1[1][4])
+			c4 = c4 * (0.22 / self.colormap1[1][4]) * 0.80
+		else
+			c4 = c4 * 0.90
+		end
+		local lc = self.lastColor
+		if not lc then
+			lc = { col1[1], col1[2], col1[3], c4 }
+			self.lastColor = lc
+		else
+			lc[1], lc[2], lc[3], lc[4] = col1[1], col1[2], col1[3], c4
 		end
 		e.c1 = col1[1]
 		e.c2 = col1[2]
 		e.c3 = col1[3]
-		e.c4 = c4
+		e.c4 = c4 * recoverMult
 		e.noiseVal = noiseVal
 		e.shieldSize = self.shieldSize
 		e.drawBackHQ = self.drawBackHQ
@@ -672,6 +805,8 @@ ____FS_CODE_DEFS_____
 	uniform float useFBO;
 	uniform float isBackPass;
 	uniform vec2 plasmaParams; // x = isPlasma (Funnelweb/Pavise, no hexes), y = disrupt noise level
+	uniform vec4 popParams;    // xyz = normalized fatal impact direction, w = popT (<0 intact, 0..1 tearing)
+	uniform vec3 sunDir;
 	uniform float uCfg[CFG_COUNT];
 
 	uniform vec4 color1;
@@ -686,7 +821,6 @@ ____FS_CODE_DEFS_____
 
 	uniform sampler2D mapDepthTex;
 	uniform sampler2D modelDepthTex;
-	uniform samplerCube reflectMap;
 	uniform sampler2D airLosTex;
 
 	#define PI 3.141592653589793
@@ -759,17 +893,53 @@ ____FS_CODE_DEFS_____
 		float edgeGlow;
 		float vert;
 		float cell;
+		float dCell;      // >= 0: cell intact, < 0: cell torn open (only populated when popParams.w >= 0)
+		float seamDist;   // UV distance to nearest exposed hex-tear edge
+		float seamDistPx; // screen-pixel distance to nearest exposed hex-tear edge
 	};
+
+	vec3 EnergyGlow(float intensity, vec3 hue) {
+		return vec3(1.0) - exp(-hue * max(intensity, 0.0));
+	}
+
+	vec3 CylUVToDir(vec2 uv, float nAround) {
+		float cellPerRad = nAround / (2.0 * PI);
+		float lon = (uv.x / nAround - 0.5) * (2.0 * PI);
+		float t   = clamp(uv.y / cellPerRad, -2.5, 2.5);
+		float e2t = exp(2.0 * t);
+		float y   = (e2t - 1.0) / (e2t + 1.0);
+		float rc  = sqrt(max(1.0 - y * y, 0.0));
+		return vec3(sin(lon) * rc, y, cos(lon) * rc);
+	}
+
+	vec3 CapUVToDir(vec2 uv, float capScale, float ySign) {
+		vec2 p = uv / capScale;
+		float r2 = dot(p, p);
+		float inv = 1.0 / (1.0 + r2);
+		return normalize(vec3(2.0 * p.x * inv, ySign * (1.0 - r2) * inv, 2.0 * p.y * inv));
+	}
+
+	float EvalCellTearVal(vec2 cellId, vec3 cellDir, float periodX, float jitterSpan, vec3 popDir) {
+		vec2 cid = cellId;
+		if (periodX > 0.5) {
+			cid.x = mod(floor(cid.x * 2.0 + 0.5), periodX * 2.0) * 0.5;
+		}
+		float cHash = hash21(cid);
+		float ang = acos(clamp(dot(cellDir, popDir), -1.0, 1.0));
+		return ang + (cHash - 0.5) * jitterSpan;
+	}
 
 	// Screen-pixel-crisp 2D honeycomb (identical fwidth line & 3x soft halo on both front & back faces)
 	// fwOverride > 0 keeps line width constant on domain-warped lightning kinks (no bloated corners).
 	// periodX > 0 wraps cell IDs cleanly around 360 deg with zero seam at atan branch cut.
-	HexSample HexGrid2D(vec2 uv, float periodX, float fwOverride) {
+	// When evalTear is true (popParams.w >= 0), also evaluates exact 120-deg hex-edge tear boundaries.
+	HexSample HexGrid2D(vec2 uv, float periodX, float fwOverride, bool evalTear, bool isCap, float nAround, float capScale, float ySign, float tearAngle, float jitterSpan, vec3 popDir) {
 		const vec2 s = vec2(1.0, 1.7320508);
 		vec4 hC = floor(vec4(uv, uv - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
 		vec4 h  = vec4(uv - hC.xy * s, uv - (hC.zw + 0.5) * s);
 		vec4 best = (dot(h.xy, h.xy) < dot(h.zw, h.zw)) ? vec4(h.xy, hC.xy) : vec4(h.zw, hC.zw + 0.5);
-		vec2 p = abs(best.xy);
+		vec2 pLocal = best.xy;
+		vec2 p = abs(pLocal);
 		float d = max(dot(p, s * 0.5), p.x); // 0 at cell center, 0.5 at exact hex boundary
 		float edgeDist = max(0.5 - d, 0.0);
 
@@ -782,7 +952,9 @@ ____FS_CODE_DEFS_____
 		float halo = haloT * haloT;
 
 		// Tight 3-pixel plasma sheath & vertex nodes (reused by Layer 1 conduction & hit surges)
-		float fw = (fwOverride > 0.0) ? clamp(fwOverride, 0.003, 0.055) : clamp(length(vec2(dFdx(edgeDist), dFdy(edgeDist))), 0.003, 0.055);
+		float fwMin = max(HEX_AA_FW_MIN, 0.001);
+		float fwMax = max(HEX_AA_FW_MAX, fwMin + 0.005);
+		float fw = (fwOverride > 0.0) ? clamp(fwOverride, fwMin, fwMax) : clamp(length(vec2(dFdx(edgeDist), dFdy(edgeDist))), fwMin, fwMax);
 		float edgePx = edgeDist / fw;
 		float edgeGlow = exp(-edgePx / 3.4);
 
@@ -791,10 +963,11 @@ ____FS_CODE_DEFS_____
 		float vert = exp(-(vertPx * vertPx) / 7.5);
 
 		vec2 cellId = best.zw;
+		vec2 cidWrapped = cellId;
 		if (periodX > 0.5) {
-			cellId.x = mod(floor(cellId.x * 2.0 + 0.5), periodX * 2.0) * 0.5;
+			cidWrapped.x = mod(floor(cidWrapped.x * 2.0 + 0.5), periodX * 2.0) * 0.5;
 		}
-		float cellHash = hash21(cellId);
+		float cellHash = hash21(cidWrapped);
 
 		HexSample res;
 		res.line = line;
@@ -802,6 +975,52 @@ ____FS_CODE_DEFS_____
 		res.edgeGlow = edgeGlow;
 		res.vert = vert;
 		res.cell = cellHash;
+		res.dCell = 10.0;
+		res.seamDist = 10.0;
+		res.seamDistPx = 1000.0;
+
+		if (evalTear) {
+			vec3 cDir = isCap ? CapUVToDir(cellId * s, capScale, ySign) : CylUVToDir(cellId * s, nAround);
+			float dCell = EvalCellTearVal(cellId, cDir, periodX, jitterSpan, popDir) - tearAngle;
+			res.dCell = dCell;
+			bool alive = (dCell >= 0.0);
+
+			vec2 n0 = vec2(1.0, 0.0);
+			vec2 n1 = vec2(0.5, 0.8660254);
+			vec2 n2 = vec2(-0.5, 0.8660254);
+			float minSeam = 10.0;
+
+			{
+				float proj = dot(pLocal, n0);
+				float sgn  = (proj >= 0.0) ? 1.0 : -1.0;
+				float eD   = max(0.5 - abs(proj), 0.0);
+				vec2 nbId  = cellId + vec2(sgn, 0.0);
+				vec3 nbDir = isCap ? CapUVToDir(nbId * s, capScale, ySign) : CylUVToDir(nbId * s, nAround);
+				bool nbAlive = (EvalCellTearVal(nbId, nbDir, periodX, jitterSpan, popDir) >= tearAngle);
+				if (nbAlive != alive) { minSeam = min(minSeam, eD); }
+			}
+			{
+				float proj = dot(pLocal, n1);
+				float sgn  = (proj >= 0.0) ? 1.0 : -1.0;
+				float eD   = max(0.5 - abs(proj), 0.0);
+				vec2 nbId  = cellId + vec2(0.5 * sgn, 0.5 * sgn);
+				vec3 nbDir = isCap ? CapUVToDir(nbId * s, capScale, ySign) : CylUVToDir(nbId * s, nAround);
+				bool nbAlive = (EvalCellTearVal(nbId, nbDir, periodX, jitterSpan, popDir) >= tearAngle);
+				if (nbAlive != alive) { minSeam = min(minSeam, eD); }
+			}
+			{
+				float proj = dot(pLocal, n2);
+				float sgn  = (proj >= 0.0) ? 1.0 : -1.0;
+				float eD   = max(0.5 - abs(proj), 0.0);
+				vec2 nbId  = cellId + vec2(-0.5 * sgn, 0.5 * sgn);
+				vec3 nbDir = isCap ? CapUVToDir(nbId * s, capScale, ySign) : CylUVToDir(nbId * s, nAround);
+				bool nbAlive = (EvalCellTearVal(nbId, nbDir, periodX, jitterSpan, popDir) >= tearAngle);
+				if (nbAlive != alive) { minSeam = min(minSeam, eD); }
+			}
+
+			res.seamDist   = minSeam;
+			res.seamDistPx = minSeam / max(fwLine, 0.003);
+		}
 		return res;
 	}
 
@@ -813,7 +1032,7 @@ ____FS_CODE_DEFS_____
 	}
 
 	// Seamless conformal cylindrical + stereographic zenith-cap hex projection with continuous 60 FPS tangent-space flow
-	HexSample SphericalHex(vec3 dir, float nAround, float tSec, float seed, float fres) {
+	HexSample SphericalHex(vec3 dir, float nAround, float tSec, float seed, float fres, bool evalTear, float tearAngle, float jitterSpan, vec3 popDir) {
 		vec3 ddxD = dFdx(dir);
 		vec3 ddyD = dFdy(dir);
 		float dDirPx = max(sqrt(0.5 * (dot(ddxD, ddxD) + dot(ddyD, ddyD))), 1e-5);
@@ -856,22 +1075,39 @@ ____FS_CODE_DEFS_____
 		warp -= dir * dot(warp, dir);
 		vec3 sampleDir = normalize(dir + warp);
 
+		float fwMin = max(HEX_AA_FW_MIN, 0.001);
+		float fwMax = max(HEX_AA_FW_MAX, fwMin + 0.005);
+		float aaFadeStart = clamp(HEX_AA_FADE_START, 0.01, 0.90);
+		float aaFadeEnd   = max(HEX_AA_FADE_END, aaFadeStart + 0.02);
+
 		float ySafe = max(sqrt(max(1.0 - clamp(dir.y, -0.92, 0.92) * clamp(dir.y, -0.92, 0.92), 0.04)), 0.25);
-		float fwOverride = clamp(dDirPx * cellPerRad * 1.12 / ySafe, 0.004, 0.065);
+		float fwRawCyl = dDirPx * cellPerRad * 1.12 / ySafe;
+		float fwOverride = clamp(fwRawCyl, fwMin, fwMax);
+		float aaFadeCyl = 1.0 - smoothstep(aaFadeStart, aaFadeEnd, fwRawCyl);
 
 		float yClamped = clamp(sampleDir.y, -0.92, 0.92);
 		float uCyl = (atan(sampleDir.x, sampleDir.z) / (2.0 * PI) + 0.5) * nAround;
 		float vCyl = 0.5 * log((1.0 + yClamped) / max(1.0 - yClamped, 1e-4)) * cellPerRad;
-		HexSample hCyl = HexGrid2D(vec2(uCyl, vCyl), nAround, fwOverride);
+		float capScale = nAround * 3.0 / (2.0 * PI);
+		float ySign = (sampleDir.y >= 0.0) ? 1.0 : -1.0;
 
-		float capW = smoothstep(0.74, 0.88, abs(sampleDir.y));
+		HexSample hCyl = HexGrid2D(vec2(uCyl, vCyl), nAround, fwOverride, evalTear, false, nAround, capScale, ySign, tearAngle, jitterSpan, popDir);
+		hCyl.line *= aaFadeCyl;
+		hCyl.halo *= aaFadeCyl;
+		hCyl.vert *= aaFadeCyl;
+
+		float capW = evalTear ? smoothstep(0.84, 0.92, abs(sampleDir.y)) : smoothstep(0.74, 0.88, abs(sampleDir.y));
 		if (capW < 0.001) {
 			return hCyl;
 		}
 		vec2 pCap = vec2(sampleDir.x, sampleDir.z) / (1.0 + abs(sampleDir.y));
-		float capScale = nAround * 3.0 / (2.0 * PI);
-		float fwCap = clamp(dDirPx * capScale / (1.0 + abs(dir.y)), 0.004, 0.065);
-		HexSample hCap = HexGrid2D(pCap * capScale, 0.0, fwCap);
+		float fwRawCap = dDirPx * capScale / (1.0 + abs(dir.y));
+		float fwCap = clamp(fwRawCap, fwMin, fwMax);
+		float aaFadeCap = 1.0 - smoothstep(aaFadeStart, aaFadeEnd, fwRawCap);
+		HexSample hCap = HexGrid2D(pCap * capScale, 0.0, fwCap, evalTear, true, nAround, capScale, ySign, tearAngle, jitterSpan, popDir);
+		hCap.line *= aaFadeCap;
+		hCap.halo *= aaFadeCap;
+		hCap.vert *= aaFadeCap;
 
 		HexSample blended;
 		blended.line     = mix(hCyl.line,     hCap.line,     capW);
@@ -879,6 +1115,15 @@ ____FS_CODE_DEFS_____
 		blended.edgeGlow = mix(hCyl.edgeGlow, hCap.edgeGlow, capW);
 		blended.vert     = mix(hCyl.vert,     hCap.vert,     capW);
 		blended.cell     = mix(hCyl.cell,     hCap.cell,     capW);
+		if (capW > 0.5) {
+			blended.dCell      = hCap.dCell;
+			blended.seamDist   = hCap.seamDist;
+			blended.seamDistPx = hCap.seamDistPx;
+		} else {
+			blended.dCell      = hCyl.dCell;
+			blended.seamDist   = hCyl.seamDist;
+			blended.seamDistPx = hCyl.seamDistPx;
+		}
 		return blended;
 	}
 
@@ -979,6 +1224,34 @@ ____FS_CODE_DEFS_____
 		return vec2(clamp(hWide, 0.0, 1.0), clamp(hPeak, 0.0, 1.0));
 	}
 
+	// Procedural static sky-dome environment for curved glass reflection (zero terrain/mountains, zero cubemap lag)
+	vec3 StaticSkyEnv(vec3 dir, vec3 sunL) {
+		float y = clamp(dir.y, -1.0, 1.0);
+		float horizBand = exp(-pow((y - 0.16) / 0.26, 2.0));
+		float upperSky  = smoothstep(-0.08, 0.72, y);
+
+		// Soft static high-altitude cloud wisps projected across the sky dome (low-frequency, smooth during camera pitch)
+		vec3 cloudP = vec3(dir.x, dir.y * 1.45, dir.z) / max(abs(y) + 0.38, 0.38);
+		float c1 = snoise(cloudP * 1.35 + vec3(4.2, 1.7, 8.9));
+		float c2 = snoise(cloudP * 2.65 + vec3(11.4, 3.1, 2.3));
+		float clouds = smoothstep(0.02, 0.68, c1 * 0.68 + c2 * 0.32) * smoothstep(-0.02, 0.28, y);
+
+		float sunDot  = max(dot(dir, sunL), 0.0);
+		float sunHalo = pow(max(sunDot, 0.0001), 7.0)  * 0.32;
+		float sunCore = pow(max(sunDot, 0.0001), 34.0) * 0.95;
+
+		vec3 zenithCol = vec3(0.42, 0.62, 0.92);
+		vec3 horizCol  = vec3(0.86, 0.93, 1.00);
+		vec3 cloudCol  = vec3(0.98, 0.99, 1.00);
+		vec3 sunCol    = vec3(1.00, 0.98, 0.92);
+
+		vec3 env = mix(vec3(0.18, 0.24, 0.34), zenithCol, upperSky);
+		env = mix(env, horizCol, clamp(horizBand * 0.72, 0.0, 1.0));
+		env = mix(env, cloudCol, clamp(clouds * 0.62, 0.0, 0.75));
+		env += sunCol * (sunHalo + sunCore);
+		return env;
+	}
+
 	float GetLinearSceneDepth(vec2 screenUV, float depthSample) {
 		#ifdef DEPTH_CLIP01
 			vec4 ndc = vec4(screenUV * 2.0 - 1.0, depthSample, 1.0);
@@ -1038,7 +1311,7 @@ ____FS_CODE_DEFS_____
 		vec3 edgeCol = mix(vividTint, vec3(1.0), 0.44);
 		vec3 hotCore = mix(vividTint, vec3(1.0), 0.80);
 
-		float chargeVis = clamp(color1.a / 0.22, 0.15, 1.30);
+		float chargeVis = clamp(color1.a / 0.22, 0.0, 1.20);
 
 		// Unit-local azimuth & drifting discharge hotspots
 		float localAng = atan(LDir.z, LDir.x);
@@ -1049,11 +1322,11 @@ ____FS_CODE_DEFS_____
 		float hotWide = clamp(hot.x * sideBoost, 0.0, 1.0);
 		float hotPeak = clamp(hot.y * sideBoost, 0.0, 1.0);
 
-		// 1. 3D Geodesic Hit Ripples (true spherical distance, zero polar/back distortion)
-		float hitEnergy = 0.0;
-		float hitWave = 0.0;
-		float hitRing = 0.0;
-		float hitCore = 0.0;
+		// 1. 3D Geodesic Impact Flash (strictly monotonic shrink & fade, zero temporal oscillation)
+		float hitHex    = 0.0;
+		float hitSheath = 0.0;
+		float hitCore   = 0.0;
+		float hitFill   = 0.0;
 		for (int i = 0; i < MAX_POINTS; ++i) {
 			if (i < hitPointCount) {
 				vec3 imp = vec3(hitPoints[5 * i + 0], hitPoints[5 * i + 1], hitPoints[5 * i + 2]);
@@ -1062,30 +1335,38 @@ ____FS_CODE_DEFS_____
 				if (impLen > 1e-4 && rawAoe > 0.001) {
 					vec3 impDir = imp / impLen;
 					float angDist = acos(clamp(dot(N, impDir), -1.0, 1.0));
-					float mag = hitPoints[5 * i + 3];
-					float aoeRad = rawAoe * 5.2;
+					float mag = max(hitPoints[5 * i + 3], 0.0);
+					float aoeRad = rawAoe * max(HIT_RADIUS_MULT, 0.1);
 					if (angDist < aoeRad) {
-						float falloff = 1.0 - smoothstep(0.0, aoeRad, angDist);
-						float strength = smoothstep(0.0, 0.045, rawAoe) * clamp(mag * 0.38, 0.0, 1.45);
-						float ripples = pow(0.5 + 0.5 * sin(angDist * 34.0 - tSec * 18.0), 2.2);
-						float spotR = max(aoeRad * 0.25, 0.02);
-						float impactSpot = exp(-(angDist * angDist) / (2.0 * spotR * spotR)) * falloff;
-						hitEnergy += falloff * strength;
-						hitWave   += (falloff * ripples * 1.05 + impactSpot * 0.90) * strength;
-						hitRing   += falloff * pow(ripples, 1.6) * strength;
-						hitCore   += impactSpot * strength;
+						float u = angDist / aoeRad;
+						float env = clamp(1.0 - u, 0.0, 1.0);
+						float env2 = env * env;
+						float coreSpot = exp(-(u * u) / (2.0 * 0.28 * 0.28)) * env;
+						float aNorm = clamp(rawAoe / 0.105, 0.0, 1.45);
+						float strength = pow(max(aNorm, 0.0001), max(HIT_DECAY_POW, 0.25)) * clamp(mag * 0.333, 0.0, 1.35);
+						hitHex    += env2 * strength;
+						hitSheath += (env2 * 0.55 + coreSpot * 0.45) * strength;
+						hitCore   += coreSpot * strength;
+						hitFill   += (env2 * env * 0.60 + coreSpot * 0.40) * strength;
 					}
 				}
 			}
 		}
-		hitEnergy = clamp(hitEnergy, 0.0, 1.50);
-		hitWave   = clamp(hitWave, 0.0, 1.65);
-		hitRing   = clamp(hitRing, 0.0, 1.50);
-		hitCore   = clamp(hitCore, 0.0, 1.35);
+		hitHex    = clamp(hitHex,    0.0, 1.50);
+		hitSheath = clamp(hitSheath, 0.0, 1.50);
+		hitCore   = clamp(hitCore,   0.0, 1.35);
+		hitFill   = clamp(hitFill,   0.0, 1.20);
 
 		// 2. Surface pattern: seamless 3D hex lattice (linked shields) OR roiling 3D plasma (Funnelweb / Odin Pavise)
 		bool isPlasma = (plasmaParams.x > 0.5);
 		float plasmaDisrupt = plasmaParams.y;
+		float popT = popParams.w;
+		bool isPopping = (popT >= 0.0);
+		vec3 impHitDir = normalize(popParams.xyz);
+		// Tear starts on the far side (-impHitDir) and sweeps toward impHitDir so the impact side collapses LAST;
+		// minVisAng skips below-ground angles so the rupture begins visibly above terrain on frame 1.
+		vec3 popDir = -impHitDir;
+		float minVisAng = asin(clamp(impHitDir.y, 0.0, 1.0));
 		float hexLine     = 0.0;
 		float hexHalo     = 0.0;
 		float hexEdgeGlow = 0.0;
@@ -1096,6 +1377,9 @@ ____FS_CODE_DEFS_____
 		float plasmaLine  = 0.0;
 		float plasmaVeil  = 0.0;
 		float plasmaStatic = 0.0;
+		float hexDCell      = 10.0;
+		float hexSeamDist   = 10.0;
+		float hexSeamDistPx = 1000.0;
 
 		if (isPlasma) {
 			vec3 pl = RoilingPlasma(N, tSec, seed, plasmaDisrupt);
@@ -1107,15 +1391,86 @@ ____FS_CODE_DEFS_____
 			hexEdgeGlow  = clamp(plasmaVeil * 1.4, 0.0, 1.0);
 			cellShimmer  = clamp(plasmaVeil * 1.5, 0.0, 1.0);
 		} else {
-			float nAround = floor(clamp(size * 0.1088, 14.0, 48.0) + 0.5);
-			HexSample hexData = SphericalHex(N, nAround, tSec, seed, fresnel);
-			hexLine     = hexData.line;
-			hexHalo     = hexData.halo;
-			hexEdgeGlow = hexData.edgeGlow;
-			hexVert     = hexData.vert;
-			hexCell     = hexData.cell;
-			hexPattern  = (hexLine + hexHalo * GLOW_STRENGTH) * 0.968;
-			cellShimmer = 0.5 + 0.5 * sin(hexCell * 24.0 + tSec * 0.60 + seed * 12.0);
+			float nMin = max(float(HEX_N_AROUND_MIN), 6.0);
+			float nMax = max(float(HEX_N_AROUND_MAX), nMin);
+			float largeShieldW = smoothstep(140.0, 260.0, size);
+			float hexSizeEff = mix(max(HEX_SIZE_SMALL, 0.20), max(HEX_SIZE, 0.20), largeShieldW);
+			float baseNAround = max(size * 0.1088, 14.0);
+			float nAround = floor(clamp(baseNAround / hexSizeEff, nMin, nMax) + 0.5);
+			float jitterSpan = 8.4 / max(nAround, 8.0);
+			float tearAngleHex = mix(minVisAng - 0.5 * jitterSpan - 0.03, PI + 0.5 * jitterSpan + 0.06, smoothstep(0.0, 0.94, max(popT, 0.0)));
+			HexSample hexData = SphericalHex(N, nAround, tSec, seed, fresnel, isPopping, tearAngleHex, jitterSpan, popDir);
+			hexLine       = hexData.line;
+			hexHalo       = hexData.halo;
+			hexEdgeGlow   = hexData.edgeGlow;
+			hexVert       = hexData.vert;
+			hexCell       = hexData.cell;
+			hexDCell      = hexData.dCell;
+			hexSeamDist   = hexData.seamDist;
+			hexSeamDistPx = hexData.seamDistPx;
+			hexPattern    = (hexLine + hexHalo * GLOW_STRENGTH) * 0.968;
+			cellShimmer   = 0.5 + 0.5 * sin(hexCell * 24.0 + tSec * 0.60 + seed * 12.0);
+		}
+
+		// Directional containment-failure tear (no initial puff/flash; plasma = organic rip, hex = exact 120-deg hex edges)
+		float popShellKeep = 1.0;
+		vec3  popAddRgb    = vec3(0.0);
+		if (isPopping) {
+			if (popT > 1.0) {
+				discard;
+			}
+			float tailFade  = 1.0 - smoothstep(0.84, 0.99, popT);
+			float ripActive = smoothstep(0.0, 0.08, popT) * tailFade;
+			vec3  energyHue = mix(vividTint, vec3(1.0), 0.18);
+
+			if (isPlasma) {
+				float popAng = acos(clamp(dot(N, popDir), -1.0, 1.0));
+				float tearAngle = mix(minVisAng - 0.24, PI + 0.28, smoothstep(0.0, 0.94, popT));
+				float ripN = snoise(N * 4.8 + vec3(0.0, popT * 1.8, 3.1)) * 0.20
+				           + snoise(N * 11.5 + vec3(4.1, -popT * 3.0, 1.7)) * 0.06;
+				float dTear = (popAng + ripN) - tearAngle;
+				if (dTear < -0.26) {
+					discard;
+				}
+				popShellKeep = smoothstep(-0.015, 0.045, dTear) * tailFade;
+				float coreDist = dTear - 0.020;
+				float lipCore  = exp(-(coreDist * coreDist) / (2.0 * 0.026 * 0.026)) * ripActive;
+				float lipHalo  = exp(-abs(dTear - 0.015) / 0.11) * smoothstep(-0.09, 0.02, dTear) * ripActive;
+				float wakeN    = 0.5 + 0.5 * snoise(N * 15.0 + vec3(0.0, -popT * 5.0, 2.3));
+				float wake     = smoothstep(-0.24, -0.01, dTear) * (1.0 - smoothstep(-0.01, 0.04, dTear))
+				               * pow(wakeN, 1.6) * ripActive;
+				float lipEnergy = (lipCore * 2.4 + lipHalo * 0.85 + hexLine * lipHalo * 0.95 + wake * 0.72) * POP_SEAM_GAIN;
+				popAddRgb = EnergyGlow(lipEnergy, energyHue) * (0.95 + 0.25 * lipCore);
+			} else {
+				bool alive = (hexDCell >= 0.0);
+				float crackle = 0.82 + 0.26 * (0.5 + 0.5 * snoise(N * 24.0 + vec3(0.0, popT * 10.0, 3.7)));
+				float seamCoreHex = exp(-(hexSeamDistPx * hexSeamDistPx) / (2.0 * 2.1 * 2.1)) * crackle * ripActive;
+				float seamMidHex  = exp(-hexSeamDist / 0.095) * crackle * ripActive;
+				float seamHaloHex = exp(-hexSeamDist / 0.24)  * ripActive;
+
+				if (!alive) {
+					if (hexSeamDist > 0.42 && hexDCell < -0.10) {
+						discard;
+					}
+					popShellKeep = 0.0;
+					float outerE = seamCoreHex * 2.3 + seamMidHex * 1.15 + seamHaloHex * 0.42;
+					float trailFade = smoothstep(-0.10, 0.0, hexDCell) * ripActive;
+					float trailWire = (hexLine * 0.95 + hexEdgeGlow * 0.35) * trailFade * 0.55;
+					float totalOut = (outerE + trailWire) * POP_SEAM_GAIN;
+					if (totalOut < 0.008) {
+						discard;
+					}
+					popAddRgb = EnergyGlow(totalOut, energyHue) * (0.98 + 0.22 * seamCoreHex);
+				} else {
+					popShellKeep = tailFade;
+					float edgeEnergy = seamCoreHex * 2.7 + seamMidHex * 1.25 + seamHaloHex * 0.48;
+					float nearFront  = exp(-hexDCell / 0.14) * ripActive;
+					float frontEdges = nearFront * (hexLine * 1.55 + hexEdgeGlow * 0.65);
+					float preUnzip   = exp(-hexDCell / 0.045) * 0.32 * ripActive;
+					float totalIn    = (edgeEnergy + frontEdges + preUnzip) * POP_SEAM_GAIN;
+					popAddRgb = EnergyGlow(totalIn, energyHue) * (0.98 + 0.24 * seamCoreHex);
+				}
+			}
 		}
 
 		// 3. Pinched Hotspot-Modulated Ground Seam + 3-Scale Screen-Pixel Bloom
@@ -1178,8 +1533,12 @@ ____FS_CODE_DEFS_____
 		// 5. True 3D semi-fusion against overlapping same-allyTeam shields
 		// minSd > 0: exterior of union (full glass, bright rim & ground perimeter)
 		// minSd < 0: buried inside a friendly shield (no glass reflection, duller internal edges)
-		float extMask = 1.0;
-		float fuseJoin = 0.0;
+		// minSd ~ 0: exact 3D dome-to-dome intersection curve (crisp screen-pixel plasma weld seam)
+		float extMask  = 1.0;
+		float joinCore = 0.0;
+		float joinMid  = 0.0;
+		float joinAura = 0.0;
+		float joinProx = 0.0;
 		if (neighborCount > 0) {
 			float minSd = 1e6;
 			for (int n = 0; n < MAX_NEIGHBORS; ++n) {
@@ -1191,8 +1550,25 @@ ____FS_CODE_DEFS_____
 			}
 			float fuseBlend = clamp(size * 0.045, 5.0, 22.0);
 			extMask = smoothstep(-fuseBlend, fuseBlend, minSd);
-			float joinSig = fuseBlend * 0.42;
-			fuseJoin = exp(-(minSd * minSd) / (2.0 * joinSig * joinSig));
+
+			float sdAbs = abs(minSd);
+			if (sdAbs < 90.0 * seamScale && FUSE_JOIN_GAIN > 0.001) {
+				float approxElmoPerPx = (2.0 * fragLinZ * viewGeom.y) / vProjY;
+				float sdGrad = clamp(length(vec2(dFdx(minSd), dFdy(minSd))),
+				                     approxElmoPerPx * 0.55, approxElmoPerPx * 3.5);
+				float joinPx = sdAbs / max(sdGrad, 0.05);
+
+				// Subtle living electric shimmer + micro-wobble along the 3D dome-to-dome weld seam
+				float jWob = snoise(vWorldPos * 0.045 + vec3(0.0, -tSec * 0.85, 0.0)) * 0.85
+				           + snoise(vWorldPos * 0.11  + vec3(tSec * 0.65, 3.1, -tSec * 0.45)) * 0.35;
+				float dJoinPx = max(joinPx + jWob, 0.0);
+				float jPulse  = 0.78 + 0.22 * sin(vWorldPos.y * 0.045 - tSec * 3.8 + snoise(vWorldPos * 0.025) * 4.0);
+
+				joinCore = exp(-(dJoinPx * dJoinPx) / (2.0 * 1.15 * 1.15)) * jPulse * FUSE_JOIN_GAIN;
+				joinMid  = exp(-dJoinPx / 4.6) * jPulse * FUSE_JOIN_GAIN;
+				joinAura = exp(-joinPx / 12.0) * (0.55 + 0.45 * jPulse) * FUSE_JOIN_GAIN;
+				joinProx = exp(-sdAbs / (26.0 * seamScale)) * jPulse * FUSE_JOIN_GAIN;
+			}
 		}
 
 		float seamCoreMask = mix(FUSE_SEAM_CORE_INT, 1.0, extMask);
@@ -1233,15 +1609,16 @@ ____FS_CODE_DEFS_____
 			float backCond = hexLine * hexConduct * 0.40;
 
 			vec3 seamRgb = rimWideCol * (rimWideMod * 0.08) + rimTightCol * (rimTightMod * 0.06)
-			             + vividTint * (seamAura * 0.72 + seamMid * 0.75 + hexEdgeGlow * hexConduct * 0.22 + splitGlow * 0.62)
-			             + edgeCol * (seamAura * 0.32 + seamMid * 0.60 + backCond * 0.55 + splitGlow * 0.34)
-			             + hotCore * (seamMid * 0.55 + backCond * 0.42)
-			             + vec3(1.0) * (seamCore * 0.92 + splitCore * 0.80);
-			seamRgb += edgeCol * (hitWave * (0.22 + 0.55 * hexLine)) + hotCore * (hitCore * 0.45);
+			             + vividTint * (seamAura * 0.72 + seamMid * 0.75 + hexEdgeGlow * hexConduct * 0.22 + splitGlow * 0.62 + joinAura * 0.26)
+			             + edgeCol * (seamAura * 0.32 + seamMid * 0.60 + backCond * 0.55 + splitGlow * 0.34 + joinMid * 0.34 + hexLine * joinProx * 0.28)
+			             + hotCore * (seamMid * 0.55 + backCond * 0.42 + joinMid * 0.22)
+			             + vec3(1.0) * (seamCore * 0.92 + splitCore * 0.80 + joinCore * 0.38);
+			seamRgb += edgeCol * (hitFill * 0.14 * HIT_CORE_GAIN + hitHex * hexLine * 0.42 * HIT_HEX_GAIN)
+			         + hotCore * (hitCore * (0.22 * HIT_CORE_GAIN + 0.30 * hexLine * HIT_HEX_GAIN));
 			seamRgb = seamRgb / (1.0 + 0.22 * max(seamRgb - vec3(1.15), vec3(0.0)));
-			float seamA = clamp((rimWideMod * 0.06 + seamAura * 0.12 + seamMid * 0.16 + splitGlow * 0.08 + hitWave * 0.16) * chargeVis, 0.0, 0.30) * airLosMask;
+			float seamA = clamp((rimWideMod * 0.06 + seamAura * 0.12 + seamMid * 0.16 + splitGlow * 0.08 + joinMid * 0.06 + hitFill * 0.08 * HIT_CORE_GAIN) * chargeVis, 0.0, 0.30) * popShellKeep * airLosMask;
 
-			vec3 rgb = (seamRgb + backHexRgb) * chargeVis * airLosMask;
+			vec3 rgb = ((seamRgb + backHexRgb) * chargeVis * popShellKeep + popAddRgb * 0.88) * airLosMask;
 			float a  = (useFBO > 0.5) ? seamA : max(seamA, step(0.002, max(rgb.r, max(rgb.g, rgb.b))) * 0.005);
 			gl_FragColor = vec4(rgb, a);
 			return;
@@ -1259,42 +1636,58 @@ ____FS_CODE_DEFS_____
 		vec3 hazeCol = mix(vividTint, vec3(0.93, 0.96, 0.95), HAZE_COLOR_WHITE_MIX);
 		vec3 hazeRgb = hazeCol * ((HAZE_BASE + HAZE_FRES * fresnel) * hazeFuseMask);
 
-		float hexEventBoost  = hexLine * (0.14 * seamAura + 1.55 * hitWave);
-		float vertEventBoost = hexVert * (1.05 * hitRing);
+		float hexEventBoost  = hexLine * (0.14 * seamAura + 0.72 * hitHex * HIT_HEX_GAIN);
+		float vertEventBoost = hexVert * (0.55 * hitHex * HIT_HEX_GAIN);
 		float condWire   = hexLine * hexConduct;
 		float condSheath = hexEdgeGlow * hexConduct;
 		float condVert   = hexVert * hexConduct;
-		float joinAccent = fuseJoin * (1.0 - clamp(seamMid * 2.0, 0.0, 1.0)) * (0.65 + 0.35 * hexLine) * FUSE_JOIN_GAIN;
+		float joinHex    = hexLine * joinProx * 0.85;
+		float joinVert   = hexVert * joinProx * 0.65;
 
-		vec3 baseRgb = bodyCol * (glassBase + cellGlint + hitEnergy * 0.18 + joinAccent)
+		vec3 baseRgb = bodyCol * (glassBase + cellGlint + hitFill * 0.14 * HIT_CORE_GAIN)
 		             + rimWideCol * rimWideMod
 		             + rimTightCol * rimTightMod
-		             + HEX_LINE_COLOR * (hexEventBoost * 0.98 + vertEventBoost * 0.36)
-		             + vividTint * (seamAura * 0.95 + seamMid * 0.92 + condSheath * 0.62 + splitGlow * 0.90 + hexEdgeGlow * hitWave * 0.42)
-		             + edgeCol * (seamAura * 0.36 + seamMid * 0.72 + condWire * 0.78 + condSheath * 0.24 + splitGlow * 0.40 + hitRing * (0.48 + 0.95 * hexLine))
-		             + hotCore * (seamMid * 0.62 + condWire * 0.85 + condVert * 0.95 + hitCore * (0.55 + 0.90 * hexLine) + hitWave * 0.42 * hexLine)
-		             + vec3(1.0) * (seamCore * 1.18 + splitCore * 1.10 + condWire * 0.45 + condVert * 0.72);
+		             + HEX_LINE_COLOR * (hexEventBoost * 0.98 + vertEventBoost * 0.45)
+		             + vividTint * (seamAura * 0.95 + seamMid * 0.92 + condSheath * 0.62 + splitGlow * 0.90 + joinAura * 0.56 + hexEdgeGlow * (hitSheath * 0.30 * HIT_HEX_GAIN + joinProx * 0.35))
+		             + edgeCol * (seamAura * 0.36 + seamMid * 0.72 + condWire * 0.78 + condSheath * 0.24 + splitGlow * 0.40 + joinMid * 0.64 + joinHex + hitFill * 0.16 * HIT_CORE_GAIN + hitHex * hexLine * 0.48 * HIT_HEX_GAIN)
+		             + hotCore * (seamMid * 0.62 + condWire * 0.85 + condVert * 0.95 + joinMid * 0.48 + joinVert + hitCore * (0.42 * HIT_CORE_GAIN + 0.55 * hexLine * HIT_HEX_GAIN))
+		             + vec3(1.0) * (seamCore * 1.18 + splitCore * 1.10 + joinCore * 0.84 + condWire * 0.45 + condVert * 0.72);
 		baseRgb = baseRgb / (1.0 + 0.22 * max(baseRgb - vec3(1.18), vec3(0.0)));
 
-		float alpha = clamp((0.008 * hazeFuseMask + rimWideMod * 0.12 + rimTightMod * 0.08 + seamAura * 0.14 + seamMid * 0.16 + splitGlow * 0.08 + condSheath * 0.08 + hitEnergy * 0.20) * chargeVis, 0.0, 0.84);
-		vec3 rgb = (baseRgb + frontHexRgb + hazeRgb) * chargeVis;
+		float alpha = clamp((0.008 * hazeFuseMask + rimWideMod * 0.12 + rimTightMod * 0.08 + seamAura * 0.14 + seamMid * 0.16 + splitGlow * 0.08 + condSheath * 0.08 + joinAura * 0.06 + joinMid * 0.10 + hitFill * 0.10 * HIT_CORE_GAIN) * chargeVis, 0.0, 0.84) * popShellKeep;
+		vec3 rgb = (baseRgb + frontHexRgb + hazeRgb) * chargeVis * popShellKeep + popAddRgb;
 
-		// Curved glass reflection ($reflection cubemap + Schlick Fresnel + smooth bottom fade) — exterior of union only
-		float botStart = clamp(GLASS_BOT_START, 0.0, 0.99);
-		float botEnd   = min(botStart + max(GLASS_BOT_SOFT, 0.01), 1.0);
-		float heightFade = smoothstep(botStart, botEnd, clamp(LDir.y, 0.0, 1.0));
-		vec3 R = reflect(-V, N);
-		R = normalize(vec3(R.x, R.y + GLASS_ENV_TILT, R.z));
-		vec3 envRaw = textureCube(reflectMap, R).rgb;
-		float envLum = dot(envRaw, vec3(0.299, 0.587, 0.114));
-		vec3 targetCol = mix(vividTint, vec3(1.0), GLASS_ENV_WHITE);
-		vec3 envCol = mix(envRaw, targetCol * (envLum * 1.35 + 0.08), GLASS_TINT_MIX);
-		float schlick = GLASS_FRES_F0 + (1.0 - GLASS_FRES_F0) * pow(fSafe, max(GLASS_FRES_POW, 0.1));
-		float reflW = clamp(schlick * GLASS_ENV_GAIN * chargeVis * heightFade * extMask, 0.0, 0.90);
+		// Static procedural curved-glass sky reflection (exterior of union only; zero terrain, zero cubemap lag)
+		if (GLASS_SHEEN_GAIN > 0.001 || GLASS_SPEC_GAIN > 0.001) {
+			float botStart   = clamp(GLASS_BOT_START, 0.0, 0.82);
+			float heightFade = smoothstep(botStart, min(botStart + 0.16, 1.0), clamp(LDir.y, 0.0, 1.0));
+			float schlick    = GLASS_FRES_F0 + (1.0 - GLASS_FRES_F0) * pow(fSafe, max(GLASS_FRES_POW, 0.1));
 
-		// Premultiplied OVER (algebraically identical to mix(dst, envCol, reflW) under emissive rgb/alpha)
-		rgb   = (rgb   + envCol * (reflW * (1.0 - alpha))) * airLosMask;
-		alpha = (alpha + reflW  * (1.0 - alpha)) * airLosMask;
+			// Pitch-damped reflection vector (preserves curved bubble optics without revealing camera pitch jitter)
+			vec3 R    = reflect(-V, N);
+			vec3 envR = normalize(mix(N, R, 0.55));
+			envR      = normalize(vec3(envR.x, envR.y - 0.14, envR.z));
+
+			vec2 sunXZ   = sunDir.xz;
+			float sunXZL = length(sunXZ);
+			vec2 sunH    = (sunXZL > 1e-4) ? (sunXZ / sunXZL) : vec2(0.75, 0.66);
+			vec3 sunL    = normalize(vec3(sunH.x * 0.68, max(sunDir.y, 0.48), sunH.y * 0.68));
+
+			vec3 envRaw  = StaticSkyEnv(envR, sunL);
+			float envLum = dot(envRaw, vec3(0.299, 0.587, 0.114));
+			vec3 tintCol = mix(vividTint, vec3(1.0), 0.78);
+			vec3 envCol  = mix(envRaw, tintCol * (envLum * 1.25 + 0.08), clamp(GLASS_TINT_MIX, 0.0, 1.0));
+
+			vec3 H = normalize(sunL + V * 0.55);
+			float specLobe = pow(max(dot(N, H), 0.0001), 24.0) * 0.45 + pow(max(dot(N, H), 0.0001), 8.0) * 0.18;
+			float reflW = clamp((schlick * GLASS_SHEEN_GAIN + specLobe * (0.35 + 0.65 * schlick) * GLASS_SPEC_GAIN) * chargeVis * heightFade * extMask * popShellKeep, 0.0, 0.78);
+
+			rgb   += envCol * (reflW * (1.0 - alpha));
+			alpha += reflW  * (1.0 - alpha);
+		}
+
+		rgb   *= airLosMask;
+		alpha *= airLosMask;
 		float outA = (useFBO > 0.5) ? alpha : max(alpha, step(0.002, max(rgb.r, max(rgb.g, rgb.b))) * 0.005);
 		gl_FragColor = vec4(rgb, outA);
 	}
@@ -1364,8 +1757,7 @@ function ShieldSphereColorHQHexParticle:Initialize()
 		uniformInt = {
 			mapDepthTex = 0,
 			modelDepthTex = 1,
-			reflectMap = 2,
-			airLosTex = 3,
+			airLosTex = 2,
 		},
 	})
 
@@ -1401,6 +1793,8 @@ function ShieldSphereColorHQHexParticle:Initialize()
 	fuseState.countLoc           = gl.GetUniformLocation(shieldShader, 'neighborCount')
 	fuseState.neighborsLoc       = gl.GetUniformLocation(shieldShader, 'neighbors')
 	fuseState.plasmaLoc          = gl.GetUniformLocation(shieldShader, 'plasmaParams')
+	fuseState.popLoc             = gl.GetUniformLocation(shieldShader, 'popParams')
+	fuseState.sunDirLoc          = gl.GetUniformLocation(shieldShader, 'sunDir')
 	cfgState.loc                 = gl.GetUniformLocation(shieldShader, 'uCfg')
 
 	-- Apply any overrides sent before Initialize() and publish live tuning hooks
@@ -1410,9 +1804,10 @@ function ShieldSphereColorHQHexParticle:Initialize()
 				SetShieldHexParam(k, v)
 			end
 		end
-		GG.SetShieldHexParam    = SetShieldHexParam
-		GG.ResetShieldHexParams = ResetShieldHexParams
-		GG.DumpShieldHexParams  = DumpShieldHexParams
+		GG.SetShieldHexParam     = SetShieldHexParam
+		GG.ResetShieldHexParams  = ResetShieldHexParams
+		GG.DumpShieldHexParams   = DumpShieldHexParams
+		GG.GetShieldHexPopConfig = GetShieldHexPopConfig
 	end
 
 	-- Fullscreen composite shader for GL_MAX capped-stacking offscreen shield FBO
@@ -1455,6 +1850,7 @@ function ShieldSphereColorHQHexParticle:Finalize()
 		if GG.SetShieldHexParam == SetShieldHexParam then GG.SetShieldHexParam = nil end
 		if GG.ResetShieldHexParams == ResetShieldHexParams then GG.ResetShieldHexParams = nil end
 		if GG.DumpShieldHexParams == DumpShieldHexParams then GG.DumpShieldHexParams = nil end
+		if GG.GetShieldHexPopConfig == GetShieldHexPopConfig then GG.GetShieldHexPopConfig = nil end
 	end
 	DestroyShieldFBO()
 	if fboState.compShader then
