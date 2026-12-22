@@ -12,7 +12,6 @@ return { chickens = {
   category            = [[SWIM]],
 
   customParams        = {
-    unit_class_tags = {sectiontags = "chickens", classtags = "skirm"},
     outline_x = 115,
     outline_y = 115,
     outline_yoff = 20,

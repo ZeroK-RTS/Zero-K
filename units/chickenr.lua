@@ -12,7 +12,6 @@ return { chickenr = {
   category            = [[LAND]],
 
   customParams        = {
-    unit_class_tags = {sectiontags = "chickens", classtags = "artillery"},
     outline_x = 85,
     outline_y = 85,
     outline_yoff = 20,

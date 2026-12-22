@@ -21,7 +21,6 @@ return { bomberprec = {
   cruiseAltitude      = 180,
 
   customParams        = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="bomberLight"},
     modelradius      = [[15]],
     refuelturnradius = [[120]],
     reammoseconds    = [[8]],

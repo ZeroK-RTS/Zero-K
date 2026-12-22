@@ -19,7 +19,6 @@ return { gunshipheavyskirm = {
   cruiseAltitude      = 240,
 
   customParams        = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="gunship"},
     bait_level_default = 0,
     airstrafecontrol = [[0]],
     modelradius      = [[10]],
@@ -88,9 +87,9 @@ return { gunshipheavyskirm = {
       customparams = {
         combatrange = 630,
         light_camera_height = 2000,
-        light_color = [[0.9 0.84 0.45]],
-        light_ground_height = 120,
-        light_radius = 150,
+        light_color = [[0.5 0.42 0.25]],
+        light_ground_height = 180,
+        light_radius = 180,
       },
       
       damage                  = {

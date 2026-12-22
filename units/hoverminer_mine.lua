@@ -14,7 +14,7 @@ return { hoverminer_mine = {
   collisionVolumeType    = [[ellipsoid]],
 
   customParams           = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="mine"},
+    unit_class_tags = {sectiontags = "extraUnits", classtags ="mine"},
     bait_level_default = 0,
     bait_level_target  = 1, -- Just for safety.
     dontcount = [[1]],

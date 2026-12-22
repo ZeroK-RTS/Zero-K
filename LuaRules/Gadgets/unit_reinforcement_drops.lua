@@ -144,7 +144,7 @@ local function TeamReinforcements(allyTeamIDInput,budgetInput)
         -- everyone gets their own comps! yay!
         local defaultParams = {moveGroups = moveGroups, multiRandomise = false, spawnPattern = "centered"}
         local unitComposition = SpendAllBudget(budgetPerPlayer,reinforceCompositions,defaultParams)
-        local unitIDs = GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,teamID,nil)
+        local unitIDs = GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,teamID,table.copy(mexAndGeoNoGoZones))
 
         
         for unitID, _ in pairs(unitIDs) do
@@ -178,17 +178,17 @@ local function GaiaReinforcements(budget)
             unitToSpawnOn = gaiaUnits[math.random(1,#gaiaBuildings)]
             local x,y,z = Spring.GetUnitBasePosition(unitToSpawnOn)
             -- Sit and wait when spawned on allies
-            GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,GaiaTeamID,nil)
+            GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,GaiaTeamID, table.copy(mexAndGeoNoGoZones))
             return
         end
         -- Lets not spawn on moving units
         --local x,y,z = Spring.GetUnitBasePosition(unitToSpawnOn)
         -- Sit and wait when spawned on allies
-        --GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,GaiaTeamID)
+        --GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,GaiaTeamID)
         -- return
     end
     -- move on your own
-    local unitIDs, noGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,mapSizeX/2,mapSizeZ/2,GaiaTeamID)
+    local unitIDs, noGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,GaiaTeamID, table.copy(mexAndGeoNoGoZones))
     for unitID, _ in pairs(unitIDs) do
         GG.Zombies.SetZombieBehavior(unitID)
     end
@@ -253,7 +253,7 @@ function gadget:Initialize()
     if autoReinforceBudget ~= 0 then
         SetupAutoReinforcementBudgets()
     end
-    mexAndGeoNoGoZones = GG.NoGoZonesGetMexAndGeoNoGoZones
+    mexAndGeoNoGoZones = GG.NoGoZonesGetMexAndGeoNoGoZones()
 end
 
 function gadget:GameStart()

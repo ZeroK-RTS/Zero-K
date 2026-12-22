@@ -20,7 +20,6 @@ return { vehcon = {
   corpse                 = [[DEAD]],
 
   customParams           = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="constructor"},
     modelradius    = [[20]],
     selection_scale = 1.2,
     cus_noflashlight = 1,

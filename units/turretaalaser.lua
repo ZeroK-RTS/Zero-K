@@ -14,7 +14,6 @@ return { turretaalaser = {
   corpse                        = [[DEAD]],
 
   customParams                  = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="turretAALight"},
     aim_lookahead      = 20,
     bait_level_target  = 2,
     bait_level_target_armor = 1,

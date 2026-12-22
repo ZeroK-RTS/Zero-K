@@ -107,6 +107,7 @@ local function AddNoGoZone(x, z, size, noGoZones)
 			noGoZones = InitialiseNoGoZones()
 		end
 	end
+	local noGoZones = table.copy(noGoZones) --unsure if this is good parctice in lua, I am used to the inital table not being modified. Would it be prefered if the copy is made at the highest level than the lowest?
 	noGoZones.count = noGoZones.count + 1
 	noGoZones.data[noGoZones.count] = {zl = z - size, zu = z + size, xl = x - size, xu = x + size}
 	return noGoZones
@@ -324,7 +325,7 @@ local function GetMexAndGeoNoGoZones()
 	if not mexGeoNoGoZones then
 		InitialiseNoGoZones()
 	end
-	return mexGeoNoGoZones
+	return table.copy(mexGeoNoGoZones)
 end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------

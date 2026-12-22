@@ -24,7 +24,6 @@ return { staticrearm = {
   corpse              = [[DEAD]],
 
   customParams        = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="ecoSupport"}, --hmm a bit specialised in use
     pad_count = 4,
     nobuildpower   = 1,
     notreallyafactory = 1,

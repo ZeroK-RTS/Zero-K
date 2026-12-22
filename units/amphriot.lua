@@ -15,7 +15,6 @@ return { amphriot = {
   corpse                 = [[DEAD]],
 
   customParams           = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="riot"},
     aim_lookahead      = 120,
     amph_regen         = 10,
     amph_submerged_at  = 40,

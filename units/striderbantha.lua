@@ -17,7 +17,6 @@ return { striderbantha = {
   corpse                 = [[DEAD]],
 
   customParams           = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="striderHeavy"},
     aim_lookahead      = 120,
     bait_level_default = 0,
     extradrawrange     = 465,

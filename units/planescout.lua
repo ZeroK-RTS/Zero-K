@@ -18,7 +18,6 @@ return { planescout = {
   cruiseAltitude      = 250,
 
   customParams        = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ={"scout","support","radar"}},
     modelradius       = [[20]],
     --specialreloadtime = [[600]],
     refuelturnradius  = [[120]],

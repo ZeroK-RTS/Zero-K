@@ -15,7 +15,6 @@ return { tankaa = {
   corpse                 = [[DEAD]],
 
   customParams           = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="antiAir"},
     aim_lookahead      = 150,
     bait_level_default = 0,
     modelradius    = [[19]],

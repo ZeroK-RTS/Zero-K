@@ -146,7 +146,7 @@ end
 
 local function BuildMexInRadius (x,z,searchRadiusInElmo,teamID)
 	local metalSpots = GG.metalSpots
-	local builtMex = nil
+	local builtMex = {}
 	if metalSpots then
 		for i = 1, #metalSpots do
 			local mexX = metalSpots[i].x
@@ -155,11 +155,7 @@ local function BuildMexInRadius (x,z,searchRadiusInElmo,teamID)
 			if distance < searchRadiusInElmo and #Spring.GetUnitsInCylinder(mexX,mexZ,1) == 0 then -- a test via Spring.TestBuildOrder didnt work
 				local mexY = Spring.GetGroundHeight(mexX,mexZ)
 				local unitID = Spring.CreateUnit("staticmex",mexX,mexY,mexZ,0,teamID or GaiaTeamID)
-				if not builtMex then
-					builtMex = {unitID}
-				else
-					table.insert(builtMex,unitID)
-				end
+				builtMex[unitID] = unitID
 			end
 		end
 	end
@@ -167,7 +163,7 @@ local function BuildMexInRadius (x,z,searchRadiusInElmo,teamID)
 end
 
 local function BuildGeosInRadius (x,z,searchRadiusInElmo,teamID,advancedGeo)
-	local builtGeos = nil
+	local builtGeos = {}
 	local features = Spring.GetAllFeatures()
 	for i = 1, #features do
 		local fID = features[i]
@@ -181,11 +177,7 @@ local function BuildGeosInRadius (x,z,searchRadiusInElmo,teamID,advancedGeo)
 				else
 					unitID = Spring.CreateUnit("energygeo",geoX, geoY, geoZ,0,teamID or GaiaTeamID)
 				end
-				if not builtGeos then
-					builtGeos = {unitID}
-				else
-					table.insert(builtGeos,unitID)
-				end
+				builtGeos[unitID] = unitID
 			end
 		end
 	end

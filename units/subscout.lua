@@ -15,7 +15,6 @@ return { subscout = {
   collisionVolumeType    = [[cylZ]],
 
   customParams          = {
-    unit_class_tags = {sectiontags = "extraUnits", classtags ={"scout","bomb","antiSub"}},
     fireproof = [[1]],
     turnatfullspeed = [[1]],
   },

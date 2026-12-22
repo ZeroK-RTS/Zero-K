@@ -56,7 +56,6 @@ local structureConfig = {
 
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 		
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="greeble"}]]
 		unitDef.customparams.soundselect = "cloaker_select"
 
 		unitDef.collisionvolumescales = [[60 70 60]]
@@ -79,7 +78,6 @@ local structureConfig = {
 		
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="factory"}]]
 		unitDef.customparams.soundselect = "building_select1"
 
 		unitDef.collisionvolumescales = [[275 120 215]]
@@ -113,7 +111,6 @@ local structureConfig = {
 		
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="factory"}]]
 		unitDef.customparams.soundselect = "building_select1"
 
 		unitDef.collisionvolumescales = [[240 160 120]]
@@ -145,7 +142,6 @@ local structureConfig = {
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams = unitDef.customparams or {}
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="ecoSupport"}]]
 		unitDef.customparams.pylonrange = 300
 		unitDef.customparams.removewait = 1
 		unitDef.energymake = 4
@@ -171,7 +167,6 @@ local structureConfig = {
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 		
 		unitDef.customparams = unitDef.customparams or {}
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="ecoSupport"}]]
 		unitDef.customparams.pylonrange = 400
 		unitDef.customparams.removewait = 1
 		unitDef.energymake = 6
@@ -203,7 +198,6 @@ local structureConfig = {
 		unitDef.icontype = [[pw_energy2]]
 
 		unitDef.customparams = unitDef.customparams or {}
-		--unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="ecoSupport"}]] Looks the same as Ancient fab, which is a more fitting thing
 		unitDef.customparams.pylonrange = 500
 		unitDef.customparams.removewait = 1
 		unitDef.energymake = 8
@@ -237,7 +231,6 @@ local structureConfig = {
 		unitDef.footprintz = 6
 		unitDef.metalcost = 600
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"staticSupport","turretSkirm"}}]] -- unsure if this is a fitting category
 		unitDef.customparams.soundselect = "factory_select"
 
 		unitDef.weapondefs = {bogus_fake_targeter = CopyTable(fakeWeapondef, true)}
@@ -262,7 +255,6 @@ local structureConfig = {
 		
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"staticStrategic","staticSupport","radar"}}]]
 		unitDef.customparams.soundselect = "radar_select"
 
 		unitDef.customparams.outline_x = 260
@@ -296,7 +288,6 @@ local structureConfig = {
 		unitDef.canattack = true
 		unitDef.sightdistance = 495
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"staticStrategic","turretHeavy"}}]]
 		unitDef.customparams.soundselect = "turret_select"
 
 		unitDef.weapondefs = {bogus_fake_targeter = CopyTable(fakeWeapondef, true)}
@@ -324,7 +315,6 @@ local structureConfig = {
 
 		unitDef.customparams.evacuation_speed = "1" -- 10 minutes
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"greeble"}}]]
 		unitDef.customparams.soundselect = "shield_select"
 
 		unitDef.collisionvolumescales = [[40 45 40]]
@@ -349,7 +339,6 @@ local structureConfig = {
 
 		unitDef.customparams.evacuation_speed = "1.25" -- 8 minutes
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"greeble"}}]]
 		unitDef.customparams.soundselect = "shield_select"
 
 		unitDef.collisionvolumescales = [[70 60 70]]
@@ -392,7 +381,6 @@ local structureConfig = {
 
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 		
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"staticStrategic","staticSupport"}}]]
 		unitDef.customparams.soundselect = "radar_select"
 
 		unitDef.customparams.area_cloak = 1
@@ -423,7 +411,6 @@ local structureConfig = {
 
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 		
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="greeble"}]]
 		unitDef.customparams.soundselect = "shield_select"
 
 		unitDef.collisionvolumescales = [[80 25 60]]
@@ -447,7 +434,6 @@ local structureConfig = {
 		
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"ecoSupport","greeble"}}]]
 		unitDef.customparams.soundselect = "shield_select"
 
 		unitDef.collisionvolumescales = [[80 25 60]]
@@ -469,7 +455,6 @@ local structureConfig = {
 		
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="greeble"}]]
 		unitDef.customparams.soundselect = "shield_select"
 
 		unitDef.collisionvolumescales = [[70 60 70]]
@@ -492,7 +477,6 @@ local structureConfig = {
 		
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"ecoHeavy"}}]]
 		unitDef.customparams = unitDef.customparams or {}
 		unitDef.customparams.removewait = 1
 		unitDef.metalmake = 10
@@ -526,7 +510,6 @@ local structureConfig = {
 		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams = unitDef.customparams or {}
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ="greeble"}]] -- still unsure
 		unitDef.customparams.removewait = 1
 
 		unitDef.customparams.soundselect = "radar_select"
