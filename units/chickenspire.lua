@@ -21,7 +21,6 @@ return { chickenspire = {
 
   energyMake                    = 0,
   explodeAs                     = [[NOWEAPON]],
-  floater                       = true,
   footprintX                    = 4,
   footprintZ                    = 4,
   health                        = 1500,

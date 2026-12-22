@@ -565,7 +565,7 @@ end
 
 function gadget:GameStart()
 	Y_OFFSET = 20 -- The offset seems in flavour for drops, though is silly for pregame wrecks and structures
-	TestFuncs()
+	--TestFuncs()
 	
 end
 
