@@ -609,25 +609,12 @@ function ShieldSphereColorHQHexParticle:Draw()
 	end
 
 	-- Completely invisible when disabled, EMPed/disarmed, or at zero charge;
-	-- whenever operational and charge > 0, stay visible (smoothly fading back if a tear just cleared)
-	local recoverMult = 1.0
+	-- whenever operational and charge > 0, remain visible
 	local shEnabled, shCharge = fuseState.getUnitShieldState(self.unit)
 	local stunnedOrInbuild = fuseState.getUnitIsStunned(self.unit)
 	local curCharge = shCharge or 0
 	if (not shEnabled) or stunnedOrInbuild or curCharge <= 0 or fuseState.getUnitRulesParam(self.unit, "att_shieldDisabled") == 1 then
 		return
-	end
-	if self.popHideUntil then
-		local nowSec = spGetGameSecondsInterpolated()
-		if nowSec < self.popHideUntil then
-			return
-		end
-		local fadeT = (nowSec - self.popHideUntil) / 0.35
-		if fadeT >= 1.0 then
-			self.popHideUntil = nil
-		else
-			recoverMult = fadeT * fadeT * (3.0 - 2.0 * fadeT)
-		end
 	end
 
 	-- Update Funnelweb / Odin disruption noise state every pass (even when frustum-culled)
@@ -727,7 +714,7 @@ function ShieldSphereColorHQHexParticle:Draw()
 		e.c1 = col1[1]
 		e.c2 = col1[2]
 		e.c3 = col1[3]
-		e.c4 = c4 * recoverMult
+		e.c4 = c4
 		e.noiseVal = noiseVal
 		e.shieldSize = self.shieldSize
 		e.drawBackHQ = self.drawBackHQ
@@ -1037,6 +1024,30 @@ ____FS_CODE_DEFS_____
 		vec3 ddyD = dFdy(dir);
 		float dDirPx = max(sqrt(0.5 * (dot(ddxD, ddxD) + dot(ddyD, ddyD))), 1e-5);
 		float cellPerRad = nAround / (2.0 * PI);
+		float capScale = nAround * 3.0 / (2.0 * PI);
+
+		float fwMin = max(HEX_AA_FW_MIN, 0.001);
+		float fwMax = max(HEX_AA_FW_MAX, fwMin + 0.005);
+		float aaFadeStart = clamp(HEX_AA_FADE_START, 0.01, 0.90);
+		float aaFadeEnd   = max(HEX_AA_FADE_END, aaFadeStart + 0.02);
+
+		float ySafe = max(sqrt(max(1.0 - clamp(dir.y, -0.92, 0.92) * clamp(dir.y, -0.92, 0.92), 0.04)), 0.25);
+		float fwRawCyl = dDirPx * cellPerRad * 1.12 / ySafe;
+		float fwRawCap = dDirPx * capScale / (1.0 + abs(dir.y));
+
+		// Skip all hex noise and grid math when hexes have completely faded out at strategic zoom
+		if (!evalTear && min(fwRawCyl, fwRawCap) >= aaFadeEnd) {
+			HexSample empty;
+			empty.line       = 0.0;
+			empty.halo       = 0.0;
+			empty.edgeGlow   = 0.0;
+			empty.vert       = 0.0;
+			empty.cell       = 0.5;
+			empty.dCell      = 10.0;
+			empty.seamDist   = 10.0;
+			empty.seamDistPx = 1000.0;
+			return empty;
+		}
 
 		float tFlow = tSec * HEX_JITTER_SPEED + seed * 31.7;
 		float t0 = tFlow * 0.35;
@@ -1055,40 +1066,42 @@ ____FS_CODE_DEFS_____
 		float w2AA = smoothstep(3.0, 7.5, w2PxPerPeriod);
 		float amp2 = mix(HEX_JITTER_AMP2, HEX_JITTER_AMP2_RIM, edgeMask) * 0.645 * w2AA;
 
-		vec3 w0 = vec3(
-			snoise(dir * f0 + vec3(t0, 14.3, 2.7)),
-			snoise(dir * f0 + vec3(4.9, t0 * 0.91, 17.9)),
-			snoise(dir * f0 + vec3(19.1, 6.3, -t0 * 1.07))
-		);
-		vec3 w1 = vec3(
-			electricNoise(dir * f1 + vec3(t1, 3.1, 7.7)),
-			electricNoise(dir * f1 + vec3(11.3, t1 * 0.91, 2.3)),
-			electricNoise(dir * f1 + vec3(5.9, 17.1, -t1 * 1.07))
-		);
-		vec3 w2 = vec3(
-			electricNoise(dir * f2 + vec3(-t2 * 1.13, 21.7, 9.1)),
-			electricNoise(dir * f2 + vec3(13.9, t2 * 0.97, 4.7)),
-			electricNoise(dir * f2 + vec3(2.1, -t2 * 1.09, 19.3))
-		);
+		vec3 warp = vec3(0.0);
+		if (HEX_JITTER_AMP0 > 0.0001) {
+			vec3 w0 = vec3(
+				snoise(dir * f0 + vec3(t0, 14.3, 2.7)),
+				snoise(dir * f0 + vec3(4.9, t0 * 0.91, 17.9)),
+				snoise(dir * f0 + vec3(19.1, 6.3, -t0 * 1.07))
+			);
+			warp += w0 * HEX_JITTER_AMP0;
+		}
+		if (HEX_JITTER_AMP1 > 0.0001) {
+			vec3 w1 = vec3(
+				electricNoise(dir * f1 + vec3(t1, 3.1, 7.7)),
+				electricNoise(dir * f1 + vec3(11.3, t1 * 0.91, 2.3)),
+				electricNoise(dir * f1 + vec3(5.9, 17.1, -t1 * 1.07))
+			);
+			warp += w1 * (HEX_JITTER_AMP1 * 0.419);
+		}
+		if (amp2 > 0.0001) {
+			vec3 w2 = vec3(
+				electricNoise(dir * f2 + vec3(-t2 * 1.13, 21.7, 9.1)),
+				electricNoise(dir * f2 + vec3(13.9, t2 * 0.97, 4.7)),
+				electricNoise(dir * f2 + vec3(2.1, -t2 * 1.09, 19.3))
+			);
+			warp += w2 * amp2;
+		}
 		// Blend low, mid, and high-frequency tangent-space electric jitter octaves
-		vec3 warp = (w0 * HEX_JITTER_AMP0 + w1 * (HEX_JITTER_AMP1 * 0.419) + w2 * amp2) * ampScale;
+		warp *= ampScale;
 		warp -= dir * dot(warp, dir);
 		vec3 sampleDir = normalize(dir + warp);
 
-		float fwMin = max(HEX_AA_FW_MIN, 0.001);
-		float fwMax = max(HEX_AA_FW_MAX, fwMin + 0.005);
-		float aaFadeStart = clamp(HEX_AA_FADE_START, 0.01, 0.90);
-		float aaFadeEnd   = max(HEX_AA_FADE_END, aaFadeStart + 0.02);
-
-		float ySafe = max(sqrt(max(1.0 - clamp(dir.y, -0.92, 0.92) * clamp(dir.y, -0.92, 0.92), 0.04)), 0.25);
-		float fwRawCyl = dDirPx * cellPerRad * 1.12 / ySafe;
 		float fwOverride = clamp(fwRawCyl, fwMin, fwMax);
 		float aaFadeCyl = 1.0 - smoothstep(aaFadeStart, aaFadeEnd, fwRawCyl);
 
 		float yClamped = clamp(sampleDir.y, -0.92, 0.92);
 		float uCyl = (atan(sampleDir.x, sampleDir.z) / (2.0 * PI) + 0.5) * nAround;
 		float vCyl = 0.5 * log((1.0 + yClamped) / max(1.0 - yClamped, 1e-4)) * cellPerRad;
-		float capScale = nAround * 3.0 / (2.0 * PI);
 		float ySign = (sampleDir.y >= 0.0) ? 1.0 : -1.0;
 
 		HexSample hCyl = HexGrid2D(vec2(uCyl, vCyl), nAround, fwOverride, evalTear, false, nAround, capScale, ySign, tearAngle, jitterSpan, popDir);
@@ -1101,7 +1114,6 @@ ____FS_CODE_DEFS_____
 			return hCyl;
 		}
 		vec2 pCap = vec2(sampleDir.x, sampleDir.z) / (1.0 + abs(sampleDir.y));
-		float fwRawCap = dDirPx * capScale / (1.0 + abs(dir.y));
 		float fwCap = clamp(fwRawCap, fwMin, fwMax);
 		float aaFadeCap = 1.0 - smoothstep(aaFadeStart, aaFadeEnd, fwRawCap);
 		HexSample hCap = HexGrid2D(pCap * capScale, 0.0, fwCap, evalTear, true, nAround, capScale, ySign, tearAngle, jitterSpan, popDir);
@@ -1209,17 +1221,23 @@ ____FS_CODE_DEFS_____
 		float hPeak = 0.0;
 		float stepAng = (2.0 * PI) / float(hsCount);
 		for (int i = 0; i < 8; ++i) {
-			if (i < hsCount) {
-				float fi = float(i);
-				float baseA = fi * stepAng + seed * 6.283185 + (hash11(fi * 17.3 + seed * 11.0) - 0.5) * stepAng * 0.45;
-				float drift = 0.24 * sin(tSec * (0.18 + fi * 0.04) + fi * 2.1 + seed * 19.0);
-				float nodeA = baseA + drift;
-				// Smooth asymmetric breathing so hotspots swell brightly while leaving clean pinched valleys between them
-				float breath = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(tSec * (0.48 + fi * 0.11) + fi * 3.7 + seed * 29.0), 1.6);
-				float ca = max(cos(ang - nodeA), 0.0);
-				hWide += pow(ca, 14.0) * breath;
-				hPeak += pow(ca, 38.0) * breath;
+			if (i >= hsCount) {
+				break;
 			}
+			float fi = float(i);
+			float baseA = fi * stepAng + seed * 6.283185 + (hash11(fi * 17.3 + seed * 11.0) - 0.5) * stepAng * 0.45;
+			float drift = 0.24 * sin(tSec * (0.18 + fi * 0.04) + fi * 2.1 + seed * 19.0);
+			float nodeA = baseA + drift;
+			// Smooth asymmetric breathing so hotspots swell brightly while leaving clean pinched valleys between them
+			float breath = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(tSec * (0.48 + fi * 0.11) + fi * 3.7 + seed * 29.0), 1.6);
+			float ca = max(cos(ang - nodeA), 0.0);
+			float ca2 = ca * ca;
+			float ca4 = ca2 * ca2;
+			float ca8 = ca4 * ca4;
+			float ca16 = ca8 * ca8;
+			float ca32 = ca16 * ca16;
+			hWide += (ca8 * ca4 * ca2) * breath;
+			hPeak += (ca32 * ca4 * ca2) * breath;
 		}
 		return vec2(clamp(hWide, 0.0, 1.0), clamp(hPeak, 0.0, 1.0));
 	}
@@ -1313,22 +1331,31 @@ ____FS_CODE_DEFS_____
 
 		float chargeVis = clamp(color1.a / 0.22, 0.0, 1.20);
 
-		// Unit-local azimuth & drifting discharge hotspots
+		// Unit-local azimuth & drifting discharge hotspots (skipped on upper dome cap where hotspots are unused)
 		float localAng = atan(LDir.z, LDir.x);
 		float ang01 = localAng / (2.0 * PI) + 0.5;
-		vec2 hot = EvalHotspots(localAng, tSec, seed);
-		// Natural Fresnel optical thickening: sides (3:30/8:30 grazing) read busier & brighter than bottom-center (6:00)
-		float sideBoost = 0.58 + 0.62 * pow(fresnel, 1.8);
-		float hotWide = clamp(hot.x * sideBoost, 0.0, 1.0);
-		float hotPeak = clamp(hot.y * sideBoost, 0.0, 1.0);
+		float seamScale = clamp(size / 350.0, 0.32, 1.35);
+		bool inGroundBand = (hasScene && signedDiff > -4.0 && signedDiff < 145.0 * seamScale);
+		float hotWide = 0.0;
+		float hotPeak = 0.0;
+		if (inGroundBand || LDir.y < 0.65) {
+			vec2 hot = EvalHotspots(localAng, tSec, seed);
+			// Natural Fresnel optical thickening: sides (3:30/8:30 grazing) read busier & brighter than bottom-center (6:00)
+			float sideBoost = 0.58 + 0.62 * pow(fresnel, 1.8);
+			hotWide = clamp(hot.x * sideBoost, 0.0, 1.0);
+			hotPeak = clamp(hot.y * sideBoost, 0.0, 1.0);
+		}
 
 		// 1. 3D Geodesic Impact Flash (strictly monotonic shrink & fade, zero temporal oscillation)
 		float hitHex    = 0.0;
 		float hitSheath = 0.0;
 		float hitCore   = 0.0;
 		float hitFill   = 0.0;
-		for (int i = 0; i < MAX_POINTS; ++i) {
-			if (i < hitPointCount) {
+		if (hitPointCount > 0) {
+			for (int i = 0; i < MAX_POINTS; ++i) {
+				if (i >= hitPointCount) {
+					break;
+				}
 				vec3 imp = vec3(hitPoints[5 * i + 0], hitPoints[5 * i + 1], hitPoints[5 * i + 2]);
 				float impLen = length(imp);
 				float rawAoe = max(hitPoints[5 * i + 4], 0.0);
@@ -1351,11 +1378,11 @@ ____FS_CODE_DEFS_____
 					}
 				}
 			}
+			hitHex    = clamp(hitHex,    0.0, 1.50);
+			hitSheath = clamp(hitSheath, 0.0, 1.50);
+			hitCore   = clamp(hitCore,   0.0, 1.35);
+			hitFill   = clamp(hitFill,   0.0, 1.20);
 		}
-		hitHex    = clamp(hitHex,    0.0, 1.50);
-		hitSheath = clamp(hitSheath, 0.0, 1.50);
-		hitCore   = clamp(hitCore,   0.0, 1.35);
-		hitFill   = clamp(hitFill,   0.0, 1.20);
 
 		// 2. Surface pattern: seamless 3D hex lattice (linked shields) OR roiling 3D plasma (Funnelweb / Odin Pavise)
 		bool isPlasma = (plasmaParams.x > 0.5);
@@ -1481,9 +1508,8 @@ ____FS_CODE_DEFS_____
 		float splitGlow = 0.0;
 		float baseGrad  = 0.0;
 		float baseTight = 0.0;
-		float seamScale = clamp(size / 350.0, 0.32, 1.35);
 
-		if (hasScene && signedDiff > -4.0 && signedDiff < 145.0 * seamScale) {
+		if (inGroundBand) {
 			float depthDiff = max(signedDiff, 0.0);
 
 			// Bottom hex row footprints (world-scaled)
@@ -1521,14 +1547,17 @@ ____FS_CODE_DEFS_____
 			splitGlow = exp(-dSplitPx / 2.6) * splitGate;
 		}
 
-		// 4. Selective Bottom-Row Conduction (hex edge conduction on linked shields; roiling plasma surge on Funnelweb/Pavise)
-		float climbNoise = snoise(LDir * 8.0 + vec3(0.0, -tSec * 1.05, seed * 7.3));
-		float cellWave   = isPlasma
-			? (0.35 + 0.55 * plasmaLine + 0.35 * climbNoise)
-			: (0.42 + 0.36 * sin(hexCell * 25.1 + tSec * 2.1 + seed * 11.0) + 0.44 * climbNoise);
-		float cellPath   = smoothstep(0.24, 0.90, cellWave);
-		float hotDrive   = 0.06 + 1.15 * hotWide + 0.75 * hotPeak;
-		float hexConduct = (baseTight * (0.35 + 0.65 * cellPath) + baseGrad * cellPath * 0.95) * hotDrive;
+		// 4. Selective Bottom-Row Conduction (skipped outside ground contact band to avoid unused 3D snoise)
+		float hexConduct = 0.0;
+		if (baseGrad > 0.001 || baseTight > 0.001) {
+			float climbNoise = snoise(LDir * 8.0 + vec3(0.0, -tSec * 1.05, seed * 7.3));
+			float cellWave   = isPlasma
+				? (0.35 + 0.55 * plasmaLine + 0.35 * climbNoise)
+				: (0.42 + 0.36 * sin(hexCell * 25.1 + tSec * 2.1 + seed * 11.0) + 0.44 * climbNoise);
+			float cellPath   = smoothstep(0.24, 0.90, cellWave);
+			float hotDrive   = 0.06 + 1.15 * hotWide + 0.75 * hotPeak;
+			hexConduct = (baseTight * (0.35 + 0.65 * cellPath) + baseGrad * cellPath * 0.95) * hotDrive;
+		}
 
 		// 5. True 3D semi-fusion against overlapping same-allyTeam shields
 		// minSd > 0: exterior of union (full glass, bright rim & ground perimeter)
@@ -1542,11 +1571,12 @@ ____FS_CODE_DEFS_____
 		if (neighborCount > 0) {
 			float minSd = 1e6;
 			for (int n = 0; n < MAX_NEIGHBORS; ++n) {
-				if (n < neighborCount) {
-					vec3 nc = vec3(neighbors[4 * n + 0], neighbors[4 * n + 1], neighbors[4 * n + 2]);
-					float nr = neighbors[4 * n + 3];
-					minSd = min(minSd, length(vWorldPos - nc) - nr);
+				if (n >= neighborCount) {
+					break;
 				}
+				vec3 nc = vec3(neighbors[4 * n + 0], neighbors[4 * n + 1], neighbors[4 * n + 2]);
+				float nr = neighbors[4 * n + 3];
+				minSd = min(minSd, length(vWorldPos - nc) - nr);
 			}
 			float fuseBlend = clamp(size * 0.045, 5.0, 22.0);
 			extMask = smoothstep(-fuseBlend, fuseBlend, minSd);
@@ -1657,33 +1687,35 @@ ____FS_CODE_DEFS_____
 		float alpha = clamp((0.008 * hazeFuseMask + rimWideMod * 0.12 + rimTightMod * 0.08 + seamAura * 0.14 + seamMid * 0.16 + splitGlow * 0.08 + condSheath * 0.08 + joinAura * 0.06 + joinMid * 0.10 + hitFill * 0.10 * HIT_CORE_GAIN) * chargeVis, 0.0, 0.84) * popShellKeep;
 		vec3 rgb = (baseRgb + frontHexRgb + hazeRgb) * chargeVis * popShellKeep + popAddRgb;
 
-		// Static procedural curved-glass sky reflection (exterior of union only; zero terrain, zero cubemap lag)
-		if (GLASS_SHEEN_GAIN > 0.001 || GLASS_SPEC_GAIN > 0.001) {
+		// Static procedural curved-glass sky reflection (exterior of union only; skipped on buried/lower walls)
+		if (extMask > 0.002 && popShellKeep > 0.002 && (GLASS_SHEEN_GAIN > 0.001 || GLASS_SPEC_GAIN > 0.001)) {
 			float botStart   = clamp(GLASS_BOT_START, 0.0, 0.82);
 			float heightFade = smoothstep(botStart, min(botStart + 0.16, 1.0), clamp(LDir.y, 0.0, 1.0));
-			float schlick    = GLASS_FRES_F0 + (1.0 - GLASS_FRES_F0) * pow(fSafe, max(GLASS_FRES_POW, 0.1));
+			if (heightFade > 0.002) {
+				float schlick    = GLASS_FRES_F0 + (1.0 - GLASS_FRES_F0) * pow(fSafe, max(GLASS_FRES_POW, 0.1));
 
-			// Pitch-damped reflection vector (preserves curved bubble optics without revealing camera pitch jitter)
-			vec3 R    = reflect(-V, N);
-			vec3 envR = normalize(mix(N, R, 0.55));
-			envR      = normalize(vec3(envR.x, envR.y - 0.14, envR.z));
+				// Pitch-damped reflection vector (preserves curved bubble optics without revealing camera pitch jitter)
+				vec3 R    = reflect(-V, N);
+				vec3 envR = normalize(mix(N, R, 0.55));
+				envR      = normalize(vec3(envR.x, envR.y - 0.14, envR.z));
 
-			vec2 sunXZ   = sunDir.xz;
-			float sunXZL = length(sunXZ);
-			vec2 sunH    = (sunXZL > 1e-4) ? (sunXZ / sunXZL) : vec2(0.75, 0.66);
-			vec3 sunL    = normalize(vec3(sunH.x * 0.68, max(sunDir.y, 0.48), sunH.y * 0.68));
+				vec2 sunXZ   = sunDir.xz;
+				float sunXZL = length(sunXZ);
+				vec2 sunH    = (sunXZL > 1e-4) ? (sunXZ / sunXZL) : vec2(0.75, 0.66);
+				vec3 sunL    = normalize(vec3(sunH.x * 0.68, max(sunDir.y, 0.48), sunH.y * 0.68));
 
-			vec3 envRaw  = StaticSkyEnv(envR, sunL);
-			float envLum = dot(envRaw, vec3(0.299, 0.587, 0.114));
-			vec3 tintCol = mix(vividTint, vec3(1.0), 0.78);
-			vec3 envCol  = mix(envRaw, tintCol * (envLum * 1.25 + 0.08), clamp(GLASS_TINT_MIX, 0.0, 1.0));
+				vec3 envRaw  = StaticSkyEnv(envR, sunL);
+				float envLum = dot(envRaw, vec3(0.299, 0.587, 0.114));
+				vec3 tintCol = mix(vividTint, vec3(1.0), 0.78);
+				vec3 envCol  = mix(envRaw, tintCol * (envLum * 1.25 + 0.08), clamp(GLASS_TINT_MIX, 0.0, 1.0));
 
-			vec3 H = normalize(sunL + V * 0.55);
-			float specLobe = pow(max(dot(N, H), 0.0001), 24.0) * 0.45 + pow(max(dot(N, H), 0.0001), 8.0) * 0.18;
-			float reflW = clamp((schlick * GLASS_SHEEN_GAIN + specLobe * (0.35 + 0.65 * schlick) * GLASS_SPEC_GAIN) * chargeVis * heightFade * extMask * popShellKeep, 0.0, 0.78);
+				vec3 H = normalize(sunL + V * 0.55);
+				float specLobe = pow(max(dot(N, H), 0.0001), 24.0) * 0.45 + pow(max(dot(N, H), 0.0001), 8.0) * 0.18;
+				float reflW = clamp((schlick * GLASS_SHEEN_GAIN + specLobe * (0.35 + 0.65 * schlick) * GLASS_SPEC_GAIN) * chargeVis * heightFade * extMask * popShellKeep, 0.0, 0.78);
 
-			rgb   += envCol * (reflW * (1.0 - alpha));
-			alpha += reflW  * (1.0 - alpha);
+				rgb   += envCol * (reflW * (1.0 - alpha));
+				alpha += reflW  * (1.0 - alpha);
+			}
 		}
 
 		rgb   *= airLosMask;
@@ -1838,10 +1870,10 @@ function ShieldSphereColorHQHexParticle:Initialize()
 		and (Spring.GetConfigInt("AllowDeferredModelRendering", 1) ~= 0)
 
 	sphereList = {
-		huge   = gl.CreateList(DrawSphere, 0, 0, 0, 1, 140),
-		large  = gl.CreateList(DrawSphere, 0, 0, 0, 1, 60),
-		medium = gl.CreateList(DrawSphere, 0, 0, 0, 1, 50),
-		small  = gl.CreateList(DrawSphere, 0, 0, 0, 1, 40),
+		huge   = gl.CreateList(DrawSphere, 0, 0, 0, 1, 64),
+		large  = gl.CreateList(DrawSphere, 0, 0, 0, 1, 44),
+		medium = gl.CreateList(DrawSphere, 0, 0, 0, 1, 36),
+		small  = gl.CreateList(DrawSphere, 0, 0, 0, 1, 28),
 	}
 end
 
