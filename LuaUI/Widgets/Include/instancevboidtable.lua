@@ -133,7 +133,10 @@ local function counttable(t)
 	return count
 end
 
+local popDeletedObjects
+
 local function resizeInstanceVBOTable(iT)
+	popDeletedObjects(iT)
 	--[[
 		Spring.Echo("Resizing", iT.myName, "from size",iT.maxElements, "currently", iT.usedElements)
 		for i = 0, iT.usedElements - 1  do
@@ -225,6 +228,7 @@ local function pushElementInstance(iT,thisInstance, instanceID, updateExisting, 
 	if (iTusedElements + 1 ) >= iT.maxElements then
 		resizeInstanceVBOTable(iT)
 		iTusedElements = iT.usedElements -- because during validation of unitIDs during resizing, we can decrease the actual size of the table!
+		endOffset = iTusedElements * iTStep
 		thisInstanceIndex = iT.instanceIDtoIndex[instanceID]	-- this too, can change, TODO, also do this in VBOIDtable!
 	end
 	local isnewid = false
@@ -451,6 +455,25 @@ local function popElementInstance(iT, instanceID, noUpload)
 	return oldElementIndex
 end
 
+-- The engine raises an error when it is asked to draw a unit or feature that no longer exists.
+-- Removes those instances. Ones that are only out of sight still exist and are kept.
+popDeletedObjects = function(iT)
+	if not iT.indextoUnitID then return end
+	for i = iT.usedElements, 1, -1 do
+		local objecttype = iT.indextoObjectType[i]
+		local objectID = iT.indextoUnitID[i]
+		local exists = true
+		if objecttype == "unitID" and Spring.ValidUnitID(objectID) ~= true then
+			exists = pcall(iT.instanceVBO.InstanceDataFromUnitIDs, iT.instanceVBO, objectID, iT.objectTypeAttribID, i-1)
+		elseif objecttype == "featureID" and Spring.ValidFeatureID(objectID) ~= true then
+			exists = pcall(iT.instanceVBO.InstanceDataFromFeatureIDs, iT.instanceVBO, objectID, iT.objectTypeAttribID, i-1)
+		end
+		if not exists then
+			popElementInstance(iT, iT.indextoInstanceID[i])
+		end
+	end
+end
+
 local function getElementInstanceData(iT, instanceID)
 	-- iT: instanceTable created with makeInstanceTable
 	-- instanceID: an optional key given to the item, so it can be easily removed by reference, defaults to the index of the instance in the buffer (1 based)
@@ -520,6 +543,7 @@ end
 local function uploadAllElements(iT)
 	-- DANGER: stuff should be removed first!
 	-- upload all USED elements
+	popDeletedObjects(iT)
 	if iT.usedElements == 0 then return end
 	iT.instanceVBO:Upload(iT.instanceData,nil,0, 1, iT.usedElements * iT.instanceStep)
 	iT.dirty = false
