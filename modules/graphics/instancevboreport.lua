@@ -25,7 +25,7 @@ local hints = {
 	brokenTail = "The bookkeeping is broken. Look for an earlier Lua error inside a push or pop, or code that edits usedElements directly.",
 	zombies = "These instances were still in the table after their unit or feature became invalid, and were not popped in that game frame. Pop them in UnitDestroyed, UnitLeftLos or FeatureDestroyed, and recheck the table when the player changes team or starts spectating.",
 	missingObject = "This table binds every instance to a unit or feature, but this one was pushed without an ID. Pass the unitID to pushElementInstance.",
-	staleObject = "This instance outlived its unit or feature. Pop it in UnitDestroyed, UnitLeftLos or FeatureDestroyed, and recheck the table when the player changes team or starts spectating.",
+	staleObject = "This instance was not popped when its unit or feature died or left view. Pop it in UnitDestroyed, UnitLeftLos or FeatureDestroyed, and recheck the table when the player changes team or starts spectating.",
 }
 
 local problems = {

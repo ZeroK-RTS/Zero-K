@@ -168,7 +168,7 @@ local function resizeInstanceVBOTable(iT)
 		if objecttype == "unitID" then
 			-- Sanity check for unitIDs
 			if Spring.ValidUnitID(unitID) ~= true then
-				vboReport(iT, "resizeInstanceVBOTable", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It stays in the table, and the engine raises an error next if it no longer exists.")
+				vboReport(iT, "resizeInstanceVBOTable", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It still exists but is out of sight, and stays in the table.")
 			else
 				iT.instanceVBO:InstanceDataFromUnitIDs(unitID, iT.objectTypeAttribID, i-1)
 			end
@@ -178,7 +178,7 @@ local function resizeInstanceVBOTable(iT)
 			iT.VAO:AddUnitDefsToSubmission(unitID)
 		elseif objecttype == "featureID" then
 			if Spring.ValidFeatureID(unitID) ~= true then
-				vboReport(iT, "resizeInstanceVBOTable", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It stays in the table, and the engine raises an error next if it no longer exists.")
+				vboReport(iT, "resizeInstanceVBOTable", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It still exists but is out of sight, and stays in the table.")
 			else
 				iT.instanceVBO:InstanceDataFromFeatureIDs(unitID, iT.objectTypeAttribID, i-1)
 			end
@@ -463,6 +463,7 @@ popDeletedObjects = function(iT)
 			exists = pcall(iT.instanceVBO.InstanceDataFromFeatureIDs, iT.instanceVBO, objectID, iT.objectTypeAttribID, i-1)
 		end
 		if not exists then
+			vboReport(iT, "popDeletedObjects", "staleObject", iT.indextoInstanceID[i], objectID, objecttype, "at index " .. i, "It no longer exists, so it was removed from the table.")
 			popElementInstance(iT, iT.indextoInstanceID[i])
 		end
 	end
@@ -549,7 +550,7 @@ local function uploadAllElements(iT)
 		if objecttype == "unitID" then
 			-- Sanity check for unitIDs
 			if Spring.ValidUnitID(unitID) ~= true then
-				vboReport(iT, "uploadAllElements", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It stays in the table, and the engine raises an error next if it no longer exists.")
+				vboReport(iT, "uploadAllElements", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It still exists but is out of sight, and stays in the table.")
 			else
 				iT.instanceVBO:InstanceDataFromUnitIDs(unitID, iT.objectTypeAttribID, i-1)
 			end
@@ -559,7 +560,7 @@ local function uploadAllElements(iT)
 			iT.VAO:AddUnitDefsToSubmission(unitID)
 		elseif objecttype == "featureID" then
 			if Spring.ValidFeatureID(unitID) ~= true then
-				vboReport(iT, "uploadAllElements", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It stays in the table, and the engine raises an error next if it no longer exists.")
+				vboReport(iT, "uploadAllElements", "staleObject", iT.indextoInstanceID[i], unitID, objecttype, "at index " .. i, "It still exists but is out of sight, and stays in the table.")
 			else
 				iT.instanceVBO:InstanceDataFromFeatureIDs(unitID, iT.objectTypeAttribID, i-1)
 			end
