@@ -128,7 +128,7 @@ options = {
 		desc = "Dragging the mouse more than this many pixels to start registering as a mouse movement.",
 	},
 	mode_toggle = {
-		name = 'Terraform Raise/Lower Toggle',
+		name = 'Only Raise/Lower',
 		desc = 'Press while placing a terraform command to switch between normal, only raise and only lower.',
 		type = 'button',
 		hotkey = "Any+space",
