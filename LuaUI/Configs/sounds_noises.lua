@@ -1727,7 +1727,16 @@ local sounds = {
 		select = {
 			[1] = "spider_select",
 		},
-	},	
+	},
+	extrahauler = {
+		ok = {
+			[1] = "bot_move2",
+		},
+		select = {
+			[1] = "bot_select",
+		},
+	},
+	
 }
 
 local function applyCustomParamSound(soundDef, soundName, customParams)
