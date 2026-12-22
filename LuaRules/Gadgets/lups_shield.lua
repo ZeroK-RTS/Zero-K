@@ -47,7 +47,7 @@ if gadgetHandler:IsSyncedCode() then
 		skipDeathOnMorph = true,  -- suppress death pop on morph completion (Aegis <-> Aspis, Commander)
 	}
 
-	local ZERO_CHARGE_EPS = 0.5
+	local ZERO_CHARGE_EPS = 1e-4
 	local ZERO_ARM_FRAC   = 0.02
 	local ZERO_ARM_MAX    = 100
 
@@ -120,7 +120,7 @@ if gadgetHandler:IsSyncedCode() then
 		}
 	end
 
-	local function EmitShieldPop(unitID, data, dx, dy, dz, isOffline)
+	local function EmitShieldPop(unitID, data, dx, dy, dz)
 		if (gameFrame - data.lastPopFrame) < 12 then
 			return
 		end
@@ -128,7 +128,7 @@ if gadgetHandler:IsSyncedCode() then
 		data.wasArmed       = false
 		data.poppedDepleted = true
 		local nx, ny, nz = NormalizeDir(dx, dy, dz)
-		SendToUnsynced("TriggerShieldPopHandler", unitID, nx, ny, nz, isOffline and true or false)
+		SendToUnsynced("TriggerShieldPopHandler", unitID, nx, ny, nz)
 	end
 
 	local function PickBestPopDir(unitID, data, attackerID)
@@ -183,7 +183,7 @@ if gadgetHandler:IsSyncedCode() then
 
 		if shouldPop and data.wasActive and data.lastCharge > ZERO_CHARGE_EPS and (not data.poppedDepleted) then
 			local dx, dy, dz = PickBestPopDir(unitID, data, attackerID)
-			EmitShieldPop(unitID, data, dx, dy, dz, true)
+			EmitShieldPop(unitID, data, dx, dy, dz)
 			data.wasActive = false
 		end
 		if isStunned then
@@ -222,7 +222,7 @@ if gadgetHandler:IsSyncedCode() then
 		if POP_TRIGGERS.onZeroCharge and data.def.isZeroPop and data.wasArmed
 			and (not data.poppedDepleted) and (postCharge or 0) <= ZERO_CHARGE_EPS
 		then
-			EmitShieldPop(unitID, data, dx, dy, dz, false)
+			EmitShieldPop(unitID, data, dx, dy, dz)
 		end
 		data.lastCharge = postCharge or data.lastCharge
 	end
@@ -294,7 +294,7 @@ if gadgetHandler:IsSyncedCode() then
 				and ((allowDeathPop and data.wasActive and data.lastCharge > ZERO_CHARGE_EPS) or allowPaviseZeroPop)
 			then
 				local dx, dy, dz = PickBestPopDir(unitID, data, attackerID)
-				EmitShieldPop(unitID, data, dx, dy, dz, true)
+				EmitShieldPop(unitID, data, dx, dy, dz)
 			end
 			syncUnits[unitID] = nil
 		end
@@ -318,7 +318,7 @@ if gadgetHandler:IsSyncedCode() then
 					and (not isStunned) and (not disarmed) and curCharge <= ZERO_CHARGE_EPS
 				then
 					local dx, dy, dz = PickBestPopDir(unitID, data, nil)
-					EmitShieldPop(unitID, data, dx, dy, dz, false)
+					EmitShieldPop(unitID, data, dx, dy, dz)
 				end
 			elseif isActive then
 				data.poppedDepleted = false
@@ -646,7 +646,7 @@ end
 
 local popSerial = 0
 
-local function TriggerShieldPop(_, unitID, dx, dy, dz, isOffline)
+local function TriggerShieldPop(_, unitID, dx, dy, dz)
 	if not (highEnoughQuality and Lups and LupsAddParticles) then
 		return
 	end
@@ -697,10 +697,6 @@ local function TriggerShieldPop(_, unitID, dx, dy, dz, isOffline)
 	-- Use deterministic sim time (GetGameFrame / GAMESPEED) for popStartSec so Recoil's
 	-- GetGameSecondsInterpolated() frame-offset jitter during sim ticks never pushes popStartSec into the future
 	local nowSec = Spring.GetGameFrame() / GAMESPEED
-	if not isOffline then
-		-- Hide live shell only while the directional tear plays; once cleared, faint dim-red shell returns if charge > 0
-		fx.popHideUntil = nowSec + popDur * 0.72
-	end
 
 	popSerial = (popSerial % 4096) + 1
 	LupsAddParticles("ShieldSphereColorHQHex", {
