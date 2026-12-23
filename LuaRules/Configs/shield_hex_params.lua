@@ -83,9 +83,9 @@ local PARAMS = {
 	{ key = "HEX_JITTER_AMP2",      optKey = "hex_jitter_amp2",      group = "Hex Electric Flow", label = "Octave 2 Center Amp",      default = 0.0050, min = 0.00, max = 0.05,  step = 0.0005, desc = "Amplitude of fine close-up micro-crackle in dome center." },
 	{ key = "HEX_JITTER_AMP2_RIM",  optKey = "hex_jitter_amp2_rim",  group = "Hex Electric Flow", label = "Octave 2 Rim Amp",         default = 0.0065, min = 0.00, max = 0.05,  step = 0.0005, desc = "Amplitude of fine close-up micro-crackle near rim and base." },
 
-	-- Shield Pop Tear (Directional Containment Failure)
-	{ key = "POP_ENABLED",          optKey = "pop_enabled",          group = "Shield Pop Tear",   label = "Enable Shield Pop Tear",   default = 1,      min = 0,    max = 1,     step = 1,      isInt = true, desc = "Play a directional tear animation when Funnelweb/Pavise drains to 0, or when any active shield is EMPed, disarmed, or destroyed." },
-	{ key = "POP_DURATION",         optKey = "pop_duration",         group = "Shield Pop Tear",   label = "Tear Duration (s)",        default = 0.65,   min = 0.20, max = 2.00,  step = 0.05,   desc = "Duration in seconds for the directional shield tear to unzip across the dome." },
+	-- Shield Pop Tear (Multi-Point Containment Failure)
+	{ key = "POP_ENABLED",          optKey = "pop_enabled",          group = "Shield Pop Tear",   label = "Enable Shield Pop Tear",   default = 1,      min = 0,    max = 1,     step = 1,      isInt = true, desc = "Play a multi-point rupture animation when Funnelweb/Pavise drains to 0, or when any active shield is EMPed, disarmed, or destroyed." },
+	{ key = "POP_DURATION",         optKey = "pop_duration",         group = "Shield Pop Tear",   label = "Tear Duration (s)",        default = 0.65,   min = 0.20, max = 2.00,  step = 0.05,   desc = "Duration in seconds for the shield collapse rupture to clear across the dome." },
 	{ key = "POP_SEAM_GAIN",        optKey = "pop_seam_gain",        group = "Shield Pop Tear",   label = "Tear Seam Brightness",     default = 1.00,   min = 0.00, max = 2.50,  step = 0.05,   desc = "Brightness multiplier on the glowing fracture seam along the tearing edge." },
 }
 

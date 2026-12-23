@@ -223,6 +223,73 @@ local function LuaHash11(p)
 	return (2.0 * p3 * p3) % 1.0
 end
 
+-- Builds 4 well-separated rupture nuclei on the visible upper hemisphere packed as a column-major mat4
+-- (col0 = x[4], col1 = y[4], col2 = z[4], col3 = stagger[4]) plus the max angular distance across the
+-- upper dome so every multi-spot pop sweeps cleanly to completion without dead frames or clipped islands.
+local function BuildPopSpots(seedKey)
+	local s = LuaHash11(seedKey)
+	local baseA = s * 2.0 * math.pi
+	local sx, sy, sz, st = {}, {}, {}, {}
+
+	-- 3 flank spots spaced ~120 deg around the dome (elevation ~14..38 deg)
+	for k = 1, 3 do
+		local hA = LuaHash11(s * 31.7 + k * 13.1)
+		local hE = LuaHash11(s * 47.3 + k * 19.7)
+		local hS = LuaHash11(s * 61.9 + k * 29.3)
+		local ang = baseA + (k - 1) * (2.0 * math.pi / 3.0) + (hA - 0.5) * 0.60
+		local el  = 0.24 + hE * 0.42
+		local ce  = math.cos(el)
+		sx[k] = ce * math.cos(ang)
+		sy[k] = math.sin(el)
+		sz[k] = ce * math.sin(ang)
+		st[k] = (k == 1) and 0.0 or (0.04 + hS * 0.16)
+	end
+
+	-- 4th spot on the upper shoulder (elevation ~46..72 deg) so the crown breaks open too
+	local ang4 = baseA + 1.05 + LuaHash11(s * 71.9) * 2.0 * math.pi
+	local el4  = 0.80 + LuaHash11(s * 83.1) * 0.46
+	local ce4  = math.cos(el4)
+	sx[4] = ce4 * math.cos(ang4)
+	sy[4] = math.sin(el4)
+	sz[4] = ce4 * math.sin(ang4)
+	st[4] = 0.06 + LuaHash11(s * 97.3) * 0.16
+
+	local maxAng = 1.15
+	local function SampleDir(dx, dy, dz)
+		local best = 1e6
+		for k = 1, 4 do
+			local dot = dx * sx[k] + dy * sy[k] + dz * sz[k]
+			if dot < -1.0 then dot = -1.0 elseif dot > 1.0 then dot = 1.0 end
+			local d = math.acos(dot) + st[k]
+			if d < best then
+				best = d
+			end
+		end
+		if best > maxAng then
+			maxAng = best
+		end
+	end
+
+	local golden = math.pi * (3.0 - math.sqrt(5.0))
+	for i = 0, 35 do
+		local y = i / 35.0
+		local r = math.sqrt(math.max(1.0 - y * y, 0.0))
+		local th = golden * i
+		SampleDir(r * math.cos(th), y, r * math.sin(th))
+	end
+	for i = 0, 11 do
+		local th = i * (2.0 * math.pi / 12.0)
+		SampleDir(math.cos(th), 0.0, math.sin(th))
+	end
+
+	return {
+		sx[1], sx[2], sx[3], sx[4],
+		sy[1], sy[2], sy[3], sy[4],
+		sz[1], sz[2], sz[3], sz[4],
+		st[1], st[2], st[3], st[4],
+	}, maxAng
+end
+
 local function SortBucketKey(a, b)
 	local ta, tb = type(a), type(b)
 	if ta == tb then
@@ -700,8 +767,16 @@ local function DrawShieldSinglePass(v, e, isBack)
 	if loc.drawA then gl.Uniform(loc.drawA, e.seed, e.nAround, e.chargeVis, e.seamScale) end
 	if loc.vividTint then gl.Uniform(loc.vividTint, e.vr, e.vg, e.vb) end
 	if loc.plasmaDisrupt then gl.Uniform(loc.plasmaDisrupt, e.noiseVal or 0.0) end
-	if loc.pop then -- only HAS_POP variants have this uniform, and they only receive pop entries
-		gl.Uniform(loc.pop, e.impX or 0.0, e.impY or 1.0, e.impZ or 0.0, e.popT)
+	if loc.pop then -- only HAS_POP variants have these uniforms, and they only receive pop entries
+		gl.Uniform(loc.pop, e.popMaxAng or 1.55, 0.0, 0.0, e.popT)
+	end
+	if loc.popSpots and e.popSpotsM then
+		local m = e.popSpotsM
+		gl.UniformMatrix(loc.popSpots,
+			m[1], m[2], m[3], m[4],
+			m[5], m[6], m[7], m[8],
+			m[9], m[10], m[11], m[12],
+			m[13], m[14], m[15], m[16])
 	end
 	if loc.airLosMask then
 		local maskEnemy = (not airLosState.fullView) and (e.allyKey ~= nil) and (e.allyKey >= 0) and (e.allyKey ~= airLosState.myAllyTeam)
@@ -1136,7 +1211,7 @@ local function GetOrAllocBucket(key)
 end
 
 function ShieldSphereColorHQHexParticle:Draw()
-	-- Freestanding directional shield pop tear particle (world-space, short-lived)
+	-- Freestanding multi-spot shield pop tear particle (world-space, short-lived)
 	if self.isPop then
 		local nowSec = frameState.timeSec
 		local dur = math.max(self.popDuration or 0.65, 0.05)
@@ -1153,8 +1228,12 @@ function ShieldSphereColorHQHexParticle:Draw()
 			return
 		end
 
+		if not self.popSpotsM then
+			self.popSpotsM, self.popMaxAng = BuildPopSpots((self.popSeedUnit or 0) * 1.37 + (self.popSerial or 1) * 7.13)
+		end
+
 		local e = AcquireDrawEntry()
-		local col, imp = self.popColor, self.impDir
+		local col = self.popColor
 		e.cx, e.cy, e.cz = cx, cy, cz
 		e.size       = self.size
 		e.unit       = self.popSeedUnit or 0
@@ -1168,7 +1247,8 @@ function ShieldSphereColorHQHexParticle:Draw()
 		e.drawBackHQ = self.drawBackHQ
 		e.hitTable   = nil
 		e.popT       = popT
-		e.impX, e.impY, e.impZ = imp[1], imp[2], imp[3]
+		e.popMaxAng  = self.popMaxAng
+		e.popSpotsM  = self.popSpotsM
 
 		local list = GetOrAllocBucket("pop_" .. tostring(self.popSerial or 0))
 		list[#list + 1] = e
@@ -1361,7 +1441,8 @@ ____FS_CODE_DEFS_____
 	uniform float useResolvedDepth;
 	uniform float useFBO;
 	uniform float plasmaDisrupt;
-	uniform vec4 popParams;    // xyz = normalized fatal impact direction, w = popT (0..1 tearing; HAS_POP only)
+	uniform vec4 popParams;    // x = maxPopAng across upper dome, w = popT (0..1 tearing; HAS_POP only)
+	uniform mat4 uPopSpots;    // 4 simultaneous rupture nuclei: [0]=x, [1]=y, [2]=z, [3]=stagger (HAS_POP only)
 	uniform vec3 uSunL;
 	uniform float uCfg[CFG_COUNT];
 
@@ -1555,6 +1636,13 @@ ____FS_CODE_DEFS_____
 	vec3 EnergyGlow(float intensity, vec3 hue) {
 		return vec3(1.0) - exp(-hue * max(intensity, 0.0));
 	}
+
+	// Minimum staggered angular distance to 4 simultaneous upper-dome rupture nuclei
+	float PopField(vec3 dir) {
+		vec4 dots = clamp(uPopSpots[0] * dir.x + uPopSpots[1] * dir.y + uPopSpots[2] * dir.z, -1.0, 1.0);
+		vec4 d = acos(dots) + uPopSpots[3];
+		return min(min(d.x, d.y), min(d.z, d.w));
+	}
 	#endif
 
 	#if !SURF_PLASMA
@@ -1608,25 +1696,25 @@ ____FS_CODE_DEFS_____
 	}
 
 	// Tear front value of a cell: torn once tearAngle exceeds it
-	float CellTearVal(vec2 cellId, float periodX, bool isCap, float nAround, float capScale, float ySign, float jitterSpan, vec3 popDir) {
+	float CellTearVal(vec2 cellId, float periodX, bool isCap, float nAround, float capScale, float ySign, float jitterSpan) {
 		vec2 uv = cellId * vec2(1.0, 1.7320508);
 		vec3 cellDir = isCap ? CapUVToDir(uv, capScale, ySign) : CylUVToDir(uv, nAround);
-		float ang = acos(clamp(dot(cellDir, popDir), -1.0, 1.0));
+		float ang = PopField(cellDir);
 		return ang + (hash21(WrapCellId(cellId, periodX)) - 0.5) * jitterSpan;
 	}
 
 	float CheckTearEdge(vec2 pLocal, vec2 axis, vec2 idStep, vec2 cellId, bool alive, float tearAngle,
-	                    float periodX, bool isCap, float nAround, float capScale, float ySign, float jitterSpan, vec3 popDir) {
+	                    float periodX, bool isCap, float nAround, float capScale, float ySign, float jitterSpan) {
 		float proj = dot(pLocal, axis);
 		float sgn  = (proj >= 0.0) ? 1.0 : -1.0;
 		vec2 nbId  = cellId + idStep * sgn;
-		bool nbAlive = (CellTearVal(nbId, periodX, isCap, nAround, capScale, ySign, jitterSpan, popDir) >= tearAngle);
+		bool nbAlive = (CellTearVal(nbId, periodX, isCap, nAround, capScale, ySign, jitterSpan) >= tearAngle);
 		return (nbAlive != alive) ? max(0.5 - abs(proj), 0.0) : 10.0;
 	}
 	#endif
 
 	// Screen-pixel-crisp 2D honeycomb (zero dFdx/dFdy inside branches; event-only sheath/vert & back-pass cellHash gated)
-	HexSample HexGrid2D(vec2 uv, float periodX, float fwOverride, bool isCap, float nAround, float capScale, float ySign, float tearAngle, float jitterSpan, vec3 popDir, bool needEvents) {
+	HexSample HexGrid2D(vec2 uv, float periodX, float fwOverride, bool isCap, float nAround, float capScale, float ySign, float tearAngle, float jitterSpan, bool needEvents) {
 		const vec2 s = vec2(1.0, 1.7320508);
 		vec4 hC = floor(vec4(uv, uv - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
 		vec4 h  = vec4(uv - hC.xy * s, uv - (hC.zw + 0.5) * s);
@@ -1687,13 +1775,13 @@ ____FS_CODE_DEFS_____
 
 		#if HAS_POP
 		{
-			float dCell = CellTearVal(cellId, periodX, isCap, nAround, capScale, ySign, jitterSpan, popDir) - tearAngle;
+			float dCell = CellTearVal(cellId, periodX, isCap, nAround, capScale, ySign, jitterSpan) - tearAngle;
 			res.dCell = dCell;
 			bool alive = (dCell >= 0.0);
 
-			float minSeam = CheckTearEdge(pLocal, vec2( 1.0, 0.0),       vec2( 1.0, 0.0), cellId, alive, tearAngle, periodX, isCap, nAround, capScale, ySign, jitterSpan, popDir);
-			minSeam = min(minSeam, CheckTearEdge(pLocal, vec2( 0.5, 0.8660254), vec2( 0.5, 0.5), cellId, alive, tearAngle, periodX, isCap, nAround, capScale, ySign, jitterSpan, popDir));
-			minSeam = min(minSeam, CheckTearEdge(pLocal, vec2(-0.5, 0.8660254), vec2(-0.5, 0.5), cellId, alive, tearAngle, periodX, isCap, nAround, capScale, ySign, jitterSpan, popDir));
+			float minSeam = CheckTearEdge(pLocal, vec2( 1.0, 0.0),       vec2( 1.0, 0.0), cellId, alive, tearAngle, periodX, isCap, nAround, capScale, ySign, jitterSpan);
+			minSeam = min(minSeam, CheckTearEdge(pLocal, vec2( 0.5, 0.8660254), vec2( 0.5, 0.5), cellId, alive, tearAngle, periodX, isCap, nAround, capScale, ySign, jitterSpan));
+			minSeam = min(minSeam, CheckTearEdge(pLocal, vec2(-0.5, 0.8660254), vec2(-0.5, 0.5), cellId, alive, tearAngle, periodX, isCap, nAround, capScale, ySign, jitterSpan));
 
 			res.seamDist   = minSeam;
 			res.seamDistPx = minSeam / max(fwLine, 0.003);
@@ -1703,11 +1791,11 @@ ____FS_CODE_DEFS_____
 	}
 
 	HexSample EvalCapHex(vec3 sampleDir, float fwRawCap, float fwMin, float fwMax, float aaFadeStart, float aaFadeEnd,
-	                     float nAround, float capScale, float ySign, float tearAngle, float jitterSpan, vec3 popDir, bool needEvents) {
+	                     float nAround, float capScale, float ySign, float tearAngle, float jitterSpan, bool needEvents) {
 		vec2 pCap = vec2(sampleDir.x, sampleDir.z) / (1.0 + abs(sampleDir.y));
 		float fwCap = clamp(fwRawCap, fwMin, fwMax);
 		float aaFadeCap = 1.0 - smoothstep(aaFadeStart, aaFadeEnd, fwRawCap);
-		return ScaleHexAA(HexGrid2D(pCap * capScale, 0.0, fwCap, true, nAround, capScale, ySign, tearAngle, jitterSpan, popDir, needEvents), aaFadeCap);
+		return ScaleHexAA(HexGrid2D(pCap * capScale, 0.0, fwCap, true, nAround, capScale, ySign, tearAngle, jitterSpan, needEvents), aaFadeCap);
 	}
 
 	#if !IS_BACK_PASS
@@ -1720,7 +1808,7 @@ ____FS_CODE_DEFS_____
 	#endif
 
 	// Seamless conformal cylindrical + stereographic zenith-cap hex projection with continuous 60 FPS tangent-space flow
-	HexSample SphericalHex(vec3 dir, float dDirPx, float nAround, float tSec, float seed, float fres, float tearAngle, float jitterSpan, vec3 popDir, bool needEvents, float warpDetail) {
+	HexSample SphericalHex(vec3 dir, float dDirPx, float nAround, float tSec, float seed, float fres, float tearAngle, float jitterSpan, bool needEvents, float warpDetail) {
 		float cellPerRad = nAround / (2.0 * PI);
 		float capScale = nAround * 3.0 / (2.0 * PI);
 
@@ -1795,7 +1883,7 @@ ____FS_CODE_DEFS_____
 		// Skip cylinder projection entirely at the dome zenith cap (~22% of top-down projected dome area)
 		if (capW > 0.999) {
 			return EvalCapHex(sampleDir, fwRawCap, fwMin, fwMax, aaFadeStart, aaFadeEnd,
-			                  nAround, capScale, ySign, tearAngle, jitterSpan, popDir, needEvents);
+			                  nAround, capScale, ySign, tearAngle, jitterSpan, needEvents);
 		}
 
 		float fwOverride = clamp(fwRawCyl, fwMin, fwMax);
@@ -1804,12 +1892,12 @@ ____FS_CODE_DEFS_____
 		float uCyl = (atan(sampleDir.x, sampleDir.z) / (2.0 * PI) + 0.5) * nAround;
 		float vCyl = 0.5 * log((1.0 + yClamped) / max(1.0 - yClamped, 1e-4)) * cellPerRad;
 
-		HexSample hCyl = ScaleHexAA(HexGrid2D(vec2(uCyl, vCyl), nAround, fwOverride, false, nAround, capScale, ySign, tearAngle, jitterSpan, popDir, needEvents), aaFadeCyl);
+		HexSample hCyl = ScaleHexAA(HexGrid2D(vec2(uCyl, vCyl), nAround, fwOverride, false, nAround, capScale, ySign, tearAngle, jitterSpan, needEvents), aaFadeCyl);
 		if (capW < 0.001) {
 			return hCyl;
 		}
 		HexSample hCap = EvalCapHex(sampleDir, fwRawCap, fwMin, fwMax, aaFadeStart, aaFadeEnd,
-		                            nAround, capScale, ySign, tearAngle, jitterSpan, popDir, needEvents);
+		                            nAround, capScale, ySign, tearAngle, jitterSpan, needEvents);
 
 		HexSample blended;
 		blended.line     = mix(hCyl.line,     hCap.line,     capW);
@@ -2111,11 +2199,7 @@ ____FS_CODE_DEFS_____
 
 		// 4. Surface pattern LAST: seamless 3D hex lattice (with event gating & buried warp LOD) OR roiling 3D plasma
 		#if HAS_POP
-		vec3 impHitDir  = normalize(popParams.xyz);
-		vec3 popDir     = -impHitDir;
-		float minVisAng = asin(clamp(impHitDir.y, 0.0, 1.0));
-		#else
-		vec3 popDir     = vec3(0.0, -1.0, 0.0);
+		float popMaxAng = max(popParams.x, 0.8);
 		#endif
 
 		float hexLine       = 0.0;
@@ -2145,14 +2229,14 @@ ____FS_CODE_DEFS_____
 		}
 		#else
 		{
-			float jitterSpan = 8.4 / max(nAround, 8.0);
+			float jitterSpan = 9.0 / max(nAround, 8.0);
 			#if HAS_POP
-			float tearAngleHex = mix(minVisAng - 0.5 * jitterSpan - 0.03, PI + 0.5 * jitterSpan + 0.06, smoothstep(0.0, 0.94, max(popT, 0.0)));
+			float tearAngleHex = mix(-0.35 * jitterSpan, popMaxAng + 0.55 * jitterSpan + 0.08, smoothstep(0.0, 0.94, max(popT, 0.0)));
 			#else
 			float tearAngleHex = 0.0;
 			#endif
 			float warpDetail = (nbrBlocks > 0) ? max(smoothstep(-4.0 * fuseBlend, -fuseBlend, fuse.minSd), smoothstep(0.55, 0.90, FUSE_HEX_INT)) : 1.0;
-			HexSample hexData = SphericalHex(N, dDirPx, nAround, tSec, seed, fresnel, tearAngleHex, jitterSpan, popDir, needHexEvents, warpDetail);
+			HexSample hexData = SphericalHex(N, dDirPx, nAround, tSec, seed, fresnel, tearAngleHex, jitterSpan, needHexEvents, warpDetail);
 			hexLine       = hexData.line;
 			hexHalo       = hexData.halo;
 			hexEdgeGlow   = hexData.edgeGlow;
@@ -2168,7 +2252,7 @@ ____FS_CODE_DEFS_____
 		}
 		#endif
 
-		// 5. Directional containment-failure tear (compiled only into HAS_POP variants)
+		// 5. Multi-spot containment-failure tear (compiled only into HAS_POP variants)
 		float popShellKeep = 1.0;
 		vec3  popAddRgb    = vec3(0.0);
 		#if HAS_POP
@@ -2179,10 +2263,10 @@ ____FS_CODE_DEFS_____
 
 			#if SURF_PLASMA
 			{
-				float popAng = acos(clamp(dot(N, popDir), -1.0, 1.0));
-				float tearAngle = mix(minVisAng - 0.24, PI + 0.28, smoothstep(0.0, 0.94, popT));
-				float ripN = vnoise1(N * (4.8 * VNOISE_FREQ) + vec3(0.0, popT * 1.8, 3.1)) * 0.20
-				           + vnoise1(N * (11.5 * VNOISE_FREQ) + vec3(4.1, -popT * 3.0, 1.7)) * 0.06;
+				float popAng = PopField(N);
+				float tearAngle = mix(-0.18, popMaxAng + 0.30, smoothstep(0.0, 0.94, popT));
+				float ripN = vnoise1(N * (4.8 * VNOISE_FREQ) + vec3(0.0, popT * 1.8, 3.1)) * 0.18
+				           + vnoise1(N * (11.5 * VNOISE_FREQ) + vec3(4.1, -popT * 3.0, 1.7)) * 0.055;
 				float dTear = (popAng + ripN) - tearAngle;
 				if (dTear < -0.26) {
 					gl_FragColor = vec4(0.0);
@@ -2599,6 +2683,7 @@ local function CompileShieldVariant(vsCodeEff, baseFsHeader, isBack, isPlasma, h
 			sunL             = GetLoc(prog, 'uSunL'),
 			plasmaDisrupt    = GetLoc(prog, 'plasmaDisrupt'),
 			pop              = GetLoc(prog, 'popParams'),
+			popSpots         = GetLoc(prog, 'uPopSpots'),
 			invMapSize       = GetLoc(prog, 'invMapSize'),
 			airLosMask       = GetLoc(prog, 'useAirLosMask'),
 			uHot             = GetLoc(prog, 'uHot'),

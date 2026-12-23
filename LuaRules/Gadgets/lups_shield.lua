@@ -29,8 +29,6 @@ if gadgetHandler:IsSyncedCode() then
 	local spGetUnitShieldState = Spring.GetUnitShieldState
 	local spGetUnitIsStunned   = Spring.GetUnitIsStunned
 	local spGetUnitPosition    = Spring.GetUnitPosition
-	local spGetProjectilePos   = Spring.GetProjectilePosition
-	local spValidUnitID        = Spring.ValidUnitID
 	local INLOS_ACCESS = {inlos = true}
 	local gameFrame = 0
 
@@ -69,7 +67,6 @@ if gadgetHandler:IsSyncedCode() then
 			local isZeroPop = (rechargeDelay > 0) or dieOnEmpty or (cp.shield_draw_style == "noisy")
 			syncShieldDefs[unitDefID] = {
 				maxCharge  = math.max(tonumber(cp.shield_power) or 1000, 1),
-				emitH      = tonumber(cp.shield_emit_height) or 0,
 				isZeroPop  = isZeroPop,
 				dieOnEmpty = dieOnEmpty,
 			}
@@ -80,16 +77,6 @@ if gadgetHandler:IsSyncedCode() then
 
 	local function GetUnitMaxCharge(unitID, def)
 		return def.maxCharge * (spGetUnitRulesParam(unitID, "totalShieldMaxMult") or 1)
-	end
-
-	local function NormalizeDir(dx, dy, dz)
-		if dx and dy and dz then
-			local len = math.sqrt(dx * dx + dy * dy + dz * dz)
-			if len > 1e-4 then
-				return dx / len, dy / len, dz / len
-			end
-		end
-		return 0, 1, 0
 	end
 
 	local function RegisterSyncShield(unitID, unitDefID)
@@ -114,64 +101,21 @@ if gadgetHandler:IsSyncedCode() then
 			wasArmed       = (isActive and def.isZeroPop and curCharge >= GetZeroArmLimit(maxCap)) and true or false,
 			poppedDepleted = false,
 			lastCharge     = curCharge,
-			lastHitX       = 0, lastHitY = 1, lastHitZ = 0, lastHitFrame = -9999,
-			lastDmgX       = 0, lastDmgY = 1, lastDmgZ = 0, lastDmgFrame = -9999,
 			lastPopFrame   = -9999,
 		}
 	end
 
-	local function EmitShieldPop(unitID, data, dx, dy, dz)
+	local function EmitShieldPop(unitID, data)
 		if (gameFrame - data.lastPopFrame) < 12 then
 			return
 		end
 		data.lastPopFrame   = gameFrame
 		data.wasArmed       = false
 		data.poppedDepleted = true
-		local nx, ny, nz = NormalizeDir(dx, dy, dz)
-		SendToUnsynced("TriggerShieldPopHandler", unitID, nx, ny, nz)
+		SendToUnsynced("TriggerShieldPopHandler", unitID)
 	end
 
-	local function PickBestPopDir(unitID, data, attackerID)
-		if (gameFrame - data.lastDmgFrame) <= 15 then
-			return data.lastDmgX, data.lastDmgY, data.lastDmgZ
-		end
-		if attackerID and spValidUnitID(attackerID) then
-			local ux, uy, uz = spGetUnitPosition(unitID)
-			local ax, ay, az = spGetUnitPosition(attackerID)
-			if ux and ax then
-				return ax - ux, math.max(ay - (uy + data.def.emitH), 40), az - uz
-			end
-		end
-		if (gameFrame - data.lastHitFrame) <= 45 then
-			return data.lastHitX, data.lastHitY, data.lastHitZ
-		end
-		return 0, 1, 0
-	end
-
-	local function RecordDamageDir(unitID, data, projectileID, attackerID)
-		local ux, uy, uz = spGetUnitPosition(unitID)
-		if not ux then
-			return
-		end
-		local sy = uy + data.def.emitH
-		if projectileID and projectileID > 0 then
-			local px, py, pz = spGetProjectilePos(projectileID)
-			if px then
-				data.lastDmgX, data.lastDmgY, data.lastDmgZ = px - ux, py - sy, pz - uz
-				data.lastDmgFrame = gameFrame
-				return
-			end
-		end
-		if attackerID and spValidUnitID(attackerID) then
-			local ax, ay, az = spGetUnitPosition(attackerID)
-			if ax then
-				data.lastDmgX, data.lastDmgY, data.lastDmgZ = ax - ux, math.max(ay - sy, 40), az - uz
-				data.lastDmgFrame = gameFrame
-			end
-		end
-	end
-
-	local function CheckDisablePop(unitID, data, attackerID)
+	local function CheckDisablePop(unitID, data)
 		local _, stunned = spGetUnitIsStunned(unitID)
 		local isStunned = stunned and true or false
 		local disarmed = (spGetUnitRulesParam(unitID, "disarmed") == 1)
@@ -182,8 +126,7 @@ if gadgetHandler:IsSyncedCode() then
 			or (POP_TRIGGERS.onOtherDisable and attDisabled and (not data.wasAttDisabled) and (not isStunned) and (not disarmed))
 
 		if shouldPop and data.wasActive and data.lastCharge > ZERO_CHARGE_EPS and (not data.poppedDepleted) then
-			local dx, dy, dz = PickBestPopDir(unitID, data, attackerID)
-			EmitShieldPop(unitID, data, dx, dy, dz)
+			EmitShieldPop(unitID, data)
 			data.wasActive = false
 		end
 		if isStunned then
@@ -198,47 +141,11 @@ if gadgetHandler:IsSyncedCode() then
 		return isStunned, disarmed, attDisabled
 	end
 
-	local function OnShieldHit(unitID, hitX, hitY, hitZ, postCharge, wasPenetrate, proID)
-		local data = syncUnits[unitID]
-		if not data then
-			return
-		end
-		local ux, uy, uz = spGetUnitPosition(unitID)
-		if not ux then
-			return
-		end
-		local sx, sy, sz = ux, uy + data.def.emitH, uz
-		local hx, hy, hz = hitX, hitY, hitZ
-		if (not hx) and type(proID) == "number" and proID > 0 then
-			hx, hy, hz = spGetProjectilePos(proID)
-		end
-		local dx, dy, dz = 0, 1, 0
-		if hx and hy and hz then
-			dx, dy, dz = hx - sx, hy - sy, hz - sz
-			data.lastHitX, data.lastHitY, data.lastHitZ = dx, dy, dz
-			data.lastHitFrame = gameFrame
-		end
-
-		if POP_TRIGGERS.onZeroCharge and data.def.isZeroPop and data.wasArmed
-			and (not data.poppedDepleted) and (postCharge or 0) <= ZERO_CHARGE_EPS
-		then
-			EmitShieldPop(unitID, data, dx, dy, dz)
-		end
-		data.lastCharge = postCharge or data.lastCharge
-	end
-	GG.Lups_OnShieldHit = OnShieldHit
-
 	function gadget:Initialize()
 		local allUnits = Spring.GetAllUnits()
 		for i = 1, #allUnits do
 			local uid = allUnits[i]
 			RegisterSyncShield(uid, Spring.GetUnitDefID(uid))
-		end
-	end
-
-	function gadget:Shutdown()
-		if GG.Lups_OnShieldHit == OnShieldHit then
-			GG.Lups_OnShieldHit = nil
 		end
 	end
 
@@ -256,28 +163,26 @@ if gadgetHandler:IsSyncedCode() then
 		return disableWantedWeapons
 	end
 
-	function gadget:UnitPreDamaged(unitID, unitDefID, unitTeam, damage, paralyzer, weaponDefID, attackerID, attackerDefID, attackerTeam, projectileID)
+	function gadget:UnitPreDamaged(unitID, unitDefID, unitTeam, damage)
 		local data = syncUnits[unitID]
 		if data then
-			RecordDamageDir(unitID, data, projectileID, attackerID)
 			-- unit_boolean_disable (layer -1) has already applied disarm before layer 1500
-			CheckDisablePop(unitID, data, attackerID)
+			CheckDisablePop(unitID, data)
 		end
 		return damage
 	end
 
-	function gadget:UnitDamaged(unitID, unitDefID, unitTeam, damage, paralyzer, weaponDefID, projectileID, attackerID)
-		local data = syncUnits[unitID]
-		if not data then
+	function gadget:UnitDamaged(unitID, unitDefID, unitTeam, damage, paralyzer)
+		if not paralyzer then
 			return
 		end
-		RecordDamageDir(unitID, data, projectileID, attackerID)
-		if paralyzer then
-			CheckDisablePop(unitID, data, attackerID)
+		local data = syncUnits[unitID]
+		if data then
+			CheckDisablePop(unitID, data)
 		end
 	end
 
-	function gadget:UnitDestroyed(unitID, unitDefID, unitTeam, attackerID)
+	function gadget:UnitDestroyed(unitID)
 		local data = syncUnits[unitID]
 		if data then
 			local wasMorphed = (GG.wasMorphedTo and GG.wasMorphedTo[unitID])
@@ -293,8 +198,7 @@ if gadgetHandler:IsSyncedCode() then
 			if (not data.poppedDepleted)
 				and ((allowDeathPop and data.wasActive and data.lastCharge > ZERO_CHARGE_EPS) or allowPaviseZeroPop)
 			then
-				local dx, dy, dz = PickBestPopDir(unitID, data, attackerID)
-				EmitShieldPop(unitID, data, dx, dy, dz)
+				EmitShieldPop(unitID, data)
 			end
 			syncUnits[unitID] = nil
 		end
@@ -305,7 +209,7 @@ if gadgetHandler:IsSyncedCode() then
 		for unitID, data in pairs(syncUnits) do
 			local enabled, charge = spGetUnitShieldState(unitID)
 			local stunnedOrInbuild = spGetUnitIsStunned(unitID)
-			local isStunned, disarmed, attDisabled = CheckDisablePop(unitID, data, nil)
+			local isStunned, disarmed, attDisabled = CheckDisablePop(unitID, data)
 			local curCharge = charge or 0
 			local isActive = (enabled and (not stunnedOrInbuild) and (not attDisabled) and curCharge > ZERO_CHARGE_EPS) and true or false
 
@@ -317,8 +221,7 @@ if gadgetHandler:IsSyncedCode() then
 				elseif POP_TRIGGERS.onZeroCharge and data.wasArmed and (not data.poppedDepleted)
 					and (not isStunned) and (not disarmed) and curCharge <= ZERO_CHARGE_EPS
 				then
-					local dx, dy, dz = PickBestPopDir(unitID, data, nil)
-					EmitShieldPop(unitID, data, dx, dy, dz)
+					EmitShieldPop(unitID, data)
 				end
 			elseif isActive then
 				data.poppedDepleted = false
@@ -337,11 +240,6 @@ if gadgetHandler:IsSyncedCode() then
 			local x, y, z = spGetUnitPosition(shieldCarrierUnitID)
 			local dx, dy, dz = hitX - x, hitY - y, hitZ - z
 			SendToUnsynced("AddShieldHitDataHandler", gameFrame, shieldCarrierUnitID, damage, dx, dy, dz)
-			local data = syncUnits[shieldCarrierUnitID]
-			if data then
-				data.lastHitX, data.lastHitY, data.lastHitZ = dx, dy - data.def.emitH, dz
-				data.lastHitFrame = gameFrame
-			end
 		end
 
 		spSetUnitRulesParam(shieldCarrierUnitID, "shieldHitFrame", gameFrame, INLOS_ACCESS)
@@ -646,7 +544,7 @@ end
 
 local popSerial = 0
 
-local function TriggerShieldPop(_, unitID, dx, dy, dz)
+local function TriggerShieldPop(_, unitID)
 	if not (highEnoughQuality and Lups and LupsAddParticles) then
 		return
 	end
@@ -707,7 +605,6 @@ local function TriggerShieldPop(_, unitID, dx, dy, dz)
 		popColor            = { c1, c2, c3, c4 },
 		popNoiseBase        = fx.lastNoiseVal or 0.0,
 		popSeedUnit         = unitID,
-		impDir              = { dx or 0, dy or 1, dz or 0 },
 		allyKey             = unitData.allyTeamID,
 		visibleToMyAllyTeam = true,
 		pos                 = { cx, cy, cz },

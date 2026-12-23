@@ -239,7 +239,7 @@ local function SetCharge(unitID, _, index)
 	Spring.SetUnitShieldState(unitID, -1, true, shieldCharges[index]*chargeProportion)
 end
 
-local function DrainShieldAndCheckProjectilePenetrate(unitID, damage, realDamage, proID, hitX, hitY, hitZ)
+local function DrainShieldAndCheckProjectilePenetrate(unitID, damage, realDamage, proID)
 	local _, charge = Spring.GetUnitShieldState(unitID)
 	local origDamage = damage
 	
@@ -258,9 +258,6 @@ local function DrainShieldAndCheckProjectilePenetrate(unitID, damage, realDamage
 	
 	if charge and damage < charge then
 		Spring.SetUnitShieldState(unitID, -1, true, charge - damage + realDamage)
-		if GG.Lups_OnShieldHit then
-			GG.Lups_OnShieldHit(unitID, hitX, hitY, hitZ, charge - damage, false, proID)
-		end
 		return false
 	elseif MERGE_ENABLED then
 		damage = damage - charge
@@ -278,9 +275,6 @@ local function DrainShieldAndCheckProjectilePenetrate(unitID, damage, realDamage
 				chargeProportion = 1 - damage/totalCharge
 				IterableMap.ApplyNoArg(shieldData.neighbors, SetCharge)
 				shieldCharges = nil
-				if GG.Lups_OnShieldHit then
-					GG.Lups_OnShieldHit(unitID, hitX, hitY, hitZ, 0, false, proID)
-				end
 				return false
 			end
 		end
@@ -296,18 +290,11 @@ local function DrainShieldAndCheckProjectilePenetrate(unitID, damage, realDamage
 			Spring.SetProjectileGravity(proID, gravity*mult^2)
 			Spring.SetProjectileVelocity(proID, vx*mult, vy*mult, vz*mult)
 		end
-		if GG.Lups_OnShieldHit then
-			GG.Lups_OnShieldHit(unitID, hitX, hitY, hitZ, 0, true, proID)
-		end
-		return true
-	end
-	if GG.Lups_OnShieldHit then
-		GG.Lups_OnShieldHit(unitID, hitX, hitY, hitZ, charge or 0, true, proID)
 	end
 	return true
 end
 
-function gadget:ShieldPreDamaged(proID, proOwnerID, shieldEmitterWeaponNum, shieldCarrierUnitID, bounceProjectile, beamEmitter, beamCarrierID, startX, startY, startZ, hitX, hitY, hitZ)
+function gadget:ShieldPreDamaged(proID, proOwnerID, shieldEmitterWeaponNum, shieldCarrierUnitID, bounceProjectile, beamEmitter, beamCarrierID)
 	local weaponDefID
 	local hackyProID
 	
@@ -341,7 +328,7 @@ function gadget:ShieldPreDamaged(proID, proOwnerID, shieldEmitterWeaponNum, shie
 	end
 	local damageMult = Spring.ValidUnitID(proOwnerID) and Spring.GetUnitRulesParam(proOwnerID, "comm_damage_mult") or 1
 	local damage = shieldDamages[weaponDefID] * damageMult
-	local projectilePasses = DrainShieldAndCheckProjectilePenetrate(shieldCarrierUnitID, damage, defaultShielDamages[weaponDefID] * damageMult, hackyProID or proID, hitX, hitY, hitZ)
+	local projectilePasses = DrainShieldAndCheckProjectilePenetrate(shieldCarrierUnitID, damage, defaultShielDamages[weaponDefID] * damageMult, hackyProID or proID)
 	return projectilePasses
 end
 
