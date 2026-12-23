@@ -70,11 +70,17 @@ local glPushMatrix       = gl.PushMatrix
 local glTranslate        = gl.Translate
 local glCallList         = gl.CallList
 local glCreateList       = gl.CreateList
-local glDrawCircle
+local glBlending         = gl.Blending
+local glCulling          = gl.Culling
 
-local GL_FRONT_AND_BACK = GL.FRONT_AND_BACK
-local GL_FILL           = GL.FILL
-local GL_GREATER         = GL.GREATER
+local GL_FRONT_AND_BACK      = GL.FRONT_AND_BACK
+local GL_FILL                = GL.FILL
+local GL_GREATER             = GL.GREATER
+local GL_LINES               = GL.LINES
+local GL_ARRAY_BUFFER        = GL.ARRAY_BUFFER
+local GL_TRIANGLE_STRIP      = GL.TRIANGLE_STRIP
+local GL_SRC_ALPHA           = GL.SRC_ALPHA
+local GL_ONE_MINUS_SRC_ALPHA = GL.ONE_MINUS_SRC_ALPHA
 
 local abs   = math.abs
 local floor = math.floor
@@ -137,6 +143,17 @@ local TEXT_CORRECT_Y = 1.25
 
 local PRESS_DRAG_THRESHOLD_SQR = 25^2
 local MINIMAP_DRAW_SIZE = math.max(mapX,mapZ) * 0.0145
+local MINIMAP_CIRCLE_DIVS = 35
+local minimapCircleX = {}
+local minimapCircleZ = {}
+do
+	local twoPi = math.pi * 2
+	for i = 1, MINIMAP_CIRCLE_DIVS do
+		local a = (i - 1) * twoPi / MINIMAP_CIRCLE_DIVS
+		minimapCircleX[i] = math.sin(a) * MINIMAP_DRAW_SIZE
+		minimapCircleZ[i] = math.cos(a) * MINIMAP_DRAW_SIZE
+	end
+end
 
 options_path = 'Settings/Interface/Map/Metal Spots'
 options_order = { 'drawicons', 'size', 'rounding', 'catlabel', 'area_point_command', 'catlabel_terra', 'wall_low', 'wall_high', 'burry_shallow', 'burry_deep'}
@@ -746,7 +763,8 @@ end
 
 
 function widget:UnitEnteredLos(unitID, teamID)
-	if spGetSpectatingState() then
+	local _, isFullView = spGetSpectatingState()
+	if isFullView then
 		return
 	end
 
@@ -763,7 +781,7 @@ function widget:UnitEnteredLos(unitID, teamID)
 
 	spotByID[unitID] = spotID
 	spotData[spotID] = {unitID = unitID, team = teamID, enemy = true}
-	updateMexDrawList()
+	wantDrawListUpdate = true
 end
 
 local function DidMexDie(unitID, expectedSpotID) --> dead, idReusedForAnotherMex
@@ -874,10 +892,6 @@ function widget:GameFrame(n)
 	end
 
 	CheckAllTerrainChanges()
-	if wantDrawListUpdate then
-		wantDrawListUpdate = false
-		updateMexDrawList()
-	end
 end
 
 function widget:UnitCreated(unitID, unitDefID, teamID)
@@ -899,7 +913,7 @@ function widget:UnitCreated(unitID, unitDefID, teamID)
 
 	spotByID[unitID] = spotID
 	spotData[spotID] = {unitID = unitID, team = teamID}
-	updateMexDrawList()
+	wantDrawListUpdate = true
 end
 
 function widget:UnitDestroyed(unitID, unitDefID)
@@ -917,7 +931,7 @@ function widget:UnitDestroyed(unitID, unitDefID)
 			spotData[spotID] = nil
 		end
 		spotByID[unitID] = nil
-		updateMexDrawList()
+		wantDrawListUpdate = true
 	end
 end
 
@@ -931,6 +945,22 @@ function widget:UnitGiven(unitID, unitDefID, newTeamID, teamID)
 	end
 end
 
+function widget:UnitTaken(unitID, unitDefID, oldTeamID, newTeamID)
+	local spotID = spotByID[unitID]
+	if mexDefIDs[unitDefID] and spotID then
+		local _, isFullView = spGetSpectatingState()
+		if not newTeamID then
+			spotData[spotID] = nil
+			spotByID[unitID] = nil
+		elseif isFullView or Spring.AreTeamsAllied(newTeamID, spGetMyTeamID()) then
+			spotData[spotID] = {unitID = unitID, team = newTeamID}
+		else
+			spotData[spotID] = {unitID = unitID, team = newTeamID, enemy = true}
+		end
+		wantDrawListUpdate = true
+	end
+end
+
 local function Initialize()
 	if WG.metalSpots then
 		Spring.Echo("Mex Placement Initialised with " .. #WG.metalSpots .. " spots.")
@@ -941,11 +971,19 @@ local function Initialize()
 		Spring.Echo("Mex Placement Initialised with metal map mode.")
 	end
 
+	local _, isFullView = spGetSpectatingState()
+	local myTeamID = spGetMyTeamID()
 	local units = spGetAllUnits()
 	for i, unitID in ipairs(units) do
 		local unitDefID = spGetUnitDefID(unitID)
 		local teamID = Spring.GetUnitTeam(unitID)
 		widget:UnitCreated(unitID, unitDefID, teamID)
+		if not isFullView and mexDefIDs[unitDefID] and teamID and not Spring.AreTeamsAllied(teamID, myTeamID) then
+			local spotID = spotByID[unitID]
+			if spotID and spotData[spotID] then
+				spotData[spotID].enemy = true
+			end
+		end
 	end
 
 	pregame = (Spring.GetGameFrame() < 1)
@@ -970,6 +1008,7 @@ function widget:PlayerChanged(playerID)
 		return
 	end
 	UpdateOctant()
+	wantDrawListUpdate = true
 end
 
 function widget:Initialize()
@@ -981,6 +1020,7 @@ function widget:Initialize()
 end
 
 local wasFullView
+local wasTeamID = spGetMyTeamID()
 
 local function CheckNeedsRecalculating()
 	if not WG.metalSpots then
@@ -988,15 +1028,19 @@ local function CheckNeedsRecalculating()
 	end
 
 	local isSpectating, isFullView = spGetSpectatingState()
+	local curAllyTeam = spGetMyAllyTeamID()
+	local curTeamID = spGetMyTeamID()
 
-	if wasSpectating ~= isSpectating then
+	if wasSpectating ~= isSpectating or (isSpectating and isFullView ~= wasFullView) or myAllyTeam ~= curAllyTeam then
 		wasSpectating = isSpectating
 		wasFullView = isFullView
+		myAllyTeam = curAllyTeam
+		wasTeamID = curTeamID
 		return true
 	end
-	if isSpectating and isFullView ~= wasFullView then
-		wasFullView = isFullView
-		return true
+	if wasTeamID ~= curTeamID then
+		wasTeamID = curTeamID
+		wantDrawListUpdate = true
 	end
 	return false
 end
@@ -1020,23 +1064,34 @@ function widget:Update(dt)
 		if firstFewUpdates <= 0 then
 			firstFewUpdates = false
 		end
-		if wantDrawListUpdate then
-			updateMexDrawList()
-		end
 		debounceCamUpdate = 0.1
 	end
 
 	if CheckNeedsRecalculating() then
 		spotByID = {}
 		spotData = {}
+		local _, isFullView = spGetSpectatingState()
+		local myTeamID = spGetMyTeamID()
 		local units = spGetAllUnits()
 		for i, unitID in ipairs(units) do
 			local unitDefID = spGetUnitDefID(unitID)
 			local teamID = Spring.GetUnitTeam(unitID)
 			if mexDefIDs[unitDefID] then
 				widget:UnitCreated(unitID, unitDefID, teamID)
+				if not isFullView and teamID and not Spring.AreTeamsAllied(teamID, myTeamID) then
+					local spotID = spotByID[unitID]
+					if spotID and spotData[spotID] then
+						spotData[spotID].enemy = true
+					end
+				end
 			end
 		end
+		wantDrawListUpdate = true
+	end
+
+	if wantDrawListUpdate then
+		wantDrawListUpdate = false
+		updateMexDrawList()
 	end
 
 	if debounceCamUpdate then
@@ -1110,7 +1165,11 @@ local minimapDrawList = 0
 
 local function getSpotColor(id)
 	local teamID = spotData[id] and spotData[id].team or Spring.GetGaiaTeamID()
-	return Spring.GetTeamColor(teamID)
+	local r, g, b = Spring.GetTeamColor(teamID)
+	if not r then
+		return 1, 1, 1
+	end
+	return r, g, b
 end
 
 local function calcMainMexDrawList()
@@ -1118,60 +1177,307 @@ local function calcMainMexDrawList()
 		return
 	end
 
+	glDepthTest(true)
 	for i = 1, #WG.metalSpots do
 		local spot = WG.metalSpots[i]
-		local x,z = spot.x, spot.z
-		local y = spotHeights[i]
+		local x, z = spot.x, spot.z
 
 		local r, g, b = getSpotColor(i)
 		local width = (spot.metal > 0 and spot.metal) or 0.1
 		width = width * metalmultInv
 
-		glPushMatrix()
-
-		gl.DepthTest(true)
-
-		glColor(0,0,0,0.7)
-		glLineWidth(width*2.4)
+		glColor(0, 0, 0, 0.7)
+		glLineWidth(width * 2.4)
 		glDrawGroundCircle(x, 1, z, 40, 32)
-		glColor(r,g,b,0.7)
-		glLineWidth(width*1.5)
+		glColor(r, g, b, 0.7)
+		glLineWidth(width * 1.5)
 		glDrawGroundCircle(x, 1, z, 40, 32)
-
-		glPopMatrix()
 	end
 
 	glLineWidth(1.0)
-	glColor(1,1,1,1)
+	glColor(1, 1, 1, 1)
+end
+
+local function emitMinimapCircle(x, z)
+	local px = x + minimapCircleX[MINIMAP_CIRCLE_DIVS]
+	local pz = z + minimapCircleZ[MINIMAP_CIRCLE_DIVS]
+	for k = 1, MINIMAP_CIRCLE_DIVS do
+		local nx = x + minimapCircleX[k]
+		local nz = z + minimapCircleZ[k]
+		glVertex(px, pz, 0)
+		glVertex(nx, nz, 0)
+		px, pz = nx, nz
+	end
+end
+
+local function drawMinimapOutlineBatch(indices)
+	local spots = WG.metalSpots
+	for i = 1, #indices do
+		local spot = spots[indices[i]]
+		emitMinimapCircle(spot.x, spot.z)
+	end
+end
+
+local function drawMinimapColorBatch(indices)
+	local spots = WG.metalSpots
+	for i = 1, #indices do
+		local idx = indices[i]
+		local spot = spots[idx]
+		local r, g, b = getSpotColor(idx)
+		glColor(r, g, b, 1.0)
+		emitMinimapCircle(spot.x, spot.z)
+	end
 end
 
 local function calcMinimapMexDrawList()
-	if not WG.metalSpots then
+	local spots = WG.metalSpots
+	if not spots then
 		return
 	end
-	if not glDrawCircle then
-		glDrawCircle = gl.Utilities.DrawCircle -- FIXME make utilities available early enough to do this in init
+
+	local spotsByWidth = {}
+	local widths = {}
+	for i = 1, #spots do
+		local spot = spots[i]
+		if spot and spot.x and spot.z then
+			local width = (spot.metal and spot.metal > 0 and spot.metal) or 0.1
+			width = width * metalmultInv
+			local group = spotsByWidth[width]
+			if not group then
+				group = {}
+				spotsByWidth[width] = group
+				widths[#widths + 1] = width
+			end
+			group[#group + 1] = i
+		end
 	end
-	
-	for i = 1, #WG.metalSpots do
-		local spot = WG.metalSpots[i]
-		local x,z = spot.x, spot.z
 
-		local r,g,b = getSpotColor(i)
-		local width = (spot.metal > 0 and spot.metal) or 0.1
-		width = width * metalmultInv
-
-		glColor(0,0,0,1)
-		glLineWidth(width*2.0)
-		glDrawCircle(x, z, MINIMAP_DRAW_SIZE)
-		glLineWidth(width*0.8)
-		glColor(r,g,b,1.0)
-
-		glDrawCircle(x, z, MINIMAP_DRAW_SIZE)
+	glColor(0, 0, 0, 1)
+	for i = 1, #widths do
+		local width = widths[i]
+		glLineWidth(width * 2.0)
+		glBeginEnd(GL_LINES, drawMinimapOutlineBatch, spotsByWidth[width])
 	end
-	
+
+	for i = 1, #widths do
+		local width = widths[i]
+		glLineWidth(width * 0.8)
+		glBeginEnd(GL_LINES, drawMinimapColorBatch, spotsByWidth[width])
+	end
+
 	glLineWidth(1.0)
-	glColor(1,1,1,1)
+	glColor(1, 1, 1, 1)
+end
+
+------------------------------------------------------------
+-- GL4 Instanced Minimap Renderer (falls back to GL2 above)
+------------------------------------------------------------
+
+local useMinimapGL4 = false
+local minimapGL4Failed = false
+local minimapShader = nil
+local minimapQuadVBO = nil
+local minimapInstVBO = nil
+local minimapVAO = nil
+local minimapInstCapacity = 0
+local minimapSpotCount = 0
+local minimapInstBuf = {}
+local lastMinimapX, lastMinimapY = nil, nil
+
+local minimapVsSrc = [[
+#version 420 compatibility
+#extension GL_ARB_shading_language_420pack : require
+
+layout (location = 0) in vec2 corner;       // -1..1 quad
+layout (location = 1) in vec4 spotPosWidth; // xy = world xz, z = width, w = unused
+layout (location = 2) in vec4 spotColor;    // rgb = team color, a = 1.0
+
+uniform float circleRadius;
+uniform vec2 elmosPerPx;
+
+out DataVS {
+	vec2 vLocal;
+	flat vec3 vColor;
+	flat float vWidth;
+};
+
+void main()
+{
+	float width = spotPosWidth.z;
+	float padPx = clamp(width, 1.0, 5.0) + 1.5;
+	vec2 worldOffset = corner * (vec2(circleRadius) + padPx * elmosPerPx);
+	gl_Position = gl_ModelViewProjectionMatrix * vec4(spotPosWidth.xy + worldOffset, 0.0, 1.0);
+	vLocal = worldOffset / circleRadius;
+	vColor = spotColor.rgb;
+	vWidth = width;
+}
+]]
+
+local minimapFsSrc = [[
+#version 420 compatibility
+#extension GL_ARB_shading_language_420pack : require
+
+in DataVS {
+	vec2 vLocal;
+	flat vec3 vColor;
+	flat float vWidth;
+};
+
+out vec4 fragColor;
+
+void main()
+{
+	float dist = length(vLocal);
+	float fw = max(length(vec2(dFdx(dist), dFdy(dist))), 1e-5);
+	float ringDistPx = abs(dist - 1.0) / fw;
+
+	// Matches GL2: black outline at width * 2.0, colored ring at width * 0.8
+	float outerHalfPx = clamp(vWidth, 1.0, 5.0);
+	float innerHalfPx = clamp(vWidth * 0.4, 0.5, 2.5);
+
+	float outerA = 1.0 - smoothstep(max(outerHalfPx - 0.45, 0.0), outerHalfPx + 0.05, ringDistPx);
+	if (outerA <= 0.001) {
+		discard;
+	}
+	float innerA = 1.0 - smoothstep(max(innerHalfPx - 0.45, 0.0), innerHalfPx + 0.05, ringDistPx);
+	fragColor = vec4(vColor * innerA, outerA);
+}
+]]
+
+local function ShutdownMinimapGL4()
+	if minimapVAO then
+		minimapVAO:Delete()
+		minimapVAO = nil
+	end
+	if minimapInstVBO then
+		minimapInstVBO:Delete()
+		minimapInstVBO = nil
+	end
+	if minimapQuadVBO then
+		minimapQuadVBO:Delete()
+		minimapQuadVBO = nil
+	end
+	if minimapShader then
+		minimapShader:Finalize()
+		minimapShader = nil
+	end
+	minimapInstCapacity = 0
+	minimapSpotCount = 0
+	lastMinimapX, lastMinimapY = nil, nil
+	useMinimapGL4 = false
+end
+
+local function InitMinimapGL4()
+	if not (Platform and Platform.glHaveGL4 and gl.CreateShader and gl.GetVBO and gl.GetVAO) then
+		return false
+	end
+	local LuaShader = VFS.Include("LuaUI/Widgets/Include/LuaShader.lua")
+	if not LuaShader then
+		return false
+	end
+
+	minimapShader = LuaShader({
+		vertex = minimapVsSrc,
+		fragment = minimapFsSrc,
+		uniformFloat = {
+			circleRadius = MINIMAP_DRAW_SIZE,
+			elmosPerPx = { 1.0, 1.0 },
+		},
+	}, "MexMinimapCircles GL4")
+
+	if not minimapShader or not minimapShader:Initialize() then
+		ShutdownMinimapGL4()
+		return false
+	end
+
+	minimapQuadVBO = gl.GetVBO(GL_ARRAY_BUFFER, false)
+	if not minimapQuadVBO then
+		ShutdownMinimapGL4()
+		return false
+	end
+	minimapQuadVBO:Define(4, { { id = 0, name = "corner", size = 2 } })
+	minimapQuadVBO:Upload({
+		-1.0,  1.0,
+		-1.0, -1.0,
+		 1.0,  1.0,
+		 1.0, -1.0,
+	})
+
+	lastMinimapX, lastMinimapY = nil, nil
+	useMinimapGL4 = true
+	return true
+end
+
+local function ensureMinimapInstVBO(count)
+	if count <= minimapInstCapacity and minimapInstVBO and minimapVAO then
+		return true
+	end
+	if minimapVAO then
+		minimapVAO:Delete()
+		minimapVAO = nil
+	end
+	if minimapInstVBO then
+		minimapInstVBO:Delete()
+		minimapInstVBO = nil
+	end
+	minimapInstCapacity = 0
+
+	minimapInstVBO = gl.GetVBO(GL_ARRAY_BUFFER, true)
+	if not minimapInstVBO then
+		return false
+	end
+	minimapInstVBO:Define(count, {
+		{ id = 1, name = "spotPosWidth", size = 4 },
+		{ id = 2, name = "spotColor",    size = 4 },
+	})
+	minimapVAO = gl.GetVAO()
+	if not minimapVAO then
+		return false
+	end
+	minimapVAO:AttachVertexBuffer(minimapQuadVBO)
+	minimapVAO:AttachInstanceBuffer(minimapInstVBO)
+	minimapInstCapacity = count
+	return true
+end
+
+local function updateMinimapGL4()
+	local spots = WG.metalSpots
+	local count = spots and #spots or 0
+	if count == 0 then
+		minimapSpotCount = 0
+		return true
+	end
+	if not ensureMinimapInstVBO(count) then
+		return false
+	end
+
+	local idx = 0
+	for i = 1, count do
+		local spot = spots[i]
+		if spot and spot.x and spot.z then
+			local r, g, b = getSpotColor(i)
+			local width = (spot.metal and spot.metal > 0 and spot.metal) or 0.1
+			width = width * metalmultInv
+			minimapInstBuf[idx + 1] = spot.x
+			minimapInstBuf[idx + 2] = spot.z
+			minimapInstBuf[idx + 3] = width
+			minimapInstBuf[idx + 4] = 0
+			minimapInstBuf[idx + 5] = r
+			minimapInstBuf[idx + 6] = g
+			minimapInstBuf[idx + 7] = b
+			minimapInstBuf[idx + 8] = 1
+			idx = idx + 8
+		end
+	end
+	minimapSpotCount = idx / 8
+	if minimapSpotCount == 0 then
+		return true
+	end
+	for i = #minimapInstBuf, idx + 1, -1 do
+		minimapInstBuf[i] = nil
+	end
+	minimapInstVBO:Upload(minimapInstBuf)
+	return true
 end
 
 DrawIncomeLabels = function()
@@ -1237,30 +1543,58 @@ function updateMexDrawList()
 	if not WG.metalSpots then
 		return
 	end
+	wantDrawListUpdate = false
 
 	if circleOnlyMexDrawList then
 		gl.DeleteList(circleOnlyMexDrawList)
 	end
-	if minimapDrawList then
-		gl.DeleteList(minimapDrawList)
-	end
 	circleOnlyMexDrawList = glCreateList(calcMainMexDrawList)
-	minimapDrawList = glCreateList(calcMinimapMexDrawList)
 	if not circleOnlyMexDrawList then
 		Spring.Echo("Warning: Failed to update mex draw list.")
+	end
+
+	if not useMinimapGL4 and not minimapGL4Failed then
+		local ok, initialized = pcall(InitMinimapGL4)
+		if not ok or not initialized then
+			if not ok then
+				Spring.Log(widget:GetInfo().name, LOG.WARNING, "Minimap GL4 init failed, falling back to GL2: " .. tostring(initialized))
+			end
+			ShutdownMinimapGL4()
+			minimapGL4Failed = true
+		end
+	end
+	if useMinimapGL4 then
+		local ok, updated = pcall(updateMinimapGL4)
+		if not ok or not updated then
+			if not ok then
+				Spring.Log(widget:GetInfo().name, LOG.WARNING, "Minimap GL4 update failed, falling back to GL2: " .. tostring(updated))
+			end
+			ShutdownMinimapGL4()
+			minimapGL4Failed = true
+		end
+	end
+	if not useMinimapGL4 then
+		if minimapDrawList and minimapDrawList ~= 0 then
+			gl.DeleteList(minimapDrawList)
+		end
+		minimapDrawList = glCreateList(calcMinimapMexDrawList)
 	end
 end
 
 function widget:Shutdown()
-	if circleOnlyMexDrawList then
+	if WG.LocalColor and WG.LocalColor.UnregisterListener then
+		WG.LocalColor.UnregisterListener(widget:GetInfo().name)
+	end
+	ShutdownMinimapGL4()
+	if circleOnlyMexDrawList and circleOnlyMexDrawList ~= 0 then
 		gl.DeleteList(circleOnlyMexDrawList)
 	end
 	circleOnlyMexDrawList = nil
-	if minimapDrawList then
+	if minimapDrawList and minimapDrawList ~= 0 then
 		gl.DeleteList(minimapDrawList)
 	end
 	minimapDrawList = nil
-	if incomeLabelList then
+	if incomeLabelList and incomeLabelList ~= 0 then
 		gl.DeleteList(incomeLabelList)
 	end
 	incomeLabelList = nil
@@ -1395,27 +1729,44 @@ function widget:DefaultCommand(cmdType, id)
 	end
 end
 
-function widget:DrawInMiniMap(minimapX, minimapY)
+function widget:DrawInMiniMapBackground(minimapX, minimapY)
 	if not WG.metalSpots then
 		return
 	end
 	if drawMexSpots or WG.showeco_always_mexes then
 		glPushMatrix()
+		glLoadIdentity()
 
 		if GetMiniMapFlipped() then
-			glTranslate(minimapX, 0, 0)
-			glScale(-minimapX/mapX, minimapY/mapZ, 1)
+			glTranslate(1, 0, 0)
+			glScale(-1/mapX, 1/mapZ, 1)
 		else
-			glTranslate(0, minimapY, 0)
-			glScale(minimapX/mapX, -minimapY/mapZ, 1)
+			glTranslate(0, 1, 0)
+			glScale(1/mapX, -1/mapZ, 1)
 		end
 
-		glLighting(false)
-
-		glCallList(minimapDrawList)
-
-		glLineWidth(1.0)
-		glColor(1,1,1,1)
+		if useMinimapGL4 then
+			if minimapSpotCount > 0 and minimapX and minimapY and minimapX > 0 and minimapY > 0 and minimapShader and minimapVAO then
+				glDepthTest(false)
+				glCulling(false)
+				glBlending(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+				minimapShader:Activate()
+				if minimapX ~= lastMinimapX or minimapY ~= lastMinimapY then
+					lastMinimapX, lastMinimapY = minimapX, minimapY
+					minimapShader:SetUniform("elmosPerPx", mapX / minimapX, mapZ / minimapY)
+				end
+				minimapVAO:DrawArrays(GL_TRIANGLE_STRIP, 4, 0, minimapSpotCount, 0)
+				minimapShader:Deactivate()
+				glBlending("reset")
+			end
+		elseif minimapDrawList and minimapDrawList ~= 0 then
+			glDepthTest(false)
+			glLighting(false)
+			glTexture(false)
+			glCallList(minimapDrawList)
+			glLineWidth(1.0)
+			glColor(1,1,1,1)
+		end
 		glPopMatrix()
 	end
 end
