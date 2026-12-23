@@ -84,7 +84,7 @@ end
 
 local function GetShieldHexPopConfig()
 	local enabled  = CfgValue("POP_ENABLED", 1) >= 0.5
-	local duration = CfgValue("POP_DURATION", 0.65)
+	local duration = CfgValue("POP_DURATION", 0.95)
 	return enabled, duration
 end
 
@@ -118,7 +118,7 @@ ShieldSphereColorHQHexParticle.Default = {
 	noFuse               = false,
 	isPop                = false,
 	popStartSec          = 0,
-	popDuration          = 0.65,
+	popDuration          = 0.95,
 	colormap1            = { {0, 0, 0, 0} },
 	colormap2            = { {0, 0, 0, 0} },
 	repeatEffect         = false,
@@ -1214,7 +1214,7 @@ function ShieldSphereColorHQHexParticle:Draw()
 	-- Freestanding multi-spot shield pop tear particle (world-space, short-lived)
 	if self.isPop then
 		local nowSec = frameState.timeSec
-		local dur = math.max(self.popDuration or 0.65, 0.05)
+		local dur = math.max(self.popDuration or 0.95, 0.05)
 		local popT = (nowSec - (self.popStartSec or nowSec)) / dur
 		if popT > 1.0 then
 			return

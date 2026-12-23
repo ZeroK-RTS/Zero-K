@@ -548,7 +548,7 @@ local function TriggerShieldPop(_, unitID)
 	if not (highEnoughQuality and Lups and LupsAddParticles) then
 		return
 	end
-	local popEnabled, popDur = true, 0.65
+	local popEnabled, popDur = true, 0.95
 	if GG and GG.GetShieldHexPopConfig then
 		popEnabled, popDur = GG.GetShieldHexPopConfig()
 	end

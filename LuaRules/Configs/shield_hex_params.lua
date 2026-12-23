@@ -85,7 +85,7 @@ local PARAMS = {
 
 	-- Shield Pop Tear (Multi-Point Containment Failure)
 	{ key = "POP_ENABLED",          optKey = "pop_enabled",          group = "Shield Pop Tear",   label = "Enable Shield Pop Tear",   default = 1,      min = 0,    max = 1,     step = 1,      isInt = true, desc = "Play a multi-point rupture animation when Funnelweb/Pavise drains to 0, or when any active shield is EMPed, disarmed, or destroyed." },
-	{ key = "POP_DURATION",         optKey = "pop_duration",         group = "Shield Pop Tear",   label = "Tear Duration (s)",        default = 0.65,   min = 0.20, max = 2.00,  step = 0.05,   desc = "Duration in seconds for the shield collapse rupture to clear across the dome." },
+	{ key = "POP_DURATION",         optKey = "pop_duration",         group = "Shield Pop Tear",   label = "Tear Duration (s)",        default = 0.95,   min = 0.20, max = 2.50,  step = 0.05,   desc = "Duration in seconds for the shield collapse rupture to fade across the dome (higher = slower)." },
 	{ key = "POP_SEAM_GAIN",        optKey = "pop_seam_gain",        group = "Shield Pop Tear",   label = "Tear Seam Brightness",     default = 1.00,   min = 0.00, max = 2.50,  step = 0.05,   desc = "Brightness multiplier on the glowing fracture seam along the tearing edge." },
 }
 
