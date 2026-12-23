@@ -230,7 +230,6 @@ local function MakeProbe(lines, statistic, graphLength, generalHistory, totalTim
 		caption = "",
 		font = {size = 13},
 	}
-	table.sort(lines, function(a, b) return TeamToPosition(a.teamID) < TeamToPosition(b.teamID) end)
 	for i = 1, #lines do
 		lines[i].label = Chili.Label:New{
 			parent = probe,
@@ -262,6 +261,14 @@ local function MakeProbe(lines, statistic, graphLength, generalHistory, totalTim
 			seconds = math.min(generalHistory[index].time, totalTime)
 		end
 		timeLabel:SetCaption("Time: " .. formatTime(math.floor(seconds)))
+		-- List the values in the order of the plotted lines, highest first.
+		table.sort(lines, function(a, b)
+			local valueA, valueB = a.values[index], b.values[index]
+			if valueA ~= valueB then
+				return valueA > valueB
+			end
+			return TeamToPosition(a.teamID) < TeamToPosition(b.teamID)
+		end)
 		local rowHeight = math.ceil(timeLabel.font:GetLineHeight(13)) + 2
 		local rows = math.max(1, math.floor((height - 12)/rowHeight) - 1)
 		local columnWidths = {}
