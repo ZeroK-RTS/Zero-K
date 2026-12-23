@@ -11,6 +11,7 @@ local buildPowerCache = {}
 local rangeCache = {}
 local baseDefCache = {}
 local cachedNoResourceReclaimTime = {}
+local cachedNoResourceMetal = {}
 local dynComm = {}
 local variableCostUnit = {
 	[UnitDefNames["terraunit"].id] = true
@@ -185,6 +186,7 @@ function Spring.Utilities.GetFeatureReclaimOnlyTime(featureID, featureDefID)
 		local reclaimTime = 0
 		if fd.customParams.reclaim_time_only then
 			cachedNoResourceReclaimTime[featureDefID] = fd.reclaimTime or 0
+			cachedNoResourceMetal[featureDefID] = fd.metal
 		else
 			cachedNoResourceReclaimTime[featureDefID] = 0
 		end
@@ -196,7 +198,7 @@ function Spring.Utilities.GetFeatureReclaimOnlyTime(featureID, featureDefID)
 	if featureID then
 		-- Map scripts can give individual features resources that their def lacks.
 		local _, maxMetal, _, maxEnergy, _, featureReclaimTime = Spring.GetFeatureResources(featureID)
-		if maxMetal and (maxMetal > FeatureDefs[featureDefID].metal or maxEnergy > 0) then
+		if maxMetal and (maxMetal > cachedNoResourceMetal[featureDefID] or maxEnergy > 0) then
 			return false
 		end
 		reclaimTime = featureReclaimTime or reclaimTime
