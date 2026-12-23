@@ -3,10 +3,10 @@
 Deterministic orthographic radar-icon generator for Zero-K's 4 playable commanders.
 
 Reads Zero-K's existing 3D models directly from Objects3d/:
-  - Strike Commander   (Objects3d/strikecom.dae)    -> icons/commstrike.png
-  - Recon Commander    (Objects3d/commrecon.s3o)    -> icons/commrecon.png
-  - Guardian Commander (Objects3d/benzcom1.s3o)     -> icons/commassault.png
-  - Engineer Commander (Objects3d/commsupport.s3o)  -> icons/commsupport.png
+  - Strike Commander   (Objects3d/strikecom.dae)                -> icons/commstrike.png
+  - Recon Commander    (Objects3d/commrecon*.s3o, at-ease pose) -> icons/commrecon{,2..5}.png
+  - Guardian Commander (Objects3d/benzcom1..5.s3o)              -> icons/commassault{,2..5}.png
+  - Engineer Commander (Objects3d/commsupport*.s3o, at-ease)    -> icons/commsupport{,2..5}.png
 
 Pure Python 3 standard library (no external dependencies; works on Linux/macOS/Windows).
 Usage:
@@ -17,6 +17,7 @@ Usage:
 """
 
 import argparse
+from collections import deque
 import math
 import pathlib
 import struct
@@ -30,11 +31,43 @@ HIDDEN_PIECES = {
     "eye", "antennatip", "shield",
 }
 
+# Exact in-game at-ease poses from scripts/dynsupport.lua & scripts/dynrecon.lua (degrees: rx, ry, rz)
+ENGINEER_POSE = {
+    "armhold": (-45.0, 0.0, 0.0),
+    "rarm":    (2.0, 0.0, 12.0),
+    "rloarm":  (47.0, 76.0, 47.0),
+    "luparm":  (12.0, 0.0, 0.0),
+    "larm":    (-35.0, -3.0, -22.0),
+    "lloarm":  (92.0, 0.0, -94.0),
+}
+
+RECON_POSE = {
+    "armhold": (-45.0, 0.0, 0.0),
+    "rarm":    (2.0, 0.0, 12.0),
+    "rloarm":  (47.0, 76.0, 47.0),
+    "luparm":  (-9.0, 0.0, 0.0),
+    "larm":    (5.0, -3.0, -22.0),
+    "lloarm":  (92.0, 0.0, -94.0),
+}
+
+# (output_stem, model_relpath, format, optional_pose, flip_x_to_match_front_view)
 COMMANDERS = [
-    ("commstrike",  "Objects3d/strikecom.dae",   "dae"),
-    ("commrecon",   "Objects3d/commrecon.s3o",   "s3o"),
-    ("commassault", "Objects3d/benzcom1.s3o",    "s3o"),
-    ("commsupport", "Objects3d/commsupport.s3o", "s3o"),
+    ("commstrike",   "Objects3d/strikecom.dae",    "dae", None,          False),
+    ("commrecon",    "Objects3d/commrecon.s3o",    "s3o", RECON_POSE,    True),
+    ("commrecon2",   "Objects3d/commrecon2.s3o",   "s3o", RECON_POSE,    True),
+    ("commrecon3",   "Objects3d/commrecon3.s3o",   "s3o", RECON_POSE,    True),
+    ("commrecon4",   "Objects3d/commrecon4.s3o",   "s3o", RECON_POSE,    True),
+    ("commrecon5",   "Objects3d/commrecon5.s3o",   "s3o", RECON_POSE,    True),
+    ("commassault",  "Objects3d/benzcom1.s3o",     "s3o", None,          False),
+    ("commassault2", "Objects3d/benzcom2.s3o",     "s3o", None,          False),
+    ("commassault3", "Objects3d/benzcom3.s3o",     "s3o", None,          False),
+    ("commassault4", "Objects3d/benzcom4.s3o",     "s3o", None,          False),
+    ("commassault5", "Objects3d/benzcom5.s3o",     "s3o", None,          False),
+    ("commsupport",  "Objects3d/commsupport.s3o",  "s3o", ENGINEER_POSE, True),
+    ("commsupport2", "Objects3d/commsupport2.s3o", "s3o", ENGINEER_POSE, True),
+    ("commsupport3", "Objects3d/commsupport3.s3o", "s3o", ENGINEER_POSE, True),
+    ("commsupport4", "Objects3d/commsupport4.s3o", "s3o", ENGINEER_POSE, True),
+    ("commsupport5", "Objects3d/commsupport5.s3o", "s3o", ENGINEER_POSE, True),
 ]
 
 
@@ -43,9 +76,37 @@ COMMANDERS = [
 # Unified coordinate system: Y-up, +Z facing camera
 # ---------------------------------------------------------------------------
 
-def parse_s3o(path: pathlib.Path):
+def _mat4_mul(a, b):
+    return [
+        a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c] + a[r * 4 + 3] * b[12 + c]
+        for r in range(4) for c in range(4)
+    ]
+
+
+def _mat4_pt(m, p):
+    x, y, z = p
+    return (
+        m[0] * x + m[1] * y + m[2] * z + m[3],
+        m[4] * x + m[5] * y + m[6] * z + m[7],
+        m[8] * x + m[9] * y + m[10] * z + m[11],
+    )
+
+
+def _mat4_euler_yxz(rx_deg: float, ry_deg: float, rz_deg: float):
+    rx, ry, rz = math.radians(rx_deg), math.radians(ry_deg), math.radians(rz_deg)
+    cx, sx = math.cos(rx), math.sin(rx)
+    cy, sy = math.cos(ry), math.sin(ry)
+    cz, sz = math.cos(rz), math.sin(rz)
+    my = [cy, 0.0, sy, 0.0, 0.0, 1.0, 0.0, 0.0, -sy, 0.0, cy, 0.0, 0.0, 0.0, 0.0, 1.0]
+    mx = [1.0, 0.0, 0.0, 0.0, 0.0, cx, -sx, 0.0, 0.0, sx, cx, 0.0, 0.0, 0.0, 0.0, 1.0]
+    mz = [cz, -sz, 0.0, 0.0, sz, cz, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+    return _mat4_mul(_mat4_mul(my, mx), mz)
+
+
+def parse_s3o(path: pathlib.Path, pose=None, flip_x: bool = False):
     data = path.read_bytes()
     root_off = struct.unpack_from("<I", data, 12 + 4 * 6)[0]
+    pose = pose or {}
 
     def read_cstr(off: int) -> str:
         if off == 0:
@@ -53,20 +114,26 @@ def parse_s3o(path: pathlib.Path):
         return data[off:data.index(b"\x00", off)].decode("ascii", errors="replace")
 
     tris = []
+    ident = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
 
-    def walk(off: int, px: float = 0.0, py: float = 0.0, pz: float = 0.0):
+    def walk(off: int, parent_m):
         (
             name_off, num_ch, ch_off, num_v, v_off, _v_type,
             prim_type, idx_cnt, idx_off, _col_off, ox, oy, oz,
         ) = struct.unpack_from("<IIIIIIIIIIfff", data, off)
         name = read_cstr(name_off)
-        wx, wy, wz = px + ox, py + oy, pz + oz
+        local_m = [1.0, 0.0, 0.0, ox, 0.0, 1.0, 0.0, oy, 0.0, 0.0, 1.0, oz, 0.0, 0.0, 0.0, 1.0]
+        if name.lower() in pose:
+            rx, ry, rz = pose[name.lower()]
+            local_m = _mat4_mul(local_m, _mat4_euler_yxz(rx, ry, rz))
+        world_m = _mat4_mul(parent_m, local_m)
 
         if name.lower() not in HIDDEN_PIECES and num_v > 0 and idx_cnt > 0:
             verts = []
             for i in range(num_v):
                 vx, vy, vz = struct.unpack_from("<fff", data, v_off + i * 32)
-                verts.append((vx + wx, vy + wy, vz + wz))
+                px, py, pz = _mat4_pt(world_m, (vx, vy, vz))
+                verts.append((-px if flip_x else px, py, pz))
 
             idxs = struct.unpack_from(f"<{idx_cnt}I", data, idx_off)
             if prim_type == 0:  # S3O_PRIMTYPE_TRIANGLES
@@ -96,26 +163,10 @@ def parse_s3o(path: pathlib.Path):
 
         for i in range(num_ch):
             child_off = struct.unpack_from("<I", data, ch_off + i * 4)[0]
-            walk(child_off, wx, wy, wz)
+            walk(child_off, world_m)
 
-    walk(root_off)
+    walk(root_off, ident)
     return tris
-
-
-def _mat4_mul(a, b):
-    return [
-        a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c] + a[r * 4 + 3] * b[12 + c]
-        for r in range(4) for c in range(4)
-    ]
-
-
-def _mat4_pt(m, p):
-    x, y, z = p
-    return (
-        m[0] * x + m[1] * y + m[2] * z + m[3],
-        m[4] * x + m[5] * y + m[6] * z + m[7],
-        m[8] * x + m[9] * y + m[10] * z + m[11],
-    )
 
 
 def parse_dae(path: pathlib.Path):
@@ -227,6 +278,47 @@ def _edt_1d(f, n: int):
         diff = q - r
         d[q] = diff * diff + f[r]
     return d
+
+
+def _flood_outside(solid_mask, s: int):
+    """Return mask of 0-pixels reachable from the image border (excludes enclosed holes)."""
+    outside = bytearray(s * s)
+    q = deque()
+    for x in range(s):
+        for y in (0, s - 1):
+            idx = y * s + x
+            if not solid_mask[idx] and not outside[idx]:
+                outside[idx] = 1
+                q.append((x, y))
+    for y in range(s):
+        for x in (0, s - 1):
+            idx = y * s + x
+            if not solid_mask[idx] and not outside[idx]:
+                outside[idx] = 1
+                q.append((x, y))
+    while q:
+        x, y = q.popleft()
+        if x > 0:
+            ni = y * s + x - 1
+            if not solid_mask[ni] and not outside[ni]:
+                outside[ni] = 1
+                q.append((x - 1, y))
+        if x < s - 1:
+            ni = y * s + x + 1
+            if not solid_mask[ni] and not outside[ni]:
+                outside[ni] = 1
+                q.append((x + 1, y))
+        if y > 0:
+            ni = (y - 1) * s + x
+            if not solid_mask[ni] and not outside[ni]:
+                outside[ni] = 1
+                q.append((x, y - 1))
+        if y < s - 1:
+            ni = (y + 1) * s + x
+            if not solid_mask[ni] and not outside[ni]:
+                outside[ni] = 1
+                q.append((x, y + 1))
+    return outside
 
 
 def compute_edt(mask, s: int):
@@ -352,15 +444,33 @@ def render_icon(tris, out_path: pathlib.Path, size: int = 128, mode: str = "heig
 
     dt = compute_edt(mask, s)
 
-    # Subtle downward overhang occlusion inside the white silhouette
-    occ_max_dy = max(2, int(round(18 * scale_ref)))
-    occ_min_dy = max(1, int(round(2 * scale_ref)))
+    # Depth-layer range for subtle recess shading (keeps foreground surfaces bright 1.0)
+    vis_z = sorted(zbuf[i] for i in range(s * s) if mask[i])
+    z_lo = vis_z[int(len(vis_z) * 0.08)]
+    z_hi = vis_z[int(len(vis_z) * 0.92)]
+    z_span = max(1e-3, z_hi - z_lo)
+
+    # Downward overhang occlusion + multi-pixel depth-step seams inside the white silhouette
+    occ_min_dy = max(1, int(round(3 * scale_ref)))
+    occ_max_dy = max(2, int(round(12 * scale_ref)))
     occ_span = float(max(1, occ_max_dy - occ_min_dy + 1))
+
+    cr_rad = max(1, int(round(4 * scale_ref)))
+    cr_offsets = [
+        (dx, dy, 1.0 - 0.35 * (math.hypot(dx, dy) / float(cr_rad)))
+        for dy in range(-cr_rad, cr_rad + 1)
+        for dx in range(-cr_rad, cr_rad + 1)
+        if (dx or dy) and (dx * dx + dy * dy) <= cr_rad * cr_rad + 0.5
+    ]
 
     rgba_hi = [0.0] * (s * s * 4)
     outline_col = 24.0 / 255.0
     outer_edge = fill_expand + outline_r
     aa_w = 2.0 * scale_ref
+
+    # Fill any transparent holes completely enclosed by the outer outline with solid dark outline
+    alpha_solid = bytearray(1 if (mask[i] or dt[i] <= outer_edge) else 0 for i in range(s * s))
+    out_alpha = _flood_outside(alpha_solid, s)
 
     for y in range(s):
         row_off = y * s
@@ -374,48 +484,53 @@ def render_icon(tris, out_path: pathlib.Path, size: int = 128, mode: str = "heig
                     if ny < 0:
                         break
                     nidx = ny * s + x
-                    if mask[nidx] and zbuf[nidx] > zc + 1.8:
+                    if mask[nidx] and zbuf[nidx] > zc + 1.5:
                         w = 1.0 - (dy - occ_min_dy) / occ_span
                         if w > occ:
                             occ = w
 
-                max_dz = 0.0
-                if x > 0 and mask[idx - 1]:
-                    d = abs(zc - zbuf[idx - 1])
-                    if d > max_dz:
-                        max_dz = d
-                if x < s - 1 and mask[idx + 1]:
-                    d = abs(zc - zbuf[idx + 1])
-                    if d > max_dz:
-                        max_dz = d
-                if y > 0 and mask[idx - s]:
-                    d = abs(zc - zbuf[idx - s])
-                    if d > max_dz:
-                        max_dz = d
-                if y < s - 1 and mask[idx + s]:
-                    d = abs(zc - zbuf[idx + s])
-                    if d > max_dz:
-                        max_dz = d
+                crease = 0.0
+                for dx, dy, falloff in cr_offsets:
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < s and 0 <= ny < s:
+                        nidx = ny * s + nx
+                        if mask[nidx]:
+                            diff = zbuf[nidx] - zc
+                            if diff > 3.0:
+                                cval = min(1.0, (diff - 3.0) / 3.5) * falloff
+                                if cval > crease:
+                                    crease = cval
 
-                crease = max(0.0, min(1.0, (max_dz - 3.5) / 5.5))
-                bv = max(0.76, min(1.0, 1.0 - 0.22 * occ - 0.14 * crease))
+                z_norm = max(0.0, min(1.0, (zc - z_lo) / z_span))
+                depth_dark = (1.0 - z_norm) ** 1.35
+                bv = max(0.25, min(1.0, 1.0 - 0.25 * occ - 0.68 * crease - 0.18 * depth_dark))
                 o4 = idx * 4
                 rgba_hi[o4] = bv
                 rgba_hi[o4 + 1] = bv
                 rgba_hi[o4 + 2] = bv
                 rgba_hi[o4 + 3] = 1.0
+            elif not out_alpha[idx]:
+                # Inside outer outline or enclosed transparent hole -> solid dark outline (zero see-through holes)
+                d = dt[idx]
+                fill_blend = max(0.0, min(1.0, (fill_expand + aa_w * 0.5 - d) / aa_w))
+                v = outline_col + (1.0 - outline_col) * fill_blend
+                o4 = idx * 4
+                rgba_hi[o4] = v
+                rgba_hi[o4 + 1] = v
+                rgba_hi[o4 + 2] = v
+                rgba_hi[o4 + 3] = 1.0
             else:
                 d = dt[idx]
                 if d <= outer_edge + aa_w:
                     fill_blend = max(0.0, min(1.0, (fill_expand + aa_w * 0.5 - d) / aa_w))
-                    out_alpha = max(0.0, min(1.0, (outer_edge + aa_w * 0.5 - d) / aa_w))
-                    if out_alpha > 0.0:
+                    out_alpha_v = max(0.0, min(1.0, (outer_edge + aa_w * 0.5 - d) / aa_w))
+                    if out_alpha_v > 0.0:
                         v = outline_col + (1.0 - outline_col) * fill_blend
                         o4 = idx * 4
                         rgba_hi[o4] = v
                         rgba_hi[o4 + 1] = v
                         rgba_hi[o4 + 2] = v
-                        rgba_hi[o4 + 3] = out_alpha
+                        rgba_hi[o4 + 3] = out_alpha_v
 
     # Premultiplied area downsample ss x ss -> size x size
     out = bytearray(size * size * 4)
@@ -463,9 +578,9 @@ def main():
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
-    for stem, rel_model, kind in COMMANDERS:
+    for stem, rel_model, kind, pose, flip_x in COMMANDERS:
         model_path = repo_root / rel_model
-        tris = parse_dae(model_path) if kind == "dae" else parse_s3o(model_path)
+        tris = parse_dae(model_path) if kind == "dae" else parse_s3o(model_path, pose=pose, flip_x=flip_x)
         out_path = args.out_dir / f"{stem}.png"
         render_icon(tris, out_path, size=args.size, mode=args.mode)
         print(f"Generated {out_path.relative_to(repo_root)} ({args.size}x{args.size}, {args.mode}, {len(tris)} tris)")
