@@ -763,7 +763,8 @@ end
 
 
 function widget:UnitEnteredLos(unitID, teamID)
-	if spGetSpectatingState() then
+	local _, isFullView = spGetSpectatingState()
+	if isFullView then
 		return
 	end
 
@@ -947,7 +948,11 @@ end
 function widget:UnitTaken(unitID, unitDefID, oldTeamID, newTeamID)
 	local spotID = spotByID[unitID]
 	if mexDefIDs[unitDefID] and spotID then
-		if spGetSpectatingState() or Spring.AreTeamsAllied(newTeamID, spGetMyTeamID()) then
+		local _, isFullView = spGetSpectatingState()
+		if not newTeamID then
+			spotData[spotID] = nil
+			spotByID[unitID] = nil
+		elseif isFullView or Spring.AreTeamsAllied(newTeamID, spGetMyTeamID()) then
 			spotData[spotID] = {unitID = unitID, team = newTeamID}
 		else
 			spotData[spotID] = {unitID = unitID, team = newTeamID, enemy = true}
@@ -966,11 +971,19 @@ local function Initialize()
 		Spring.Echo("Mex Placement Initialised with metal map mode.")
 	end
 
+	local _, isFullView = spGetSpectatingState()
+	local myTeamID = spGetMyTeamID()
 	local units = spGetAllUnits()
 	for i, unitID in ipairs(units) do
 		local unitDefID = spGetUnitDefID(unitID)
 		local teamID = Spring.GetUnitTeam(unitID)
 		widget:UnitCreated(unitID, unitDefID, teamID)
+		if not isFullView and mexDefIDs[unitDefID] and teamID and not Spring.AreTeamsAllied(teamID, myTeamID) then
+			local spotID = spotByID[unitID]
+			if spotID and spotData[spotID] then
+				spotData[spotID].enemy = true
+			end
+		end
 	end
 
 	pregame = (Spring.GetGameFrame() < 1)
@@ -1007,6 +1020,7 @@ function widget:Initialize()
 end
 
 local wasFullView
+local wasTeamID = spGetMyTeamID()
 
 local function CheckNeedsRecalculating()
 	if not WG.metalSpots then
@@ -1015,21 +1029,18 @@ local function CheckNeedsRecalculating()
 
 	local isSpectating, isFullView = spGetSpectatingState()
 	local curAllyTeam = spGetMyAllyTeamID()
+	local curTeamID = spGetMyTeamID()
 
-	if wasSpectating ~= isSpectating then
+	if wasSpectating ~= isSpectating or (isSpectating and isFullView ~= wasFullView) or myAllyTeam ~= curAllyTeam then
 		wasSpectating = isSpectating
 		wasFullView = isFullView
 		myAllyTeam = curAllyTeam
+		wasTeamID = curTeamID
 		return true
 	end
-	if isSpectating and isFullView ~= wasFullView then
-		wasFullView = isFullView
-		myAllyTeam = curAllyTeam
-		return true
-	end
-	if myAllyTeam ~= curAllyTeam then
-		myAllyTeam = curAllyTeam
-		return true
+	if wasTeamID ~= curTeamID then
+		wasTeamID = curTeamID
+		wantDrawListUpdate = true
 	end
 	return false
 end
@@ -1059,12 +1070,20 @@ function widget:Update(dt)
 	if CheckNeedsRecalculating() then
 		spotByID = {}
 		spotData = {}
+		local _, isFullView = spGetSpectatingState()
+		local myTeamID = spGetMyTeamID()
 		local units = spGetAllUnits()
 		for i, unitID in ipairs(units) do
 			local unitDefID = spGetUnitDefID(unitID)
 			local teamID = Spring.GetUnitTeam(unitID)
 			if mexDefIDs[unitDefID] then
 				widget:UnitCreated(unitID, unitDefID, teamID)
+				if not isFullView and teamID and not Spring.AreTeamsAllied(teamID, myTeamID) then
+					local spotID = spotByID[unitID]
+					if spotID and spotData[spotID] then
+						spotData[spotID].enemy = true
+					end
+				end
 			end
 		end
 		wantDrawListUpdate = true
