@@ -539,6 +539,20 @@ local options = {
     },
   },
   {
+    key    = 'ai_avoid_player_base',
+    name   = 'Prevent AI Building Near Players',
+    desc   = 'Experimental: Prevents allied AIs from constructing buildings near human players\' bases or structures.',
+    type   = 'list',
+    section= 'experimental',
+    def    = 'off',
+    items = {
+      {key = 'off',       name = 'Off',             desc = 'Default AI building behaviour.'},
+      {key = 'factories', name = 'Near Factories',  desc = 'Keep allied AIs away from human factories, plates, and Strider Hubs (600 elmos, similar to BAR).'},
+      {key = 'territory', name = 'Near Structures', desc = 'Keep allied AIs away from human factories (600 elmos) and other human structures such as mexes, turrets, and radars (400 elmos).'},
+      {key = 'wide',      name = 'Wide Territory',  desc = 'Larger avoidance zones around human factories (768 elmos) and other human structures (576 elmos).'},
+    },
+  },
+  {
     key     = "tweakunits",
     name    = "Tweak Units",
     desc    = "A base64 encoded lua table of unit parameters to change.",
