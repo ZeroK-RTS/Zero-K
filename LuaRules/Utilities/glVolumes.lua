@@ -260,7 +260,7 @@ function gl.Utilities.DrawCircle(x,y,radius)
   gl.PushMatrix()
   gl.Translate(x, y, 0)
   gl.Scale(radius, radius, 1)
-  gl.Utilities.DrawVolume(circle)
+  gl.CallList(circle)
   gl.PopMatrix()
 end
 
