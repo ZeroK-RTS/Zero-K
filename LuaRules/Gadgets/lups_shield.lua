@@ -613,6 +613,7 @@ local function TriggerShieldPop(_, unitID)
 		shieldSize          = fx.shieldSize,
 		drawBackHQ          = fx.drawBackHQ,
 		isPlasma            = fx.isPlasma,
+		isOrganic           = fx.isOrganic,
 		noFuse              = true,
 		layer               = fx.layer,
 		life                = math.ceil(popDur * GAMESPEED) + 4,

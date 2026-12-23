@@ -172,7 +172,9 @@ for unitDefID = 1, #UnitDefs do
 		local mainClass
 		if (GG.Lups.Config.quality or 2) >= 3 then
 			if isChicken then
-				mainClass = "ShieldSphereColorHQ"
+				myShield.isOrganic = true
+				myShield.colormap1 = {{0.48, 0.98, 0.16, 0.22}, {0.92, 0.44, 0.08, 0.13}}
+				mainClass = "ShieldSphereColorHQHex"
 			else
 				if myShield.rechargeDelay > 0 or myShield.shieldNoise then
 					myShield.isPlasma = true

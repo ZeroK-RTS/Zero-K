@@ -1,4 +1,4 @@
--- ShieldSphereColorHQHex: linked hex / plasma shield domes (LUPS particle class)
+-- ShieldSphereColorHQHex: linked hex / plasma / organic chicken shield domes (LUPS particle class)
 --
 -- FILE MAP (search for "SECTION n")
 --   1  Config       live uCfg[] sliders, GG hooks
@@ -92,7 +92,7 @@ function ShieldSphereColorHQHexParticle.GetInfo()
 	return {
 		name		= "ShieldSphereColorHQHex",
 		backup		= "ShieldSphereColor", -- fallback when shaders or FBOs are unsupported
-		desc		= "High-quality linked hex forcefield shield dome with per-fragment Fresnel, seamless 3D hex lattice with ground conduction, hotspot-modulated pixel-bloom ground seam, static curved glass sheen, per-fragment Air LOS clip, and per-allyTeam semi-fused GL_MAX stacking",
+		desc		= "High-quality forcefield shield dome (3D hex lattice, roiling plasma, and organic chicken bio-membrane) with per-fragment Fresnel, ground contact seam, per-fragment Air LOS clip, per-allyTeam semi-fused GL_MAX stacking, and collapse animations",
 
 		layer		= -23,
 
@@ -115,6 +115,7 @@ ShieldSphereColorHQHexParticle.Default = {
 	rechargeSpinupTime   = 20,
 	startOfRechargeDelay = -999999,
 	isPlasma             = false,
+	isOrganic            = false,
 	noFuse               = false,
 	isPop                = false,
 	popStartSec          = 0,
@@ -129,11 +130,11 @@ ShieldSphereColorHQHexParticle.Default = {
 -- SECTION 2: State (constants & grouped state tables)
 -----------------------------------------------------------------------------------------------------------------
 
--- Variant index = sum of these bits (0..7); indexes both shaderState.variants[] and fuseState.varBatches[]
+-- Variant index = 0..11: (hasPop ? 6 : 0) + surfOffset (0=hex, 2=plasma, 4=organic) + (isBack ? 1 : 0)
 local VARIANT_BACK     = 1
 local VARIANT_PLASMA   = 2
-local VARIANT_POP      = 4
-local LAST_VARIANT     = 7
+local VARIANT_POP      = 6
+local LAST_VARIANT     = 11
 
 local MAX_POINTS       = 8    -- hit points: (dx, dy, dz, mag, aoe) each
 local MAX_NEIGHBORS    = 16   -- must equal 4 * number of nbrM* uniforms in fsCode
@@ -197,7 +198,7 @@ local fuseState = {
 	hitArr = {},
 	nbrCand = {}, -- exact-length array for table.sort
 	nbrPool = {}, -- reusable records referenced by nbrCand
-	varBatches = { [0] = {}, {}, {}, {}, {}, {}, {}, {} },
+	varBatches = { [0] = {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {} },
 	bucketRects = {},
 	groups = {},
 	getUnitViewPos = Spring.GetUnitViewPosition,
@@ -985,7 +986,8 @@ local function BuildDisjointGroups(visCount)
 end
 
 local function SurfaceVariant(e)
-	return (e.isPlasma and VARIANT_PLASMA or 0) + (e.popT and VARIANT_POP or 0)
+	local surf = e.isOrganic and (VARIANT_PLASMA * 2) or (e.isPlasma and VARIANT_PLASMA or 0)
+	return surf + (e.popT and VARIANT_POP or 0)
 end
 
 -- GL_MAX is order-independent, so passes can be sorted by shader to minimize program switches
@@ -1228,7 +1230,7 @@ function ShieldSphereColorHQHexParticle:Draw()
 			return
 		end
 
-		if not self.popSpotsM then
+		if not self.isOrganic and not self.popSpotsM then
 			self.popSpotsM, self.popMaxAng = BuildPopSpots((self.popSeedUnit or 0) * 1.37 + (self.popSerial or 1) * 7.13)
 		end
 
@@ -1240,6 +1242,7 @@ function ShieldSphereColorHQHexParticle:Draw()
 		e.allyKey    = self.allyKey
 		e.inView     = true
 		e.isPlasma   = self.isPlasma
+		e.isOrganic  = self.isOrganic
 		e.noFuse     = true
 		e.c1, e.c2, e.c3, e.c4 = col[1], col[2], col[3], col[4]
 		e.noiseVal   = self.isPlasma and ((self.popNoiseBase or 0.0) + math.min(popT / 0.30, 1.0) * 0.75) or 0.0
@@ -1316,9 +1319,10 @@ function ShieldSphereColorHQHexParticle:Draw()
 	e.size     = self.size
 	e.unit     = self.unit
 	e.allyKey  = allyKey
-	e.inView   = inView
-	e.isPlasma = self.isPlasma
-	e.noFuse   = self.noFuse
+	e.inView    = inView
+	e.isPlasma  = self.isPlasma
+	e.isOrganic = self.isOrganic
+	e.noFuse    = self.noFuse
 	e.popT     = nil
 
 	if inView then
@@ -1330,9 +1334,9 @@ function ShieldSphereColorHQHexParticle:Draw()
 		self.hitResposeMult = prevHitResp
 
 		local c4 = col1[4]
-		-- Normalize high-alpha >10k shield colormaps (Funnelweb 0.80 -> CHARGE_ALPHA_REF scale) and balance families
-		if self.isPlasma and self.colormap1 and self.colormap1[1] and (self.colormap1[1][4] or 0) > 0.35 then
-			c4 = c4 * (CHARGE_ALPHA_REF / self.colormap1[1][4]) * 0.80
+		-- Normalize high-alpha shield colormaps (Funnelweb 0.80 / custom organic -> CHARGE_ALPHA_REF scale)
+		if (self.isPlasma or self.isOrganic) and self.colormap1 and self.colormap1[1] and (self.colormap1[1][4] or 0) > 0.35 then
+			c4 = c4 * (CHARGE_ALPHA_REF / self.colormap1[1][4]) * 0.85
 		else
 			c4 = c4 * 0.90
 		end
@@ -1414,12 +1418,51 @@ local vsCode = [[
 ____VS_CODE_DEFS_____
 	// Shield VS: Lua translates the modelview to the shield center
 	uniform float size;
+	#if SURF_ORGANIC
+	uniform float uTimeSec;
+	uniform vec4 uDrawA;
+	#if HAS_POP
+	uniform vec4 popParams;
+	varying vec3 vObjPos;
+	#else
+	varying float vBreath;
+	#endif
+	#endif
 	varying vec3 vLocalDir;
 	varying float vFragLinZ;
 
 	void main() {
-		vLocalDir = gl_Vertex.xyz / max(length(gl_Vertex.xyz), 1e-5);
+		vec3 dir = gl_Vertex.xyz / max(length(gl_Vertex.xyz), 1e-5);
+		vLocalDir = dir;
+		#if SURF_ORGANIC
+		float seed = uDrawA.x;
+		float t = uTimeSec;
+		// Gentle living membrane breathing / peristaltic swell (matches legacy chicken sizeDrift feel)
+		float breath = 1.0
+			+ 0.0080 * sin(t * 1.75 + dir.y * 5.2 + seed * 6.28318)
+			+ 0.0060 * sin(t * 1.15 + dir.x * 4.4 - dir.z * 3.9 + seed * 13.7)
+			+ 0.0038 * cos(t * 2.40 - dir.y * 7.8 + dir.x * 3.2 + seed * 21.1);
+		vec3 posObj = gl_Vertex.xyz * (size * breath);
+		#if HAS_POP
+		{
+			// Organic gravitational deflation: the crown sags, buckles, and slumps downward as it falls apart
+			float pt = clamp(popParams.w, 0.0, 1.0);
+			float sag = pt * pt;
+			float topW = smoothstep(-0.08, 0.88, dir.y);
+			float buckle = 1.0
+				+ 0.34 * sin(dir.x * 5.5 + dir.z * 4.7 + seed * 11.3)
+				+ 0.22 * cos(dir.z * 8.2 - dir.x * 6.1 + pt * 3.8);
+			posObj.y -= size * (0.38 * sag * topW * clamp(buckle, 0.45, 1.48));
+			posObj.xz *= (1.0 - 0.16 * sag * topW);
+			vObjPos = posObj;
+		}
+		#else
+		vBreath = breath;
+		#endif
+		vec4 viewPos = gl_ModelViewMatrix * vec4(posObj, 1.0);
+		#else
 		vec4 viewPos = gl_ModelViewMatrix * vec4(gl_Vertex.xyz * size, 1.0);
+		#endif
 		gl_Position = gl_ProjectionMatrix * viewPos;
 		vFragLinZ = -viewPos.z;
 	}
@@ -1429,6 +1472,13 @@ local fsCode = [[
 ____FS_CODE_DEFS_____
 	varying vec3 vLocalDir;
 	varying float vFragLinZ;
+	#if SURF_ORGANIC
+	#if HAS_POP
+	varying vec3 vObjPos;
+	#else
+	varying float vBreath;
+	#endif
+	#endif
 
 	uniform float uTimeSec;
 	uniform vec4 projZParams;
@@ -1612,8 +1662,13 @@ ____FS_CODE_DEFS_____
 				float jWob = vnoise1((P * 0.045 + vec3(0.0, -tSec * 0.85, 0.0)) * VNOISE_FREQ) * 0.85
 				           + vnoise1((P * 0.11  + vec3(tSec * 0.65, 3.1, -tSec * 0.45)) * VNOISE_FREQ) * 0.35;
 				float dJoinPx = max(joinPx + jWob, 0.0);
+				#if SURF_ORGANIC
+				r.joinCore = exp(-(dJoinPx * dJoinPx) / (2.0 * 1.95 * 1.95)) * jPulse * FUSE_JOIN_GAIN * 0.72;
+				r.joinMid  = exp(-dJoinPx / 7.5) * jPulse * FUSE_JOIN_GAIN * 1.05;
+				#else
 				r.joinCore = exp(-(dJoinPx * dJoinPx) / (2.0 * 1.15 * 1.15)) * jPulse * FUSE_JOIN_GAIN;
 				r.joinMid  = exp(-dJoinPx / 4.6) * jPulse * FUSE_JOIN_GAIN;
+				#endif
 			}
 			r.joinAura = exp(-joinPx / 12.0) * (0.55 + 0.45 * jPulse) * FUSE_JOIN_GAIN;
 			r.joinProx = exp(-sdAbs / (26.0 * seamScale)) * jPulse * FUSE_JOIN_GAIN;
@@ -1645,7 +1700,7 @@ ____FS_CODE_DEFS_____
 	}
 	#endif
 
-	#if !SURF_PLASMA
+	#if !SURF_PLASMA && !SURF_ORGANIC
 	// Wrap longitude so cells on both sides of the +-PI seam share one ID (IDs are half-integers).
 	// periodX = 0 for the polar cap, which does not wrap.
 	vec2 WrapCellId(vec2 cellId, float periodX) {
@@ -1989,6 +2044,197 @@ ____FS_CODE_DEFS_____
 	}
 	#endif
 
+	#if SURF_ORGANIC
+	vec2 hash22(vec2 p) {
+		vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+		p3 += dot(p3, p3.yzx + 33.33);
+		return fract((p3.xx + p3.yz) * p3.zy);
+	}
+
+	struct OrganicSample {
+		float vein;      // crisp curved cellular vein centerline
+		float halo;      // soft bioluminescent vein halo
+		float edgeGlow;  // membrane thickening near cell walls
+		float node;      // glowing triple-junction sap droplet
+		float cellRim;   // alveolar cell concavity gradient
+		float cellHash;  // per-cell random phase in [0..1]
+		vec3  bump;      // 3D tangent-space outward pillow vector for wet specular glint
+	};
+
+	OrganicSample EmptyOrganic() {
+		OrganicSample s;
+		s.vein     = 0.0;
+		s.halo     = 0.0;
+		s.edgeGlow = 0.0;
+		s.node     = 0.0;
+		s.cellRim  = 0.0;
+		s.cellHash = 0.5;
+		s.bump     = vec3(0.0);
+		return s;
+	}
+
+	// Exact-border animated 2D Voronoi cellular membrane (uniform-width curved veins + webbed triple junctions)
+	OrganicSample Voronoi2D(vec2 uv, float periodX, float fwOverride, float tSec, float seed, vec3 axisU, vec3 axisV) {
+		vec2 iCell = floor(uv);
+		vec2 fCell = fract(uv);
+		float tAnim = tSec * 0.42 + seed * 19.3;
+
+		vec2  mr    = vec2(0.0);
+		vec2  mg    = vec2(0.0);
+		vec2  bestC = vec2(0.0);
+		float md    = 8.0;
+		for (int oy = -1; oy <= 1; ++oy) {
+			for (int ox = -1; ox <= 1; ++ox) {
+				vec2 g  = vec2(float(ox), float(oy));
+				vec2 nc = iCell + g;
+				vec2 hc = (periodX > 0.5) ? vec2(mod(floor(nc.x + 0.5), periodX), nc.y) : nc;
+				vec2 o  = hash22(hc + vec2(seed * 17.0, seed * 31.0));
+				o = 0.5 + 0.36 * sin(tAnim + 6.283185 * o);
+				vec2 r  = g + o - fCell;
+				float d = dot(r, r);
+				if (d < md) {
+					md    = d;
+					mr    = r;
+					mg    = g;
+					bestC = hc;
+				}
+			}
+		}
+
+		float dEdge1 = 8.0;
+		float dEdge2 = 8.0;
+		for (int oy = -1; oy <= 1; ++oy) {
+			for (int ox = -1; ox <= 1; ++ox) {
+				vec2 g  = mg + vec2(float(ox), float(oy));
+				vec2 nc = iCell + g;
+				vec2 hc = (periodX > 0.5) ? vec2(mod(floor(nc.x + 0.5), periodX), nc.y) : nc;
+				vec2 o  = hash22(hc + vec2(seed * 17.0, seed * 31.0));
+				o = 0.5 + 0.36 * sin(tAnim + 6.283185 * o);
+				vec2 r  = g + o - fCell;
+				vec2 diff = r - mr;
+				float diffLen2 = dot(diff, diff);
+				if (diffLen2 > 0.00001) {
+					float d = dot(0.5 * (mr + r), diff * inversesqrt(diffLen2));
+					if (d < dEdge1) {
+						dEdge2 = dEdge1;
+						dEdge1 = d;
+					} else if (d < dEdge2) {
+						dEdge2 = d;
+					}
+				}
+			}
+		}
+
+		float edgeDist = max(dEdge1, 0.0);
+		float nodeDist = length(vec2(edgeDist, max(dEdge2, 0.0)));
+		// Organic vein filleting: veins flare naturally where 3 cells meet (insect wing / fungal hyphae)
+		float fillet = 1.0 + 0.90 * exp(-nodeDist / 0.12);
+		float fwLine = max(fwOverride * 1.05, 0.002);
+		float edgePx = edgeDist / fwLine;
+		#if IS_BACK_PASS
+		float veinPx = 1.15 * fillet;
+		#else
+		float veinPx = 1.25 * fillet;
+		#endif
+		float vein     = 1.0 - smoothstep(max(veinPx - 0.55, 0.0), veinPx + 0.70, edgePx);
+		float haloT    = 1.0 - smoothstep(0.0, max(veinPx * 4.4, 0.01), edgePx);
+		float halo     = haloT * haloT;
+		float edgeGlow = exp(-edgeDist / 0.14);
+		float node     = exp(-(nodeDist * nodeDist) / (2.0 * 0.072 * 0.072));
+		float cellRim  = exp(-edgeDist / 0.19);
+		float cellHash = hash21(bestC + vec2(seed * 13.0, 5.7));
+
+		OrganicSample s;
+		s.vein     = vein;
+		s.halo     = halo;
+		s.edgeGlow = edgeGlow;
+		s.node     = node;
+		s.cellRim  = cellRim;
+		s.cellHash = cellHash;
+		s.bump     = axisU * (-mr.x) + axisV * (-mr.y);
+		return s;
+	}
+
+	OrganicSample ScaleOrganicAA(OrganicSample s, float aaFade) {
+		s.vein *= aaFade;
+		s.halo *= aaFade;
+		s.node *= aaFade;
+		return s;
+	}
+
+	OrganicSample EvalCapOrganic(vec3 sampleDir, float fwRawCap, float fwMin, float fwMax, float aaFadeStart, float aaFadeEnd, float capScale, float tSec, float seed) {
+		vec2 pCap = vec2(sampleDir.x, sampleDir.z) / (1.0 + abs(sampleDir.y));
+		float fwCap = clamp(fwRawCap, fwMin, fwMax);
+		float aaFadeCap = 1.0 - smoothstep(aaFadeStart, aaFadeEnd, fwRawCap);
+		vec3 pU = normalize(vec3(1.0, 0.0, 0.0) - sampleDir * sampleDir.x + vec3(0.0, 1e-4, 0.0));
+		vec3 pV = normalize(vec3(0.0, 0.0, 1.0) - sampleDir * sampleDir.z + vec3(0.0, 1e-4, 0.0));
+		return ScaleOrganicAA(Voronoi2D(pCap * capScale, 0.0, fwCap, tSec, seed + 0.37, pU, pV), aaFadeCap);
+	}
+
+	// Seamless spherical biological Voronoi tissue (curved domain-warped organic chambers, zero UV seams)
+	OrganicSample SphericalOrganic(vec3 dir, float dDirPx, float nAround, float tSec, float seed) {
+		float nOrg       = max(floor(nAround * 0.62 + 0.5), 10.0);
+		float cellPerRad = nOrg / (2.0 * PI);
+		float capScale   = nOrg * 3.0 / (2.0 * PI);
+
+		float fwMin = max(HEX_AA_FW_MIN, 0.002);
+		float fwMax = max(HEX_AA_FW_MAX, fwMin + 0.005);
+		float aaFadeStart = 0.22;
+		float aaFadeEnd   = 0.44;
+
+		float yC    = clamp(dir.y, -0.92, 0.92);
+		float ySafe = sqrt(1.0 - yC * yC);
+		float fwRawCyl = dDirPx * cellPerRad * 1.12 / ySafe;
+		float fwRawCap = dDirPx * capScale / (1.0 + abs(dir.y));
+
+		#if !HAS_POP
+		if (min(fwRawCyl, fwRawCap) >= aaFadeEnd) {
+			return EmptyOrganic();
+		}
+		#endif
+
+		float inv1py = 1.0 / max(1.0 + dir.y, 0.05);
+		vec3 tangU = vec3(1.0 - dir.x * dir.x * inv1py, -dir.x, -dir.x * dir.z * inv1py);
+		vec3 tangV = vec3(-dir.x * dir.z * inv1py, -dir.z, 1.0 - dir.z * dir.z * inv1py);
+
+		// Smooth fluid tangent warp bends polygonal Voronoi bisectors into curved sinewy veins
+		float tOrg = tSec * 0.30 + seed * 17.3;
+		vec2 w0 = vnoise2(dir * (cellPerRad * 1.30 * VNOISE_FREQ) + vec3(tOrg * 0.42, -tOrg * 0.35, 3.1));
+		vec2 w1 = vnoise2(dir * (cellPerRad * 2.95 * VNOISE_FREQ) + vec3(-tOrg * 0.58, tOrg * 0.48, 8.7));
+		vec2 warp2 = w0 * 0.21 + w1 * 0.07;
+		vec3 sampleDir = normalize(dir + (tangU * warp2.x + tangV * warp2.y) / max(cellPerRad, 1.0));
+
+		float capW = smoothstep(0.72, 0.88, abs(sampleDir.y));
+		if (capW > 0.999) {
+			return EvalCapOrganic(sampleDir, fwRawCap, fwMin, fwMax, aaFadeStart, aaFadeEnd, capScale, tSec, seed);
+		}
+
+		float fwOverride = clamp(fwRawCyl, fwMin, fwMax);
+		float aaFadeCyl = 1.0 - smoothstep(aaFadeStart, aaFadeEnd, fwRawCyl);
+		float yClamped = clamp(sampleDir.y, -0.92, 0.92);
+		float uCyl = (atan(sampleDir.x, sampleDir.z) / (2.0 * PI) + 0.5) * nOrg;
+		float vCyl = 0.5 * log((1.0 + yClamped) / max(1.0 - yClamped, 1e-4)) * cellPerRad;
+		vec3 cU = normalize(vec3(sampleDir.z, 0.0, -sampleDir.x) + vec3(1e-4, 0.0, 0.0));
+		vec3 cV = normalize(cross(sampleDir, cU));
+
+		OrganicSample sCyl = ScaleOrganicAA(Voronoi2D(vec2(uCyl, vCyl), nOrg, fwOverride, tSec, seed, cU, cV), aaFadeCyl);
+		if (capW < 0.001) {
+			return sCyl;
+		}
+		OrganicSample sCap = EvalCapOrganic(sampleDir, fwRawCap, fwMin, fwMax, aaFadeStart, aaFadeEnd, capScale, tSec, seed);
+
+		OrganicSample blended;
+		blended.vein     = mix(sCyl.vein,     sCap.vein,     capW);
+		blended.halo     = mix(sCyl.halo,     sCap.halo,     capW);
+		blended.edgeGlow = mix(sCyl.edgeGlow, sCap.edgeGlow, capW);
+		blended.node     = mix(sCyl.node,     sCap.node,     capW);
+		blended.cellRim  = mix(sCyl.cellRim,  sCap.cellRim,  capW);
+		blended.cellHash = mix(sCyl.cellHash, sCap.cellHash, capW);
+		blended.bump     = mix(sCyl.bump,     sCap.bump,     capW);
+		return blended;
+	}
+	#endif
+
 	// Tunable drifting discharge hotspots around perimeter (nodes precomputed in Lua into uHot[])
 	vec2 EvalHotspots(vec3 LDir) {
 		int hsCount = HOTSPOT_COUNT;
@@ -2037,7 +2283,15 @@ ____FS_CODE_DEFS_____
 		vec3 dPdx = dLdx * size;
 		vec3 dPdy = dLdy * size;
 
+		#if SURF_ORGANIC
+		#if HAS_POP
+		vec3 P = uCenter + vObjPos;
+		#else
+		vec3 P = uCenter + vLocalDir * (size * vBreath);
+		#endif
+		#else
 		vec3 P = uCenter + vLocalDir * size;
+		#endif
 
 		// Per-fragment Air LOS clip for enemy shields (early-out before depth/hex/noise math)
 		float airLosMask = 1.0;
@@ -2114,7 +2368,11 @@ ____FS_CODE_DEFS_____
 		float hexFuseMask      = mix(FUSE_HEX_INT,       1.0, fuse.extMask);
 		float hazeFuseMask     = mix(FUSE_HAZE_INT,      1.0, fuse.extMask);
 		float rimTightFuseMask = mix(FUSE_RIM_TIGHT_INT, 1.0, fuse.extMask);
+		#if SURF_ORGANIC
+		float rimWideFuseMask  = mix(FUSE_RIM_WIDE_INT * 0.58, 1.0, fuse.extMask);
+		#else
 		float rimWideFuseMask  = mix(FUSE_RIM_WIDE_INT,  1.0, fuse.extMask);
+		#endif
 
 		// 3. Gated Rim Noise, Azimuth atan, Hotspots & Buried-Aware Ground Seam
 		float rimTight = pow(fSafe, max(RIM_TIGHT_POWER, 0.1)) * RIM_TIGHT_GAIN;
@@ -2166,6 +2424,22 @@ ____FS_CODE_DEFS_____
 			}
 
 			if (seamPx < 60.0) {
+				#if SURF_ORGANIC
+				// Smooth oozing bioluminescent ground meniscus & fungal mist (no jagged electric lightning)
+				float orgWave  = vnoise1((N * 5.2 + vec3(seed * 7.1, -tSec * 0.28, tSec * 0.22)) * VNOISE_FREQ) * 2.8
+				               + vnoise1((N * 11.5 + vec3(-tSec * 0.38, seed * 11.3, 2.5)) * VNOISE_FREQ) * 1.0;
+				float dSeamPx  = max(seamPx + orgWave * mix(0.55, 1.35, hotWide), 0.0);
+				float bioPulse = 0.84 + 0.16 * sin(tSec * 2.6 + localAng * 5.0 + seed * 19.0);
+				float coreW    = mix(1.55, 3.20, hotPeak);
+				seamCore = exp(-(dSeamPx * dSeamPx) / (2.0 * coreW * coreW)) * mix(0.42, 0.90, hotPeak) * bioPulse;
+				if (needSeamGlow) {
+					float midW = mix(4.2, 11.5, hotWide);
+					seamMid = exp(-dSeamPx / midW) * mix(0.46, 1.15, hotWide) * bioPulse;
+					float mistGate = smoothstep(-0.15, 0.55, vnoise1((N * 3.8 + vec3(seed * 9.1, -tSec * 0.35, tSec * 0.18)) * VNOISE_FREQ))
+					               * mix(0.35, 1.00, hotWide);
+					splitGlow = exp(-max(seamPx - 4.0, 0.0) / 7.5) * mistGate * 0.62;
+				}
+				#else
 				float zigFast  = boltWavePer(ang01, 28.0, tSec * 0.07, seed * 31.0);
 				float zigFine  = boltWavePer(ang01, 64.0, -tSec * 0.11, seed * 71.0 + 9.0);
 				float wobblePx = (zigFast * 1.45 + zigFine * 0.65) * mix(0.45, 1.55, hotWide);
@@ -2188,6 +2462,7 @@ ____FS_CODE_DEFS_____
 				if (needSeamGlow) {
 					splitGlow = exp(-dSplitPx / 2.6) * splitGate;
 				}
+				#endif
 			}
 		}
 
@@ -2214,6 +2489,12 @@ ____FS_CODE_DEFS_____
 		float hexDCell      = 10.0;
 		float hexSeamDist   = 10.0;
 		float hexSeamDistPx = 1000.0;
+		#if SURF_ORGANIC
+		float orgCellRim    = 0.0;
+		float orgMicroVein  = 0.0;
+		float orgSapPulse   = 1.0;
+		vec3  orgBump       = vec3(0.0);
+		#endif
 
 		bool needHexEvents = (baseGrad > 0.001 || baseTight > 0.001) || (hit.hex > 0.001) || (hit.sheath > 0.001) || (fuse.joinProx > 0.002);
 
@@ -2226,6 +2507,28 @@ ____FS_CODE_DEFS_____
 			hexLine      = clamp(pl.x * 0.85, 0.0, 1.0);
 			hexEdgeGlow  = clamp(pl.y * 1.4,  0.0, 1.0);
 			cellShimmer  = clamp(pl.y * 1.5,  0.0, 1.0);
+		}
+		#elif SURF_ORGANIC
+		{
+			OrganicSample org = SphericalOrganic(N, dDirPx, nAround, tSec, seed);
+			hexLine      = org.vein;
+			hexHalo      = org.halo;
+			hexEdgeGlow  = org.edgeGlow;
+			hexVert      = org.node;
+			hexCell      = org.cellHash;
+			orgCellRim   = org.cellRim;
+			orgBump      = org.bump;
+
+			// Peristaltic bioluminescent sap wave pulsing upward through the cellular vein network
+			float flowN  = vnoise1(N * (4.2 * VNOISE_FREQ) + vec3(seed * 7.1, -tSec * 0.55, seed * 11.3));
+			orgSapPulse  = 0.74 + 0.26 * sin(tSec * 2.2 - N.y * 8.5 + org.cellHash * 6.28318 + flowN * 3.2);
+			float microR = clamp(1.0 - abs(vnoise1(N * (11.0 * VNOISE_FREQ) + vec3(seed * 5.3, -tSec * 0.22, tSec * 0.16))), 0.0001, 1.0);
+			orgMicroVein = pow(microR, 7.0) * (1.0 - org.vein * 0.65) * 0.38;
+			hexPattern   = (org.vein * orgSapPulse + org.halo * 0.28 + orgMicroVein) * 1.05;
+			#if !IS_BACK_PASS
+			float cytoN  = 0.5 + 0.5 * vnoise1(N * (6.5 * VNOISE_FREQ) + vec3(seed * 3.7, -tSec * 0.26, tSec * 0.21));
+			cellShimmer  = clamp(org.cellRim * 0.65 + cytoN * 0.35, 0.0, 1.0);
+			#endif
 		}
 		#else
 		{
@@ -2281,6 +2584,53 @@ ____FS_CODE_DEFS_____
 				               * pow(wakeN, 1.6) * ripActive;
 				float lipEnergy = (lipCore * 2.4 + lipHalo * 0.85 + hexLine * lipHalo * 0.95 + wake * 0.72) * POP_SEAM_GAIN;
 				popAddRgb = EnergyGlow(lipEnergy, energyHue) * (0.95 + 0.25 * lipCore);
+			}
+			#elif SURF_ORGANIC
+			{
+				// Organic top-down unraveling: the deflating membrane tears open at the crown
+				// and sloughs downward in ragged hanging curtains, broken vein strands, and falling droplets
+				float heightField = 1.0 - clamp(N.y, -0.25, 1.0);
+				// Vertically stretched drapery noise -> uneven hanging lobes & sagging shreds (zero pole seam)
+				float drape1 = vnoise1(vec3(N.x * 4.2, N.y * 1.6 + popT * 0.85, N.z * 4.2) * VNOISE_FREQ + vec3(seed * 7.1, 0.0, seed * 13.3));
+				float drape2 = vnoise1(vec3(N.x * 9.8, N.y * 3.0 + popT * 1.45, N.z * 9.8) * VNOISE_FREQ + vec3(3.1, 1.7, 8.7));
+				float lopsided = (N.x * cos(seed * 6.28318) + N.z * sin(seed * 6.28318)) * 0.06;
+				float cellWeak = (hexCell - 0.5) * 0.17;
+				float veinResist = clamp(hexLine * 0.75 + hexEdgeGlow * 0.35 + hexVert * 0.45, 0.0, 1.0) * 0.15;
+
+				// Starts immediately at the crown and cascades naturally down to the ground
+				float fallCurve = smoothstep(0.0, 0.95, popT);
+				float tearSweep = mix(-0.22, 1.52, fallCurve);
+				float dFilm = (heightField + drape1 * 0.21 + drape2 * 0.075 + cellWeak + veinResist + lopsided) - tearSweep;
+
+				if (dFilm < -0.42) {
+					gl_FragColor = vec4(0.0);
+					return;
+				}
+
+				// Dying membrane loses internal glow gently as it sloughs off
+				float vitality = mix(1.0, 0.56, smoothstep(0.10, 0.88, popT));
+				popShellKeep = smoothstep(-0.020, 0.055, dFilm) * tailFade * vitality;
+
+				// Crisp delicate wet-membrane curled edge (no pre-tear glow blobs, no plasma burn)
+				float rimDist = dFilm - 0.012;
+				float wetEdge = exp(-(rimDist * rimDist) / (2.0 * 0.018 * 0.018)) * smoothstep(0.055, 0.010, dFilm) * ripActive;
+				float wetHalo = exp(-abs(dFilm - 0.008) / 0.055) * smoothstep(-0.05, 0.015, dFilm) * smoothstep(0.08, 0.01, dFilm) * ripActive;
+
+				// Tattered cellular vein skeleton & falling sap/mucus droplets breaking apart behind the tear
+				float wakeMask   = smoothstep(-0.40, -0.005, dFilm) * (1.0 - smoothstep(-0.005, 0.045, dFilm)) * ripActive;
+				float shredN     = 0.5 + 0.5 * vnoise1(vec3(N.x * 11.0, N.y * 5.5 + popT * 4.2, N.z * 11.0) * VNOISE_FREQ + vec3(seed * 5.3, 1.9, 7.1));
+				float strandKeep = smoothstep(0.16, 0.66, shredN + (dFilm + 0.22) * 1.1);
+				float veinStrands = wakeMask * strandKeep * (hexLine * 0.95 + hexVert * 1.15 + hexHalo * 0.24);
+
+				// Tiny bioluminescent droplets drifting downward (+popT on Y moves 3D noise downward)
+				float dropField = 0.5 + 0.5 * vnoise1(vec3(N.x * 22.0, N.y * 13.0 + popT * 7.8, N.z * 22.0) * VNOISE_FREQ + vec3(2.3, 0.0, 9.7));
+				float droplets  = wakeMask * pow(clamp(dropField, 0.0001, 1.0), 4.6) * 1.05;
+
+				// Soft olive-chartreuse wet tissue hue (organic & subdued, never blinding white)
+				vec3 tissueHue = mix(vividTint, vec3(0.86, 0.96, 0.52), 0.32);
+				vec3 dropHue   = mix(vividTint, vec3(0.95, 1.00, 0.72), 0.56);
+				float edgeAmt  = (wetEdge * 0.48 + wetHalo * 0.16) * POP_SEAM_GAIN;
+				popAddRgb = (tissueHue * (edgeAmt + veinStrands * 0.95) + dropHue * droplets) * vitality;
 			}
 			#else
 			{
@@ -2341,15 +2691,24 @@ ____FS_CODE_DEFS_____
 		float rimTightMod  = rimTight * rimNoise * heightWeight * hotLimbTie * rimTightFuseMask;
 		float rimWideMod   = rimWide  * mix(1.04, 0.84, smoothstep(0.20, 0.95, limbElev)) * rimWideFuseMask;
 
+		#if SURF_ORGANIC
+		vec3 rimWideCol  = mix(vividTint, vec3(0.94, 1.00, 0.74), 0.16) * 0.96;
+		vec3 rimTightCol = mix(rimWideCol, vec3(0.98, 1.00, 0.86), smoothstep(0.75, 0.99, fresnel) * fuse.extMask);
+		vec3 hexLineCol  = mix(vividTint, vec3(0.95, 1.00, 0.68), 0.46);
+		vec3 orgNodeCol  = mix(vividTint, vec3(1.00, 1.00, 0.82), 0.72);
+		#else
 		vec3 rimWideCol  = mix(vividTint, vec3(0.92, 0.88, 1.00), 0.16) * 0.96;
 		vec3 rimTightCol = mix(rimWideCol, vec3(1.0), smoothstep(0.75, 0.99, fresnel) * fuse.extMask);
 		vec3 hexLineCol  = mix(vividTint, vec3(0.93, 0.94, 0.95), HEX_COLOR_WHITE_MIX);
+		#endif
 
 		#if IS_BACK_PASS
 		{
 			float backGain = BACK_HEX_GAIN * mix(BACK_HEX_FRES_MIN, BACK_HEX_FRES_MAX, fresnel) * hexFuseMask;
 			#if SURF_PLASMA
 			vec3 backHexRgb = mix(edgeCol, hexLineCol, 0.55) * (backGain * hexPattern * PLASMA_BACK_GAIN) + vec3(1.0) * (plasmaStatic * 0.19 * fresnel);
+			#elif SURF_ORGANIC
+			vec3 backHexRgb = hexLineCol * (backGain * hexPattern * 1.25) + orgNodeCol * (backGain * hexVert * 0.65 * orgSapPulse);
 			#else
 			vec3 backHexRgb = hexLineCol * (backGain * hexPattern);
 			#endif
@@ -2359,7 +2718,11 @@ ____FS_CODE_DEFS_____
 			             + vividTint * (seamAura * 0.72 + seamMid * 0.75 + hexEdgeGlow * hexConduct * 0.22 + splitGlow * 0.62 + fuse.joinAura * 0.26)
 			             + edgeCol * (seamAura * 0.32 + seamMid * 0.60 + backCond * 0.55 + splitGlow * 0.34 + fuse.joinMid * 0.34 + hexLine * fuse.joinProx * 0.28)
 			             + hotCore * (seamMid * 0.55 + backCond * 0.42 + fuse.joinMid * 0.22)
+			             #if SURF_ORGANIC
+			             + vec3(0.95, 1.00, 0.72) * (seamCore * 0.85 + fuse.joinCore * 0.24);
+			             #else
 			             + vec3(1.0) * (seamCore * 0.92 + splitCore * 0.80 + fuse.joinCore * 0.38);
+			             #endif
 			seamRgb += edgeCol * (hit.fill * 0.14 * HIT_CORE_GAIN + hit.hex * hexLine * 0.42 * HIT_HEX_GAIN)
 			         + hotCore * (hit.core * (0.22 * HIT_CORE_GAIN + 0.30 * hexLine * HIT_HEX_GAIN));
 			seamRgb = seamRgb / (1.0 + 0.22 * max(seamRgb - vec3(1.15), vec3(0.0)));
@@ -2378,6 +2741,10 @@ ____FS_CODE_DEFS_____
 			float frontGain = FRONT_HEX_GAIN * mix(FRONT_HEX_FRES_MIN, FRONT_HEX_FRES_MAX, fresnel) * hexFuseMask;
 			#if SURF_PLASMA
 			vec3 frontHexRgb = mix(bodyCol, hexLineCol, 0.45) * (frontGain * hexPattern * PLASMA_FRONT_GAIN) + hotCore * (plasmaStatic * (0.22 + 0.30 * fresnel));
+			#elif SURF_ORGANIC
+			vec3 frontHexRgb = hexLineCol * (frontGain * hexPattern * 1.45)
+			                 + orgNodeCol * (frontGain * hexVert * 0.95 * orgSapPulse)
+			                 + vividTint  * (orgCellRim * 0.055 * mix(0.45, 1.0, fresnel) * hazeFuseMask);
 			#else
 			vec3 frontHexRgb = hexLineCol * (frontGain * hexPattern);
 			#endif
@@ -2400,17 +2767,44 @@ ____FS_CODE_DEFS_____
 			             + vividTint * (seamAura * 0.95 + seamMid * 0.92 + condSheath * 0.62 + splitGlow * 0.90 + fuse.joinAura * 0.56 + hexEdgeGlow * (hit.sheath * 0.30 * HIT_HEX_GAIN + fuse.joinProx * 0.35))
 			             + edgeCol * (seamAura * 0.36 + seamMid * 0.72 + condWire * 0.78 + condSheath * 0.24 + splitGlow * 0.40 + fuse.joinMid * 0.64 + joinHex + hit.fill * 0.16 * HIT_CORE_GAIN + hit.hex * hexLine * 0.48 * HIT_HEX_GAIN)
 			             + hotCore * (seamMid * 0.62 + condWire * 0.85 + condVert * 0.95 + fuse.joinMid * 0.48 + joinVert + hit.core * (0.42 * HIT_CORE_GAIN + 0.55 * hexLine * HIT_HEX_GAIN))
+			             #if SURF_ORGANIC
+			             + vec3(0.95, 1.00, 0.72) * (seamCore * 1.05 + fuse.joinCore * 0.48 + condWire * 0.42 + condVert * 0.68);
+			             #else
 			             + vec3(1.0) * (seamCore * 1.18 + splitCore * 1.10 + fuse.joinCore * 0.84 + condWire * 0.45 + condVert * 0.72);
+			             #endif
 			baseRgb = baseRgb / (1.0 + 0.22 * max(baseRgb - vec3(1.18), vec3(0.0)));
 
 			float alpha = clamp((0.008 * hazeFuseMask + rimWideMod * 0.12 + rimTightMod * 0.08 + seamAura * 0.14 + seamMid * 0.16 + splitGlow * 0.08 + condSheath * 0.08 + fuse.joinAura * 0.06 + fuse.joinMid * 0.10 + hit.fill * 0.10 * HIT_CORE_GAIN) * chargeVis, 0.0, 0.84) * popShellKeep;
 			vec3 rgb = (baseRgb + frontHexRgb + hazeRgb) * chargeVis * popShellKeep + popAddRgb;
 
-			// Static procedural curved-glass sky reflection (octahedral LUT, zero trig; exterior upper walls only)
+			// Static procedural curved-glass sky reflection (or pillowed wet bio-sheen for organic chicken shields)
 			if (fuse.extMask > 0.002 && popShellKeep > 0.002 && (GLASS_SHEEN_GAIN > 0.001 || GLASS_SPEC_GAIN > 0.001)) {
 				float botStart   = clamp(GLASS_BOT_START, 0.0, 0.82);
 				float heightFade = smoothstep(botStart, min(botStart + 0.16, 1.0), clamp(N.y, 0.0, 1.0));
 				if (heightFade > 0.002) {
+					#if SURF_ORGANIC
+					// Pillowed wet mucus/chitin specular & subtle soap-bubble iridescence across individual bio-cells
+					vec3  Nwet = normalize(N + orgBump * 0.28);
+					float fWet = clamp(1.0 - abs(dot(Nwet, V)), 0.0001, 1.0);
+					float wetFres = 0.03 + 0.97 * pow(fWet, 2.50);
+					vec3  H    = normalize(uSunL + V * 0.55);
+					float nh   = max(dot(Nwet, H), 0.0);
+					float nh2  = nh * nh;
+					float nh4  = nh2 * nh2;
+					float nh8  = nh4 * nh4;
+					float wetSharp = (nh8 * nh8 * nh8 * nh4) * 0.95;
+					float wetBroad = (nh4 * nh2) * 0.34;
+
+					// Subtle iridescent oil-film shift (aqua-emerald glint when charged green, warm amber when low)
+					float healthyG = clamp((vividTint.g - 0.45) * 1.8, 0.0, 1.0);
+					float iridWave = 0.5 + 0.5 * sin(fWet * 7.5 + N.y * 4.5 + orgCellRim * 2.5 - tSec * 0.45);
+					vec3  iridTint = mix(mix(vividTint, vec3(0.95, 1.00, 0.65), 0.45),
+					                     vec3(0.36, 0.98, 0.82), iridWave * 0.46 * healthyG);
+					vec3  wetCol   = mix(iridTint, vec3(0.98, 1.00, 0.92), clamp(wetSharp * 1.15 + 0.28, 0.0, 0.94));
+					float wetW     = clamp((wetFres * 0.44 * GLASS_SHEEN_GAIN + (wetSharp + wetBroad) * (0.45 + 0.55 * wetFres) * GLASS_SPEC_GAIN) * chargeVis * heightFade * fuse.extMask * popShellKeep, 0.0, 0.72);
+					rgb   += wetCol * (wetW * (1.0 - alpha));
+					alpha += wetW   * 0.52 * (1.0 - alpha);
+					#else
 					float schlick = GLASS_FRES_F0 + (1.0 - GLASS_FRES_F0) * pow(fSafe, max(GLASS_FRES_POW, 0.1));
 
 					// Pitch-damped reflection vector (OctUV is scale-invariant, so no second normalize needed)
@@ -2441,6 +2835,7 @@ ____FS_CODE_DEFS_____
 
 					rgb   += envCol * (reflW * (1.0 - alpha));
 					alpha += reflW  * (1.0 - alpha);
+					#endif
 				}
 			}
 
@@ -2642,13 +3037,17 @@ local function CompileShader(label, def)
 	return prog
 end
 
-local function CompileShieldVariant(vsCodeEff, baseFsHeader, isBack, isPlasma, hasPop)
+local function CompileShieldVariant(baseVsHeader, baseFsHeader, isBack, isPlasma, isOrganic, hasPop)
+	local surfDefs = "\t#define SURF_PLASMA "  .. (isPlasma and "1" or "0") .. "\n"
+		.. "\t#define SURF_ORGANIC " .. (isOrganic and "1" or "0") .. "\n"
+		.. "\t#define HAS_POP "      .. (hasPop and "1" or "0") .. "\n"
+	local vsCodeEff = string.gsub(vsCode, "____VS_CODE_DEFS_____", baseVsHeader .. surfDefs)
 	local varHeader = baseFsHeader
 		.. "\t#define IS_BACK_PASS " .. (isBack and "1" or "0") .. "\n"
-		.. "\t#define SURF_PLASMA "  .. (isPlasma and "1" or "0") .. "\n"
-		.. "\t#define HAS_POP "      .. (hasPop and "1" or "0") .. "\n"
+		.. surfDefs
 	local fsCodeEff = string.gsub(fsCode, "____FS_CODE_DEFS_____", varHeader)
-	local label = "ShieldHex[" .. (isBack and "B" or "F") .. (isPlasma and "P" or "H") .. (hasPop and "T" or "S") .. "]"
+	local surfTag = isOrganic and "O" or (isPlasma and "P" or "H")
+	local label = "ShieldHex[" .. (isBack and "B" or "F") .. surfTag .. (hasPop and "T" or "S") .. "]"
 	local prog = CompileShader(label, {
 		vertex = vsCodeEff,
 		fragment = fsCodeEff,
@@ -2713,15 +3112,17 @@ function ShieldSphereColorHQHexParticle:Initialize()
 	}
 	AppendCfgDefs(fsDefs, cfgState.params)
 
-	local vsCodeEff = string.gsub(vsCode, "____VS_CODE_DEFS_____", ListToString(commonDefs))
-	local baseFsHeader = ListToString(commonDefs) .. ListToString(fsDefs)
+	local baseVsHeader = ListToString(commonDefs)
+	local baseFsHeader = baseVsHeader .. ListToString(fsDefs)
 
 	local variants = shaderState.variants
 	for vIdx = 0, LAST_VARIANT do
-		local isBack   = (vIdx % 2 == VARIANT_BACK)
-		local isPlasma = (math.floor(vIdx / VARIANT_PLASMA) % 2 == 1)
-		local hasPop   = (vIdx >= VARIANT_POP)
-		local v = CompileShieldVariant(vsCodeEff, baseFsHeader, isBack, isPlasma, hasPop)
+		local isBack    = (vIdx % 2 == VARIANT_BACK)
+		local hasPop    = (vIdx >= VARIANT_POP)
+		local surfIdx   = math.floor((vIdx % VARIANT_POP) / 2)
+		local isPlasma  = (surfIdx == 1)
+		local isOrganic = (surfIdx == 2)
+		local v = CompileShieldVariant(baseVsHeader, baseFsHeader, isBack, isPlasma, isOrganic, hasPop)
 		if not v then
 			for k = 0, vIdx - 1 do
 				if variants[k] then
