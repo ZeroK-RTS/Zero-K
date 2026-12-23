@@ -23,6 +23,7 @@ local fontSizeMin = 70
 local fontSizeMax = 250
 
 local textParametersChanged = false
+local oldCameraFlip = false
 
 options_path = "Settings/Interface/Reclaim Highlight"
 options_order = { 'showhighlight', 'flashStrength', 'fontSizeMin', 'fontSizeMax', 'fontScaling' }
@@ -121,6 +122,7 @@ local spTraceScreenRay = Spring.TraceScreenRay
 local spValidFeatureID = Spring.ValidFeatureID
 local spGetActiveCommand = Spring.GetActiveCommand
 local spGetActiveCmdDesc = Spring.GetActiveCmdDesc
+local spGetMiniMapFlipped = Spring.Utilities.IsMinimapFlipped
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -233,7 +235,7 @@ local function UpdateFeatureNeighborsMatrix(fID, added, posChanged, removed)
 	end
 end
 
-local function UpdateFeatures(gf)
+local function UpdateFeatures(frame)
 	if benchmark then
 		benchmark:Enter("UpdateFeatures")
 	end
@@ -249,7 +251,7 @@ local function UpdateFeatures(gf)
 
 		if (not knownFeatures[fID]) and (metal >= minFeatureMetal) then --first time seen
 			local f = {}
-			f.lastScanned = gf
+			f.lastScanned = frame
 
 			local fx, _, fz = spGetFeaturePosition(fID)
 			local fy = spGetGroundHeight(fx, fz)
@@ -269,8 +271,8 @@ local function UpdateFeatures(gf)
 			featuresUpdated = true
 		end
 
-		if knownFeatures[fID] and gf - knownFeatures[fID].lastScanned >= scanInterval then
-			knownFeatures[fID].lastScanned = gf
+		if knownFeatures[fID] and frame - knownFeatures[fID].lastScanned >= scanInterval then
+			knownFeatures[fID].lastScanned = frame
 
 			local fx, _, fz = spGetFeaturePosition(fID)
 			local fy = spGetGroundHeight(fx, fz)
@@ -322,7 +324,7 @@ local function UpdateFeatures(gf)
 			featuresUpdated = true
 		end
 
-		if fInfo and gf - fInfo.lastScanned >= scanForRemovalInterval then --long time unseen features, maybe they were relcaimed or destroyed?
+		if fInfo and frame - fInfo.lastScanned >= scanForRemovalInterval then --long time unseen features, maybe they were relcaimed or destroyed?
 			local los = spIsPosInLos(fInfo.x, fInfo.y, fInfo.z, myAllyTeamID)
 			if los then --this place has no feature, it's been moved or reclaimed or destroyed
 				--Spring.Echo("this place has no feature, it's been moved or reclaimed or destroyed")
@@ -594,6 +596,9 @@ local function DrawFeatureClusterText()
 
 			glTranslate(center.x, center.y, center.z)
 			glRotate(-90, 1, 0, 0)
+			if spGetMiniMapFlipped() then
+				glRotate(180, 0, 0, 1)
+			end
 
 			fontSize = math.sqrt(area) * fontSize / minDim
 			fontSize = math.max(fontSize, fontSizeMin)
@@ -630,40 +635,10 @@ local function DrawFeatureClusterText()
 	end
 end
 
-function widget:Update(dt)
-	cumDt = cumDt + dt
-	local cx, cy, cz = spGetCameraPosition()
-
-	local desc, w = spTraceScreenRay(screenx / 2, screeny / 2, true)
-	if desc then
-		local cameraDist = math.min( 8000, math.sqrt( (cx-w[1])^2 + (cy-w[2])^2 + (cz-w[3])^2 ) )
-		cameraScale = math.sqrt((cameraDist / 600)) --number is an "optimal" view distance
-	else
-		cameraScale = 1.0
-	end
-
-	drawEnabled = UpdateDrawEnabled()
-
-	local frame = spGetGameFrame()
-	color = 0.5 + flashStrength * (frame % checkFrequency - checkFrequency)/(checkFrequency - 1)
-	if color < 0 then
-		color = 0
-	end
-	if color > 1 then
-		color = 1
-	end
-end
-
-function widget:GameFrame(frame)
-	local frameMod = frame % checkFrequency
-	if frameMod ~= 0 then
-		return
-	end
-	if benchmark then
-		benchmark:Enter("GameFrame UpdateFeatures")
-	end
+local function UpdateLists(forceUpdate, frame)
+	frame = frame or Spring.GetGameFrame()
 	UpdateFeatures(frame)
-	if featuresUpdated or (drawFeatureConvexHullSolidList == nil) then
+	if featuresUpdated or (drawFeatureConvexHullSolidList == nil) or forceUpdate then
 		ClusterizeFeatures()
 		ClustersToConvexHull()
 		
@@ -688,7 +663,7 @@ function widget:GameFrame(frame)
 		end
 	end
 
-	if textParametersChanged or featuresUpdated or clusterMetalUpdated or drawFeatureClusterTextList == nil then
+	if textParametersChanged or featuresUpdated or clusterMetalUpdated or drawFeatureClusterTextList == nil or forceUpdate then
 		if benchmark then
 			benchmark:Enter("featuresUpdated or clusterMetalUpdated or drawFeatureClusterTextList == nil")
 		end
@@ -706,6 +681,45 @@ function widget:GameFrame(frame)
 	if benchmark then
 		benchmark:Leave("GameFrame UpdateFeatures")
 	end
+end
+
+function widget:Update(dt)
+	cumDt = cumDt + dt
+	local cx, cy, cz = spGetCameraPosition()
+
+	local desc, w = spTraceScreenRay(screenx / 2, screeny / 2, true)
+	if desc then
+		local cameraDist = math.min( 8000, math.sqrt( (cx-w[1])^2 + (cy-w[2])^2 + (cz-w[3])^2 ) )
+		cameraScale = math.sqrt((cameraDist / 600)) --number is an "optimal" view distance
+	else
+		cameraScale = 1.0
+	end
+
+	drawEnabled = UpdateDrawEnabled()
+
+	local frame = spGetGameFrame()
+	color = 0.5 + flashStrength * (frame % checkFrequency - checkFrequency)/(checkFrequency - 1)
+	if color < 0 then
+		color = 0
+	end
+	if color > 1 then
+		color = 1
+	end
+	if spGetMiniMapFlipped() ~= oldCameraFlip then
+		UpdateLists(true)
+		oldCameraFlip = spGetMiniMapFlipped()
+	end
+end
+
+function widget:GameFrame(frame)
+	local frameMod = frame % checkFrequency
+	if frameMod ~= 0 then
+		return
+	end
+	if benchmark then
+		benchmark:Enter("GameFrame UpdateFeatures")
+	end
+	UpdateLists(false, frame)
 end
 
 function widget:ViewResize(viewSizeX, viewSizeY)
@@ -737,7 +751,6 @@ function widget:DrawWorld()
 
 	if drawFeatureClusterTextList then
 		glCallList(drawFeatureClusterTextList)
-		--DrawFeatureClusterText()
 	end
 
 	glDepthTest(true)
