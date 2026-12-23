@@ -323,9 +323,9 @@ elseif gpuMem and gpuMem > 0 and gpuMem < 5000 then
 	screenSpaceShadows = 1
 end
 
--- the 3d noise texture used for this shader
-local noisetex3dcube =  "LuaUI/images/noise/noise64_cube_3_seed2026.dds"
-local blueNoise2D =  "LuaUI/images/noisetextures/blue_noise_64.tga"
+-- the 3d and 2d noise textures used for this shader
+local noisetex3dcube =  "LuaUI/Images/noise/noise64_cube_3_seed2026.dds"
+local blueNoise2D =  ":n:LuaUI/Images/noise/blue_noise_64.tga"
 
 --[[
 local examplePointLight = {
