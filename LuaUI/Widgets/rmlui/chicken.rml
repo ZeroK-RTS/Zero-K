@@ -1,70 +1,55 @@
 <rml>
 <head>
+	<title>Chicken Panel</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#chicken-window {
+		body {
+			font-family: Komika Text;
+			font-weight: normal;
+			font-size: 16dp;
+			font-effect: outline(1px black);
+			white-space: pre;
+		}
+		/* Chili scales the outline, a font effect ignores units. */
+		@media (min-resolution: 1.5x) {
+			body { font-effect: outline(2px black); }
+		}
+		#background {
 			position: absolute;
-			right: 0dp;
-			top: 100dp;
+			left: 0;
+			top: 0;
 			width: 270dp;
 			height: 189dp;
 		}
-
-		#chicken-rows {
+		.row {
 			position: absolute;
-			left: 10dp;
-			right: 10dp;
-			top: 10dp;
-			bottom: 10dp;
-			display: flex;
-			flex-direction: column;
-		}
-
-		.chicken-row {
-			width: 100%;
+			left: 20dp;
+			width: 250dp;
 			height: 22dp;
 			line-height: 22dp;
-			font-size: 13dp;
-			white-space: nowrap;
-			overflow: hidden;
 		}
-
-		.chicken-mode {
+		#anger { top: 20.5dp; }
+		#chickens { top: 42.5dp; }
+		#burrows { top: 64.5dp; }
+		#aggro { top: 85dp; }
+		#tech { top: 108.5dp; }
+		#mode {
+			top: 120dp;
+			width: 260dp;
 			height: 44dp;
-			line-height: 20dp;
-			text-align: center;
-		}
-
-		#chicken-wave {
-			position: absolute;
-			left: 0dp;
-			right: 0dp;
-			top: 25%;
+			line-height: 44dp;
 			text-align: center;
 			pointer-events: none;
 		}
-
-		.wave-line {
-			font-size: 28dp;
-			line-height: 34dp;
-			white-space: nowrap;
-		}
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="chicken-window" class="zk-window" data-model="zk_chicken_panel">
-		<div id="chicken-rows">
-			<div class="chicken-row" data-style-color="anger_color">{{anger_text}}</div>
-			<div class="chicken-row">{{chickens_text}}</div>
-			<div class="chicken-row">{{burrows_text}}</div>
-			<div class="chicken-row" data-style-color="aggro_color">{{aggro_text}}</div>
-			<div class="chicken-row">{{tech_text}}</div>
-			<div class="chicken-row chicken-mode" data-style-color="mode_color">{{mode_text}}</div>
-		</div>
-		<div id="chicken-wave" data-visible="wave_active">
-			<div class="wave-line" data-style-color="w.color" data-for="w, i: wave_lines">{{w.text}}</div>
-		</div>
-	</div>
+<body>
+	<texture id="background" src="LuaUI/Images/panel.tga"/>
+	<div class="row" id="anger"></div>
+	<div class="row" id="chickens"></div>
+	<div class="row" id="burrows"></div>
+	<div class="row" id="aggro"></div>
+	<div class="row" id="tech"></div>
+	<div class="row" id="mode"></div>
 </body>
 </rml>
