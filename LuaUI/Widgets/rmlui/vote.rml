@@ -1,65 +1,71 @@
 <rml>
 <head>
+	<title>Vote</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#vote-window {
-			right: 8dp;
-			top: 45%;
-			width: 300dp;
-		}
-
-		.vote-row {
-			position: relative;
+		#title {
+			position: absolute;
+			left: 0;
+			top: 0;
 			width: 100%;
-			height: 20dp;
-			margin: 4dp 0dp;
+			text-align: center;
 		}
-
+		.vote-row {
+			position: absolute;
+			left: 0;
+			width: 100%;
+			height: 40%;
+		}
+		#row1 { top: 15%; }
+		#row2 { top: 55%; }
 		.vote-row .zk-progressbar {
 			position: absolute;
-			left: 0dp;
-			top: 0dp;
-			bottom: 0dp;
-			width: 78%;
+			left: 0;
+			top: 0;
+			width: 80%;
+			height: 100%;
 		}
-
-		.vote-row .zk-button {
+		.vote-row button {
 			position: absolute;
-			right: 0dp;
-			top: 0dp;
-			bottom: 0dp;
+			left: 80%;
+			top: 0;
 			width: 20%;
-			padding: 0dp 4dp;
+			height: 100%;
 		}
-
-		.vote-fill-yes {
-			background-color: rgba(51, 230, 77, 255);
+		#row1 .zk-progressbar-fill { image-color: rgb(51, 230, 77); }
+		#row2 .zk-progressbar-fill { image-color: rgb(230, 38, 51); }
+		#hide {
+			position: absolute;
+			right: 0;
+			top: 0;
+			width: 20dp;
+			height: 20dp;
 		}
-
-		.vote-fill-no {
-			background-color: rgba(230, 38, 51, 255);
+		#hide texture {
+			position: absolute;
+			left: 2dp;
+			top: 2dp;
+			width: 16dp;
+			height: 16dp;
 		}
 	</style>
 </head>
-<body>
-	<div id="vote-window" class="zk-window" data-model="zk_vote">
-		<button id="vote-close" class="zk-button zk-close" tooltip="Hide this vote" data-click="hide()">&#215;</button>
-		<div id="vote-title" class="zk-title">{{title}}</div>
-		<div class="vote-row">
-			<div class="zk-progressbar">
-				<div class="zk-progressbar-fill vote-fill-yes" data-style-width="yes_pct" />
-				<div class="zk-progressbar-caption">{{yes_text}}</div>
-			</div>
-			<button class="zk-button" data-visible="can_vote" data-click="cast(1)">Yes</button>
+<body class="zk-window-clear" data-model="zk_vote">
+	<div id="title">{{title}}</div>
+	<div class="vote-row" id="row1">
+		<div class="zk-progressbar">
+			<div class="zk-progressbar-fill" data-style-width="progress1"/>
+			<div class="zk-progressbar-caption">{{votes1}}</div>
 		</div>
-		<div class="vote-row">
-			<div class="zk-progressbar">
-				<div class="zk-progressbar-fill vote-fill-no" data-style-width="no_pct" />
-				<div class="zk-progressbar-caption">{{no_text}}</div>
-			</div>
-			<button class="zk-button" data-visible="can_vote" data-click="cast(2)">No</button>
-		</div>
+		<button class="zk-button overlay" id="vote1" data-visible="canVote">Yes</button>
 	</div>
+	<div class="vote-row" id="row2">
+		<div class="zk-progressbar">
+			<div class="zk-progressbar-fill" data-style-width="progress2"/>
+			<div class="zk-progressbar-caption">{{votes2}}</div>
+		</div>
+		<button class="zk-button overlay" id="vote2" data-visible="canVote">No</button>
+	</div>
+	<button class="zk-button overlay-tiny" id="hide" tooltip="Hide this vote"><texture src="LuaUI/Images/closex_16.png"/></button>
 </body>
 </rml>
