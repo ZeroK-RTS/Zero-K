@@ -146,7 +146,7 @@ function RmlWindow.ToRml(text, lineByLine, whiteSpace)
 	local out, color, pos, atLineStart = {}, nil, 1, true
 	while true do
 		local code = text:find((lineByLine and color) and "[\255\008\n]" or "[\255\008]", pos)
-		local piece = text:sub(pos, (code or 0) - 1)
+		local piece = text:sub(pos, (code or 0) - 1):gsub("\t", "  ") -- as wide as in Chili
 		if lineByLine then
 			piece = SpacesOfTextBox(piece, atLineStart)
 		end
