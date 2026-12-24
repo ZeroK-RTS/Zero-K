@@ -4,6 +4,7 @@ local ports = {
 	["Chili Core Selector"] = "RmlUi Core Selector",
 	["Chili EndGame Window"] = "RmlUi EndGame Window",
 	["Chili Vote Display"] = "RmlUi Vote Display",
+	["RoI Tracker"] = "RmlUi RoI Tracker",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.
