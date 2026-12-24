@@ -332,7 +332,13 @@ function RmlWindow:_FindPassedElement()
 			end
 		end
 	end
-	return self.passClicks and #self.document:GetElementsByClassName("zk-pass-clicks") == 0
+	return self.passClicks and (self.optionsPath or self.tooltip or self.tooltips[self.document.id])
+		and #self.document:GetElementsByClassName("zk-pass-clicks") == 0
+end
+
+function RmlWindow:_HasSpaceClick()
+	local tooltip = self.tooltip or self.tooltips[self.document.id]
+	return self.optionsPath or self.clicks[self.document.id] or (tooltip and GetTooltipUnitDef(tooltip))
 end
 
 function RmlWindow:_IsOwnElement(element)
@@ -523,7 +529,7 @@ end
 --------------------------------------------------------------------------------
 -- Dragging, resizing and tweak mode
 
--- With passClicks the window only takes the mouse while space is held.
+-- With passClicks the window only takes the mouse while space is held and does something.
 function RmlWindow:_UpdateMouseCatch()
 	local catch = self.tweak and (self.canDrag or self.canResize)
 	local _, _, meta = spGetModKeyState()
@@ -534,7 +540,7 @@ function RmlWindow:_UpdateMouseCatch()
 		end
 	end
 	if self.passClicks then
-		catch = catch or meta
+		catch = catch or (meta and self:_HasSpaceClick())
 	else
 		catch = catch or self.canDrag or self.noClickThrough
 	end
