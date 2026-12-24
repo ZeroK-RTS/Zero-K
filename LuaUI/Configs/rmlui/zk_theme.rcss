@@ -1,49 +1,213 @@
-/* Base Zero-K theme for RmlUi documents. Alpha values are 0-255. */
+/* Zero-K theme for RmlUi documents: the look of Chili's Evolved skin.
+   1dp is one Chili unit. Alpha values are 0-255.
+   The last part is generated; its colours and tiles are tables in tools/rmlui/make_skin.py. */
+
+/* Basic elements. RmlUi has no built-in styles. */
+
+body, div, p, h1, h2, h3, h4, form, ul, ol, li, pre, header, footer, section {
+	display: block;
+}
+
+button, input, select, textarea {
+	display: inline-block;
+	box-sizing: border-box;
+}
+
+b, strong {
+	font-weight: bold;
+}
+
+table {
+	display: table;
+	box-sizing: border-box;
+}
+
+tr {
+	display: table-row;
+	box-sizing: border-box;
+}
+
+td {
+	display: table-cell;
+	box-sizing: border-box;
+}
+
+pre {
+	white-space: pre;
+}
 
 body {
 	font-family: FreeSans;
 	font-weight: bold;
-	font-size: 14dp;
-	color: rgba(235, 240, 245, 255);
-	background-color: rgba(0, 0, 0, 0);
+	font-size: 13dp;
+	font-effect: glow(1dp 1dp 1dp 1dp rgba(13, 13, 13, 210));
+	color: white;
+	background-color: transparent;
 	margin: 0dp;
 }
 
+/* Windows */
+
 .zk-window {
 	position: absolute;
-	background-color: rgba(12, 16, 20, 210);
-	border: 1dp rgba(100, 160, 200, 80);
-	border-radius: 4dp;
-	padding: 8dp;
+	box-sizing: border-box;
+	padding: 13dp;
 	pointer-events: auto;
+	decorator: ninepatch(window, window-inner);
+	image-color: rgba(255, 255, 255, 178);
 }
 
+.zk-main-window, .zk-main-window-tall, .zk-main-window-small, .zk-main-window-small-tall,
+.zk-main-window-small-flat, .zk-main-window-small-very-flat {
+	padding: 6dp 10dp;
+	image-color: white;
+}
+
+.zk-main-window { decorator: ninepatch(main-window, main-window-inner); }
+.zk-main-window-tall { decorator: ninepatch(main-window-tall, main-window-tall-inner); }
+.zk-main-window-small { decorator: ninepatch(main-window-small, main-window-small-inner); }
+.zk-main-window-small-tall { decorator: ninepatch(main-window-small-tall, main-window-small-tall-inner); }
+.zk-main-window-small-flat { decorator: ninepatch(main-window-small-flat, main-window-small-flat-inner); }
+.zk-main-window-small-very-flat { decorator: ninepatch(main-window-small-very-flat, main-window-small-very-flat-inner); }
+
 .zk-title {
+	display: block;
 	font-size: 15dp;
 	text-align: center;
 	margin-bottom: 6dp;
 }
 
+/* The window helper adds these two to every document. */
+
+.zk-window-tweak {
+	display: none;
+	position: absolute;
+	top: 0dp;
+	left: 0dp;
+	right: 0dp;
+	bottom: 0dp;
+	z-index: 1000;
+	pointer-events: auto;
+	decorator: ninepatch(tweak, tweak-inner);
+	image-color: rgba(153, 255, 153, 166);
+}
+
+.zk-window-tweak.zk-resizable {
+	decorator: ninepatch(tweak-resizable, tweak-resizable-inner);
+}
+
+.zk-window-resize {
+	display: none;
+	position: absolute;
+	right: 9dp;
+	bottom: 9dp;
+	width: 12dp;
+	height: 12dp;
+	z-index: 1001;
+	pointer-events: auto;
+	drag: drag;
+	cursor: nwse-resize;
+	decorator: image(resize-grip fill);
+}
+
+.zk-main-window > .zk-window-resize, .zk-main-window-tall > .zk-window-resize,
+.zk-main-window-small > .zk-window-resize, .zk-main-window-small-tall > .zk-window-resize,
+.zk-main-window-small-flat > .zk-window-resize, .zk-main-window-small-very-flat > .zk-window-resize {
+	right: 11dp;
+	bottom: 7dp;
+}
+
+.zk-tooltip {
+	position: absolute;
+	box-sizing: border-box;
+	max-width: 237dp;
+	padding: 4dp 6dp 2dp 6dp;
+	z-index: 10000;
+	pointer-events: none;
+	drag: none;
+	white-space: pre-line;
+	decorator: ninepatch(window, window-inner);
+	image-color: rgba(255, 255, 255, 235);
+}
+
+/* Panels */
+
+.zk-panel, .zk-panel-internal, .zk-panel-button, .zk-panel-button-rounded, .zk-panel-small {
+	box-sizing: border-box;
+	padding: 5dp;
+}
+
+.zk-panel {
+	decorator: ninepatch(window, window-inner);
+	image-color: rgba(255, 255, 255, 178);
+}
+
+.zk-panel-internal {
+	decorator: ninepatch(window, window-inner);
+	image-color: rgba(255, 255, 255, 153);
+}
+
+.zk-panel-button {
+	padding: 10dp;
+	decorator: ninepatch(button-highlight, button-highlight-inner);
+}
+
+.zk-panel-button-rounded {
+	padding: 10dp;
+	decorator: ninepatch(panel-button-rounded, panel-button-rounded-inner);
+}
+
+.zk-panel-small {
+	decorator: ninepatch(panel-small, panel-small-inner);
+}
+
+/* Buttons. A one-line caption is centred when line-height equals height. */
+
 .zk-button {
 	display: inline-block;
-	background-color: rgba(40, 60, 80, 220);
-	border: 1dp rgba(90, 150, 190, 160);
-	border-radius: 3dp;
-	padding: 4dp 10dp;
+	box-sizing: border-box;
+	padding: 0dp 10dp;
+	line-height: 24dp;
 	text-align: center;
 	vertical-align: middle;
+	white-space: nowrap;
 	cursor: pointer;
 	pointer-events: auto;
-	white-space: nowrap;
+	drag: block;
 }
 
-.zk-button:hover {
-	background-color: rgba(60, 90, 120, 240);
-	border-color: rgba(140, 200, 240, 220);
+.zk-button.zk-disabled {
+	color: rgba(204, 204, 204, 204);
 }
 
-.zk-button:active {
-	background-color: rgba(30, 45, 60, 255);
+.zk-button.zk-button-hidden {
+	decorator: none;
+}
+
+/* A button whose colour changes at run time: the child zk-tint-bk takes the image-color. */
+
+.zk-button.zk-tint {
+	position: relative;
+	z-index: 0;
+}
+
+.zk-tint-bk {
+	position: absolute;
+	top: 0dp;
+	left: 0dp;
+	right: 0dp;
+	bottom: 0dp;
+	z-index: -1;
+	pointer-events: none;
+}
+
+.zk-tint:hover > .zk-tint-bk, .zk-tint:active > .zk-tint-bk {
+	visibility: hidden;
+}
+
+.zk-tint.zk-static:hover > .zk-tint-bk, .zk-tint.zk-static:active > .zk-tint-bk,
+.zk-tint.zk-disabled:hover > .zk-tint-bk, .zk-tint.zk-disabled:active > .zk-tint-bk {
+	visibility: visible;
 }
 
 .zk-close {
@@ -54,24 +218,280 @@ body {
 	height: 16dp;
 	padding: 0dp;
 	font-size: 12dp;
-	line-height: 14dp;
+	line-height: 16dp;
 }
 
-.zk-progressbar {
-	position: relative;
-	background-color: rgba(0, 0, 0, 140);
-	border: 1dp rgba(90, 150, 190, 100);
-	border-radius: 3dp;
-	overflow: hidden;
+/* Tabs */
+
+.zk-tabbar {
+	display: block;
+	box-sizing: border-box;
+	padding: 1dp 1dp 0dp 3dp;
+}
+
+.zk-tab {
+	display: inline-block;
+	box-sizing: border-box;
+	width: 70dp;
+	height: 20dp;
+	line-height: 20dp;
+	text-align: center;
+	white-space: nowrap;
+	cursor: pointer;
+	pointer-events: auto;
+	drag: block;
+	decorator: ninepatch(tab, tab-inner);
+}
+
+.zk-tab.zk-selected { decorator: ninepatch(tab-selected, tab-selected-inner); }
+.zk-tab:hover { decorator: ninepatch(tab-hover, tab-hover-inner); }
+.zk-tab:active { decorator: ninepatch(tab-active, tab-active-inner); }
+
+/* Check boxes and radio buttons */
+
+input.checkbox, input.radio {
+	width: 13dp;
+	height: 13dp;
 	vertical-align: middle;
+	pointer-events: auto;
+	drag: block;
+}
+
+input.checkbox { decorator: ninepatch(checkbox, checkbox-inner); }
+input.checkbox:checked { decorator: ninepatch(checkbox-arrow, checkbox-arrow-inner), ninepatch(checkbox, checkbox-inner); }
+input.radio { decorator: ninepatch(radio, radio-inner); }
+input.radio:checked { decorator: ninepatch(radio-checked, radio-checked-inner), ninepatch(radio, radio-inner); }
+
+input.checkbox:hover, input.radio:hover, .zk-checkbox:hover input {
+	image-color: rgb(240, 128, 59);
+}
+
+.zk-checkbox {
+	display: block;
+	position: relative;
+	box-sizing: border-box;
+	height: 18dp;
+	line-height: 18dp;
+	white-space: nowrap;
+	pointer-events: auto;
+	drag: block;
+}
+
+.zk-checkbox input {
+	position: absolute;
+	top: 50%;
+	right: 0dp;
+	margin-top: -6.5dp;
+}
+
+.zk-checkbox-left {
+	padding-left: 15dp;
+}
+
+.zk-checkbox-left input {
+	left: 0dp;
+	right: auto;
+}
+
+/* Slider */
+
+input.range {
+	width: 90dp;
+	height: 20dp;
+	pointer-events: auto;
+	drag: block;
+	decorator: ninepatch(trackbar, trackbar-inner);
+}
+
+input.range slidertrack {
+	margin-left: 1dp;
+	margin-right: 3dp;
+}
+
+input.range sliderbar {
+	width: 5dp;
+	decorator: image(trackbar-thumb fill);
+}
+
+input.range:hover sliderbar {
+	image-color: rgb(240, 128, 59);
+}
+
+/* Text input. Only these elements take the keyboard. */
+
+input.text, input.password, textarea {
+	height: 20dp;
+	line-height: 20dp;
+	padding: 0dp 3dp;
+	tab-index: auto;
+	pointer-events: auto;
+	drag: block;
+	cursor: text;
+	caret-color: rgba(255, 179, 26, 204);
+	decorator: ninepatch(editbox, editbox-inner);
+	image-color: rgba(255, 255, 255, 153);
+}
+
+textarea {
+	height: 60dp;
+	line-height: 1.2em;
+	padding: 3dp;
+}
+
+input.text:hover, input.password:hover, textarea:hover,
+input.text:focus, input.password:focus, textarea:focus {
+	image-color: white;
+}
+
+input.text:placeholder-shown, textarea:placeholder-shown {
+	color: rgba(255, 255, 255, 178);
+}
+
+selection {
+	color: white;
+	background-color: rgba(0, 255, 255, 77);
+}
+
+/* Combo box */
+
+select {
+	height: 22dp;
+	line-height: 22dp;
+	text-align: center;
+	pointer-events: auto;
+	drag: block;
+	cursor: pointer;
+}
+
+selectvalue {
+	width: auto;
+	height: 100%;
+	white-space: nowrap;
+	decorator: ninepatch(combobox, combobox-inner);
+}
+
+select:hover selectvalue { decorator: ninepatch(combobox-hover, combobox-hover-inner); }
+select:active selectvalue, selectvalue:checked { decorator: ninepatch(combobox-active, combobox-active-inner); }
+
+selectarrow {
+	width: 24dp;
+	height: 100%;
+	decorator: image(combobox-arrow contain);
+}
+
+selectarrow:checked {
+	image-color: rgb(240, 128, 59);
+}
+
+selectbox {
+	box-sizing: border-box;
+	width: 100%;
+	max-height: 200dp;
+	padding: 3dp 3dp 4dp 4dp;
+	decorator: ninepatch(combobox-window, combobox-window-inner);
+	image-color: rgba(255, 255, 255, 178);
+}
+
+selectbox option {
+	display: block;
+	box-sizing: border-box;
+	height: 20dp;
+	line-height: 20dp;
+	text-align: center;
+	white-space: nowrap;
+	decorator: ninepatch(button-item, button-item-inner);
+}
+
+selectbox option:checked { decorator: ninepatch(button-item-selected, button-item-selected-inner); }
+selectbox option:hover { decorator: ninepatch(button-item-hover, button-item-hover-inner); }
+selectbox option:active { decorator: ninepatch(button-item-active, button-item-active-inner); }
+
+/* Scroll bars and panels */
+
+scrollbarvertical, scrollbarhorizontal, scrollbarcorner, selectbox {
+	pointer-events: auto;
+	drag: block;
+}
+
+scrollbarvertical {
+	width: 11dp;
+}
+
+scrollbarhorizontal {
+	height: 11dp;
+}
+
+scrollbarvertical slidertrack, scrollbarhorizontal slidertrack {
+	decorator: ninepatch(scrollbar, scrollbar-inner);
+	image-color: rgba(204, 204, 255, 102);
+}
+
+scrollbarvertical sliderbar {
+	width: 11dp;
+	min-height: 11dp;
+}
+
+scrollbarhorizontal sliderbar {
+	height: 11dp;
+	min-width: 11dp;
+}
+
+scrollbarvertical sliderbar, scrollbarhorizontal sliderbar {
+	decorator: ninepatch(scrollbar-knob, scrollbar-knob-inner);
+}
+
+scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover,
+scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
+	image-color: rgba(255, 179, 26, 204);
+}
+
+.zk-scroll, .zk-scrollpanel {
+	display: block;
+	box-sizing: border-box;
+	overflow: auto;
+	pointer-events: auto;
+}
+
+.zk-scrollpanel {
+	padding: 5dp 5dp 0dp 5dp;
+	decorator: ninepatch(scrollpanel-border, scrollpanel-border-inner), ninepatch(scrollpanel-tinted, scrollpanel-tinted-inner);
+}
+
+.zk-scroll > scrollbarvertical slidertrack, .zk-scroll > scrollbarhorizontal slidertrack {
+	decorator: none;
+}
+
+/* Progress bar. The fill's width is a percentage; its colour is image-color. */
+
+.zk-progressbar {
+	display: block;
+	position: relative;
+	box-sizing: border-box;
+	padding: 3dp 4dp;
+	vertical-align: middle;
+	decorator: ninepatch(progressbar, progressbar-inner);
 }
 
 .zk-progressbar-fill {
-	position: absolute;
-	top: 0dp;
-	left: 0dp;
-	bottom: 0dp;
+	display: block;
 	width: 0%;
+	height: 100%;
+	decorator: ninepatch(progressbar-fill, progressbar-fill-inner);
+}
+
+.zk-progressbar-vertical {
+	display: flex;
+	flex-direction: column-reverse;
+}
+
+.zk-progressbar-vertical .zk-progressbar-fill {
+	width: 100%;
+	height: 0%;
+}
+
+.zk-progressbar-plain {
+	padding: 0dp;
+	decorator: none;
 }
 
 .zk-progressbar-caption {
@@ -80,8 +500,390 @@ body {
 	left: 0dp;
 	right: 0dp;
 	bottom: 0dp;
-	text-align: center;
-	font-size: 12dp;
 	line-height: 16dp;
-	color: rgba(255, 255, 255, 255);
+	text-align: center;
+	white-space: nowrap;
+	pointer-events: none;
 }
+
+/* Lines and text */
+
+.zk-line {
+	display: block;
+	height: 4dp;
+	decorator: image(line fill);
+}
+
+.zk-line-vertical {
+	display: block;
+	width: 4dp;
+	decorator: image(line-vertical fill);
+}
+
+.zk-label {
+	display: block;
+	line-height: 20dp;
+	white-space: nowrap;
+}
+
+.zk-text {
+	display: block;
+	line-height: 1.2em;
+}
+
+.zk-no-shadow {
+	font-effect: none;
+}
+
+.zk-outline {
+	font-effect: outline(1dp black);
+}
+
+/* Generated by tools/rmlui/make_skin.py: begin */
+
+@spritesheet zk-skin {
+	src: zk_skin.png;
+	button: 892px 1188px 90px 45px;
+	button-inner: 912px 1202px 50px 17px;
+	button-selected: 1104px 1316px 90px 45px;
+	button-selected-inner: 1124px 1330px 50px 17px;
+	button-hover: 904px 1260px 90px 45px;
+	button-hover-inner: 924px 1274px 50px 17px;
+	button-active: 1492px 1188px 90px 45px;
+	button-active-inner: 1512px 1202px 50px 17px;
+	button-disabled: 1792px 1188px 90px 45px;
+	button-disabled-inner: 1812px 1202px 50px 17px;
+	button-tiny: 1736px 1372px 24px 24px;
+	button-tiny-inner: 1748px 1384px 0px 0px;
+	button-tiny-selected: 1928px 1372px 24px 24px;
+	button-tiny-selected-inner: 1940px 1384px 0px 0px;
+	button-tiny-hover: 1896px 1372px 24px 24px;
+	button-tiny-hover-inner: 1908px 1384px 0px 0px;
+	button-tiny-active: 1768px 1372px 24px 24px;
+	button-tiny-active-inner: 1780px 1384px 0px 0px;
+	button-tiny-disabled: 1832px 1372px 24px 24px;
+	button-tiny-disabled-inner: 1844px 1384px 0px 0px;
+	button-overlay: 504px 1316px 90px 45px;
+	button-overlay-inner: 524px 1330px 50px 17px;
+	button-overlay-selected: 1004px 1316px 90px 45px;
+	button-overlay-selected-inner: 1024px 1330px 50px 17px;
+	button-overlay-hover: 904px 1316px 90px 45px;
+	button-overlay-hover-inner: 924px 1330px 50px 17px;
+	button-overlay-active: 604px 1316px 90px 45px;
+	button-overlay-active-inner: 624px 1330px 50px 17px;
+	button-overlay-disabled: 804px 1316px 90px 45px;
+	button-overlay-disabled-inner: 824px 1330px 50px 17px;
+	button-overlay-tiny: 1544px 1372px 24px 24px;
+	button-overlay-tiny-inner: 1556px 1384px 0px 0px;
+	button-overlay-tiny-selected: 1704px 1372px 24px 24px;
+	button-overlay-tiny-selected-inner: 1716px 1384px 0px 0px;
+	button-overlay-tiny-hover: 1672px 1372px 24px 24px;
+	button-overlay-tiny-hover-inner: 1684px 1384px 0px 0px;
+	button-overlay-tiny-active: 1576px 1372px 24px 24px;
+	button-overlay-tiny-active-inner: 1588px 1384px 0px 0px;
+	button-overlay-tiny-disabled: 1640px 1372px 24px 24px;
+	button-overlay-tiny-disabled-inner: 1652px 1384px 0px 0px;
+	button-square: 1452px 788px 128px 128px;
+	button-square-inner: 1472px 802px 88px 100px;
+	button-square-selected: 140px 1052px 128px 128px;
+	button-square-selected-inner: 160px 1066px 88px 100px;
+	button-square-hover: 4px 1052px 128px 128px;
+	button-square-hover-inner: 24px 1066px 88px 100px;
+	button-square-active: 1588px 788px 128px 128px;
+	button-square-active-inner: 1608px 802px 88px 100px;
+	button-square-disabled: 1860px 788px 128px 128px;
+	button-square-disabled-inner: 1880px 802px 88px 100px;
+	button-tab: 1172px 1372px 32px 32px;
+	button-tab-inner: 1182px 1382px 12px 22px;
+	button-tab-selected: 1332px 1372px 32px 32px;
+	button-tab-selected-inner: 1342px 1382px 12px 22px;
+	button-tab-hover: 1292px 1372px 32px 32px;
+	button-tab-hover-inner: 1302px 1382px 12px 22px;
+	button-tab-active: 1212px 1372px 32px 32px;
+	button-tab-active-inner: 1222px 1382px 12px 22px;
+	button-tab-disabled: 1252px 1372px 32px 32px;
+	button-tab-disabled-inner: 1262px 1382px 12px 22px;
+	button-highlight: 404px 1260px 90px 45px;
+	button-highlight-inner: 424px 1274px 50px 17px;
+	button-highlight-selected: 804px 1260px 90px 45px;
+	button-highlight-selected-inner: 824px 1274px 50px 17px;
+	button-highlight-hover: 704px 1260px 90px 45px;
+	button-highlight-hover-inner: 724px 1274px 50px 17px;
+	button-highlight-active: 504px 1260px 90px 45px;
+	button-highlight-active-inner: 524px 1274px 50px 17px;
+	button-highlight-disabled: 604px 1260px 90px 45px;
+	button-highlight-disabled-inner: 624px 1274px 50px 17px;
+	button-action: 992px 1188px 90px 45px;
+	button-action-inner: 1012px 1202px 50px 17px;
+	button-action-selected: 1392px 1188px 90px 45px;
+	button-action-selected-inner: 1412px 1202px 50px 17px;
+	button-action-hover: 1292px 1188px 90px 45px;
+	button-action-hover-inner: 1312px 1202px 50px 17px;
+	button-action-active: 1092px 1188px 90px 45px;
+	button-action-active-inner: 1112px 1202px 50px 17px;
+	button-action-disabled: 1192px 1188px 90px 45px;
+	button-action-disabled-inner: 1212px 1202px 50px 17px;
+	button-option: 4px 1316px 90px 45px;
+	button-option-inner: 24px 1330px 50px 17px;
+	button-option-selected: 404px 1316px 90px 45px;
+	button-option-selected-inner: 424px 1330px 50px 17px;
+	button-option-hover: 304px 1316px 90px 45px;
+	button-option-hover-inner: 324px 1330px 50px 17px;
+	button-option-active: 104px 1316px 90px 45px;
+	button-option-active-inner: 124px 1330px 50px 17px;
+	button-option-disabled: 204px 1316px 90px 45px;
+	button-option-disabled-inner: 224px 1330px 50px 17px;
+	button-negative: 1504px 1260px 90px 45px;
+	button-negative-inner: 1524px 1274px 50px 17px;
+	button-negative-selected: 1904px 1260px 90px 45px;
+	button-negative-selected-inner: 1924px 1274px 50px 17px;
+	button-negative-hover: 1804px 1260px 90px 45px;
+	button-negative-hover-inner: 1824px 1274px 50px 17px;
+	button-negative-active: 1604px 1260px 90px 45px;
+	button-negative-active-inner: 1624px 1274px 50px 17px;
+	button-negative-disabled: 1704px 1260px 90px 45px;
+	button-negative-disabled-inner: 1724px 1274px 50px 17px;
+	button-disabled: 1792px 1188px 90px 45px;
+	button-disabled-inner: 1812px 1202px 50px 17px;
+	button-disabled-selected: 204px 1260px 90px 45px;
+	button-disabled-selected-inner: 224px 1274px 50px 17px;
+	button-disabled-hover: 104px 1260px 90px 45px;
+	button-disabled-hover-inner: 124px 1274px 50px 17px;
+	button-disabled-active: 1892px 1188px 90px 45px;
+	button-disabled-active-inner: 1912px 1202px 50px 17px;
+	button-disabled-disabled: 4px 1260px 90px 45px;
+	button-disabled-disabled-inner: 24px 1274px 50px 17px;
+	button-item: 1004px 1260px 90px 45px;
+	button-item-inner: 1024px 1274px 50px 17px;
+	button-item-selected: 1404px 1260px 90px 45px;
+	button-item-selected-inner: 1424px 1274px 50px 17px;
+	button-item-hover: 1304px 1260px 90px 45px;
+	button-item-hover-inner: 1324px 1274px 50px 17px;
+	button-item-active: 1104px 1260px 90px 45px;
+	button-item-active-inner: 1124px 1274px 50px 17px;
+	button-item-disabled: 1204px 1260px 90px 45px;
+	button-item-disabled-inner: 1224px 1274px 50px 17px;
+	button-bk: 1592px 1188px 90px 45px;
+	button-bk-inner: 1612px 1202px 50px 17px;
+	button-fg: 304px 1260px 90px 45px;
+	button-fg-inner: 324px 1274px 50px 17px;
+	button-tiny-bk: 1800px 1372px 24px 24px;
+	button-tiny-bk-inner: 1812px 1384px 0px 0px;
+	button-tiny-fg: 1864px 1372px 24px 24px;
+	button-tiny-fg-inner: 1876px 1384px 0px 0px;
+	button-overlay-bk: 704px 1316px 90px 45px;
+	button-overlay-bk-inner: 724px 1330px 50px 17px;
+	button-overlay-tiny-bk: 1608px 1372px 24px 24px;
+	button-overlay-tiny-bk-inner: 1620px 1384px 0px 0px;
+	button-square-bk: 1724px 788px 128px 128px;
+	button-square-bk-inner: 1744px 802px 88px 100px;
+	tab: 1372px 1372px 32px 32px;
+	tab-inner: 1382px 1382px 12px 22px;
+	tab-selected: 1492px 1372px 32px 32px;
+	tab-selected-inner: 1502px 1382px 12px 22px;
+	tab-hover: 1452px 1372px 32px 32px;
+	tab-hover-inner: 1462px 1382px 12px 22px;
+	tab-active: 1412px 1372px 32px 32px;
+	tab-active-inner: 1422px 1382px 12px 22px;
+	combobox: 276px 1052px 128px 128px;
+	combobox-inner: 298px 1074px 58px 84px;
+	combobox-hover: 548px 1052px 128px 128px;
+	combobox-hover-inner: 570px 1074px 58px 84px;
+	combobox-active: 412px 1052px 128px 128px;
+	combobox-active-inner: 434px 1074px 58px 84px;
+	window: 184px 1412px 8px 8px;
+	window-inner: 186px 1414px 4px 4px;
+	main-window: 4px 4px 512px 512px;
+	main-window-inner: 180px 68px 160px 384px;
+	main-window-tall: 524px 4px 304px 512px;
+	main-window-tall-inner: 600px 44px 152px 432px;
+	main-window-small: 1140px 788px 304px 128px;
+	main-window-small-inner: 1216px 828px 152px 48px;
+	main-window-small-tall: 684px 1052px 128px 128px;
+	main-window-small-tall-inner: 724px 1092px 48px 48px;
+	main-window-small-flat: 820px 1052px 304px 72px;
+	main-window-small-flat-inner: 896px 1082px 152px 12px;
+	main-window-small-very-flat: 580px 1188px 304px 62px;
+	main-window-small-very-flat-inner: 656px 1218px 152px 2px;
+	panel-button-rounded: 364px 1188px 64px 64px;
+	panel-button-rounded-inner: 396px 1220px 0px 0px;
+	panel-small: 152px 1412px 8px 8px;
+	panel-small-inner: 154px 1414px 4px 4px;
+	checkbox: 1960px 1372px 16px 16px;
+	checkbox-inner: 1963px 1375px 10px 10px;
+	checkbox-arrow: 1984px 1372px 16px 16px;
+	checkbox-arrow-inner: 1987px 1375px 10px 10px;
+	radio: 4px 1412px 16px 16px;
+	radio-inner: 7px 1415px 10px 10px;
+	radio-checked: 28px 1412px 16px 16px;
+	radio-checked-inner: 31px 1415px 10px 10px;
+	combobox-window: 120px 1412px 8px 8px;
+	combobox-window-inner: 122px 1414px 4px 4px;
+	combobox-arrow: 2008px 1372px 16px 16px;
+	editbox: 136px 1412px 8px 8px;
+	editbox-inner: 138px 1414px 4px 4px;
+	scrollpanel: 956px 1372px 64px 32px;
+	scrollpanel-inner: 970px 1386px 36px 4px;
+	scrollpanel-border: 168px 1412px 8px 8px;
+	scrollpanel-border-inner: 170px 1414px 4px 4px;
+	scrollbar: 52px 1412px 16px 16px;
+	scrollbar-inner: 59px 1419px 2px 2px;
+	scrollbar-knob: 76px 1412px 16px 16px;
+	scrollbar-knob-inner: 82px 1420px 4px 0px;
+	trackbar: 1100px 1372px 64px 32px;
+	trackbar-inner: 1116px 1388px 32px 0px;
+	trackbar-thumb: 1204px 1316px 9px 38px;
+	progressbar: 812px 1372px 64px 32px;
+	progressbar-inner: 826px 1380px 36px 16px;
+	progressbar-fill: 884px 1372px 64px 32px;
+	progressbar-fill-inner: 898px 1380px 36px 16px;
+	line: 200px 1412px 30px 4px;
+	line-vertical: 1532px 1372px 4px 30px;
+	tweak: 436px 1188px 64px 64px;
+	tweak-inner: 467px 1219px 2px 2px;
+	tweak-resizable: 508px 1188px 64px 64px;
+	tweak-resizable-inner: 539px 1219px 2px 2px;
+	panel-0100: 292px 1188px 64px 64px;
+	panel-0100-inner: 322px 1196px 4px 55px;
+	panel-0110: 1608px 524px 256px 256px;
+	panel-0110-inner: 1764px 560px 99px 219px;
+	panel-1100: 700px 788px 432px 192px;
+	panel-1100-inner: 701px 824px 275px 155px;
+	panel-0120: 836px 4px 620px 256px;
+	panel-0120-inner: 1048px 40px 196px 219px;
+	panel-2100: 4px 524px 620px 256px;
+	panel-2100-inner: 216px 560px 196px 219px;
+	panel-1011: 1132px 1052px 512px 64px;
+	panel-1011-inner: 1304px 1053px 168px 26px;
+	panel-2011: 4px 1188px 280px 64px;
+	panel-2011-inner: 176px 1189px 100px 26px;
+	panel-1021: 1652px 1052px 280px 64px;
+	panel-1021-inner: 1660px 1053px 100px 26px;
+	panel-0011-small: 1224px 1316px 440px 32px;
+	panel-0011-small-inner: 1399px 1317px 163px 21px;
+	panel-1001-small: 4px 1372px 440px 32px;
+	panel-1001-small-inner: 106px 1373px 163px 21px;
+	panel-0110-small: 532px 788px 76px 256px;
+	panel-0110-small-inner: 590px 824px 17px 219px;
+	panel-1100-small: 616px 788px 76px 256px;
+	panel-1100-small-inner: 617px 824px 17px 219px;
+	panel-0120-small: 632px 524px 480px 256px;
+	panel-0120-small-inner: 712px 560px 320px 219px;
+	panel-2100-small: 1120px 524px 480px 256px;
+	panel-2100-small-inner: 1200px 560px 320px 219px;
+	panel-0001-small: 452px 1372px 350px 32px;
+	panel-0001-small-inner: 544px 1373px 166px 21px;
+	panel-0110-large: 4px 788px 256px 256px;
+	panel-0110-large-inner: 160px 824px 99px 219px;
+	panel-1100-large: 268px 788px 256px 256px;
+	panel-1100-large-inner: 269px 824px 99px 219px;
+	scrollpanel-tinted: 1028px 1372px 64px 32px;
+	scrollpanel-tinted-inner: 1042px 1386px 36px 4px;
+	resize-grip: 100px 1412px 12px 12px;
+}
+
+.zk-button { decorator: ninepatch(button, button-inner); }
+.zk-button.zk-selected { decorator: ninepatch(button-selected, button-selected-inner); }
+.zk-button:hover { decorator: ninepatch(button-hover, button-hover-inner); }
+.zk-button:active { decorator: ninepatch(button-active, button-active-inner); }
+.zk-button.zk-static, .zk-button.zk-static:hover, .zk-button.zk-static:active { decorator: ninepatch(button, button-inner); }
+.zk-button.zk-disabled, .zk-button.zk-disabled:hover, .zk-button.zk-disabled:active { decorator: ninepatch(button-disabled, button-disabled-inner); }
+.zk-button.zk-tint, .zk-button.zk-tint.zk-static, .zk-button.zk-tint.zk-static:hover, .zk-button.zk-tint.zk-static:active, .zk-button.zk-tint.zk-disabled, .zk-button.zk-tint.zk-disabled:hover, .zk-button.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button.zk-tint:hover { decorator: ninepatch(button-hover, button-hover-inner); }
+.zk-button.zk-tint:active { decorator: ninepatch(button-active, button-active-inner); }
+.zk-button > .zk-tint-bk { decorator: ninepatch(button-fg, button-fg-inner), ninepatch(button-bk, button-bk-inner); }
+.zk-button-tiny { decorator: ninepatch(button-tiny, button-tiny-inner); }
+.zk-button-tiny.zk-selected { decorator: ninepatch(button-tiny-selected, button-tiny-selected-inner); }
+.zk-button-tiny:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); }
+.zk-button-tiny:active { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
+.zk-button-tiny.zk-static, .zk-button-tiny.zk-static:hover, .zk-button-tiny.zk-static:active { decorator: ninepatch(button-tiny, button-tiny-inner); }
+.zk-button-tiny.zk-disabled, .zk-button-tiny.zk-disabled:hover, .zk-button-tiny.zk-disabled:active { decorator: ninepatch(button-tiny-disabled, button-tiny-disabled-inner); }
+.zk-button-tiny.zk-tint, .zk-button-tiny.zk-tint.zk-static, .zk-button-tiny.zk-tint.zk-static:hover, .zk-button-tiny.zk-tint.zk-static:active, .zk-button-tiny.zk-tint.zk-disabled, .zk-button-tiny.zk-tint.zk-disabled:hover, .zk-button-tiny.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button-tiny.zk-tint:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); }
+.zk-button-tiny.zk-tint:active { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
+.zk-button-tiny > .zk-tint-bk { decorator: ninepatch(button-tiny-fg, button-tiny-fg-inner), ninepatch(button-tiny-bk, button-tiny-bk-inner); }
+.zk-button-overlay { decorator: ninepatch(button-overlay, button-overlay-inner); }
+.zk-button-overlay.zk-selected { decorator: ninepatch(button-overlay-selected, button-overlay-selected-inner); }
+.zk-button-overlay:hover { decorator: ninepatch(button-overlay-hover, button-overlay-hover-inner); }
+.zk-button-overlay:active { decorator: ninepatch(button-overlay-active, button-overlay-active-inner); }
+.zk-button-overlay.zk-static, .zk-button-overlay.zk-static:hover, .zk-button-overlay.zk-static:active { decorator: ninepatch(button-overlay, button-overlay-inner); }
+.zk-button-overlay.zk-disabled, .zk-button-overlay.zk-disabled:hover, .zk-button-overlay.zk-disabled:active { decorator: ninepatch(button-overlay-disabled, button-overlay-disabled-inner); }
+.zk-button-overlay.zk-tint, .zk-button-overlay.zk-tint.zk-static, .zk-button-overlay.zk-tint.zk-static:hover, .zk-button-overlay.zk-tint.zk-static:active, .zk-button-overlay.zk-tint.zk-disabled, .zk-button-overlay.zk-tint.zk-disabled:hover, .zk-button-overlay.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button-overlay.zk-tint:hover { decorator: ninepatch(button-overlay-hover, button-overlay-hover-inner); }
+.zk-button-overlay.zk-tint:active { decorator: ninepatch(button-overlay-active, button-overlay-active-inner); }
+.zk-button-overlay > .zk-tint-bk { decorator: ninepatch(button-overlay-bk, button-overlay-bk-inner); }
+.zk-button-overlay-tiny { decorator: ninepatch(button-overlay-tiny, button-overlay-tiny-inner); }
+.zk-button-overlay-tiny.zk-selected { decorator: ninepatch(button-overlay-tiny-selected, button-overlay-tiny-selected-inner); }
+.zk-button-overlay-tiny:hover { decorator: ninepatch(button-overlay-tiny-hover, button-overlay-tiny-hover-inner); }
+.zk-button-overlay-tiny:active { decorator: ninepatch(button-overlay-tiny-active, button-overlay-tiny-active-inner); }
+.zk-button-overlay-tiny.zk-static, .zk-button-overlay-tiny.zk-static:hover, .zk-button-overlay-tiny.zk-static:active { decorator: ninepatch(button-overlay-tiny, button-overlay-tiny-inner); }
+.zk-button-overlay-tiny.zk-disabled, .zk-button-overlay-tiny.zk-disabled:hover, .zk-button-overlay-tiny.zk-disabled:active { decorator: ninepatch(button-overlay-tiny-disabled, button-overlay-tiny-disabled-inner); }
+.zk-button-overlay-tiny.zk-tint, .zk-button-overlay-tiny.zk-tint.zk-static, .zk-button-overlay-tiny.zk-tint.zk-static:hover, .zk-button-overlay-tiny.zk-tint.zk-static:active, .zk-button-overlay-tiny.zk-tint.zk-disabled, .zk-button-overlay-tiny.zk-tint.zk-disabled:hover, .zk-button-overlay-tiny.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button-overlay-tiny.zk-tint:hover { decorator: ninepatch(button-overlay-tiny-hover, button-overlay-tiny-hover-inner); }
+.zk-button-overlay-tiny.zk-tint:active { decorator: ninepatch(button-overlay-tiny-active, button-overlay-tiny-active-inner); }
+.zk-button-overlay-tiny > .zk-tint-bk { decorator: ninepatch(button-overlay-tiny-bk, button-overlay-tiny-bk-inner); }
+.zk-button-square { decorator: ninepatch(button-square, button-square-inner); }
+.zk-button-square.zk-selected { decorator: ninepatch(button-square-selected, button-square-selected-inner); }
+.zk-button-square:hover { decorator: ninepatch(button-square-hover, button-square-hover-inner); }
+.zk-button-square:active { decorator: ninepatch(button-square-active, button-square-active-inner); }
+.zk-button-square.zk-static, .zk-button-square.zk-static:hover, .zk-button-square.zk-static:active { decorator: ninepatch(button-square, button-square-inner); }
+.zk-button-square.zk-disabled, .zk-button-square.zk-disabled:hover, .zk-button-square.zk-disabled:active { decorator: ninepatch(button-square-disabled, button-square-disabled-inner); }
+.zk-button-square.zk-tint, .zk-button-square.zk-tint.zk-static, .zk-button-square.zk-tint.zk-static:hover, .zk-button-square.zk-tint.zk-static:active, .zk-button-square.zk-tint.zk-disabled, .zk-button-square.zk-tint.zk-disabled:hover, .zk-button-square.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button-square.zk-tint:hover { decorator: ninepatch(button-square-hover, button-square-hover-inner); }
+.zk-button-square.zk-tint:active { decorator: ninepatch(button-square-active, button-square-active-inner); }
+.zk-button-square > .zk-tint-bk { decorator: ninepatch(button-square-bk, button-square-bk-inner); }
+.zk-button-tab { decorator: ninepatch(button-tab, button-tab-inner); }
+.zk-button-tab.zk-selected { decorator: ninepatch(button-tab-selected, button-tab-selected-inner); }
+.zk-button-tab:hover { decorator: ninepatch(button-tab-hover, button-tab-hover-inner); }
+.zk-button-tab:active { decorator: ninepatch(button-tab-active, button-tab-active-inner); }
+.zk-button-tab.zk-static, .zk-button-tab.zk-static:hover, .zk-button-tab.zk-static:active { decorator: ninepatch(button-tab, button-tab-inner); }
+.zk-button-tab.zk-disabled, .zk-button-tab.zk-disabled:hover, .zk-button-tab.zk-disabled:active { decorator: ninepatch(button-tab-disabled, button-tab-disabled-inner); }
+.zk-button-highlight { decorator: ninepatch(button-highlight, button-highlight-inner); }
+.zk-button-highlight.zk-selected { decorator: ninepatch(button-highlight-selected, button-highlight-selected-inner); }
+.zk-button-highlight:hover { decorator: ninepatch(button-highlight-hover, button-highlight-hover-inner); }
+.zk-button-highlight:active { decorator: ninepatch(button-highlight-active, button-highlight-active-inner); }
+.zk-button-highlight.zk-static, .zk-button-highlight.zk-static:hover, .zk-button-highlight.zk-static:active { decorator: ninepatch(button-highlight, button-highlight-inner); }
+.zk-button-highlight.zk-disabled, .zk-button-highlight.zk-disabled:hover, .zk-button-highlight.zk-disabled:active { decorator: ninepatch(button-highlight-disabled, button-highlight-disabled-inner); }
+.zk-button-action { decorator: ninepatch(button-action, button-action-inner); }
+.zk-button-action.zk-selected { decorator: ninepatch(button-action-selected, button-action-selected-inner); }
+.zk-button-action:hover { decorator: ninepatch(button-action-hover, button-action-hover-inner); }
+.zk-button-action:active { decorator: ninepatch(button-action-active, button-action-active-inner); }
+.zk-button-action.zk-static, .zk-button-action.zk-static:hover, .zk-button-action.zk-static:active { decorator: ninepatch(button-action, button-action-inner); }
+.zk-button-action.zk-disabled, .zk-button-action.zk-disabled:hover, .zk-button-action.zk-disabled:active { decorator: ninepatch(button-action-disabled, button-action-disabled-inner); }
+.zk-button-option { decorator: ninepatch(button-option, button-option-inner); }
+.zk-button-option.zk-selected { decorator: ninepatch(button-option-selected, button-option-selected-inner); }
+.zk-button-option:hover { decorator: ninepatch(button-option-hover, button-option-hover-inner); }
+.zk-button-option:active { decorator: ninepatch(button-option-active, button-option-active-inner); }
+.zk-button-option.zk-static, .zk-button-option.zk-static:hover, .zk-button-option.zk-static:active { decorator: ninepatch(button-option, button-option-inner); }
+.zk-button-option.zk-disabled, .zk-button-option.zk-disabled:hover, .zk-button-option.zk-disabled:active { decorator: ninepatch(button-option-disabled, button-option-disabled-inner); }
+.zk-button-negative { decorator: ninepatch(button-negative, button-negative-inner); }
+.zk-button-negative.zk-selected { decorator: ninepatch(button-negative-selected, button-negative-selected-inner); }
+.zk-button-negative:hover { decorator: ninepatch(button-negative-hover, button-negative-hover-inner); }
+.zk-button-negative:active { decorator: ninepatch(button-negative-active, button-negative-active-inner); }
+.zk-button-negative.zk-static, .zk-button-negative.zk-static:hover, .zk-button-negative.zk-static:active { decorator: ninepatch(button-negative, button-negative-inner); }
+.zk-button-negative.zk-disabled, .zk-button-negative.zk-disabled:hover, .zk-button-negative.zk-disabled:active { decorator: ninepatch(button-negative-disabled, button-negative-disabled-inner); }
+.zk-button-disabled { decorator: ninepatch(button-disabled, button-disabled-inner); }
+.zk-button-disabled.zk-selected { decorator: ninepatch(button-disabled-selected, button-disabled-selected-inner); }
+.zk-button-disabled:hover { decorator: ninepatch(button-disabled-hover, button-disabled-hover-inner); }
+.zk-button-disabled:active { decorator: ninepatch(button-disabled-active, button-disabled-active-inner); }
+.zk-button-disabled.zk-static, .zk-button-disabled.zk-static:hover, .zk-button-disabled.zk-static:active { decorator: ninepatch(button-disabled, button-disabled-inner); }
+.zk-button-disabled.zk-disabled, .zk-button-disabled.zk-disabled:hover, .zk-button-disabled.zk-disabled:active { decorator: ninepatch(button-disabled-disabled, button-disabled-disabled-inner); }
+.zk-panel-0100 { decorator: ninepatch(panel-0100, panel-0100-inner); padding: 4dp 0dp 0dp 0dp; }
+.zk-panel-0110 { decorator: ninepatch(panel-0110, panel-0110-inner); padding: 10dp 0dp 0dp 0dp; }
+.zk-panel-1100 { decorator: ninepatch(panel-1100, panel-1100-inner); padding: 10dp 0dp 0dp 0dp; }
+.zk-panel-0120 { decorator: ninepatch(panel-0120, panel-0120-inner); padding: 16dp 0dp 0dp 6dp; }
+.zk-panel-2100 { decorator: ninepatch(panel-2100, panel-2100-inner); padding: 16dp 6dp 0dp 0dp; }
+.zk-panel-1011 { decorator: ninepatch(panel-1011, panel-1011-inner); padding: 0dp 8dp 4dp 8dp; }
+.zk-panel-2011 { decorator: ninepatch(panel-2011, panel-2011-inner); padding: 0dp 8dp 4dp 4dp; }
+.zk-panel-1021 { decorator: ninepatch(panel-1021, panel-1021-inner); padding: 0dp 4dp 4dp 8dp; }
+.zk-panel-0011-small { decorator: ninepatch(panel-0011-small, panel-0011-small-inner); padding: 0dp 0dp 6dp 12dp; }
+.zk-panel-1001-small { decorator: ninepatch(panel-1001-small, panel-1001-small-inner); padding: 0dp 12dp 6dp 0dp; }
+.zk-panel-0110-small { decorator: ninepatch(panel-0110-small, panel-0110-small-inner); padding: 4dp 0dp 0dp 12dp; }
+.zk-panel-1100-small { decorator: ninepatch(panel-1100-small, panel-1100-small-inner); padding: 4dp 12dp 0dp 0dp; }
+.zk-panel-0120-small { decorator: ninepatch(panel-0120-small, panel-0120-small-inner); padding: 10dp 0dp 0dp 0dp; }
+.zk-panel-2100-small { decorator: ninepatch(panel-2100-small, panel-2100-small-inner); padding: 10dp 0dp 0dp 0dp; }
+.zk-panel-0001-small { decorator: ninepatch(panel-0001-small, panel-0001-small-inner); padding: 0dp 0dp 6dp 0dp; }
+.zk-panel-0110-large { decorator: ninepatch(panel-0110-large, panel-0110-large-inner); padding: 7dp 0dp 0dp 11dp; }
+.zk-panel-1100-large { decorator: ninepatch(panel-1100-large, panel-1100-large-inner); padding: 7dp 11dp 0dp 0dp; }
+
+/* Generated by tools/rmlui/make_skin.py: end */
