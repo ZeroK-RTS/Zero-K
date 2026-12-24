@@ -179,7 +179,8 @@ end
 -- many widgets ask Chili's screen whether the mouse is over the interface.
 local hoverControl
 
-local function SetChiliHover(tooltip)
+local function SetChiliHover(window, tooltip)
+	WG.RmlUiHover = window
 	local Chili = WG.Chili
 	if not Chili then
 		return
@@ -200,7 +201,11 @@ local function SetChiliHover(tooltip)
 	screen0.currentTooltip = tooltip
 end
 
-local function ClearChiliHover()
+local function ClearChiliHover(window)
+	if WG.RmlUiHover ~= window then
+		return
+	end
+	WG.RmlUiHover = nil
 	local screen0 = WG.Chili and WG.Chili.Screen0
 	if screen0 and hoverControl and WG.Chili.UnlinkSafe(screen0._lastHoveredControl) == hoverControl then
 		screen0.hoveredControl = nil
@@ -278,7 +283,7 @@ function RmlWindow:_UpdateHover(dt)
 	end
 	self.hoverTime = self.hoverTime + dt
 	local isUnit = tooltip and IsUnitTooltip(tooltip)
-	SetChiliHover(isUnit and tooltip or NO_TOOLTIP)
+	SetChiliHover(self, isUnit and tooltip or NO_TOOLTIP)
 	if not tooltip or isUnit then
 		self:_HideTooltip()
 	elseif self.hoverTime >= RmlWindow.GetTooltipDelay() then
@@ -296,7 +301,7 @@ function RmlWindow:_EndHover()
 		self.hovered = false
 		self.hoverTooltip = nil
 		self:_HideTooltip()
-		ClearChiliHover()
+		ClearChiliHover(self)
 	end
 end
 
