@@ -146,6 +146,28 @@ local function Replace(chiliName, rmlName, toPort)
 	end
 end
 
+-- In the order in which the game started them, because a later window is above an earlier one.
+-- The widget handler counts them from the last to the first.
+local originalsInOrder
+local function GetOriginalsInOrder()
+	if originalsInOrder then -- the numbers shift with every swap
+		return originalsInOrder
+	end
+	local order = {}
+	originalsInOrder = {}
+	for chiliName in pairs(finishedPorts) do
+		originalsInOrder[#originalsInOrder + 1] = chiliName
+		order[chiliName] = widgetHandler.orderList[chiliName] or 0
+	end
+	table.sort(originalsInOrder, function(a, b)
+		if order[a] ~= order[b] then
+			return order[a] > order[b]
+		end
+		return a < b
+	end)
+	return originalsInOrder
+end
+
 local function RestoreFailedPorts()
 	for chiliName, rmlName in pairs(finishedPorts) do
 		local shouldRun = (IsTurnedOn(rmlName) and not waitForStart[rmlName]) or waitForStart[chiliName]
@@ -179,8 +201,8 @@ function widget:Update(dt)
 	wantSwitch = false
 	local useRmlUi = WantsRmlUi() or false
 	isPrepared = false
-	for chiliName, rmlName in pairs(finishedPorts) do
-		Replace(chiliName, rmlName, useRmlUi)
+	for _, chiliName in ipairs(GetOriginalsInOrder()) do
+		Replace(chiliName, finishedPorts[chiliName], useRmlUi)
 	end
 	for i = 1, #views do
 		if not useRmlUi then
