@@ -2965,7 +2965,7 @@ local function MakeQuitButtons()
 		OnChange = function()
 				if not DisableVoteResign() then
 					spSendCommands("say !poll resign")
-					ActionMenu()
+					KillSubWindow()
 				end
 			end,
 		key = 'Vote Resign',
