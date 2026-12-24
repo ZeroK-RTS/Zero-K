@@ -397,6 +397,7 @@ selectarrow:checked {
 }
 
 selectbox {
+	z-index: 100;
 	box-sizing: border-box;
 	width: 100%;
 	max-height: 200dp;
@@ -415,7 +416,6 @@ selectbox option {
 	decorator: ninepatch(button-item-low, button-item-low-inner);
 }
 
-selectbox option:checked { decorator: ninepatch(button-item-low-selected, button-item-low-selected-inner); }
 selectbox option:hover { decorator: ninepatch(button-item-low-hover, button-item-low-hover-inner); }
 selectbox option:active { decorator: ninepatch(button-item-low-active, button-item-low-active-inner); }
 
