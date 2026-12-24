@@ -41,10 +41,14 @@ function widget:RecvLuaMsg(msg)
 		if value then
 			SetUiScale(value/100)
 			local vsx, vsy = Spring.Orig.GetViewSizes()
-			local widgets = widgetHandler.widgets
+			-- A copy, because ViewResize of HUD Presets can turn widgets on and off.
+			local widgets = {}
+			for i = 1, #widgetHandler.widgets do
+				widgets[i] = widgetHandler.widgets[i]
+			end
 			for i = 1, #widgets do
 				local w = widgets[i]
-				if w.ViewResize then
+				if w.ViewResize and widgetHandler:FindWidget(w.whInfo.name) == w then
 					w:ViewResize(vsx, vsy)
 				end
 			end
