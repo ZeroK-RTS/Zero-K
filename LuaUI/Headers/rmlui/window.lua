@@ -1056,6 +1056,9 @@ function RmlWindow:SetVisibility(visible)
 		return
 	end
 	self.visible = visible
+	if visible then
+		self:BringToFront()
+	end
 	if self.dockable then
 		SetDockable(self, visible)
 	end
@@ -1064,6 +1067,13 @@ end
 
 function RmlWindow:Show()
 	self:SetVisibility(true)
+end
+
+-- Above the other RmlUi windows. A window does this by itself when it opens.
+function RmlWindow:BringToFront()
+	if self.document then
+		self.document:PullToFront()
+	end
 end
 
 function RmlWindow:Hide()
