@@ -281,9 +281,15 @@ function RmlWindow:_ShowTooltip(text)
 	document.style.top = floor(max(0, y)) .. "px"
 end
 
--- Unit tooltips ("BuildUnit...", "Morph ...") are drawn by the cursor tooltip widget.
-local function IsUnitTooltip(text)
-	return text:find("^Build") or text:find("^Morph")
+-- The unit of "BuildUnit<name>", "Build<name>" and "Morph <unitDefID>...". The cursor tooltip widget draws these.
+local function GetTooltipUnitDef(tooltip)
+	if tooltip:find("^BuildUnit") then
+		return UnitDefNames[tooltip:sub(10)]
+	elseif tooltip:find("^Build") then
+		return UnitDefNames[tooltip:sub(6)]
+	elseif tooltip:find("^Morph") then
+		return UnitDefs[tonumber(tooltip:match("%d+"))]
+	end
 end
 
 function RmlWindow:_FindTooltip()
@@ -367,7 +373,7 @@ function RmlWindow:_UpdateHover(dt)
 		self:_HideTooltip()
 		return
 	end
-	local isUnit = tooltip and IsUnitTooltip(tooltip)
+	local isUnit = tooltip and GetTooltipUnitDef(tooltip)
 	SetChiliHover(self, (isUnit and tooltip) or (tooltip and NO_TOOLTIP) or nil)
 	local _, _, meta = spGetModKeyState()
 	if tooltip and not isUnit and (meta or self.hoverTime >= RmlWindow.GetTooltipDelay()) then
@@ -605,16 +611,6 @@ function RmlWindow:_FindClickId(element)
 			return id
 		end
 		element = element.parent_node
-	end
-end
-
-local function GetTooltipUnitDef(tooltip)
-	if tooltip:find("^BuildUnit") then
-		return UnitDefNames[tooltip:sub(10)]
-	elseif tooltip:find("^Build") then
-		return UnitDefNames[tooltip:sub(6)]
-	elseif tooltip:find("^Morph") then
-		return UnitDefs[tonumber(tooltip:match("%d+"))]
 	end
 end
 
