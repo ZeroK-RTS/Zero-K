@@ -217,6 +217,21 @@ def button_states(name):
 		yield from button_sizes(name, state, over(load(front, front_colour), load(back, back_colour)), tiles)
 
 
+def tint_85():
+	"""button-fg and button-bk in one sprite, exact for colours with this opacity. One draw call less."""
+	(back, front, tiles), background, _, border, _ = BUTTONS["button"]
+	glow = load(front, (1, 1, 1, border[3] / background[3]))
+	yield "button-tint-85", resize(glow + load(back) * (1 - 0.85 * glow[..., 3:]), tiles, tiles, BUTTON_CENTRE), tiles
+
+
+def menu_tab_states():
+	"""The tabs of the command menu, which have their own opacity."""
+	(back, front, tiles), _, _, border, _ = BUTTONS["button-tab"]
+	for name, opacity in ("", 0.4), ("-selected", 0.8):
+		for state, colour in ("", border), ("-active", dim(border)):
+			yield "menu-tab" + name + state, resize(over(load(front, colour), load(back, (0, 0, 0, opacity))), tiles, tiles, BUTTON_CENTRE), tiles
+
+
 def tab_states():
 	"""DrawTabBarItem in skinutils.lua."""
 	back, front, tiles = TAB
@@ -256,6 +271,8 @@ def sprites():
 		yield from button_sizes(name, "-bk", load(back), tiles)
 		if border[3] > 0:
 			yield from button_sizes(name, "-fg", load(front, (1, 1, 1, border[3] / background[3])), tiles)
+	yield from tint_85()
+	yield from menu_tab_states()
 	yield from tab_states()
 	yield from combo_states()
 	for name, (image, tiles) in IMAGES.items():
