@@ -70,7 +70,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="resbars-window" data-model="zk_resource_bars">
 		<div class="resbar-row">
 			<span class="resbar-net" data-style-color="m_total_color">{{m_total}}</span>

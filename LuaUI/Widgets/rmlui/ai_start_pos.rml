@@ -54,7 +54,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="ai-start-window" class="zk-window" data-model="zk_ai_start">
 		<div id="ai-start-title">Set AI Start Positions</div>
 		<div id="ai-start-list">

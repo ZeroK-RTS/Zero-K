@@ -39,7 +39,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="docking-demo-window" class="zk-window" data-model="zk_docking_demo">
 		<div id="docking-demo-title" data-event-dragstart="begin_drag()" data-event-drag="mouse_move()" data-event-dragend="end_drag()"></div>
 		<div id="docking-demo-body">

@@ -43,7 +43,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="music-panel" data-model="zk_music_player" data-class-visible="panel_visible">
 		<div id="music-track-name">{{track_name}}</div>
 		<div id="music-track-progress" data-class-hidden="!progress_visible">{{progress_text}}</div>

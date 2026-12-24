@@ -95,7 +95,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="facbar-window" data-model="zk_facbar">
 		<div id="facbar-title">{{facbar_title}}</div>
 		<div class="fac-entry" data-for="f, i: facs">

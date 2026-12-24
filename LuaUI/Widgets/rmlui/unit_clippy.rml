@@ -37,7 +37,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="clippy-root" data-model="zk_unit_clippy">
 		<div class="clippy-tip" data-for="t, i: tips" data-class-visible="t.visible" data-class-cartoon="t.cartoon" data-style-left="t.x" data-style-top="t.y">{{t.text}}</div>
 	</div>

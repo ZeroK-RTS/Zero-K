@@ -77,7 +77,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="ff-window" class="zk-window" data-model="zk_field_factory" data-class-visible="visible" data-class-with-warning="has_warning" data-style-left="x" data-style-top="y">
 		<div class="ff-button" data-for="b, i: buttons" data-style-left="b.x" data-style-top="b.y" data-event-click="click_button(i + 1)" data-attr-tooltip="b.tooltip">
 			<texture data-if="b.img_visible" data-attr-src="b.img" />

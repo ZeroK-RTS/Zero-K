@@ -4,6 +4,7 @@
 	<style>
 
 		#spec-panels {
+			pointer-events: none;
 			position: absolute;
 			left: 0dp;
 			top: 0dp;
@@ -53,7 +54,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="spec-panels" data-model="zk_spec_panels">
 		<div class="sp-top">{{time_text}}</div>
 		<div class="sp-side">

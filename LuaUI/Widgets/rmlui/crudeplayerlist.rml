@@ -34,7 +34,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="crude-playerlist" data-model="zk_crude_playerlist">
 		<div class="pl-row" data-for="e: entries">
 			<div class="pl-ally" data-style-color="e.color">{{e.allyteam_num}}</div>

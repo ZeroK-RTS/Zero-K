@@ -71,7 +71,7 @@
 			}
 		</style>
 	</head>
-	<body>
+	<body class="zk-screen">
 		<div id="pro-chat" data-model="zk_pro_console">
 			<div id="backchat" data-visible="backlog_shown">
 				<div class="line"

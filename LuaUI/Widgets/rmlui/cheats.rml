@@ -20,7 +20,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="cheat-sheet" data-model="zk_cheats">
 		<div class="cheat-row" data-event-click="toggle_cheat()">
 			<span>Cheat: {{cheat_checked}}</span>

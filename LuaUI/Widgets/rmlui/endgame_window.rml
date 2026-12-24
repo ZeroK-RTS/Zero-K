@@ -158,7 +158,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="endgame-window" data-model="zk_endgame_window">
 		<div id="endgame-caption" data-style-color="caption_color">{{caption_text}}</div>
 		<div id="endgame-tabs">

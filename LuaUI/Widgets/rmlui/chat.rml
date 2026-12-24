@@ -40,7 +40,7 @@
 			}
 		</style>
 	</head>
-	<body>
+	<body class="zk-screen">
 		<div id="chat-console">
 			<div class="chat-lines" data-model="zk_chat_console">
 				<div class="line"
