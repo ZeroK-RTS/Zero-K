@@ -7,6 +7,8 @@
 		#background { box-sizing: border-box; position: absolute; left: 0; bottom: 0; }
 		#buttons { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 		#buttons > .zk-button { position: absolute; padding: 0; }
+		#buttons > .tint-85 > .zk-tint-border { decorator: none; }
+		#buttons > .tint-85 > .zk-tint-bk { decorator: ninepatch(button-tint-85, button-tint-85-inner); }
 		.content { position: absolute; left: 1dp; top: 1dp; right: 1dp; bottom: 1dp; }
 		.image { position: absolute; left: 5%; top: 5%; right: 5%; bottom: 5%; }
 		.fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
