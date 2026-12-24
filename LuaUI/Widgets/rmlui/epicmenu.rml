@@ -1,164 +1,101 @@
 <rml>
 <head>
+	<title>Menu</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#epicmenu-window {
-			position: absolute;
-			left: 35%;
-			top: 12%;
-			width: 420dp;
-			height: 72%;
-			padding: 8dp;
-		}
-
-		#epicmenu-header {
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			height: 28dp;
-			margin-bottom: 6dp;
-		}
-
-		#epicmenu-back {
-			width: 70dp;
-			height: 24dp;
-			padding: 0dp;
-			font-size: 13dp;
-			margin-right: 8dp;
-		}
-
-		#epicmenu-title {
-			flex: 1;
-			text-align: center;
-			font-size: 16dp;
-		}
-
-		#epicmenu-close {
-			width: 20dp;
-			height: 20dp;
-			padding: 0dp;
-			font-size: 13dp;
-			margin-left: 8dp;
-		}
-
-		#epicmenu-list {
-			position: absolute;
-			left: 0dp;
-			right: 0dp;
-			top: 34dp;
-			bottom: 0dp;
-			overflow-y: auto;
-		}
-
-		.opt-row {
+		.slider {
+			display: block;
 			position: relative;
 			width: 100%;
-			min-height: 26dp;
-			border-bottom: 1dp rgba(100, 160, 200, 40);
-			padding: 3dp 0dp;
-		}
-
-		.opt-name {
-			font-size: 13dp;
-			white-space: normal;
-		}
-
-		.opt-dir-arrow {
-			float: right;
-			font-size: 13dp;
-		}
-
-		.opt-button {
-			width: 100%;
-			text-align: left;
-			font-size: 13dp;
-		}
-
-		.opt-value {
-			position: absolute;
-			right: 4dp;
-			top: 3dp;
-			font-size: 13dp;
-			color: rgba(255, 204, 0, 255);
-		}
-
-		.opt-stepper {
-			position: absolute;
-			right: 4dp;
-			top: 2dp;
-			width: 20dp;
 			height: 20dp;
-			padding: 0dp;
-			font-size: 14dp;
+			pointer-events: auto;
+			drag: drag;
+			decorator: ninepatch(trackbar, trackbar-inner);
 		}
+		.track { position: absolute; left: 4dp; right: 5dp; top: 0; bottom: 0; }
+		.step { position: absolute; top: 0; width: 4dp; height: 100%; margin-left: -2dp; }
+		.thumb { position: absolute; top: 0; width: 5dp; height: 100%; margin-left: -2.5dp; decorator: image(trackbar-thumb fill); }
+		.slider:hover .thumb { image-color: rgb(240, 128, 59); }
+		#caption { position: absolute; left: 0; right: 0; top: 5dp; line-height: 16dp; text-align: center; color: rgba(255, 255, 255, 115); white-space: nowrap; }
+		#list { position: absolute; left: 15dp; right: 15dp; top: 21dp; bottom: 58dp; padding: 10dp; }
+		#simple { position: absolute; right: 15dp; bottom: 37dp; width: 125dp; }
+		#buttons { position: absolute; left: 15dp; right: 15dp; bottom: 11dp; height: 26dp; display: flex; }
+		#buttons .zk-button { position: relative; width: 25%; height: 26dp; line-height: 25dp; padding: 0 0 0 26dp; text-align: left; }
+		#buttons texture { position: absolute; left: 6dp; top: 5dp; width: 16dp; height: 16dp; }
 
-		.opt-step-down { right: 28dp; }
+		.yellow { color: rgb(255, 255, 0); }
+		.postit { color: rgb(255, 230, 128); }
+		.label { padding: 2dp; min-height: 13dp; line-height: 13dp; white-space: pre; }
+		.text { padding: 0 2dp 4dp 2dp; min-height: 30dp; line-height: 13dp; white-space: pre-line; }
+		.label:first-child { padding-top: 0; }
+		.label:first-child + .text, .label:first-child + .list-row { margin-top: -2dp; }
 
-		.opt-value-mid {
-			position: absolute;
-			right: 30dp;
-			top: 4dp;
-			width: 60dp;
-			text-align: center;
-			font-size: 13dp;
-			color: rgba(255, 204, 0, 255);
-		}
+		.row { position: relative; padding-right: 2dp; }
+		.row .hotkey { position: absolute; right: 0; top: 0; height: 30dp; line-height: 29dp; padding: 0; }
+		.big { display: block; position: relative; width: 100%; height: 36dp; margin-top: 1dp; line-height: 33dp; padding: 0 0 0 37dp; text-align: left; overflow: hidden; }
+		.big ~ .hotkey { top: 0; height: 36dp; line-height: 34dp; }
+		.icon { position: absolute; left: 10dp; top: 10dp; width: 16dp; height: 16dp; }
+		.icon-root { position: absolute; left: 6dp; top: 6dp; width: 24dp; height: 24dp; }
+		.list-row { padding: 2dp; }
+		.list-item { display: block; width: 100%; height: 20dp; line-height: 19dp; }
+		.location { display: block; width: 270dp; height: 20dp; line-height: 19dp; margin: 3dp 0 1dp 0; padding: 0 2dp; font-size: 11dp; }
+		.location:first-child { margin-top: 1dp; }
+		.location .zk-tint-bk { image-color: rgba(26, 26, 26, 204); }
 
-		.opt-desc {
-			font-size: 11dp;
-			color: rgba(255, 255, 255, 120);
-			white-space: normal;
-		}
+		.check { position: relative; height: 18dp; line-height: 17dp; white-space: pre; pointer-events: auto; drag: block; }
+		.check .box { position: absolute; right: 0; top: 2.5dp; width: 13dp; height: 13dp; decorator: ninepatch(checkbox, checkbox-inner); }
+		.check.checked .box { decorator: ninepatch(checkbox-arrow, checkbox-arrow-inner), ninepatch(checkbox, checkbox-inner); }
+		.check.round { padding-left: 7dp; }
+		.check.round .box { decorator: ninepatch(radio, radio-inner); }
+		.check.round.checked .box { decorator: ninepatch(radio-checked, radio-checked-inner), ninepatch(radio, radio-inner); }
+		.check:hover .box { image-color: rgb(240, 128, 59); }
+		.bool { padding-bottom: 8dp; min-height: 18dp; }
+		.bool.hotkeyed { min-height: 30dp; }
+		.radio { padding-bottom: 1dp; min-height: 18dp; }
+		.radio.hotkeyed { min-height: 30dp; }
+		.radio-title { padding-top: 7dp; }
+		.radio-title:first-child { padding-top: 3dp; }
+		.radio-end { height: 6dp; }
+		.radio.with-icon { padding-left: 20dp; }
+		.radio-icon { position: absolute; left: 0; top: 0; width: 16dp; height: 16dp; }
 
-		.opt-checkbox {
-			position: absolute;
-			right: 8dp;
-			top: 5dp;
-			width: 16dp;
-			height: 16dp;
-		}
+		.number { position: relative; height: 35dp; }
+		.number .slider { position: absolute; left: 0; top: 14dp; }
+		.number-name { line-height: 13dp; white-space: pre; pointer-events: auto; }
+		.number-name.with-icon { padding-left: 20dp; }
+		.number-icon { position: absolute; left: 4dp; top: 0; width: 16dp; height: 16dp; }
+
+		.icon-label { position: relative; height: 66dp; }
+		.icon-label texture { position: absolute; left: 0; top: 0; width: 64dp; height: 64dp; }
+		.icon-label .label { position: absolute; left: 72dp; top: 24dp; padding: 0; }
+
+		.icon-row .number-name { position: relative; top: 2dp; }
+		.icon-row { position: relative; height: 53dp; padding-left: 2dp; }
+		.icon-row .choice.zk-button { position: absolute; top: 17dp; height: 36dp; line-height: 35dp; padding: 0; margin-left: 2dp; font-size: 11dp; }
+		.choice texture { position: absolute; left: 2dp; top: 2dp; right: 2dp; bottom: 2dp; width: 32dp; height: 32dp; margin-left: 2dp; image-color: rgba(255, 255, 255, 178); }
+		.choice.zk-tint texture { image-color: white; }
+		.choice .zk-tint-bk { display: none; image-color: rgba(250, 122, 66, 217); }
+		.choice.zk-tint .zk-tint-bk { display: block; }
+
+		.colors { position: relative; height: 52dp; margin: 2dp; pointer-events: auto; drag: drag; }
+		.bars { position: absolute; left: 0; right: 56dp; top: 0; bottom: 0; }
+		.bar { position: absolute; left: 0; height: 14.28%; }
+		.r { top: 0; background-color: rgb(255, 0, 0); }
+		.g { top: 28.57%; background-color: rgb(0, 255, 0); }
+		.b { top: 57.14%; background-color: rgb(0, 0, 255); }
+		.a { top: 85.71%; background-color: white; }
+		.preview { position: absolute; right: 2dp; top: 0; width: 52dp; height: 52dp; box-sizing: border-box; border: 1dp white; }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="epicmenu-window" class="zk-window" data-model="zk_epicmenu">
-		<div id="epicmenu-header">
-			<button id="epicmenu-back" class="zk-button" data-visible="has_back" data-event-click="back()">Back</button>
-			<div id="epicmenu-title">{{title}}</div>
-			<button id="epicmenu-close" class="zk-button" data-event-click="close()">X</button>
-		</div>
-		<div id="epicmenu-list">
-			<div class="opt-row" data-for="o, i: options">
-				<div data-if="o.is_directory">
-					<button class="zk-button opt-button" data-event-click="click_option(o.id)">{{o.name}} <span class="opt-dir-arrow">&#8250;</span></button>
-				</div>
-				<div data-if="o.is_button">
-					<button class="zk-button opt-button" data-event-click="click_option(o.id)">{{o.name}}</button>
-				</div>
-				<div data-if="o.is_bool">
-					<div class="opt-name">{{o.name}}</div>
-					<input type="checkbox" class="opt-checkbox" data-checked="o.checked" data-event-click="click_option(o.id)" />
-				</div>
-				<div data-if="o.is_number">
-					<div class="opt-name">{{o.name}}</div>
-					<button class="zk-button opt-stepper opt-step-down" data-event-click="option_step(o.id, -1)">-</button>
-					<div class="opt-value-mid">{{o.value_text}}</div>
-					<button class="zk-button opt-stepper" data-event-click="option_step(o.id, 1)">+</button>
-				</div>
-				<div data-if="o.is_list">
-					<div class="opt-name">{{o.name}}</div>
-					<button class="zk-button opt-value" data-event-click="option_step(o.id, 1)">{{o.value_text}}</button>
-				</div>
-				<div data-if="o.is_string">
-					<div class="opt-name">{{o.name}}</div>
-					<div class="opt-value">{{o.value_text}}</div>
-				</div>
-				<div data-if="o.is_label">
-					<div class="opt-name">{{o.name}}</div>
-				</div>
-				<div class="opt-desc">{{o.desc}}</div>
-			</div>
-		</div>
+<body class="zk-window zk-main-window-tall">
+	<div id="caption"></div>
+	<div id="list" class="zk-scrollpanel"></div>
+	<div id="simple" class="check"><div class="box"/>Simple Settings</div>
+	<div id="buttons">
+		<button class="zk-button zk-low" id="back"><texture src="LuaUI/Images/epicmenu/arrow_left.png"/>Back</button>
+		<button class="zk-button zk-low" id="search"><texture src="LuaUI/Images/epicmenu/find.png"/>Search</button>
+		<button class="zk-button zk-low" id="reset"><texture src="LuaUI/Images/epicmenu/undo_white.png"/>Reset</button>
+		<button class="zk-button zk-low" id="close"><texture src="LuaUI/Images/epicmenu/close.png"/>Close</button>
 	</div>
 </body>
 </rml>

@@ -44,12 +44,15 @@ local ports = {
 	["RoI Tracker"] = "RmlUi RoI Tracker",
 	["Save Game Menu"] = "RmlUi Save Game Menu",
 	["Startup Info and Selector"] = "RmlUi Startup Info and Selector",
+	["Chili Widget Selector"] = "RmlUi Widget Selector",
+	["Local Widgets Config"] = "RmlUi Local Widgets Config",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.
 local views = {
 	"RmlUi Defense Range",
 	"RmlUi Music Player",
+	"RmlUi EPIC Menu",
 }
 
 return ports, views

@@ -1,0 +1,29 @@
+<rml>
+<head>
+	<title>Widget List</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#title { position: absolute; left: 0; top: 4dp; width: 100%; line-height: 16dp; text-align: center; color: rgba(255, 255, 255, 115); white-space: nowrap; pointer-events: none; }
+		#scroll { position: absolute; left: 15dp; top: 21dp; right: 15dp; bottom: 39dp; overflow-x: hidden; overflow-y: auto; }
+		#list { padding: 4dp 6dp 5dp 6dp; }
+		#list > div { height: 16dp; line-height: 16dp; white-space: nowrap; overflow: hidden; }
+		#list .header, #list .empty { text-align: center; }
+		#list .header { line-height: 15dp; color: rgb(255, 255, 0); }
+		#bar { position: absolute; left: 10dp; right: 10dp; bottom: 11dp; height: 26dp; pointer-events: none; }
+		#categorize { position: absolute; left: 5dp; bottom: 0; width: 30%; height: 16dp; line-height: 15dp; }
+		#bar .zk-button { position: absolute; top: 0; width: 30%; height: 26dp; line-height: 25dp; padding: 0; }
+		#search { left: 33%; }
+		#close { left: 66%; }
+		.zk-checkbox input.checkbox { pointer-events: none; }
+	</style>
+</head>
+<body class="zk-main-window-small-tall">
+	<div id="title"></div>
+	<div id="scroll" class="zk-scrollpanel"><div id="list"></div></div>
+	<div id="bar">
+		<div id="categorize" class="zk-checkbox" tooltip="List widgets by category">Categorize<input type="checkbox" id="categorize-box"/></div>
+		<button id="search" class="zk-button zk-low">Search</button>
+		<button id="close" class="zk-button zk-low">Close</button>
+	</div>
+</body>
+</rml>
