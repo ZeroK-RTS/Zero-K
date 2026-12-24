@@ -1,32 +1,30 @@
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
-
 function widget:GetInfo()
 	return {
 		name    = "RmlUi Replay control buttons",
-		desc    = "Graphical buttons for controlling replay speed, pausing and skipping pregame chatter (RmlUi port of Replay control buttons)",
+		desc    = "Graphical buttons for controlling replay speed, pausing and skipping pregame chatter (RmlUi version of Replay control buttons)",
 		author  = "knorke",
-		date    = "August 2012",
+		date    = "August 2012", --updated on 20 May 2015
 		license = "stackable",
 		layer   = 1,
 		handler = true,
-		enabled = false
+		enabled = false,
+		replaces = "Replay control buttons",
 	}
 end
 
 -- 5 May 2015 added progress bar, by xponen
 
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
-local widgetName = widget:GetInfo().name
-local modf = math.modf
+local floor = math.floor
 local format = string.format
+local spGetGameSpeed = Spring.GetGameSpeed
 
-local MODEL_NAME = "zk_replay_controls"
-local DOC_PATH = "LuaUI/Widgets/rmlui/replay_controls.rml"
+local BAR_WIDTH = 232 -- of the filled part
+local BAR_UPDATE_PERIOD = 0.1
+local PAUSE_GRACE_TIME = 3 -- frames may still arrive after a pause
 
-local rmlContext, document, dm
+local window
 
 ---------------------------------
 -- Globals
@@ -39,117 +37,202 @@ local skipped = false
 local fastForwardTo = -1
 local currentFrameTime = 0
 local demoStarted = false
-local showProgress = true
-local currSpeed = 2 --default button setting
-local replayLen
+local barUpdateTime = 0
+local lastSpeed
 
-local model
-model = {
-	speed_buttons = {},
-	play_label = 'pause',
-	playpause_tooltip = '',
-	skip_label = '',
-	skip_tooltip = '',
-	skip_visible = false,
-	speed_fill = '0%',
-	speed_color = 'rgba(229,38,51,191)',
-	target_fill = '0%',
-	click_speed = function(ev, i)
-		snapButton(i)
-		model.target_fill = '0%'
-		if dm then dm:__SetDirty("target_fill") end
-		setReplaySpeed (speeds[i], i)
-	end,
-	click_playpause = function()
-		currentFrameTime = -3
-		if (isPaused) then
-			unpause()
-		else
-			pause()
-		end
-	end,
-	click_skip = function()
-		skipPreGameChatter ()
-	end,
+local replayFrames = Spring.GetReplayLength and (Spring.GetReplayLength() or 0)*30
+if replayFrames == 0 then -- replay info broken
+	replayFrames = nil
+end
+local showProgress = (replayFrames and true) or false
+
+local function UpdateProgress()
+	local progress = showProgress and math.min(1, Spring.GetGameFrame()/replayFrames) or 0
+	window:SetStyle("progress", "width", floor(progress*BAR_WIDTH + 0.5) .. "dp")
+	window:SetText("percent", showProgress and (floor(progress*100) .. "%") or "")
+end
+
+local function SetTarget(target)
+	window:SetStyle("target", "width", floor(target*BAR_WIDTH + 0.5) .. "dp")
+end
+
+---------------------------------
+-- Epic Menu
+---------------------------------
+i18nPrefix = 'replaycontrolbuttons_'
+options_path = 'Settings/HUD Panels/Replay Controls'
+options_order = { 'visibleprogress'}
+options = {
+	-- Useful if you want to keep the battle length a secret
+	visibleprogress = {
+		type = 'bool',
+		value = true,
+		noHotkey = true,
+		OnChange = function(self)
+			if not window then -- not a replay
+				return
+			end
+			if not replayFrames then
+				self.value = false
+			end
+			showProgress = self.value
+			UpdateProgress()
+		end,
+	},
 }
 
 ---------------------------------
 ---------------------------------
 
-local function RebuildSpeedButtons()
-	local t = dm:__GetTable()
-	t.speed_buttons = {}
-	for i = 1, #speeds do
-		t.speed_buttons[i] = {
-			label = speedLabels[i],
-			tooltip = WG.Translate("interface", "replay_controls_speed_tooltip", {speed = speedLabels[i]}),
-			selected = (i == currSpeed),
-		}
+-- Position of the mouse on the bar from 0 to 1, or nil when it is somewhere else.
+local function GetBarPosition(ev)
+	if not showProgress then
+		return
 	end
-	dm:__SetDirty("speed_buttons")
+	local bar = window:GetElement("bar")
+	local x = (ev.parameters.mouse_x - bar.absolute_left)/bar.offset_width
+	local y = (ev.parameters.mouse_y - bar.absolute_top)/bar.offset_height
+	if x > 0 and x < 1 and y > 0 and y < 1 then
+		return x
+	end
+end
+
+local function OnMouseDown(_, ev)
+	local target = GetBarPosition(ev)
+	if not target then
+		return
+	end
+	if target > Spring.GetGameFrame()/replayFrames then
+		setReplaySpeed(speeds[#speeds], #speeds)
+		SetTarget(target)
+		fastForwardTo = floor(target*replayFrames)
+		window:SetText("hover-time", "> >")
+	else
+		setReplaySpeed(speeds[2], 2)
+	end
+end
+
+local function OnMouseMove(_, ev)
+	local target = GetBarPosition(ev)
+	local seconds = target and floor(target*replayFrames/30)
+	window:SetText("hover-time", seconds and format("%d:%02d", floor(seconds/60), seconds%60) or "")
+end
+
+local function OnMouseOut()
+	window:SetText("hover-time", "")
+end
+
+function widget:Initialize()
+	if (not Spring.IsReplay()) then
+		Spring.Echo ("<replay control buttons> Live mode. Widget removed.")
+		widgetHandler:RemoveWidget(widget)
+		return
+	end
+	local screenWidth, screenHeight = Spring.GetViewGeometry()
+	window = RmlWindow.New(widget, {
+		name = "replaycontroller3",
+		document = "LuaUI/Widgets/rmlui/replay_controls.rml",
+		width = 270,
+		height = 86,
+		right = 10,
+		y = floor(screenHeight/8),
+		dockable = true,
+		dockableSavePositionOnly = true,
+		draggable = true,
+		tweakDraggable = true,
+	})
+	if not window then
+		widgetHandler:RemoveWidget(widget)
+		return
+	end
+	-- The bar lets the mouse through to the window, so that the window can be dragged by it.
+	window:Listen("mousedown", OnMouseDown)
+	window:Listen("mousemove", OnMouseMove)
+	window:Listen("mouseout", OnMouseOut)
+
+	for i = 1, #speeds do
+		window:SetText("speed" .. i, speedLabels[i])
+		window:SetTooltip("speed" .. i, WG.Translate("interface", "replay_controls_speed_tooltip", {speed = speedLabels[i]}))
+		window:OnClick("speed" .. i, function()
+			setReplaySpeed(speeds[i], i)
+		end)
+	end
+	snapButton(2)
+
+	window:SetText("pause", WG.Translate("interface", "replay_controls_playback_pause"))
+	window:SetTooltip("pause", WG.Translate("interface", "replay_controls_playback_tooltip"))
+	window:OnClick("pause", function()
+		if isPaused then
+			unpause()
+		else
+			pause()
+		end
+	end)
+
+	window:SetText("skip", WG.Translate("interface", "replay_controls_skip_pregame"))
+	window:SetTooltip("skip", WG.Translate("interface", "replay_controls_skip_pregame_tooltip"))
+	window:SetStyle("skip", "display", Spring.GetGameFrame() == 0 and "block" or "none")
+	window:OnClick("skip", function()
+		skipPreGameChatter()
+	end)
+
+	UpdateProgress()
+	window:Show()
 end
 
 function snapButton(pushButton)
-	currSpeed = pushButton
-	RebuildSpeedButtons()
+	for i = 1, #speeds do
+		window:SetClass("speed" .. i, "current", i == pushButton)
+	end
 end
 
 function pause(supressCommand)
 	Spring.Echo ("Playback paused")
 	if not supressCommand then
 		Spring.SendCommands ("pause 1")
+		currentFrameTime = -PAUSE_GRACE_TIME
 	end
 	isPaused = true
-	model.play_label = "play"
-	if dm then dm:__SetDirty("play_label") end
+	window:SetText("pause", "play")
 end
 
 function unpause(supressCommand)
 	Spring.Echo ("Playback continued")
 	if not supressCommand then
 		Spring.SendCommands ("pause 0")
+		currentFrameTime = -PAUSE_GRACE_TIME
 	end
 	isPaused = false
-	model.play_label = "pause"
-	if dm then dm:__SetDirty("play_label") end
+	window:SetText("pause", "pause")
 end
 
 function setReplaySpeed (speed, i)
-	local s = Spring.GetGameSpeed()
+	fastForwardTo = -1
+	SetTarget(0)
+	local s = spGetGameSpeed()
 	if (speed > s) then	--speedup
+		Spring.SendCommands ("setmaxspeed " .. maxSpeed) -- the start script may have a lower limit
 		Spring.SendCommands ("setminspeed " .. speed)
 		Spring.SendCommands ("setminspeed " .. 0.1)
 	else
 		Spring.SendCommands ("setmaxspeed " .. speed)
 		Spring.SendCommands ("setmaxspeed " .. maxSpeed)
 	end
-	currSpeed = i
-	RebuildSpeedButtons()
+	snapButton(i)
 end
 
-local function SetupUI()
-	if Spring.GetReplayLength and Spring.GetReplayLength() == 0 then --replay info broken
-		showProgress = false
-		replayLen = 100
-	else
-		replayLen = (Spring.GetReplayLength and Spring.GetReplayLength() or 100) * 30 -- in frame
+-- Hotkeys change the speed too.
+local function CheckSpeed()
+	local speed = spGetGameSpeed()
+	if speed == lastSpeed then
+		return
 	end
-	local frame = Spring.GetGameFrame()
-
-	model.play_label = isPaused and "play" or "pause"
-	if dm then dm:__SetDirty("play_label") end
-	model.playpause_tooltip = WG.Translate("interface", "replay_controls_playback_tooltip")
-	if dm then dm:__SetDirty("playpause_tooltip") end
-	model.skip_label = WG.Translate("interface", "replay_controls_skip_pregame")
-	if dm then dm:__SetDirty("skip_label") end
-	model.skip_tooltip = WG.Translate("interface", "replay_controls_skip_pregame_tooltip")
-	if dm then dm:__SetDirty("skip_tooltip") end
-	model.skip_visible = (frame == 0)
-	if dm then dm:__SetDirty("skip_visible") end
-	model.speed_fill = showProgress and (math.floor(frame/replayLen*100) .. "%") or '0%'
-	if dm then dm:__SetDirty("speed_fill") end
-
-	RebuildSpeedButtons()
+	lastSpeed = speed
+	for i = 1, #speeds do
+		if speeds[i] == speed then
+			snapButton(i)
+		end
+	end
 end
 
 local lastSkippedTime = 0
@@ -163,51 +246,45 @@ function widget:Update(dt)
 		end
 	end
 	currentFrameTime = currentFrameTime + dt
-	if currentFrameTime > 0 then
-		if (currentFrameTime > 1) ~= isPaused then
-			if not isPaused then
-				pause(true)
-			else
-				unpause(true)
-			end
-		end
+	if currentFrameTime > 1 and not isPaused then
+		pause(true)
+	end
+
+	CheckSpeed()
+
+	barUpdateTime = barUpdateTime + dt
+	if barUpdateTime > BAR_UPDATE_PERIOD then
+		barUpdateTime = 0
+		UpdateProgress()
 	end
 end
 
 function widget:GameFrame (f)
 	if currentFrameTime > 0 then
 		currentFrameTime = 0
+		if isPaused then
+			unpause(true)
+		end
 	end
-	if (fastForwardTo > 0) then
-		if f == fastForwardTo then
+	if (fastForwardTo>0) then
+		if f==fastForwardTo then
 			pause ()
-			snapButton(2)
-			model.target_fill = '0%'
-			if dm then dm:__SetDirty("target_fill") end
-			setReplaySpeed (speeds[2], 2)
-			fastForwardTo = -1
-		elseif f > fastForwardTo then
-			model.target_fill = '0%'
-			if dm then dm:__SetDirty("target_fill") end
+			setReplaySpeed (speeds[2],2)
+		elseif f>fastForwardTo then
+			SetTarget(0)
 			fastForwardTo = -1
 		end
 	end
-	if (f == 1) then
-		model.skip_visible = false
-		if dm then dm:__SetDirty("skip_visible") end
-		skipped = false
+	if (f==1) then
+		window:SetStyle("skip", "display", "none")
+		skipped = nil
 		lastSkippedTime = nil
-		widgetHandler:RemoveWidgetCallIn("AddConsoleMessage")
-	elseif showProgress and (f%2 == 0) and replayLen then
-		model.speed_fill = math.floor(f/replayLen*100) .. "%"
-		if dm then dm:__SetDirty("speed_fill") end
 	end
 end
 
 function widget:AddConsoleMessage(msg)
 	if msg.text == "Beginning demo playback" then
 		demoStarted = true
-		widgetHandler:RemoveWidgetCallIn("AddConsoleMessage")
 	end
 end
 
@@ -220,45 +297,4 @@ function skipPreGameChatter ()
 		Spring.SendCommands("skip 0")
 	end
 	skipped = true
-end
-
-function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	if (not Spring.IsReplay()) then
-		Spring.Echo ("<" .. widgetName .. "> Live mode. Widget removed.")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widgetName, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-
-	document = rmlContext:LoadDocument(DOC_PATH, widget)
-	if not document then
-		Spring.Log(widgetName, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document:Show()
-
-	SetupUI()
-end
-
-function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
 end

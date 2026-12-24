@@ -1,100 +1,84 @@
 <rml>
 <head>
+	<title>Replay controls</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#replay-controls {
+		#bar {
 			position: absolute;
-			right: 10dp;
-			top: 12%;
-			width: 270dp;
-			height: 86dp;
-			padding: 5dp;
-		}
-
-		.rc-progress-track {
-			position: relative;
+			left: 15dp;
+			top: 11dp;
+			width: 240dp;
 			height: 20dp;
-			background-color: rgba(255, 255, 255, 204);
-			margin-bottom: 4dp;
+			image-color: rgba(255, 255, 255, 204);
+			pointer-events: none;
 		}
-
-		.rc-progress-speed {
+		#progress, #target {
+			position: absolute;
+			left: 4dp;
+			top: 3dp;
+			width: 0dp;
+			height: 14dp;
+		}
+		#progress { image-color: rgba(230, 38, 51, 191); }
+		#target { image-color: rgba(191, 191, 191, 128); }
+		#percent {
 			position: absolute;
 			left: 0dp;
 			top: 0dp;
-			bottom: 0dp;
-			width: 0%;
-		}
-
-		.rc-progress-target {
-			position: absolute;
-			left: 0dp;
-			top: 0dp;
-			bottom: 0dp;
-			width: 0%;
-			background-color: rgba(200, 200, 200, 128);
-		}
-
-		.rc-buttons {
-			display: flex;
-			flex-direction: row;
-			margin-bottom: 4dp;
-		}
-
-		.rc-speed {
-			width: 40dp;
-			height: 20dp;
-			margin-right: 1dp;
-			font-size: 11dp;
+			width: 100%;
+			line-height: 19dp;
 			text-align: center;
-			background-color: rgba(60, 60, 60, 217);
-			border: 1dp rgba(120, 120, 120, 217);
-			cursor: pointer;
 		}
-
-		.rc-speed.selected {
-			background-color: rgba(250, 122, 66, 217);
-		}
-
-		.rc-playpause {
-			width: 80dp;
+		button.zk-button {
+			position: absolute;
 			height: 20dp;
-			margin-right: 4dp;
-			font-size: 11dp;
-			background-color: rgba(60, 60, 60, 217);
-			border: 1dp rgba(120, 120, 120, 217);
-			cursor: pointer;
+			padding: 0dp;
+			line-height: 19dp;
 		}
-
-		.rc-skip {
-			display: none;
-			width: 160dp;
-			height: 20dp;
-			font-size: 11dp;
-			background-color: rgba(60, 60, 60, 217);
-			border: 1dp rgba(120, 120, 120, 217);
-			cursor: pointer;
+		.speed { top: 34dp; width: 40dp; }
+		#speed1 { left: 15dp; }
+		#speed2 { left: 55dp; }
+		#speed3 { left: 95dp; }
+		#speed4 { left: 135dp; }
+		#speed5 { left: 175dp; }
+		#speed6 { left: 215dp; }
+		.zk-button.speed.current, .zk-button.speed.current:hover {
+			decorator: ninepatch(button-tiny-bk, button-tiny-bk-inner);
+			image-color: rgba(250, 122, 66, 217);
 		}
-
-		.rc-skip.visible {
-			display: block;
+		.zk-button.speed.current:hover { image-color: rgb(255, 160, 90); }
+		.zk-button.speed.current:active {
+			decorator: ninepatch(button-tiny-active, button-tiny-active-inner);
+			image-color: white;
+		}
+		#pause { left: 15dp; top: 56dp; width: 80dp; }
+		#skip { left: 95dp; top: 56dp; width: 160dp; }
+		#hover-time {
+			position: absolute;
+			left: 135dp;
+			top: 60dp;
+			width: 100dp;
+			height: 15dp;
+			line-height: 15dp;
+			white-space: nowrap;
+			pointer-events: none;
 		}
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="replay-controls" class="zk-window" data-model="zk_replay_controls">
-		<div class="rc-progress-track">
-			<div class="rc-progress-target" data-style-width="target_fill" />
-			<div class="rc-progress-speed" data-style-width="speed_fill" data-style-background-color="speed_color" />
-		</div>
-		<div class="rc-buttons">
-			<button class="rc-speed" data-for="b, i: speed_buttons" data-class-selected="b.selected" data-event-click="click_speed(i + 1)" data-attr-tooltip="b.tooltip">{{b.label}}</button>
-		</div>
-		<div class="rc-buttons">
-			<button class="rc-playpause" data-event-click="click_playpause()" data-attr-tooltip="playpause_tooltip">{{play_label}}</button>
-			<button class="rc-skip" data-class-visible="skip_visible" data-event-click="click_skip()" data-attr-tooltip="skip_tooltip">{{skip_label}}</button>
-		</div>
+<body class="zk-main-window-small-flat">
+	<div class="zk-progressbar" id="bar">
+		<div class="zk-progressbar-fill" id="progress"/>
+		<div id="percent"/>
+		<div class="zk-progressbar-fill" id="target"/>
 	</div>
+	<button class="zk-button zk-button-tiny speed" id="speed1"/>
+	<button class="zk-button zk-button-tiny speed" id="speed2"/>
+	<button class="zk-button zk-button-tiny speed" id="speed3"/>
+	<button class="zk-button zk-button-tiny speed" id="speed4"/>
+	<button class="zk-button zk-button-tiny speed" id="speed5"/>
+	<button class="zk-button zk-button-tiny speed" id="speed6"/>
+	<button class="zk-button zk-button-tiny" id="pause"/>
+	<div id="hover-time"/>
+	<button class="zk-button zk-button-tiny" id="skip"/>
 </body>
 </rml>
