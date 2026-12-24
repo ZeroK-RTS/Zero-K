@@ -688,7 +688,7 @@ options = {
 		type = 'iconButtonRow',
 		value = 2,
 		path = "Settings/Unit Behaviour/Default States/Misc",
-		items = stateItems.auto_call_transport,
+		items = stateItems.formationrank,
 		tooltipFunction = tooltipFunc.formationrank,
 	},
 	
