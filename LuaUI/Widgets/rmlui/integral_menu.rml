@@ -89,8 +89,8 @@
 			position: absolute;
 			left: 2dp;
 			top: 2dp;
-			right: 2dp;
-			bottom: 14dp;
+			width: 52dp;
+			height: 40dp;
 		}
 
 		.integral-btn-hotkey {
@@ -140,8 +140,8 @@
 			position: absolute;
 			left: 2dp;
 			top: 2dp;
-			right: 2dp;
-			bottom: 12dp;
+			width: 40dp;
+			height: 30dp;
 		}
 
 		.integral-statebtn-name {
@@ -202,20 +202,20 @@
 		<div class="integral-body">
 			<div class="integral-grid" data-if="grid_visible">
 				<div class="integral-btn" data-for="b, i: buttons" data-class-selected="b.selected" data-event-click="click_button(b.cmd_id)">
-					<texture class="integral-btn-icon" data-attr-src="b.icon" />
+					<img class="integral-btn-icon" data-attr-src="b.icon != '' ? '/' + b.icon : ''" />
 					<div class="integral-btn-hotkey" data-if="b.hotkey != ''">{{b.hotkey}}</div>
 					<div class="integral-btn-queue" data-if="b.queue_count != ''">{{b.queue_count}}</div>
 				</div>
 			</div>
 			<div class="integral-statecol" data-if="state_visible">
 				<div class="integral-statebtn" data-for="s, i: state_buttons" data-class-selected="s.selected" data-event-click="click_state(s.cmd_id)">
-					<texture class="integral-statebtn-icon" data-attr-src="s.icon" />
+					<img class="integral-statebtn-icon" data-attr-src="s.icon != '' ? '/' + s.icon : ''" />
 					<div class="integral-statebtn-name">{{s.tooltip}}</div>
 				</div>
 			</div>
 			<div class="integral-queue" data-if="queue_visible">
 				<div class="integral-queuebtn" data-for="q, i: queue_buttons" data-event-click="click_queue_button(q.cmd_id, q.queue_block)">
-					<texture class="integral-btn-icon" data-attr-src="q.icon" />
+					<img class="integral-btn-icon" data-attr-src="q.icon != '' ? '/' + q.icon : ''" />
 					<div class="integral-btn-queue">{{q.count}}</div>
 					<div class="integral-btn-progress"><div class="integral-btn-progress-fill" data-style-width="q.progress * 100 + '%'"></div></div>
 				</div>

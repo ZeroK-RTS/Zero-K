@@ -154,9 +154,9 @@
 	<div id="pw-root" data-model="zk_planetwars">
 		<div id="pw-faction" class="zk-window" data-class-visible="faction_visible">
 			<div id="pw-planet">{{planet_text}}</div>
-			<texture id="pw-attacker-icon" class="pw-faction-icon" data-class-visible="attacker_icon_visible" data-attr-src="attacker_icon" />
+			<img id="pw-attacker-icon" class="pw-faction-icon" data-class-visible="attacker_icon_visible" data-attr-src="attacker_icon != '' ? '/' + attacker_icon : ''" />
 			<div id="pw-attacker-name" class="pw-faction-name" data-style-color="attacker_color" data-if="attacker_visible">{{attacker_name}}</div>
-			<texture id="pw-defender-icon" class="pw-faction-icon" data-class-visible="defender_icon_visible" data-attr-src="defender_icon" />
+			<img id="pw-defender-icon" class="pw-faction-icon" data-class-visible="defender_icon_visible" data-attr-src="defender_icon != '' ? '/' + defender_icon : ''" />
 			<div id="pw-defender-name" class="pw-faction-name" data-style-color="defender_color" data-if="defender_visible">{{defender_name}}</div>
 		</div>
 		<div id="pw-teleport" class="zk-window" data-class-visible="teleport_visible">

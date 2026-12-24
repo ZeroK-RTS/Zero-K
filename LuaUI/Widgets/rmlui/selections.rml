@@ -35,12 +35,12 @@
 			cursor: pointer;
 		}
 
-		.selection-button texture {
+		.selection-button img {
 			position: absolute;
 			left: 4dp;
 			top: 4dp;
-			right: 4dp;
-			bottom: 10dp;
+			width: 40dp;
+			height: 34dp;
 		}
 
 		.selection-count {
@@ -103,7 +103,7 @@
 	<div id="selections-window" class="zk-window" data-model="zk_selections" data-visible="visible">
 		<div id="selections-buttons">
 			<div class="selection-button" data-for="b, i: buttons" data-event-click="select_group(b.defID)">
-				<texture data-attr-src="b.icon" />
+				<img data-attr-src="b.icon != '' ? '/' + b.icon : ''" />
 				<span class="selection-count">{{b.count}}x {{b.name}}</span>
 				<div class="selection-health" data-style-background-color="b.health_color"></div>
 			</div>

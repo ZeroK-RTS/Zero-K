@@ -31,8 +31,8 @@
 			position: absolute;
 			left: 0dp;
 			top: 0dp;
-			right: 0dp;
-			bottom: 0dp;
+			width: 100%;
+			height: 100%;
 		}
 
 		#gc-overlay {
@@ -57,18 +57,18 @@
 	<div id="global-commands" class="zk-window" data-model="zk_global_commands">
 		<div id="gc-content" data-style-background-color="bg">
 			<button class="gc-btn zk-button" tooltip="Map overlays" data-event-click="toggle_overlay()">
-				<texture class="gc-img" data-attr-src="overlay_img" />
+				<img class="gc-img" data-attr-src="overlay_img != '' ? '/' + overlay_img : ''" />
 			</button>
 			<button class="gc-btn zk-button" data-for="b, i: buttons" data-attr-tooltip="b.tooltip" data-event-click="press(b.id)">
-				<texture class="gc-img" data-attr-src="b.img" />
+				<img class="gc-img" data-attr-src="b.img != '' ? '/' + b.img : ''" />
 			</button>
 			<button class="gc-btn zk-button" data-visible="has_teamcolor" tooltip="Simplified Team Colors" data-event-click="cycle_teamcolor()">
-				<texture class="gc-img" data-attr-src="teamcolor_img" />
+				<img class="gc-img" data-attr-src="teamcolor_img != '' ? '/' + teamcolor_img : ''" />
 			</button>
 		</div>
 		<div id="gc-overlay" data-visible="overlay_open">
 			<button class="gc-btn zk-button" data-for="ob, i: overlay_buttons" data-event-click="press(ob.id)">
-				<texture class="gc-img" data-attr-src="ob.img" />
+				<img class="gc-img" data-attr-src="ob.img != '' ? '/' + ob.img : ''" />
 			</button>
 		</div>
 	</div>

@@ -511,8 +511,8 @@ class Document:
 				self.bad('rcss', f'RCSS has no property "{modifier}"')
 			elif modifier in LENGTHS and simple == 'num':
 				self.bad('rcss', f'{name}="{value}": a length needs a unit')
-		if view == 'attr' and modifier == 'src' and tag == 'img' and not value.lstrip().startswith("'/"):
-			self.bad('path', f'<img> looks for "{value}" next to the document; use <texture>, which starts at the root of the game')
+		if view == 'attr' and modifier == 'src' and tag == 'img' and not re.search(r"(^|\?)\s*'/", value):
+			self.bad('path', f'<img> looks for "{value}" next to the document; write \'/\' + in front')
 
 	def event(self, value):
 		model = self.scope()
@@ -597,6 +597,8 @@ def main():
 	for path in sorted(documents):
 		if path in unsized and re.search(r'<body(?![^>]*\bclass=)', read(path)):
 			report(path, 1, 'body', 'the body has no size, so right, bottom and % place panels off the screen: use class zk-screen')
+		if path in unsized and '<texture' in read(path):
+			report(path, 1, 'path', 'the engine draws nothing when a <texture> gets its src and its size at the same time; use <img src="/...">')
 		for model, keys in Document(path, read(path), files, models, styles).bound.items():
 			bound[model] |= keys
 	for lua in checked:
