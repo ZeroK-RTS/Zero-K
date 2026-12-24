@@ -41,7 +41,8 @@ local RML_ESCAPES = {
 
 function RmlWindow.Escape(text)
 	text = tostring(text):gsub('[&<>"\n]', RML_ESCAPES)
-	return (text:gsub("{{", "{<span/>{"))
+	-- Double brackets would start a data expression.
+	return (text:gsub("{{", "{<span/>{"):gsub("}}", "}<span/>}"))
 end
 
 local Escape = RmlWindow.Escape
@@ -543,10 +544,16 @@ local function OnBlur(self, ev)
 	end
 end
 
+-- The engine offers the key names as a function or as a table, depending on its version.
+local function GetKeys()
+	local keys = RmlUi.key_identifier
+	return (type(keys) == "function" and keys()) or keys
+end
+
 local function OnKeyDown(self, ev)
+	local keys = GetKeys()
 	local key = ev.parameters.key_identifier
-	if key == RmlUi.key_identifier.ESCAPE
-			or ((key == RmlUi.key_identifier.RETURN or key == RmlUi.key_identifier.NUMPADENTER) and ev.target_element.tag_name == "input") then
+	if key == keys.ESCAPE or ((key == keys.RETURN or key == keys.NUMPADENTER) and ev.target_element.tag_name == "input") then
 		self.wantBlur = true
 	end
 end
@@ -874,6 +881,7 @@ function RmlWindow.New(widget, params)
 		OnTranslate = params.OnTranslate,
 		visible = false,
 		shown = false,
+		hoverTime = 0,
 		guiHidden = spIsGUIHidden(),
 		elements = {},
 		written = {},
