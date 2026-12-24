@@ -1724,7 +1724,7 @@ function WG.mexplacement_ForceMouseoverUpdate()
 end
 
 function widget:DefaultCommand(cmdType, id)
-	if mexSpotToDraw and not cmdType and (Spring.TestBuildOrder(primaryMexDefID, mexSpotToDraw.x, 0, mexSpotToDraw.z, 0) > 0) then
+	if mexSpotToDraw and not cmdType and Spring.GetCmdDescIndex(-primaryMexDefID) and (Spring.TestBuildOrder(primaryMexDefID, mexSpotToDraw.x, 0, mexSpotToDraw.z, 0) > 0) then
 		return -primaryMexDefID -- FIXME: if modded mexes exist then get selected units and pick an appropriate modded mex
 	end
 end
