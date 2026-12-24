@@ -18,7 +18,7 @@
 			position: absolute;
 			display: none;
 			font-size: 14dp;
-			background-color: rgba(0, 0, 0, 0.75);
+			background-color: rgba(0, 0, 0, 191);
 			color: rgba(255, 255, 255, 255);
 			padding: 4dp 6dp;
 			white-space: pre-wrap;
@@ -31,7 +31,7 @@
 
 		.clippy-tip.cartoon {
 			background-color: rgba(255, 255, 255, 0);
-			background-image: url("LuaUI/Images/speechbubble.png");
+			decorator: image(/LuaUI/Images/speechbubble.png);
 			color: rgba(0, 0, 0, 255);
 			font-size: 12dp;
 		}

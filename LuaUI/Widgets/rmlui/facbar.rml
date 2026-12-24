@@ -28,13 +28,13 @@
 		.fac-icon {
 			width: 60dp;
 			height: 50dp;
-			border: 1dp rgba(120, 120, 120, 0.85);
-			background-color: rgba(40, 40, 40, 0.85);
+			border: 1dp rgba(120, 120, 120, 217);
+			background-color: rgba(40, 40, 40, 217);
 			cursor: pointer;
 		}
 
 		.fac-icon:hover {
-			background-color: rgba(70, 70, 70, 0.85);
+			background-color: rgba(70, 70, 70, 217);
 		}
 
 		.fac-row {
@@ -51,21 +51,21 @@
 			width: 50dp;
 			height: 50dp;
 			margin-right: 1dp;
-			background-color: rgba(0, 0, 0, 0.5);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(0, 0, 0, 128);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 			overflow: hidden;
 		}
 
 		.build-btn.queued {
-			background-color: rgba(0, 102, 102, 0.9);
+			background-color: rgba(0, 102, 102, 230);
 		}
 
 		.build-btn:hover {
-			background-color: rgba(60, 60, 60, 0.9);
+			background-color: rgba(60, 60, 60, 230);
 		}
 
-		.build-btn img {
+		.build-btn texture {
 			width: 100%;
 			height: 80%;
 		}
@@ -99,18 +99,18 @@
 	<div id="facbar-window" data-model="zk_facbar">
 		<div id="facbar-title">{{facbar_title}}</div>
 		<div class="fac-entry" data-for="f, i: facs">
-			<img class="fac-icon" src="{{f.icon}}" data-click="click_fac(i)" title="{{f.fac_tooltip}}" />
+			<texture class="fac-icon" data-attr-src="f.icon" data-event-click="click_fac(i + 1)" data-attr-tooltip="f.fac_tooltip" />
 			<div class="fac-row" data-class-hidden="f.show_bo">
-				<div class="build-btn" data-for="b, j: f.qbuttons" data-click="click_qbuild(i, j)" title="{{b.tooltip}}">
-					<img src="{{b.icon}}" />
+				<div class="build-btn" data-for="b, j: f.qbuttons" data-event-click="click_qbuild(i + 1, j + 1)" data-attr-tooltip="b.tooltip">
+					<texture data-attr-src="b.icon" />
 					<div class="build-count">{{b.count}}</div>
 					<div class="build-cost">{{b.cost}}</div>
 					<div class="build-prog" data-style-width="b.progress" />
 				</div>
 			</div>
 			<div class="fac-row" data-class-hidden="f.show_q">
-				<div class="build-btn" data-for="b, j: f.buttons" data-class-queued="b.queued" data-click="click_build(i, j)" title="{{b.tooltip}}">
-					<img src="{{b.icon}}" />
+				<div class="build-btn" data-for="b, j: f.buttons" data-class-queued="b.queued" data-event-click="click_build(i + 1, j + 1)" data-attr-tooltip="b.tooltip">
+					<texture data-attr-src="b.icon" />
 					<div class="build-count">{{b.count}}</div>
 					<div class="build-cost">{{b.cost}}</div>
 					<div class="build-prog" data-style-width="b.progress" />

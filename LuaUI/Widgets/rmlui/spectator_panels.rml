@@ -28,7 +28,7 @@
 			align-items: center;
 			width: 200dp;
 			padding: 4dp;
-			background-color: rgba(10, 14, 20, 0.75);
+			background-color: rgba(10, 14, 20, 191);
 			border-radius: 4dp;
 		}
 
@@ -44,12 +44,12 @@
 		.sp-bar {
 			width: 100%;
 			height: 6dp;
-			background-color: rgba(0, 0, 0, 0.4);
+			background-color: rgba(0, 0, 0, 102);
 		}
 
 		.sp-bar-fill {
 			height: 100%;
-			background-color: rgba(136, 214, 251, 0.8);
+			background-color: rgba(136, 214, 251, 204);
 		}
 	</style>
 </head>

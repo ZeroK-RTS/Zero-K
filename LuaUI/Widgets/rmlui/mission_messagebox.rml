@@ -16,13 +16,13 @@
 			top: 30%;
 			width: 40%;
 			padding: 8dp;
-			background-color: rgba(10, 14, 20, 0.92);
+			background-color: rgba(10, 14, 20, 235);
 			border-radius: 4dp;
 			display: flex;
 			flex-direction: row;
 		}
 
-		.mm-persistent img {
+		.mm-persistent texture {
 			width: 96dp;
 			height: 96dp;
 		}
@@ -53,13 +53,13 @@
 			width: 40%;
 			height: 96dp;
 			padding: 4dp;
-			background-color: rgba(0, 0, 0, 0.6);
+			background-color: rgba(0, 0, 0, 153);
 			border-radius: 4dp;
 			display: flex;
 			flex-direction: row;
 		}
 
-		.mm-convo img {
+		.mm-convo texture {
 			width: 96dp;
 			height: 96dp;
 		}
@@ -74,19 +74,19 @@
 <body>
 	<div id="mission-msgs" data-model="zk_mission_msgs">
 		<div class="mm-persistent" data-visible="persistent_visible">
-			<img src="{{persistent_image}}"/>
+			<texture data-attr-src="persistent_image"/>
 			<div class="mm-persistent-text">{{persistent_text}}</div>
 			<div class="mm-nav">
-				<button class="zk-button" data-visible="has_prev" data-click="show_prev()">&lt;</button>
+				<button class="zk-button" data-visible="has_prev" data-event-click="show_prev()">&lt;</button>
 				<span>{{msg_count}}</span>
-				<button class="zk-button" data-visible="has_next" data-click="show_next()">&gt;</button>
-				<button class="zk-button" data-click="dismiss()">X</button>
+				<button class="zk-button" data-visible="has_next" data-event-click="show_next()">&gt;</button>
+				<button class="zk-button" data-event-click="dismiss()">X</button>
 			</div>
 		</div>
 		<div class="mm-convo" data-visible="convo_visible">
-			<img src="{{convo_image}}"/>
+			<texture data-attr-src="convo_image"/>
 			<div class="mm-convo-text">{{convo_text}}</div>
-			<button class="zk-button" data-click="convo_continue()">OK</button>
+			<button class="zk-button" data-event-click="convo_continue()">OK</button>
 		</div>
 	</div>
 </body>

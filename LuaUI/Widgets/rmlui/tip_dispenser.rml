@@ -37,7 +37,7 @@
 			width: 20dp;
 			height: 20dp;
 			padding: 0dp;
-			background-color: rgba(255, 255, 255, 0.4);
+			background-color: rgba(255, 255, 255, 102);
 		}
 
 		#tip-close img {
@@ -49,10 +49,10 @@
 </head>
 <body>
 	<div id="tip-window" class="zk-window" data-model="zk_tip_dispenser">
-		<img id="tip-image" src="LuaUI/Images/advisor2.jpg" />
+		<img id="tip-image" src="/LuaUI/Images/advisor2.jpg" />
 		<div id="tip-text">{{tip_text}}</div>
-		<button id="tip-close" data-click="close()" title="Close Tip Dispenser">
-			<img src="LuaUI/Images/closex_16.png" />
+		<button id="tip-close" data-event-click="close()" tooltip="Close Tip Dispenser">
+			<img src="/LuaUI/Images/closex_16.png" />
 		</button>
 	</div>
 </body>

@@ -10,12 +10,12 @@
 			width: 64dp;
 			height: 64dp;
 			padding: 8dp;
-			background-color: rgba(64, 64, 64, 0.85);
+			background-color: rgba(64, 64, 64, 217);
 			cursor: pointer;
 		}
 
 		#obj-toggle.unread {
-			background-color: rgba(255, 255, 255, 0.85);
+			background-color: rgba(255, 255, 255, 217);
 		}
 
 		#obj-toggle img {
@@ -68,15 +68,15 @@
 			align-items: center;
 			height: 36dp;
 			margin-bottom: 1dp;
-			background-color: rgba(40, 40, 40, 0.85);
+			background-color: rgba(40, 40, 40, 217);
 			cursor: pointer;
 		}
 
 		.obj-row:hover {
-			background-color: rgba(60, 60, 60, 0.85);
+			background-color: rgba(60, 60, 60, 217);
 		}
 
-		.obj-row img {
+		.obj-row texture {
 			width: 30dp;
 			height: 30dp;
 			margin: 0dp 4dp;
@@ -89,16 +89,16 @@
 </head>
 <body>
 	<div id="obj-root" data-model="zk_mission_objectives">
-		<div id="obj-toggle" data-class-unread="unread" data-click="toggle_open()" title="Show objectives">
-			<img src="LuaUI/Images/Crystal_Clear_action_flag.png" />
+		<div id="obj-toggle" data-class-unread="unread" data-event-click="toggle_open()" tooltip="Show objectives">
+			<img src="/LuaUI/Images/Crystal_Clear_action_flag.png" />
 		</div>
 		<div id="obj-window" class="zk-window" data-class-visible="open">
-			<div id="obj-close" data-click="minimize()" title="Hide objectives">
-				<img src="LuaUI/Images/closex_16.png" />
+			<div id="obj-close" data-event-click="minimize()" tooltip="Hide objectives">
+				<img src="/LuaUI/Images/closex_16.png" />
 			</div>
 			<div id="obj-list">
-				<div class="obj-row" data-for="o, i: objectives" data-click="click_objective(i)" title="{{o.desc}}">
-					<img src="{{o.status_img}}" />
+				<div class="obj-row" data-for="o, i: objectives" data-event-click="click_objective(i + 1)" data-attr-tooltip="o.desc">
+					<texture data-attr-src="o.status_img" />
 					<div class="obj-title" data-style-color="o.color">{{o.title}}</div>
 				</div>
 			</div>

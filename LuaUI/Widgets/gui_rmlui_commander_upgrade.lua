@@ -159,7 +159,7 @@ local function OpenModuleWindow(unitID)
 	UpdateMorphCost(0)
 end
 
-model.select_slot = function(slotIndex)
+model.select_slot = function(ev, slotIndex)
 	if activeSlotIndex == slotIndex then
 		activeSlotIndex = nil
 		HideMainWindow()
@@ -172,7 +172,7 @@ model.select_slot = function(slotIndex)
 	SyncSlots()
 end
 
-model.pick_module = function(moduleDefID)
+model.pick_module = function(ev, moduleDefID)
 	if not activeSlotIndex then
 		return
 	end

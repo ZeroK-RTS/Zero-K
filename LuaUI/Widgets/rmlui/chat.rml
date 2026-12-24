@@ -9,7 +9,7 @@
 				top: 0dp;
 				width: 480dp;
 				height: 220dp;
-				background-color: rgba(0, 0, 0, 0.45);
+				background-color: rgba(0, 0, 0, 115);
 				border-radius: 4dp;
 				padding: 4dp;
 				display: flex;
@@ -30,7 +30,7 @@
 
 			.line.pointline {
 				pointer-events: auto;
-				background-color: rgba(255, 255, 255, 0.18);
+				background-color: rgba(255, 255, 255, 46);
 				cursor: pointer;
 			}
 
@@ -47,7 +47,7 @@
 					data-for="msg: messages"
 					data-class-pointline="msg.ispoint"
 					data-class-highlighted="msg.highlight"
-					data-click="lineClick(msg.id)">
+					data-event-click="lineClick(msg.id)">
 					<span data-for="seg: msg.parts" data-style-color="seg.color">{{seg.text}}</span>
 				</div>
 			</div>

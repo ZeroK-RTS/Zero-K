@@ -43,7 +43,7 @@
 	<div id="inactivity-window" class="zk-window" data-model="zk_inactivity_win">
 		<div id="inactivity-text">Connection problems detected for opponent</div>
 		<div id="inactivity-text-lower">Wait  or</div>
-		<button id="inactivity-win-button" class="zk-button" tooltip="Stop waiting for dropped players and declare yourself the winner." data-click="win()">Win</button>
+		<button id="inactivity-win-button" class="zk-button" tooltip="Stop waiting for dropped players and declare yourself the winner." data-event-click="win()">Win</button>
 	</div>
 </body>
 </rml>

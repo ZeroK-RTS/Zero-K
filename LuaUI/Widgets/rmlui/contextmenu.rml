@@ -1,12 +1,13 @@
 <rml>
 	<head>
+		<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 		<style>
 			#contextmenu {
 				position: absolute;
 				right: 4dp;
 				bottom: 60dp;
 				width: 220dp;
-				background-color: rgba(0, 0, 0, 0.65);
+				background-color: rgba(0, 0, 0, 166);
 				border-radius: 4dp;
 				padding: 6dp;
 			}

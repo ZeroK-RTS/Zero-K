@@ -75,7 +75,7 @@ model = {
 		if dm then dm:__SetDirty("open") end
 		MarkDirty("open", "unread")
 	end,
-	click_objective = function(i)
+	click_objective = function(ev, i)
 		local id = objectiveOrder[i]
 		if not id then
 			return

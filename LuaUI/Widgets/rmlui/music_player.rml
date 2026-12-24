@@ -11,7 +11,7 @@
 			width: 300dp;
 			height: 40dp;
 			padding: 0dp;
-			background-color: rgba(0, 0, 0, 0.6);
+			background-color: rgba(0, 0, 0, 153);
 		}
 
 		#music-panel.visible {
@@ -46,7 +46,7 @@
 <body>
 	<div id="music-panel" data-model="zk_music_player" data-class-visible="panel_visible">
 		<div id="music-track-name">{{track_name}}</div>
-		<div id="music-track-progress" data-class-hidden="progress_visible">{{progress_text}}</div>
+		<div id="music-track-progress" data-class-hidden="!progress_visible">{{progress_text}}</div>
 	</div>
 </body>
 </rml>

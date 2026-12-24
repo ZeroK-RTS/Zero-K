@@ -6,13 +6,15 @@
 			#minimap-frame {
 				position: absolute;
 				background-color: rgba(0, 0, 0, 0);
-				border: 1dp rgba(255, 255, 255, 0.3);
+				border: 1dp rgba(255, 255, 255, 76);
 			}
 		</style>
 	</head>
 	<body>
-		<div id="minimap-frame" data-model="zk_minimap">
-			<div data-style-left="{{x}}" data-style-top="{{y}}" data-style-width="{{w}}" data-style-height="{{h}}"></div>
-		</div>
+		<div id="minimap-frame" data-model="zk_minimap"
+			data-style-left="x + 'px'"
+			data-style-top="y + 'px'"
+			data-style-width="w + 'px'"
+			data-style-height="h + 'px'"></div>
 	</body>
 </rml>

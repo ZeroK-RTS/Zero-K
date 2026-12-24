@@ -9,7 +9,7 @@
 				top: 300dp;
 				width: 400dp;
 				height: 220dp;
-				background-color: rgba(0, 0, 0, 0.55);
+				background-color: rgba(0, 0, 0, 140);
 				border-radius: 4dp;
 				padding: 4dp;
 			}
@@ -24,12 +24,12 @@
 				flex: 1;
 				font-size: 11dp;
 				text-align: center;
-				background-color: rgba(255, 255, 255, 0.2);
+				background-color: rgba(255, 255, 255, 51);
 				cursor: pointer;
 			}
 
 			#kbm .tab.active {
-				background-color: rgba(200, 0, 200, 0.6);
+				background-color: rgba(200, 0, 200, 153);
 			}
 
 			#kbm .grid {
@@ -42,26 +42,26 @@
 				display: flex;
 				align-items: center;
 				justify-content: center;
-				background-color: rgba(255, 255, 255, 0.85);
+				background-color: rgba(255, 255, 255, 217);
 				border-radius: 3dp;
 				font-size: 11dp;
-				color: rgba(0, 0, 0, 0.9);
+				color: rgba(0, 0, 0, 230);
 				pointer-events: auto;
 				cursor: pointer;
 			}
 
 			#kbm .keyslot.assigned {
-				background-color: rgba(120, 255, 120, 0.9);
+				background-color: rgba(120, 255, 120, 230);
 			}
 		</style>
 	</head>
 	<body>
 		<div id="kbm" data-model="zk_keyboard_menu">
 			<div class="tabs">
-				<div class="tab" data-for="t: tabs" data-class-active="t.id == curTab" data-click="setTab(t.id)">{{t.name}}</div>
+				<div class="tab" data-for="t: tabs" data-class-active="t.id == curTab" data-event-click="setTab(t.id)">{{t.name}}</div>
 			</div>
 			<div class="grid">
-				<div class="keyslot" data-for="k: keys" data-class-assigned="k.assigned" data-click="keyClick(k.index)">
+				<div class="keyslot" data-for="k: keys" data-class-assigned="k.assigned" data-event-click="keyClick(k.index)">
 					<span class="keychar">{{k.key}}</span>
 					<span class="keylabel">{{k.label}}</span>
 				</div>

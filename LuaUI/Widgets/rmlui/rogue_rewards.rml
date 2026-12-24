@@ -9,7 +9,7 @@
 			right: 0dp;
 			top: 0dp;
 			bottom: 0dp;
-			background-color: rgba(0, 0, 0, 0.5);
+			background-color: rgba(0, 0, 0, 128);
 		}
 
 		#rogue-window {
@@ -55,21 +55,21 @@
 			text-align: center;
 			line-height: 46dp;
 			font-size: 14dp;
-			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(60, 60, 60, 217);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 		}
 
 		.rogue-cat:hover {
-			background-color: rgba(80, 80, 80, 0.85);
+			background-color: rgba(80, 80, 80, 217);
 		}
 
 		.rogue-cat.selected {
-			background-color: rgba(250, 122, 66, 0.85);
+			background-color: rgba(250, 122, 66, 217);
 		}
 
 		.rogue-cat.disabled {
-			background-color: rgba(26, 26, 26, 0.85);
+			background-color: rgba(26, 26, 26, 217);
 			color: rgba(153, 153, 153, 255);
 			pointer-events: none;
 		}
@@ -99,21 +99,21 @@
 			text-align: center;
 			line-height: 70dp;
 			font-size: 14dp;
-			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(60, 60, 60, 217);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 		}
 
 		.rogue-planet:hover {
-			background-color: rgba(80, 80, 80, 0.85);
+			background-color: rgba(80, 80, 80, 217);
 		}
 
 		.rogue-planet.selected {
-			background-color: rgba(250, 122, 66, 0.85);
+			background-color: rgba(250, 122, 66, 217);
 		}
 
 		.rogue-planet.disabled {
-			background-color: rgba(26, 26, 26, 0.85);
+			background-color: rgba(26, 26, 26, 217);
 			color: rgba(153, 153, 153, 255);
 			pointer-events: none;
 		}
@@ -135,13 +135,13 @@
 			text-align: center;
 			line-height: 45dp;
 			font-size: 14dp;
-			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(60, 60, 60, 217);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 		}
 
 		.rogue-option:hover {
-			background-color: rgba(80, 80, 80, 0.85);
+			background-color: rgba(80, 80, 80, 217);
 		}
 
 		.rogue-section {
@@ -167,7 +167,7 @@
 			position: relative;
 		}
 
-		.rogue-item img {
+		.rogue-item texture {
 			width: 64dp;
 			height: 64dp;
 		}
@@ -185,15 +185,15 @@
 		<div id="rogue-window" class="zk-window">
 			<div id="rogue-top">
 				<div id="rogue-reward-list">
-					<div class="rogue-cat" data-for="c, i: categories" data-class-selected="c.selected" data-class-disabled="c.disabled" data-click="click_category(i)">{{c.name}}</div>
+					<div class="rogue-cat" data-for="c, i: categories" data-class-selected="c.selected" data-class-disabled="c.disabled" data-event-click="click_category(i + 1)">{{c.name}}</div>
 				</div>
 				<div id="rogue-main-display">
 					<div id="rogue-galaxy" data-class-visible="galaxy_visible">
-						<button id="rogue-start-battle" class="zk-button" data-click="start_battle()">Start Battle</button>
-						<div class="rogue-planet" data-for="p, i: planets" data-style-left="p.x" data-style-top="p.y" data-class-selected="p.selected" data-class-disabled="p.disabled" data-click="click_planet(i)" title="{{p.tip}}">{{p.name}}</div>
+						<button id="rogue-start-battle" class="zk-button" data-event-click="start_battle()">Start Battle</button>
+						<div class="rogue-planet" data-for="p, i: planets" data-style-left="p.x" data-style-top="p.y" data-class-selected="p.selected" data-class-disabled="p.disabled" data-event-click="click_planet(i + 1)" data-attr-tooltip="p.tip">{{p.name}}</div>
 					</div>
 					<div id="rogue-options" data-class-visible="options_visible">
-						<div class="rogue-option" data-for="o, i: options" data-click="click_option(i)">{{o.name}}</div>
+						<div class="rogue-option" data-for="o, i: options" data-event-click="click_option(i + 1)">{{o.name}}</div>
 					</div>
 				</div>
 			</div>
@@ -201,8 +201,8 @@
 				<div class="rogue-section" data-for="s: loadout_sections">
 					<div class="rogue-section-name">{{s.name}}</div>
 					<div class="rogue-items">
-						<div class="rogue-item" data-for="it: s.items" title="{{it.tip}}">
-							<img src="{{it.image}}" />
+						<div class="rogue-item" data-for="it: s.items" data-attr-tooltip="it.tip">
+							<texture data-attr-src="it.image" />
 							<span>{{it.label}}</span>
 						</div>
 					</div>

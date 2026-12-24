@@ -79,7 +79,7 @@ model = {
 	y = '0px',
 	warning_text = '',
 	buttons = {},
-	click_button = function(i)
+	click_button = function(ev, i)
 		local btn = model.buttons[i]
 		if not btn then
 			return

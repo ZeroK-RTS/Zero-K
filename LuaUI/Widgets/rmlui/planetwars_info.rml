@@ -153,13 +153,13 @@
 	<div id="pw-root" data-model="zk_planetwars">
 		<div id="pw-faction" class="zk-window" data-class-visible="faction_visible">
 			<div id="pw-planet">{{planet_text}}</div>
-			<img id="pw-attacker-icon" class="pw-faction-icon" data-class-visible="attacker_icon_visible" src="{{attacker_icon}}" />
-			<div id="pw-attacker-name" class="pw-faction-name" data-style-color="attacker_color" data-class-visible="attacker_visible">{{attacker_name}}</div>
-			<img id="pw-defender-icon" class="pw-faction-icon" data-class-visible="defender_icon_visible" src="{{defender_icon}}" />
-			<div id="pw-defender-name" class="pw-faction-name" data-style-color="defender_color" data-class-visible="defender_visible">{{defender_name}}</div>
+			<texture id="pw-attacker-icon" class="pw-faction-icon" data-class-visible="attacker_icon_visible" data-attr-src="attacker_icon" />
+			<div id="pw-attacker-name" class="pw-faction-name" data-style-color="attacker_color" data-if="attacker_visible">{{attacker_name}}</div>
+			<texture id="pw-defender-icon" class="pw-faction-icon" data-class-visible="defender_icon_visible" data-attr-src="defender_icon" />
+			<div id="pw-defender-name" class="pw-faction-name" data-style-color="defender_color" data-if="defender_visible">{{defender_name}}</div>
 		</div>
 		<div id="pw-teleport" class="zk-window" data-class-visible="teleport_visible">
-			<img id="pw-teleport-icon" data-class-visible="teleport_image_visible" src="LuaUI/Images/commands/Bold/drop_beacon.png" />
+			<img id="pw-teleport-icon" data-class-visible="teleport_image_visible" src="/LuaUI/Images/commands/Bold/drop_beacon.png" />
 			<div id="pw-teleport-label" data-style-color="teleport_label_color">{{teleport_label}}</div>
 			<div id="pw-progress" class="zk-progressbar" data-class-visible="progress_visible">
 				<div class="zk-progressbar-fill" data-style-width="progress_pct" />
@@ -172,7 +172,7 @@
 		<div id="pw-instructions" class="zk-window" data-class-visible="instructions_visible">
 			<div id="pw-instructions-title">{{instructions_title}}</div>
 			<div id="pw-instructions-text">{{instructions_text}}</div>
-			<button id="pw-instructions-close" class="zk-button" data-click="close_instructions()">Close</button>
+			<button id="pw-instructions-close" class="zk-button" data-event-click="close_instructions()">Close</button>
 		</div>
 	</div>
 </body>

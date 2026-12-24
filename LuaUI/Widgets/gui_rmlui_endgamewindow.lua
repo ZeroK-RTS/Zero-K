@@ -91,7 +91,7 @@ model = {
 	},
 	selected_stat = 'metal_income',
 	chart_points = {},
-	show_tab = function(tab)
+	show_tab = function(ev, tab)
 		model.tab = tab
 		if dm then dm:__SetDirty("tab") end
 		model.tab_is_awards = (tab == 'awards')
@@ -108,7 +108,7 @@ model = {
 		if dm then dm:__SetDirty("apm_visible") end
 		MarkDirty("tab", "tab_is_awards", "tab_is_stats", "tab_is_apm", "awards_visible", "stats_visible", "apm_visible")
 	end,
-	select_stat = function(key)
+	select_stat = function(ev, key)
 		model.selected_stat = key
 		if dm then dm:__SetDirty("selected_stat") end
 		for i = 1, #model.stat_options do

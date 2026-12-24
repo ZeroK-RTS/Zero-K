@@ -54,7 +54,7 @@ model = {
 	speed_fill = '0%',
 	speed_color = 'rgba(229,38,51,191)',
 	target_fill = '0%',
-	click_speed = function(i)
+	click_speed = function(ev, i)
 		snapButton(i)
 		model.target_fill = '0%'
 		if dm then dm:__SetDirty("target_fill") end

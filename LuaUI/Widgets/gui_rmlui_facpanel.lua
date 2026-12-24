@@ -106,7 +106,7 @@ local model
 model = {
 	facpanel_title = '',
 	rows = {},
-	click_fac = function(i)
+	click_fac = function(ev, i)
 		local facInfo = facs[i]
 		if not facInfo then
 			return
@@ -128,13 +128,13 @@ model = {
 		waypointMode = 2 -- greedy mode
 		waypointFac  = i
 	end,
-	click_build = function(i, j)
+	click_build = function(ev, i, j)
 		ClickBuild(i, j, false)
 	end,
-	click_qbuild = function(i, j)
+	click_qbuild = function(ev, i, j)
 		ClickBuild(i, j, true)
 	end,
-	click_clear = function(i)
+	click_clear = function(ev, i)
 		local facInfo = facs[i]
 		if not facInfo then
 			return

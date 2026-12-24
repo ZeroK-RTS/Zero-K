@@ -34,7 +34,7 @@
 			.line .flag {
 				width: 14dp;
 				margin-right: 4dp;
-				background-color: rgba(255, 255, 255, 0.8);
+				background-color: rgba(255, 255, 255, 204);
 			}
 
 			.line .text {
@@ -47,7 +47,7 @@
 				bottom: 60dp;
 				width: 480dp;
 				height: 300dp;
-				background-color: rgba(0, 0, 0, 0.5);
+				background-color: rgba(0, 0, 0, 128);
 				border-radius: 4dp;
 				padding: 4dp;
 				overflow-y: auto;
@@ -63,7 +63,7 @@
 				top: 60dp;
 				width: 480dp;
 				height: 200dp;
-				background-color: rgba(0, 0, 0, 0.6);
+				background-color: rgba(0, 0, 0, 153);
 				border-radius: 4dp;
 				padding: 4dp;
 				overflow-y: auto;
@@ -77,7 +77,7 @@
 				<div class="line"
 					data-for="l: backchat_lines"
 					data-class-pointline="l.ispoint"
-					data-click="lineClick(l.id)">
+					data-event-click="lineClick(l.id)">
 					<span class="name" data-style-color="l.name_color">{{l.name}}</span>
 					<span class="flag" data-visible="l.ispoint"></span>
 					<span class="text" data-style-color="l.text_color">{{l.text}}</span>
@@ -89,7 +89,7 @@
 					data-for="l: chat_lines"
 					data-style-opacity="l.opacity"
 					data-class-pointline="l.ispoint"
-					data-click="lineClick(l.id)">
+					data-event-click="lineClick(l.id)">
 					<span class="name" data-style-color="l.name_color">{{l.name}}</span>
 					<span class="flag" data-visible="l.ispoint"></span>
 					<span class="text" data-style-color="l.text_color">{{l.text}}</span>

@@ -74,7 +74,7 @@ model = {
 	tooltip_x = '0px',
 	tooltip_y = '0px',
 
-	select_group = function(defID)
+	select_group = function(ev, defID)
 		local units = model.buttons
 		for i = 1, #units do
 			if units[i].defID == defID and units[i].unitList then

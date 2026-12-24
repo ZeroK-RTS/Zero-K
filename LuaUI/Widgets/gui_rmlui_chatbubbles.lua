@@ -50,7 +50,7 @@ local bubbles_points = {}
 
 local model = {
   bubbles = {},
-  clicked = function(id)
+  clicked = function(ev, id)
     local p = bubbles_points[id]
     if p then
       SetCameraTarget(p.x, p.y, p.z, 1)
