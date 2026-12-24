@@ -865,7 +865,7 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	scrollpanel: 612px 332px 64px 32px;
 	scrollpanel-inner: 626px 346px 36px 4px;
 	scrollpanel-border: 852px 444px 8px 8px;
-	scrollpanel-border-inner: 854px 446px 4px 4px;
+	scrollpanel-border-inner: 855px 447px 2px 2px;
 	scrollbar: 740px 444px 11px 11px;
 	scrollbar-inner: 745px 449px 1px 1px;
 	scrollbar-knob: 476px 444px 11px 14px;
