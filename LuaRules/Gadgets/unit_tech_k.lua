@@ -587,10 +587,9 @@ function gadget:UnitCreatedByMechanic(unitID, parentID, mechanic, extraData)
 end
 
 function gadget:UnitCreated(unitID, unitDefID, teamID, builderID)
-	if builderID and Spring.GetUnitCurrentCommand(builderID) == CMD.RESURRECT then
-		return
-	end
-	if builderID and (unitLevel[builderID] or 1) > 1 then
+	-- A builder that guards a resurrecting one has no resurrect command, so check what it is working on.
+	local resurrected = builderID and Spring.GetUnitWorkerTask(builderID) == CMD.RESURRECT
+	if builderID and not resurrected and (unitLevel[builderID] or 1) > 1 then
 		SetUnitTechLevel(unitID, unitLevel[builderID])
 	end
 	if IsTechBuilder(unitID, unitDefID) then
