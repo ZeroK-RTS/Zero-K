@@ -91,14 +91,7 @@ local function KeepSpaces(spaces)
 	return NO_BREAK_SPACE:rep(#spaces - 1) .. " "
 end
 
-local function PieceOfTextBox(piece, isFirst, isLast)
-	piece = piece:gsub("\n+", "\n")
-	if isFirst then
-		piece = piece:gsub("^\n", "")
-	end
-	if isLast then
-		piece = piece:gsub("\n$", "")
-	end
+local function SpacesOfTextBox(piece, isFirst)
 	if piece:find("^ +$") then
 		return piece
 	end
@@ -109,18 +102,44 @@ local function PieceOfTextBox(piece, isFirst, isLast)
 	return piece
 end
 
+-- A colour code can contain the byte of a line break.
+local function RemoveEmptyLines(text)
+	local lines, lineStart, pos, hasText = {}, 1, 1, false
+	while true do
+		local code = text:find("[\255\008\n]", pos)
+		hasText = hasText or (code or #text + 1) > pos
+		local byte = code and text:byte(code)
+		if byte == 255 then
+			pos = code + 4
+		elseif byte == 8 then
+			pos = code + 1
+		else
+			if hasText then
+				lines[#lines + 1] = text:sub(lineStart, (code or 0) - 1)
+			end
+			if not code then
+				return table.concat(lines, "\n")
+			end
+			lineStart, pos, hasText = code + 1, code + 1, false
+		end
+	end
+end
+
 -- Turns text with engine colour codes (\255rgb, \008) and line breaks into RML.
 -- With lineByLine a colour ends at the end of its line, as in Chili's TextBox. In a
 -- Label it goes on. A TextBox also leaves out empty lines and shows every space.
 -- whiteSpace is that of the element, if it is known.
 function RmlWindow.ToRml(text, lineByLine, whiteSpace)
 	text = tostring(text)
+	if lineByLine then
+		text = RemoveEmptyLines(text)
+	end
 	local out, color, pos = {}, nil, 1
 	while true do
 		local code = text:find((lineByLine and color) and "[\255\008\n]" or "[\255\008]", pos)
 		local piece = text:sub(pos, (code or 0) - 1)
 		if lineByLine then
-			piece = PieceOfTextBox(piece, pos == 1, not code)
+			piece = SpacesOfTextBox(piece, pos == 1)
 		end
 		if piece ~= "" then
 			out[#out + 1] = PieceToRml(piece, color, whiteSpace, #out == 0)
