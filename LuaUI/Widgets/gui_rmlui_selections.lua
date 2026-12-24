@@ -128,7 +128,7 @@ local function UpdateSelectionWindow()
 			defID = defID,
 			name = (ud and ud.humanName) or '?',
 			count = grouped.counts[defID],
-			icon = ud and ('LuaUI/Images/' .. (ud.name or '') .. '.png') or '',
+			icon = '#' .. defID,
 			health_color = core.GetHealthColor((hp or 0) / (maxHp or 1)),
 			unitList = unitList,
 		}
@@ -210,7 +210,8 @@ local function UpdateTooltip()
 
 	model.tooltip_visible = true
 	model.tooltip_x = math.floor(mx) .. "px"
-	model.tooltip_y = math.floor(my) .. "px"
+	local _, viewSizeY = Spring.GetViewSizes()
+	model.tooltip_y = math.floor(viewSizeY - my) .. "px"
 	model.single_name = ud.humanName or ud.name or '?'
 	model.single_health_text = math.floor(hp or 0) .. " / " .. math.floor(maxHp or 0)
 	model.single_health_color = core.GetHealthColor((hp or 0) / (maxHp and maxHp ~= 0 and maxHp or 1))
