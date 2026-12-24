@@ -89,6 +89,13 @@ local function ReplaceAtStart(oldName, newName)
 	widgetHandler:SaveOrderList()
 end
 
+local function ForgetSwapAtStart(oldName, newName)
+	for _, name in ipairs({oldName, newName}) do
+		waitForStart[name] = nil
+		widgetHandler.orderAtNextStart[name] = nil
+	end
+end
+
 local function Replace(oldName, newName)
 	local known, oldKnown = widgetHandler.knownWidgets[newName], widgetHandler.knownWidgets[oldName]
 	if not (known and IsTurnedOn(oldName)) then -- a panel the player has turned off stays off
@@ -99,7 +106,7 @@ local function Replace(oldName, newName)
 		ReplaceAtStart(oldName, newName)
 		return
 	end
-	widgetHandler.orderAtNextStart[oldName], widgetHandler.orderAtNextStart[newName] = nil, nil
+	ForgetSwapAtStart(oldName, newName)
 	TurnOff(oldName)
 	-- They share options and hotkeys, which went with the old one. If both were on, the new one adds them again.
 	TurnOff(newName)
@@ -112,8 +119,10 @@ end
 
 local function RestoreFailedPorts()
 	for chiliName, rmlName in pairs(finishedPorts) do
-		if IsTurnedOn(rmlName) and HasFailed(rmlName) then
+		local shouldRun = (IsTurnedOn(rmlName) and not waitForStart[rmlName]) or waitForStart[chiliName]
+		if shouldRun and HasFailed(rmlName) then
 			Spring.Log(widget:GetInfo().name, LOG.ERROR, rmlName .. " stopped, going back to " .. chiliName)
+			ForgetSwapAtStart(chiliName, rmlName)
 			TurnOff(rmlName)
 			TurnOff(chiliName)
 			TurnOn(chiliName)

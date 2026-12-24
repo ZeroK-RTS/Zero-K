@@ -1217,7 +1217,19 @@ function widgetHandler:EnableWidget(name)
 end
 
 
+-- A widget that the player turns off is not started by a waiting swap with its RmlUi version.
+function widgetHandler:CancelStartOfPair(name)
+	for original, port in pairs(finishedRmlUiPorts) do
+		if (name == original or name == port) and self.orderAtNextStart[port] then
+			self.orderAtNextStart[original] = 0
+			self.orderAtNextStart[port] = 0
+		end
+	end
+end
+
+
 function widgetHandler:DisableWidget(name)
+	self:CancelStartOfPair(name)
 	local ki = self.knownWidgets[name]
 	if (not ki) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, "DisableWidget(), could not find widget: " .. tostring(name))
@@ -1247,6 +1259,7 @@ function widgetHandler:ToggleWidget(name)
 		return self:EnableWidget(name)
 	else
 		-- the widget is not active, but enabled; disable it
+		self:CancelStartOfPair(name)
 		self.orderList[name] = 0
 		self:SaveOrderList()
 	end
