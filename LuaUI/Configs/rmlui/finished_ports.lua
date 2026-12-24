@@ -5,6 +5,7 @@ local ports = {
 	["Chili Vote Display"] = "RmlUi Vote Display",
 	["Chili Chicken Panel"] = "RmlUi Chicken Panel",
 	["Chili Nuke Warning"] = "RmlUi Nuke Warning",
+	["Chili Rejoining Progress Bar"] = "RmlUi Rejoining Progress Bar",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.
