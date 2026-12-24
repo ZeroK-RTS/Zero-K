@@ -50,45 +50,58 @@ end
 
 local Escape = RmlWindow.Escape
 
+-- For the white-space of an element, the one with which it also breaks lines at "\n".
+local LINE_BREAK_STYLE = {normal = "pre-line", nowrap = "pre", ["pre-line"] = "pre-line", ["pre-wrap"] = "pre-wrap", pre = "pre"}
+
+-- RmlUi draws every line after a <br/> on its own, which costs as much as another text, but
+-- all lines of one piece of text at once.
+local function PieceToRml(piece, color, whiteSpace, isFirst)
+	if piece:find("^ +$") then -- RmlUi drops a piece that is only spaces
+		piece = ("&nbsp;"):rep(#piece)
+	else
+		local lineBreakStyle = LINE_BREAK_STYLE[whiteSpace]
+		if whiteSpace == "nowrap" and (piece:find("  ") or (isFirst and piece:find("^ "))) then
+			lineBreakStyle = nil -- "pre" would show these spaces
+		end
+		local count = 0
+		if lineBreakStyle then
+			piece, count = piece:gsub("(%S)\n%f[^%s%z]", "%1\001")
+		end
+		piece = Escape(piece):gsub("\001", "\n")
+		if count > 0 then
+			color = (color or "") .. "white-space: " .. lineBreakStyle .. ";"
+		end
+	end
+	return color and ('<span style="' .. color .. '">' .. piece .. "</span>") or piece
+end
+
 -- Turns text with engine colour codes (\255rgb, \008) and line breaks into RML.
 -- With lineByLine a colour ends at the end of its line, as in Chili's TextBox. In a
--- Label it goes on.
-function RmlWindow.ToRml(text, lineByLine)
+-- Label it goes on. whiteSpace is that of the element, if it is known.
+function RmlWindow.ToRml(text, lineByLine, whiteSpace)
 	text = tostring(text)
-	if lineByLine and text:find("\n") then
-		local lines = {}
-		for line in (text .. "\n"):gmatch("(.-)\n") do
-			lines[#lines + 1] = RmlWindow.ToRml(line)
-		end
-		return table.concat(lines, "<br/>")
-	end
-	local out, open, pos = {}, false, 1
+	local out, color, pos = {}, nil, 1
 	while true do
-		local code = text:find("[\255\008]", pos)
+		local code = text:find((lineByLine and color) and "[\255\008\n]" or "[\255\008]", pos)
 		local piece = text:sub(pos, (code or 0) - 1)
-		-- RmlUi drops a piece that is only spaces.
-		out[#out + 1] = piece:find("^ +$") and ("&nbsp;"):rep(#piece) or Escape(piece)
+		if piece ~= "" then
+			out[#out + 1] = PieceToRml(piece, color, whiteSpace, #out == 0)
+		end
 		if not code then
 			break
 		end
-		if open then
-			out[#out + 1] = "</span>"
-			open = false
-		end
+		color = nil
+		pos = code + 1
 		if text:byte(code) == 255 then
 			local r, g, b = text:byte(code + 1, code + 3)
 			if not b then
 				break
 			end
-			out[#out + 1] = ('<span style="color: rgb(%d, %d, %d);">'):format(r, g, b)
-			open = true
+			color = ("color: rgb(%d, %d, %d);"):format(r, g, b)
 			pos = code + 4
-		else
-			pos = code + 1
+		elseif text:byte(code) == 10 then
+			pos = code -- the line break belongs to the text after the colour
 		end
-	end
-	if open then
-		out[#out + 1] = "</span>"
 	end
 	return table.concat(out)
 end
@@ -127,12 +140,14 @@ end
 -- which makes half transparent pixels glow. So <texture> elements get a corrected
 -- copy, shared by all widgets.
 
-local function DrawCorrected(file)
+local function DrawCorrected(files)
 	gl.Clear(GL.COLOR_BUFFER_BIT, 0, 0, 0, 0)
 	gl.Color(1, 1, 1, 1)
-	gl.BlendFuncSeparate(GL.SRC_ALPHA, GL.ZERO, GL.ONE, GL.ZERO)
-	gl.Texture(file)
-	gl.TexRect(-1, -1, 1, 1, 0, 0, 1, 1)
+	gl.BlendFuncSeparate(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA, GL.ONE, GL.ONE_MINUS_SRC_ALPHA)
+	for i = 1, #files do
+		gl.Texture(files[i])
+		gl.TexRect(-1, -1, 1, 1, 0, 0, 1, 1)
+	end
 	gl.Texture(false)
 	gl.BlendFunc(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
 end
@@ -143,23 +158,30 @@ local function DrawPendingImages()
 		return
 	end
 	gl.Blending(true)
-	for file, texture in pairs(images.pending) do
-		gl.RenderToTexture(texture, DrawCorrected, file)
+	for texture, files in pairs(images.pending) do
+		gl.RenderToTexture(texture, DrawCorrected, files)
 		gl.GenerateMipmap(texture)
 	end
 	images.pending = {}
 end
 
--- Returns the src of a <texture> element for an image file or "#unitDefID".
-function RmlWindow.GetImage(file)
+-- Returns the src of a <texture> element for an image file or "#unitDefID", with the
+-- image backFile behind it if there is one.
+function RmlWindow.GetImage(file, backFile)
 	WG.RmlImages = WG.RmlImages or {textures = {}, pending = {}}
 	local images = WG.RmlImages
-	local texture = images.textures[file]
+	local key = backFile and (backFile .. "\n" .. file) or file
+	local texture = images.textures[key]
 	if texture then
 		return texture
 	end
-	local info = gl.TextureInfo(file)
-	texture = info and info.xsize > 0 and gl.CreateTexture(info.xsize, info.ysize, {
+	local files = {backFile or file, backFile and file}
+	local width, height = 0, 0
+	for i = 1, #files do
+		local info = gl.TextureInfo(files[i])
+		width, height = max(width, info and info.xsize or 0), max(height, info and info.ysize or 0)
+	end
+	texture = width > 0 and gl.CreateTexture(width, height, {
 		min_filter = GL.LINEAR_MIPMAP_LINEAR,
 		mag_filter = GL.LINEAR,
 		wrap_s = GL.CLAMP_TO_EDGE,
@@ -170,8 +192,8 @@ function RmlWindow.GetImage(file)
 		Spring.Log(LOG_SECTION, LOG.ERROR, "Could not load image " .. file)
 		return file
 	end
-	images.textures[file] = texture
-	images.pending[file] = texture
+	images.textures[key] = texture
+	images.pending[texture] = files
 	return texture
 end
 
@@ -190,9 +212,6 @@ end
 -- again. The layout runs after Update, so it takes until the next one.
 function RmlWindow:_RefreshImages()
 	local all = self.staleImages
-	if not (all or self.checkImages) then
-		return
-	end
 	self.staleImages = all and all > 1 and all - 1 or nil
 	self.checkImages = self.checkImages and self.checkImages > 1 and self.checkImages - 1 or nil
 	local textures = self.document:GetElementsByTagName("texture")
@@ -343,8 +362,11 @@ end
 -- Whether the mouse is over a part that lets clicks through, and not over another document.
 function RmlWindow:_FindPassedElement()
 	self.passedElement = nil
+	if not self:_IsMouseInside() then
+		return false
+	end
 	local element = self.context.hover_element
-	if (element and element.owner_document) or not self:_IsMouseInside() then
+	if element and element.owner_document then
 		return false
 	end
 	local mx, my = spGetMouseState()
@@ -924,16 +946,26 @@ function RmlWindow:_Changed(id, key, value)
 	return true
 end
 
+local function IsTransparent(color)
+	return color == "transparent" or color:find("^rgba%(.*, 0%)$") ~= nil
+end
+
 -- text may contain colour codes and line breaks.
 function RmlWindow:SetText(id, text, lineByLine)
 	if self:_Changed(id, "#text", text) then
-		self:GetElement(id).inner_rml = RmlWindow.ToRml(text, lineByLine)
+		local element = self:GetElement(id)
+		element.inner_rml = RmlWindow.ToRml(text, lineByLine, element.style["white-space"])
 	end
 end
 
 function RmlWindow:SetStyle(id, property, value)
 	if self:_Changed(id, property, value) then
-		self:GetElement(id).style[property] = tostring(value)
+		local style = self:GetElement(id).style
+		style[property] = tostring(value)
+		if property == "image-color" then
+			-- RmlUi also draws what is fully transparent.
+			style.decorator = IsTransparent(value) and "none" or nil
+		end
 	end
 end
 
@@ -950,12 +982,13 @@ function RmlWindow:SetAttribute(id, attribute, value)
 	end
 end
 
--- file is an image file or "#unitDefID"; nil shows nothing.
-function RmlWindow:SetImage(id, file)
-	if self:_Changed(id, "#image", file or "") then
+-- file is an image file or "#unitDefID"; nil shows nothing. backFile is drawn behind it, for
+-- example the frame of a unit picture. That is cheaper than an element of its own.
+function RmlWindow:SetImage(id, file, backFile)
+	if self:_Changed(id, "#image", file and (file .. "\n" .. (backFile or "")) or "") then
 		local element = self:GetElement(id)
 		if file then
-			element:SetAttribute("src", RmlWindow.GetImage(file))
+			element:SetAttribute("src", RmlWindow.GetImage(file, backFile))
 		end
 		element.style.display = file and "block" or "none"
 	end
@@ -1167,7 +1200,9 @@ function RmlWindow:_UpdateHeldButton()
 end
 
 function RmlWindow:_Update(dt)
-	self:_UpdateHeldButton()
+	if self.heldButton or self.afterRelease then
+		self:_UpdateHeldButton()
+	end
 	local guiHidden = spIsGUIHidden()
 	if guiHidden ~= self.guiHidden then
 		self.guiHidden = guiHidden
@@ -1179,7 +1214,9 @@ function RmlWindow:_Update(dt)
 	self:_UpdateTweak(IsTweakMode(self.widget))
 	self:_UpdateMouseCatch()
 	self:_UpdateAutoSize()
-	self:_RefreshImages()
+	if self.staleImages or self.checkImages then
+		self:_RefreshImages()
+	end
 	if self.wantBlur or (IsInCutscene() and self:_IsOwnElement(self.context.focus_element)) or (self.wantUnfocus and not self.textFocus and not IsListOpen(self.context.focus_element)) then
 		self:ReleaseFocus()
 	end
