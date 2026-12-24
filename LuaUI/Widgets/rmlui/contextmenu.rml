@@ -1,0 +1,30 @@
+<rml>
+	<head>
+		<style>
+			#contextmenu {
+				position: absolute;
+				right: 4dp;
+				bottom: 60dp;
+				width: 220dp;
+				background-color: rgba(0, 0, 0, 0.65);
+				border-radius: 4dp;
+				padding: 6dp;
+			}
+			.cm-row { display: flex; flex-direction: row; }
+			.cm-name { flex: 1; font-size: 13dp; }
+			.cm-stat { flex: 1; font-size: 11dp; }
+			.cm-label { width: 70dp; }
+		</style>
+	</head>
+	<body>
+		<div data-model="zk_contextmenu">
+			<div id="contextmenu" data-visible="visible">
+				<div class="cm-name">{{name}}</div>
+				<div class="cm-row"><div class="cm-label">Health:</div><div class="cm-stat">{{health}}</div></div>
+				<div class="cm-row"><div class="cm-label">Cost:</div><div class="cm-stat">{{cost}}</div></div>
+				<div class="cm-row"><div class="cm-label">Mass:</div><div class="cm-stat">{{mass}}</div></div>
+				<div class="cm-row"><div class="cm-label">Speed:</div><div class="cm-stat">{{speed}}</div></div>
+			</div>
+		</div>
+	</body>
+</rml>

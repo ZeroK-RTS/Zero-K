@@ -1,0 +1,20 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#space-waster {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			bottom: 0dp;
+			height: 50dp;
+			background-color: rgba(255, 255, 255, 204);
+			pointer-events: none;
+		}
+	</style>
+</head>
+<body>
+	<div id="space-waster" />
+</body>
+</rml>

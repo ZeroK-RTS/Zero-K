@@ -1,0 +1,60 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#nubtron {
+			position: absolute;
+			left: 30dp;
+			bottom: 36%;
+			width: 550dp;
+			padding: 8dp;
+			background-color: rgba(10, 14, 20, 0.88);
+			border-radius: 4dp;
+			display: flex;
+			flex-direction: row;
+		}
+
+		#nubtron img {
+			width: 80dp;
+			height: 80dp;
+		}
+
+		.nubtron-body {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			padding-left: 8dp;
+		}
+
+		.nubtron-title {
+			font-size: 15dp;
+			font-weight: bold;
+		}
+
+		.nubtron-blurb {
+			font-size: 12dp;
+			flex: 1;
+		}
+
+		.nubtron-tip {
+			font-size: 11dp;
+			color: rgba(255, 255, 160, 0.9);
+		}
+	</style>
+</head>
+<body>
+	<div id="nubtron" data-model="zk_nubtron">
+		<img src="{{portrait}}"/>
+		<div class="nubtron-body">
+			<div class="nubtron-title">{{title_text}}</div>
+			<div class="nubtron-blurb">{{blurb_text}}</div>
+			<div class="nubtron-tip">{{tip_text}}</div>
+			<div style="display: flex; flex-direction: row; justify-content: flex-end;">
+				<button data-visible="want_click" data-click="next()">Next</button>
+				<button data-click="close()">X</button>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

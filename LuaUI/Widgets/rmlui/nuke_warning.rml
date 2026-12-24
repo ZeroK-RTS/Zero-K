@@ -1,0 +1,37 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#nuke-window {
+			left: 0dp;
+			right: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			background-color: rgba(0, 0, 0, 0);
+			border: 0dp;
+			padding: 0dp;
+			pointer-events: none;
+		}
+
+		#nuke-text {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			text-align: center;
+			pointer-events: none;
+		}
+
+	</style>
+</head>
+<body>
+	<div id="nuke-window" class="zk-window" data-model="zk_nuke_warning">
+		<div id="nuke-text"
+			data-style-top="top"
+			data-style-transform="translate"
+			data-style-font-size="font_size"
+			data-style-color="color"
+			data-style-text-shadow="text_shadow">{{caption}}</div>
+	</div>
+</body>
+</rml>

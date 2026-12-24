@@ -1,0 +1,86 @@
+/* Base Zero-K theme for RmlUi documents. Alpha values are 0-255. */
+
+body {
+	font-family: "FreeSansBold";
+	font-size: 14dp;
+	color: rgba(235, 240, 245, 255);
+	background-color: rgba(0, 0, 0, 0);
+	margin: 0dp;
+}
+
+.zk-window {
+	position: absolute;
+	background-color: rgba(12, 16, 20, 210);
+	border: 1dp rgba(100, 160, 200, 80);
+	border-radius: 4dp;
+	padding: 8dp;
+	pointer-events: auto;
+}
+
+.zk-title {
+	font-size: 15dp;
+	text-align: center;
+	margin-bottom: 6dp;
+}
+
+.zk-button {
+	display: inline-block;
+	background-color: rgba(40, 60, 80, 220);
+	border: 1dp rgba(90, 150, 190, 160);
+	border-radius: 3dp;
+	padding: 4dp 10dp;
+	text-align: center;
+	vertical-align: middle;
+	cursor: pointer;
+	pointer-events: auto;
+	white-space: nowrap;
+}
+
+.zk-button:hover {
+	background-color: rgba(60, 90, 120, 240);
+	border-color: rgba(140, 200, 240, 220);
+}
+
+.zk-button:active {
+	background-color: rgba(30, 45, 60, 255);
+}
+
+.zk-close {
+	position: absolute;
+	top: 2dp;
+	right: 2dp;
+	width: 16dp;
+	height: 16dp;
+	padding: 0dp;
+	font-size: 12dp;
+	line-height: 14dp;
+}
+
+.zk-progressbar {
+	position: relative;
+	background-color: rgba(0, 0, 0, 140);
+	border: 1dp rgba(90, 150, 190, 100);
+	border-radius: 3dp;
+	overflow: hidden;
+	vertical-align: middle;
+}
+
+.zk-progressbar-fill {
+	position: absolute;
+	top: 0dp;
+	left: 0dp;
+	bottom: 0dp;
+	width: 0%;
+}
+
+.zk-progressbar-caption {
+	position: absolute;
+	top: 0dp;
+	left: 0dp;
+	right: 0dp;
+	bottom: 0dp;
+	text-align: center;
+	font-size: 12dp;
+	line-height: 16dp;
+	color: rgba(255, 255, 255, 255);
+}

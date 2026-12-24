@@ -1,0 +1,26 @@
+<rml>
+	<head>
+		<style>
+			#galaxy-battle {
+				position: absolute;
+				left: 50%;
+				top: 40%;
+				width: 300dp;
+				background-color: rgba(0, 0, 0, 0.7);
+				border-radius: 4dp;
+				padding: 12dp;
+				text-align: center;
+			}
+			.gb-result { font-size: 42dp; }
+			.gb-result.won { color: rgb(80, 255, 80); }
+			.gb-result.lost { color: rgb(255, 80, 80); }
+		</style>
+	</head>
+	<body>
+		<div data-model="zk_galaxy_battle">
+			<div id="galaxy-battle" data-visible="visible">
+				<div class="gb-result" data-class-won="won" data-class-lost="won == false">{{won ? 'VICTORY' : 'DEFEAT'}}</div>
+			</div>
+		</div>
+	</body>
+</rml>

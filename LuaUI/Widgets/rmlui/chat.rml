@@ -1,0 +1,56 @@
+<rml>
+	<head>
+		<style>
+			@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+			#chat-console {
+				position: absolute;
+				right: 425dp;
+				top: 0dp;
+				width: 480dp;
+				height: 220dp;
+				background-color: rgba(0, 0, 0, 0.45);
+				border-radius: 4dp;
+				padding: 4dp;
+				display: flex;
+				flex-direction: column;
+			}
+
+			.chat-lines {
+				flex: 1;
+				overflow-y: auto;
+			}
+
+			.line {
+				font-size: 13dp;
+				line-height: 17dp;
+				pointer-events: none;
+				white-space: pre-wrap;
+			}
+
+			.line.pointline {
+				pointer-events: auto;
+				background-color: rgba(255, 255, 255, 0.18);
+				cursor: pointer;
+			}
+
+			.line.highlighted {
+				font-size: 15dp;
+				font-weight: bold;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="chat-console">
+			<div class="chat-lines" data-model="zk_chat_console">
+				<div class="line"
+					data-for="msg: messages"
+					data-class-pointline="msg.ispoint"
+					data-class-highlighted="msg.highlight"
+					data-click="lineClick(msg.id)">
+					<span data-for="seg: msg.parts" data-style-color="seg.color">{{seg.text}}</span>
+				</div>
+			</div>
+		</div>
+	</body>
+</rml>

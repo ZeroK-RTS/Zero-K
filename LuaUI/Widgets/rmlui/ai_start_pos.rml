@@ -1,0 +1,72 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#ai-start-window {
+			left: 50dp;
+			top: 150dp;
+			width: 250dp;
+			height: 250dp;
+		}
+
+		#ai-start-title {
+			width: 100%;
+			height: 35dp;
+			line-height: 35dp;
+			text-align: center;
+			font-size: 17dp;
+			color: rgba(204, 204, 204, 230);
+		}
+
+		#ai-start-list {
+			position: absolute;
+			left: 8dp;
+			right: 8dp;
+			top: 36dp;
+			bottom: 8dp;
+			overflow-y: auto;
+		}
+
+		.ai-start-item {
+			width: 100%;
+			height: 48dp;
+			margin-bottom: 3dp;
+		}
+
+		.ai-start-button {
+			width: 100%;
+			height: 100%;
+			padding: 0dp;
+		}
+
+		.ai-start-text {
+			position: absolute;
+			left: 10dp;
+			right: 10dp;
+			top: 12dp;
+			bottom: 10dp;
+			font-size: 14dp;
+		}
+
+		.ai-start-sub {
+			font-size: 12dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="ai-start-window" class="zk-window" data-model="zk_ai_start">
+		<div id="ai-start-title">Set AI Start Positions</div>
+		<div id="ai-start-list">
+			<div class="ai-start-item" data-for="t, i: teams">
+				<button class="zk-button ai-start-button" data-click="select(t.teamID)">
+					<div class="ai-start-text" data-style-color="t.color">
+						{{t.name}}
+						<div class="ai-start-sub">AI: {{t.teamID}}, Ally: {{t.allyTeamID}}</div>
+					</div>
+				</button>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

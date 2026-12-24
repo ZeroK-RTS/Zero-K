@@ -1,0 +1,40 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#rejoin-window {
+			left: 2dp;
+			top: 28%;
+			width: 280dp;
+			height: 60dp;
+			padding: 6dp;
+		}
+
+		#rejoin-title {
+			width: 100%;
+			text-align: center;
+			font-size: 13dp;
+			margin-bottom: 4dp;
+		}
+
+		#rejoin-progress {
+			width: 100%;
+			height: 18dp;
+		}
+
+		#rejoin-fill {
+			background-color: rgba(230, 38, 51, 255);
+		}
+	</style>
+</head>
+<body>
+	<div id="rejoin-window" class="zk-window" data-model="zk_rejoin_progress">
+		<div id="rejoin-title">{{title}}</div>
+		<div id="rejoin-progress" class="zk-progressbar">
+			<div id="rejoin-fill" class="zk-progressbar-fill" data-style-width="bar_pct" />
+			<div class="zk-progressbar-caption">{{bar_caption}}</div>
+		</div>
+	</div>
+</body>
+</rml>

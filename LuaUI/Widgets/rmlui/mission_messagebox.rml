@@ -1,0 +1,93 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#mission-msgs {
+			width: 100%;
+			height: 100%;
+			position: absolute;
+			pointer-events: none;
+		}
+
+		.mm-persistent {
+			position: absolute;
+			left: 30%;
+			top: 30%;
+			width: 40%;
+			padding: 8dp;
+			background-color: rgba(10, 14, 20, 0.92);
+			border-radius: 4dp;
+			display: flex;
+			flex-direction: row;
+		}
+
+		.mm-persistent img {
+			width: 96dp;
+			height: 96dp;
+		}
+
+		.mm-persistent-text {
+			flex: 1;
+			font-size: 13dp;
+			padding: 4dp 8dp;
+		}
+
+		.mm-nav {
+			display: flex;
+			flex-direction: row;
+			justify-content: flex-end;
+			gap: 4dp;
+			margin-top: 4dp;
+		}
+
+		.mm-nav button {
+			font-size: 11dp;
+			padding: 2dp 8dp;
+		}
+
+		.mm-convo {
+			position: absolute;
+			left: 30%;
+			bottom: 20%;
+			width: 40%;
+			height: 96dp;
+			padding: 4dp;
+			background-color: rgba(0, 0, 0, 0.6);
+			border-radius: 4dp;
+			display: flex;
+			flex-direction: row;
+		}
+
+		.mm-convo img {
+			width: 96dp;
+			height: 96dp;
+		}
+
+		.mm-convo-text {
+			flex: 1;
+			font-size: 14dp;
+			padding: 4dp 8dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="mission-msgs" data-model="zk_mission_msgs">
+		<div class="mm-persistent" data-visible="persistent_visible">
+			<img src="{{persistent_image}}"/>
+			<div class="mm-persistent-text">{{persistent_text}}</div>
+			<div class="mm-nav">
+				<button class="zk-button" data-visible="has_prev" data-click="show_prev()">&lt;</button>
+				<span>{{msg_count}}</span>
+				<button class="zk-button" data-visible="has_next" data-click="show_next()">&gt;</button>
+				<button class="zk-button" data-click="dismiss()">X</button>
+			</div>
+		</div>
+		<div class="mm-convo" data-visible="convo_visible">
+			<img src="{{convo_image}}"/>
+			<div class="mm-convo-text">{{convo_text}}</div>
+			<button class="zk-button" data-click="convo_continue()">OK</button>
+		</div>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,27 @@
+name: RmlUi port validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install lupa
+      - name: Validate RmlUi ports
+        run: python3 tools/rmlui/validate.py
+      - name: Core unit tests
+        run: |
+          for t in tools/rmlui/test_*.py; do
+            echo "::group::$t"
+            python3 "$t"
+            echo "::endgroup::"
+          done

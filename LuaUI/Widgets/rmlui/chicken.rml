@@ -1,0 +1,70 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#chicken-window {
+			position: absolute;
+			right: 0dp;
+			top: 100dp;
+			width: 270dp;
+			height: 189dp;
+		}
+
+		#chicken-rows {
+			position: absolute;
+			left: 10dp;
+			right: 10dp;
+			top: 10dp;
+			bottom: 10dp;
+			display: flex;
+			flex-direction: column;
+		}
+
+		.chicken-row {
+			width: 100%;
+			height: 22dp;
+			line-height: 22dp;
+			font-size: 13dp;
+			white-space: nowrap;
+			overflow: hidden;
+		}
+
+		.chicken-mode {
+			height: 44dp;
+			line-height: 20dp;
+			text-align: center;
+		}
+
+		#chicken-wave {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			top: 25%;
+			text-align: center;
+			pointer-events: none;
+		}
+
+		.wave-line {
+			font-size: 28dp;
+			line-height: 34dp;
+			white-space: nowrap;
+		}
+	</style>
+</head>
+<body>
+	<div id="chicken-window" class="zk-window" data-model="zk_chicken_panel">
+		<div id="chicken-rows">
+			<div class="chicken-row" data-style-color="anger_color">{{anger_text}}</div>
+			<div class="chicken-row">{{chickens_text}}</div>
+			<div class="chicken-row">{{burrows_text}}</div>
+			<div class="chicken-row" data-style-color="aggro_color">{{aggro_text}}</div>
+			<div class="chicken-row">{{tech_text}}</div>
+			<div class="chicken-row chicken-mode" data-style-color="mode_color">{{mode_text}}</div>
+		</div>
+		<div id="chicken-wave" data-visible="wave_active">
+			<div class="wave-line" data-style-color="w.color" data-for="w, i: wave_lines">{{w.text}}</div>
+		</div>
+	</div>
+</body>
+</rml>

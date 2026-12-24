@@ -1,0 +1,31 @@
+<rml>
+	<head>
+		<style>
+			#core-selector {
+				position: absolute;
+				right: 4dp;
+				bottom: 60dp;
+				width: 240dp;
+				background-color: rgba(0, 0, 0, 0.55);
+				border-radius: 4dp;
+				padding: 4dp;
+			}
+			.cs-button {
+				display: inline-flex;
+				width: 40dp;
+				height: 40dp;
+				background-color: rgba(255, 255, 255, 0.25);
+				border-radius: 3dp;
+				align-items: center;
+				justify-content: center;
+				font-size: 10dp;
+				cursor: pointer;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="core-selector" data-model="zk_core_selector">
+			<div class="cs-button" data-for="b: buttons" data-click="selectUnit(b.index)">{{b.name}}</div>
+		</div>
+	</body>
+</rml>

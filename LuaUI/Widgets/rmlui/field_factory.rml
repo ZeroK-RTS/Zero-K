@@ -1,0 +1,90 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#ff-window {
+			display: none;
+			position: absolute;
+			width: 380dp;
+			height: 148dp;
+			padding: 14dp 14dp 10dp 14dp;
+		}
+
+		#ff-window.visible {
+			display: block;
+		}
+
+		#ff-window.with-warning {
+			height: 172dp;
+		}
+
+		.ff-button {
+			position: absolute;
+			width: 16.7%;
+			height: 50%;
+			background-color: rgba(40, 40, 40, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+		}
+
+		.ff-button:hover {
+			background-color: rgba(70, 70, 70, 0.85);
+		}
+
+		.ff-button img {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			right: 1dp;
+			bottom: 1dp;
+			width: 100%;
+			height: 100%;
+		}
+
+		.ff-button .ff-cancel {
+			position: absolute;
+			left: 7%;
+			right: 7%;
+			top: 10%;
+			bottom: 10%;
+			width: 86%;
+			height: 80%;
+		}
+
+		.ff-button .ff-cost {
+			position: absolute;
+			left: 10%;
+			right: 0dp;
+			bottom: 10%;
+			height: 12dp;
+			font-size: 12dp;
+		}
+
+		#ff-warning {
+			display: none;
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			bottom: 0dp;
+			height: 24dp;
+			text-align: center;
+			font-size: 16dp;
+		}
+
+		#ff-warning.visible {
+			display: block;
+		}
+	</style>
+</head>
+<body>
+	<div id="ff-window" class="zk-window" data-model="zk_field_factory" data-class-visible="visible" data-class-with-warning="has_warning" data-style-left="x" data-style-top="y">
+		<div class="ff-button" data-for="b, i: buttons" data-style-left="b.x" data-style-top="b.y" data-click="click_button(i)" title="{{b.tooltip}}">
+			<img data-class-visible="b.img_visible" src="{{b.img}}" />
+			<img class="ff-cancel" data-class-visible="b.is_cancel" src="LuaUI/Images/commands/Bold/cancel.png" />
+			<div class="ff-cost">{{b.cost}}</div>
+		</div>
+		<div id="ff-warning" data-class-visible="has_warning">{{warning_text}}</div>
+	</div>
+</body>
+</rml>

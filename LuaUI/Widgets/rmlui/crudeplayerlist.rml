@@ -1,0 +1,47 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#crude-playerlist {
+			position: absolute;
+			right: 4dp;
+			top: 60dp;
+			width: 240dp;
+			padding: 4dp;
+			background-color: rgba(0, 0, 0, 0.55);
+			border-radius: 4dp;
+		}
+
+		.pl-row {
+			display: flex;
+			flex-direction: row;
+			height: 18dp;
+			line-height: 18dp;
+			font-size: 12dp;
+			white-space: nowrap;
+			overflow: hidden;
+		}
+
+		.pl-ally {
+			width: 20dp;
+			text-align: center;
+		}
+
+		.pl-name {
+			flex: 1;
+			overflow: hidden;
+		}
+	</style>
+</head>
+<body>
+	<div id="crude-playerlist" data-model="zk_crude_playerlist">
+		<div class="pl-row" data-for="e: entries">
+			<div class="pl-ally" data-style-color="e.color">{{e.allyteam_num}}</div>
+			<div class="pl-name" data-style-color="e.color">{{e.name}}</div>
+			<div class="pl-ping" data-style-background-color="e.ping_color"></div>
+			<div class="pl-cpu" data-style-background-color="e.cpu_color"></div>
+		</div>
+	</div>
+</body>
+</rml>

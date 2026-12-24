@@ -1,0 +1,106 @@
+<rml>
+	<head>
+		<style>
+			@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+			#pro-chat {
+				position: absolute;
+				left: 0dp;
+				bottom: 60dp;
+				width: 480dp;
+				display: block;
+			}
+
+			.line {
+				display: flex;
+				flex-direction: row;
+				font-size: 13dp;
+				line-height: 17dp;
+				pointer-events: none;
+			}
+
+			.line.pointline {
+				pointer-events: auto;
+				cursor: pointer;
+			}
+
+			.line .name {
+				width: 120dp;
+				text-align: right;
+				margin-right: 10dp;
+				overflow: hidden;
+			}
+
+			.line .flag {
+				width: 14dp;
+				margin-right: 4dp;
+				background-color: rgba(255, 255, 255, 0.8);
+			}
+
+			.line .text {
+				flex: 1;
+			}
+
+			#backchat {
+				position: absolute;
+				left: 0dp;
+				bottom: 60dp;
+				width: 480dp;
+				height: 300dp;
+				background-color: rgba(0, 0, 0, 0.5);
+				border-radius: 4dp;
+				padding: 4dp;
+				overflow-y: auto;
+			}
+
+			#backchat .line .text {
+				color: rgba(255, 255, 255, 255);
+			}
+
+			#debug-console {
+				position: absolute;
+				left: 0dp;
+				top: 60dp;
+				width: 480dp;
+				height: 200dp;
+				background-color: rgba(0, 0, 0, 0.6);
+				border-radius: 4dp;
+				padding: 4dp;
+				overflow-y: auto;
+				font-size: 12dp;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="pro-chat" data-model="zk_pro_console">
+			<div id="backchat" data-visible="backlog_shown">
+				<div class="line"
+					data-for="l: backchat_lines"
+					data-class-pointline="l.ispoint"
+					data-click="lineClick(l.id)">
+					<span class="name" data-style-color="l.name_color">{{l.name}}</span>
+					<span class="flag" data-visible="l.ispoint"></span>
+					<span class="text" data-style-color="l.text_color">{{l.text}}</span>
+				</div>
+			</div>
+
+			<div id="chat" data-visible="backlog_shown == false">
+				<div class="line"
+					data-for="l: chat_lines"
+					data-style-opacity="l.opacity"
+					data-class-pointline="l.ispoint"
+					data-click="lineClick(l.id)">
+					<span class="name" data-style-color="l.name_color">{{l.name}}</span>
+					<span class="flag" data-visible="l.ispoint"></span>
+					<span class="text" data-style-color="l.text_color">{{l.text}}</span>
+				</div>
+			</div>
+
+			<div id="debug-console" data-visible="console_enabled">
+				<div class="line" data-for="l: console_lines">
+					<span class="text" data-style-color="l.text_color">{{l.text}}</span>
+				</div>
+			</div>
+		</div>
+	</body>
+</rml>

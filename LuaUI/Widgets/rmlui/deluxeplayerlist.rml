@@ -1,0 +1,42 @@
+<rml>
+	<head>
+		<style>
+			@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+			#dpl {
+				position: absolute;
+				right: 4dp;
+				top: 60dp;
+				width: 280dp;
+				background-color: rgba(0, 0, 0, 0.55);
+				border-radius: 4dp;
+				padding: 4dp;
+			}
+
+			.dpl-row {
+				display: flex;
+				flex-direction: row;
+				height: 18dp;
+				line-height: 18dp;
+				font-size: 12dp;
+				white-space: nowrap;
+				overflow: hidden;
+			}
+
+			.dpl-status { width: 24dp; text-align: center; }
+			.dpl-name { flex: 1; overflow: hidden; }
+			.dpl-ping { width: 40dp; text-align: right; }
+			.dpl-cpu { width: 40dp; text-align: right; }
+		</style>
+	</head>
+	<body>
+		<div id="dpl" data-model="zk_deluxe_playerlist">
+			<div class="dpl-row" data-for="e: entries">
+				<div class="dpl-status">{{e.status}}</div>
+				<div class="dpl-name" data-style-color="e.teamcolor">{{e.name}}</div>
+				<div class="dpl-ping">{{e.ping}}ms</div>
+				<div class="dpl-cpu">{{e.cpu}}%</div>
+			</div>
+		</div>
+	</body>
+</rml>

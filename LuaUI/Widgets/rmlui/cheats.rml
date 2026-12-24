@@ -1,0 +1,41 @@
+<rml>
+<head>
+	<style>
+		#cheat-sheet {
+			position: absolute;
+			left: 50dp;
+			top: 150dp;
+			width: 250dp;
+			padding: 8dp;
+			background-color: rgba(10, 14, 20, 0.85);
+			border-radius: 4dp;
+		}
+		.cheat-row {
+			display: flex;
+			flex-direction: row;
+			height: 20dp;
+			line-height: 20dp;
+			font-size: 12dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="cheat-sheet" data-model="zk_cheats">
+		<div class="cheat-row" data-click="toggle_cheat">
+			<span>Cheat: {{cheat_checked}}</span>
+		</div>
+		<div class="cheat-row" data-click="toggle_godmode">
+			<span>God mode: {{godmode_checked}}</span>
+		</div>
+		<div class="cheat-row" data-click="toggle_nocost">
+			<span>No cost: {{nocost_checked}}</span>
+		</div>
+		<div class="cheat-row" data-click="toggle_globallos">
+			<span>Global LOS: {{globallos_checked}}</span>
+		</div>
+		<div class="cheat-row" data-click="toggle_allowfps">
+			<span>Allow FPS: {{allowfps_checked}}</span>
+		</div>
+	</div>
+</body>
+</rml>

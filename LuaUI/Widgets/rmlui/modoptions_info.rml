@@ -1,0 +1,100 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#modoptions-window {
+			position: absolute;
+			left: 50dp;
+			bottom: 200dp;
+			width: 220dp;
+			height: 180dp;
+			padding: 6dp;
+		}
+
+		#modoptions-caption {
+			width: 100%;
+			text-align: center;
+			font-size: 13dp;
+			color: rgba(255, 255, 255, 140);
+			margin-bottom: 4dp;
+		}
+
+		#modoptions-list {
+			position: absolute;
+			left: 4dp;
+			right: 4dp;
+			top: 22dp;
+			bottom: 4dp;
+			overflow-y: auto;
+		}
+
+		.modopt-item {
+			width: 100%;
+			font-size: 12dp;
+			margin-bottom: 2dp;
+		}
+
+		.modopt-value {
+			font-size: 11dp;
+			color: rgba(255, 255, 255, 140);
+		}
+
+		#modoptions-notes-window {
+			left: 50dp;
+			bottom: 400dp;
+			width: 220dp;
+			height: 180dp;
+			padding: 6dp;
+		}
+
+		#modoptions-notes-caption {
+			width: 100%;
+			text-align: center;
+			font-size: 13dp;
+			color: rgba(255, 255, 255, 140);
+			margin-bottom: 4dp;
+		}
+
+		#modoptions-notes-text {
+			position: absolute;
+			left: 4dp;
+			right: 4dp;
+			top: 22dp;
+			bottom: 4dp;
+			font-size: 12dp;
+			white-space: pre-wrap;
+		}
+
+		.window-close {
+			position: absolute;
+			top: 4dp;
+			right: 4dp;
+			width: 14dp;
+			height: 14dp;
+			padding: 0dp;
+			font-size: 11dp;
+			line-height: 12dp;
+		}
+	</style>
+</head>
+<body>
+	<div data-model="zk_modoptions_info">
+		<div id="modoptions-window" class="zk-window">
+			<div id="modoptions-caption">Active modoptions:</div>
+			<button class="zk-button window-close" tooltip="Close window" data-click="close_main()">&#215;</button>
+			<div id="modoptions-list">
+				<div class="modopt-item" data-for="o, i: options">
+					<div>{{o.name}}</div>
+					<div class="modopt-value">{{o.value}}</div>
+				</div>
+			</div>
+		</div>
+		<div id="modoptions-notes-window" class="zk-window" data-visible="has_notes">
+			<div id="modoptions-notes-caption">Modoption notes:</div>
+			<button class="zk-button window-close" tooltip="Close window" data-click="close_notes()">&#215;</button>
+			<div id="modoptions-notes-text">{{notes}}</div>
+		</div>
+	</div>
+</body>
+</rml>

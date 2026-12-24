@@ -1,0 +1,108 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#obj-toggle {
+			position: absolute;
+			right: 0dp;
+			top: 30%;
+			width: 64dp;
+			height: 64dp;
+			padding: 8dp;
+			background-color: rgba(64, 64, 64, 0.85);
+			cursor: pointer;
+		}
+
+		#obj-toggle.unread {
+			background-color: rgba(255, 255, 255, 0.85);
+		}
+
+		#obj-toggle img {
+			width: 100%;
+			height: 100%;
+		}
+
+		#obj-window {
+			display: none;
+			position: absolute;
+			left: 25%;
+			top: 30%;
+			width: 480dp;
+			height: 240dp;
+			padding: 2dp;
+		}
+
+		#obj-window.visible {
+			display: block;
+		}
+
+		#obj-close {
+			position: absolute;
+			right: 2dp;
+			top: 2dp;
+			width: 26dp;
+			height: 26dp;
+			background-color: rgba(255, 255, 255, 0);
+		}
+
+		#obj-close img {
+			width: 100%;
+			height: 100%;
+		}
+
+		#obj-list {
+			position: absolute;
+			left: 2dp;
+			top: 4dp;
+			right: 28dp;
+			bottom: 4dp;
+			overflow-y: scroll;
+			padding: 3dp;
+		}
+
+		.obj-row {
+			position: relative;
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			height: 36dp;
+			margin-bottom: 1dp;
+			background-color: rgba(40, 40, 40, 0.85);
+			cursor: pointer;
+		}
+
+		.obj-row:hover {
+			background-color: rgba(60, 60, 60, 0.85);
+		}
+
+		.obj-row img {
+			width: 30dp;
+			height: 30dp;
+			margin: 0dp 4dp;
+		}
+
+		.obj-title {
+			font-size: 16dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="obj-root" data-model="zk_mission_objectives">
+		<div id="obj-toggle" data-class-unread="unread" data-click="toggle_open()" title="Show objectives">
+			<img src="LuaUI/Images/Crystal_Clear_action_flag.png" />
+		</div>
+		<div id="obj-window" class="zk-window" data-class-visible="open">
+			<div id="obj-close" data-click="minimize()" title="Hide objectives">
+				<img src="LuaUI/Images/closex_16.png" />
+			</div>
+			<div id="obj-list">
+				<div class="obj-row" data-for="o, i: objectives" data-click="click_objective(i)" title="{{o.desc}}">
+					<img src="{{o.status_img}}" />
+					<div class="obj-title" data-style-color="o.color">{{o.title}}</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

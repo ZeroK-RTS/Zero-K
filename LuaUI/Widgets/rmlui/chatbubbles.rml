@@ -1,0 +1,67 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		body {
+			font-size: 12dp;
+		}
+
+		#bubbles {
+			position: absolute;
+			right: 0dp;
+			top: 120dp;
+			width: 260dp;
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-end;
+		}
+
+		.bubble {
+			position: relative;
+			width: 100%;
+			height: 60dp;
+			border-radius: 8dp;
+			background-color: rgba(10, 10, 10, 200);
+			border-left: 4dp rgba(255, 255, 255, 0);
+			padding: 6dp;
+			margin-bottom: 0dp;
+			pointer-events: auto;
+			transition: transform 1s linear-in-out;
+		}
+
+		.bubble.fading {
+			transform: translateX(300dp);
+		}
+
+		.bubble-avatar {
+			position: absolute;
+			left: 6dp;
+			top: 6dp;
+			width: 36dp;
+			height: 36dp;
+		}
+
+		.bubble-text {
+			position: absolute;
+			left: 48dp;
+			right: 6dp;
+			top: 6dp;
+			bottom: 6dp;
+			overflow: hidden;
+		}
+
+
+	</style>
+</head>
+<body>
+	<div id="bubbles" data-model="zk_chat_bubbles">
+		<div class="bubble" data-style-border-left-color="t.border" data-class-fading="t.fading" data-for="t, i: bubbles" data-click="clicked(t.id)">
+			<img class="bubble-avatar" data-attr-src="t.avatar" />
+			<div class="bubble-text">
+				<span data-style-color="t.name_color">{{t.name}}: </span><span>{{t.text}}</span>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

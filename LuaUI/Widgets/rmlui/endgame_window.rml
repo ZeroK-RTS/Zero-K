@@ -1,0 +1,204 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#endgame-window {
+			display: none;
+			position: absolute;
+			left: 20%;
+			right: 20%;
+			top: 16%;
+			bottom: 16%;
+			flex-direction: column;
+			padding: 0dp;
+		}
+
+		#endgame-window.visible {
+			display: flex;
+		}
+
+		#endgame-caption {
+			text-align: center;
+			font-size: 50dp;
+			margin-bottom: 8dp;
+		}
+
+		#endgame-tabs {
+			display: flex;
+			flex-direction: row;
+			justify-content: center;
+			margin-bottom: 8dp;
+		}
+
+		.endgame-tab {
+			width: 120dp;
+			height: 40dp;
+			margin: 0dp 4dp;
+			text-align: center;
+			font-size: 16dp;
+			line-height: 40dp;
+			background-color: rgba(60, 60, 60, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+		}
+
+		.endgame-tab.selected {
+			background-color: rgba(250, 122, 66, 0.85);
+		}
+
+		#endgame-content {
+			position: relative;
+			flex: 1;
+			overflow-y: scroll;
+			padding: 0dp 10dp;
+		}
+
+		.endgame-team {
+			margin-bottom: 16dp;
+		}
+
+		.endgame-team-name {
+			font-size: 16dp;
+			margin-bottom: 4dp;
+		}
+
+		.award-panel {
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			height: 50dp;
+			margin-bottom: 2dp;
+		}
+
+		.award-panel img {
+			width: 30dp;
+			height: 40dp;
+			margin-right: 5dp;
+		}
+
+		.award-panel .award-texts {
+			display: flex;
+			flex-direction: column;
+		}
+
+		.award-name {
+			font-size: 16dp;
+			color: rgba(255, 255, 0, 255);
+		}
+
+		.award-record {
+			font-size: 14dp;
+		}
+
+		.apm-row {
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			height: 30dp;
+			margin-bottom: 2dp;
+		}
+
+		.apm-row span {
+			width: 200dp;
+			font-size: 14dp;
+		}
+
+		.stat-tabs {
+			display: flex;
+			flex-direction: row;
+			flex-wrap: wrap;
+			margin-bottom: 8dp;
+		}
+
+		.stat-tab {
+			width: 130dp;
+			height: 28dp;
+			margin: 0dp 4dp 4dp 0dp;
+			text-align: center;
+			font-size: 14dp;
+			line-height: 28dp;
+			background-color: rgba(60, 60, 60, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+		}
+
+		.stat-tab.selected {
+			background-color: rgba(250, 122, 66, 0.85);
+		}
+
+		#endgame-chart {
+			position: relative;
+			width: 100%;
+			height: 200dp;
+			background-color: rgba(0, 0, 0, 0.4);
+			display: flex;
+			flex-direction: row;
+			align-items: flex-end;
+			padding: 0dp 10dp 10dp 10dp;
+		}
+
+		.chart-group {
+			display: flex;
+			flex-direction: row;
+			align-items: flex-end;
+			flex: 1;
+			height: 100%;
+			padding: 0dp 4dp;
+		}
+
+		.chart-bar {
+			width: 20dp;
+			margin: 0dp 2dp;
+			background-color: rgba(150, 150, 150, 0.85);
+		}
+
+		.chart-bar.highlight {
+			background-color: rgba(250, 122, 66, 0.9);
+		}
+	</style>
+</head>
+<body>
+	<div id="endgame-window" data-model="zk_endgame_window">
+		<div id="endgame-caption" data-style-color="caption_color">{{caption_text}}</div>
+		<div id="endgame-tabs">
+			<div class="endgame-tab" data-class-selected="tab_is_awards" data-click="show_tab('awards')">Awards</div>
+			<div class="endgame-tab" data-class-selected="tab_is_stats" data-click="show_tab('stats')">Statistics</div>
+			<div class="endgame-tab" data-class-selected="tab_is_apm" data-click="show_tab('apm')">APM</div>
+		</div>
+		<div id="endgame-content">
+			<div data-class-visible="awards_visible">
+				<div class="endgame-team" data-for="t, i: awards">
+					<div class="endgame-team-name" data-style-color="t.team_color">{{t.team_name}}</div>
+					<div class="award-panel" data-for="a, j: t.awards">
+						<img class="award-trophy" src="{{a.trophy}}" title="{{a.desc}}" />
+						<div class="award-texts">
+							<div class="award-name">{{a.name}}</div>
+							<div class="award-record">{{a.record}}</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div data-class-visible="stats_visible">
+				<div class="stat-tabs">
+					<div class="stat-tab" data-for="o, i: stat_options" data-class-selected="o.selected" data-click="select_stat(o.key)">{{o.name}}</div>
+				</div>
+				<div id="endgame-chart">
+					<div class="chart-group" data-for="p, i: chart_points">
+						<div class="chart-bar" data-for="b, j: p.bars" data-style-height="b.h" data-class-highlight="point_is_first" />
+					</div>
+				</div>
+			</div>
+			<div data-class-visible="apm_visible">
+				<div class="apm-row" data-for="t, i: apm">
+					<span data-style-color="t.team_color">{{t.team_name}}</span>
+					<span>{{t.mps}}</span>
+					<span>{{t.mcm}}</span>
+					<span>{{t.kpm}}</span>
+					<span>{{t.apm}}</span>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

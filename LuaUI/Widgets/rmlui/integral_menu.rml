@@ -1,0 +1,226 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#integralwindow {
+			display: none;
+			position: absolute;
+			left: 0dp;
+			bottom: 0dp;
+			width: 450dp;
+			height: 160dp;
+			padding: 4dp;
+			background-color: rgba(20, 30, 40, 200);
+			border: 1dp rgba(90, 150, 190, 160);
+			border-radius: 3dp;
+		}
+
+		#integralwindow.visible {
+			display: block;
+		}
+
+		.integral-tabbar {
+			position: relative;
+			width: 100%;
+			height: 22dp;
+			display: flex;
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: center;
+		}
+
+		.integral-tab {
+			height: 20dp;
+			padding: 0dp 8dp;
+			margin: 1dp 2dp;
+			background-color: rgba(30, 45, 60, 220);
+			border: 1dp rgba(90, 150, 190, 160);
+			border-radius: 3dp;
+			font-size: 14dp;
+			color: #cfd8e3;
+			cursor: pointer;
+		}
+
+		.integral-tab.integral-selected {
+			background-color: rgba(70, 120, 170, 230);
+			color: #ffffff;
+		}
+
+		.integral-body {
+			position: relative;
+			width: 100%;
+			height: 130dp;
+		}
+
+		.integral-grid {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			width: 74%;
+			height: 100%;
+			display: flex;
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: flex-start;
+		}
+
+		.integral-btn {
+			position: relative;
+			width: 56dp;
+			height: 56dp;
+			margin: 2dp;
+			background-color: rgba(30, 45, 60, 220);
+			border: 1dp rgba(90, 150, 190, 160);
+			border-radius: 3dp;
+			cursor: pointer;
+		}
+
+		.integral-btn.integral-selected {
+			background-color: rgba(250, 122, 66, 216);
+		}
+
+		.integral-btn.integral-disabled {
+			background-color: rgba(25, 25, 25, 216);
+			border-color: rgba(60, 60, 60, 160);
+		}
+
+		.integral-btn-icon {
+			position: absolute;
+			left: 2dp;
+			top: 2dp;
+			right: 2dp;
+			bottom: 14dp;
+		}
+
+		.integral-btn-hotkey {
+			position: absolute;
+			left: 3dp;
+			bottom: 1dp;
+			font-size: 12dp;
+			color: #9fd89f;
+		}
+
+		.integral-btn-queue {
+			position: absolute;
+			right: 3dp;
+			bottom: 1dp;
+			font-size: 14dp;
+			color: #ffffff;
+		}
+
+		.integral-statecol {
+			position: absolute;
+			right: 0dp;
+			top: 0dp;
+			width: 26%;
+			height: 100%;
+			display: flex;
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: flex-start;
+		}
+
+		.integral-statebtn {
+			position: relative;
+			width: 44dp;
+			height: 44dp;
+			margin: 2dp;
+			background-color: rgba(30, 45, 60, 220);
+			border: 1dp rgba(90, 150, 190, 160);
+			border-radius: 3dp;
+			cursor: pointer;
+		}
+
+		.integral-statebtn.integral-selected {
+			background-color: rgba(70, 120, 170, 230);
+		}
+
+		.integral-statebtn-icon {
+			position: absolute;
+			left: 2dp;
+			top: 2dp;
+			right: 2dp;
+			bottom: 12dp;
+		}
+
+		.integral-statebtn-name {
+			position: absolute;
+			left: 2dp;
+			bottom: 1dp;
+			font-size: 10dp;
+			color: #cfd8e3;
+		}
+
+		.integral-queue {
+			position: absolute;
+			left: 0dp;
+			bottom: 0dp;
+			width: 74%;
+			height: 40dp;
+			display: flex;
+			flex-direction: row;
+			flex-wrap: nowrap;
+			align-items: center;
+		}
+
+		.integral-queuebtn {
+			position: relative;
+			width: 56dp;
+			height: 36dp;
+			margin: 1dp;
+			background-color: rgba(30, 45, 60, 220);
+			border: 1dp rgba(90, 150, 190, 160);
+			border-radius: 3dp;
+			cursor: pointer;
+		}
+
+		.integral-btn-progress {
+			position: absolute;
+			left: 2dp;
+			bottom: 2dp;
+			width: 90%;
+			height: 3dp;
+			background-color: rgba(0, 0, 0, 120);
+		}
+
+		.integral-btn-progress-fill {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			height: 100%;
+			width: 0%;
+			background-color: rgba(120, 200, 255, 255);
+		}
+	</style>
+</head>
+<body>
+	<div id="integralwindow" class="zk-window" data-model="zk_integral_menu" data-class-visible="visible">
+		<div id="integral-tabbar" class="integral-tabbar">
+			<div class="integral-tab" data-for="t, i: tabs" data-class-selected="t.selected" data-click="set_page(t.name)">{{t.humanName}}</div>
+		</div>
+		<div class="integral-body">
+			<div class="integral-grid" data-class-visible="grid_visible">
+				<div class="integral-btn" data-for="b, i: buttons" data-class-selected="b.selected" data-click="click_button(b.cmd_id)">
+					<img class="integral-btn-icon" data-attr-src="b.icon" />
+					<div class="integral-btn-hotkey" data-class-visible="b.hotkey">{{b.hotkey}}</div>
+					<div class="integral-btn-queue" data-class-visible="b.queue_count">{{b.queue_count}}</div>
+				</div>
+			</div>
+			<div class="integral-statecol" data-class-visible="state_visible">
+				<div class="integral-statebtn" data-for="s, i: state_buttons" data-class-selected="s.selected" data-click="click_state(s.cmd_id)">
+					<img class="integral-statebtn-icon" data-attr-src="s.icon" />
+					<div class="integral-statebtn-name">{{s.tooltip}}</div>
+				</div>
+			</div>
+			<div class="integral-queue" data-class-visible="queue_visible">
+				<div class="integral-queuebtn" data-for="q, i: queue_buttons" data-click="click_queue_button(q.cmd_id, q.queue_block)">
+					<img class="integral-btn-icon" data-attr-src="q.icon" />
+					<div class="integral-btn-queue" data-class-visible="q.count">{{q.count}}</div>
+					<div class="integral-btn-progress"><div class="integral-btn-progress-fill" data-style-width="q.progress"></div></div>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

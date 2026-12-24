@@ -1,0 +1,45 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#clippy-root {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			background-color: rgba(0, 0, 0, 0);
+			pointer-events: none;
+			overflow: hidden;
+		}
+
+		.clippy-tip {
+			position: absolute;
+			display: none;
+			font-size: 14dp;
+			background-color: rgba(0, 0, 0, 0.75);
+			color: rgba(255, 255, 255, 255);
+			padding: 4dp 6dp;
+			white-space: pre-wrap;
+			pointer-events: none;
+		}
+
+		.clippy-tip.visible {
+			display: block;
+		}
+
+		.clippy-tip.cartoon {
+			background-color: rgba(255, 255, 255, 0);
+			background-image: url("LuaUI/Images/speechbubble.png");
+			color: rgba(0, 0, 0, 255);
+			font-size: 12dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="clippy-root" data-model="zk_unit_clippy">
+		<div class="clippy-tip" data-for="t, i: tips" data-class-visible="t.visible" data-class-cartoon="t.cartoon" data-style-left="t.x" data-style-top="t.y">{{t.text}}</div>
+	</div>
+</body>
+</rml>

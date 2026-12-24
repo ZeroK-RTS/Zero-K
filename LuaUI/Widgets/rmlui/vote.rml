@@ -1,0 +1,65 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#vote-window {
+			right: 8dp;
+			top: 45%;
+			width: 300dp;
+		}
+
+		.vote-row {
+			position: relative;
+			width: 100%;
+			height: 20dp;
+			margin: 4dp 0dp;
+		}
+
+		.vote-row .zk-progressbar {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			width: 78%;
+		}
+
+		.vote-row .zk-button {
+			position: absolute;
+			right: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			width: 20%;
+			padding: 0dp 4dp;
+		}
+
+		.vote-fill-yes {
+			background-color: rgba(51, 230, 77, 255);
+		}
+
+		.vote-fill-no {
+			background-color: rgba(230, 38, 51, 255);
+		}
+	</style>
+</head>
+<body>
+	<div id="vote-window" class="zk-window" data-model="zk_vote">
+		<button id="vote-close" class="zk-button zk-close" tooltip="Hide this vote" data-click="hide()">&#215;</button>
+		<div id="vote-title" class="zk-title">{{title}}</div>
+		<div class="vote-row">
+			<div class="zk-progressbar">
+				<div class="zk-progressbar-fill vote-fill-yes" data-style-width="yes_pct" />
+				<div class="zk-progressbar-caption">{{yes_text}}</div>
+			</div>
+			<button class="zk-button" data-visible="can_vote" data-click="cast(1)">Yes</button>
+		</div>
+		<div class="vote-row">
+			<div class="zk-progressbar">
+				<div class="zk-progressbar-fill vote-fill-no" data-style-width="no_pct" />
+				<div class="zk-progressbar-caption">{{no_text}}</div>
+			</div>
+			<button class="zk-button" data-visible="can_vote" data-click="cast(2)">No</button>
+		</div>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,122 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#facbar-window {
+			position: absolute;
+			left: 0dp;
+			top: 30%;
+			width: 600dp;
+			height: 200dp;
+			padding: 3dp;
+		}
+
+		#facbar-title {
+			font-size: 14dp;
+			margin-bottom: 2dp;
+		}
+
+		.fac-entry {
+			position: relative;
+			display: flex;
+			flex-direction: row;
+			align-items: flex-start;
+			margin-bottom: 2dp;
+		}
+
+		.fac-icon {
+			width: 60dp;
+			height: 50dp;
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			background-color: rgba(40, 40, 40, 0.85);
+			cursor: pointer;
+		}
+
+		.fac-icon:hover {
+			background-color: rgba(70, 70, 70, 0.85);
+		}
+
+		.fac-row {
+			display: flex;
+			flex-direction: row;
+		}
+
+		.fac-row.hidden {
+			display: none;
+		}
+
+		.build-btn {
+			position: relative;
+			width: 50dp;
+			height: 50dp;
+			margin-right: 1dp;
+			background-color: rgba(0, 0, 0, 0.5);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+			overflow: hidden;
+		}
+
+		.build-btn.queued {
+			background-color: rgba(0, 102, 102, 0.9);
+		}
+
+		.build-btn:hover {
+			background-color: rgba(60, 60, 60, 0.9);
+		}
+
+		.build-btn img {
+			width: 100%;
+			height: 80%;
+		}
+
+		.build-count {
+			position: absolute;
+			right: 2dp;
+			top: 0dp;
+			font-size: 14dp;
+		}
+
+		.build-cost {
+			position: absolute;
+			left: 2dp;
+			bottom: 1dp;
+			font-size: 11dp;
+		}
+
+		.build-prog {
+			position: absolute;
+			left: 4dp;
+			right: 4dp;
+			bottom: 4dp;
+			height: 6dp;
+			background-color: rgba(255, 178, 0, 153);
+			width: 0%;
+		}
+	</style>
+</head>
+<body>
+	<div id="facbar-window" data-model="zk_facbar">
+		<div id="facbar-title">{{facbar_title}}</div>
+		<div class="fac-entry" data-for="f, i: facs">
+			<img class="fac-icon" src="{{f.icon}}" data-click="click_fac(i)" title="{{f.fac_tooltip}}" />
+			<div class="fac-row" data-class-hidden="f.show_bo">
+				<div class="build-btn" data-for="b, j: f.qbuttons" data-click="click_qbuild(i, j)" title="{{b.tooltip}}">
+					<img src="{{b.icon}}" />
+					<div class="build-count">{{b.count}}</div>
+					<div class="build-cost">{{b.cost}}</div>
+					<div class="build-prog" data-style-width="b.progress" />
+				</div>
+			</div>
+			<div class="fac-row" data-class-hidden="f.show_q">
+				<div class="build-btn" data-for="b, j: f.buttons" data-class-queued="b.queued" data-click="click_build(i, j)" title="{{b.tooltip}}">
+					<img src="{{b.icon}}" />
+					<div class="build-count">{{b.count}}</div>
+					<div class="build-cost">{{b.cost}}</div>
+					<div class="build-prog" data-style-width="b.progress" />
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

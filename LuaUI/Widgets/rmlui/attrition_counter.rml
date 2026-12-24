@@ -1,0 +1,92 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#attrition-window {
+			position: absolute;
+			right: 0dp;
+			top: 10%;
+			width: 400dp;
+			height: 60dp;
+			padding: 0dp;
+		}
+
+		.attrition-name {
+			position: absolute;
+			top: 0dp;
+			font-size: 16dp;
+			white-space: nowrap;
+			overflow: hidden;
+		}
+
+		#attrition-name-self {
+			left: 20dp;
+		}
+
+		#attrition-name-other {
+			right: 20dp;
+			text-align: right;
+		}
+
+		#attrition-rate {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			top: 13dp;
+			text-align: center;
+			font-size: 30dp;
+			font-weight: bold;
+			pointer-events: none;
+		}
+
+		.attrition-counts {
+			position: absolute;
+			top: 43dp;
+			height: 16dp;
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			font-size: 12dp;
+		}
+
+		#attrition-counts-own {
+			left: 22dp;
+		}
+
+		#attrition-counts-other {
+			right: 22dp;
+			flex-direction: row-reverse;
+		}
+
+		.attrition-counts > span {
+			line-height: 16dp;
+		}
+
+		.attrition-icon {
+			width: 16dp;
+			height: 16dp;
+			margin: 0dp 2dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="attrition-window" class="zk-window" data-model="zk_attrition_counter">
+		<div id="attrition-name-self" class="attrition-name" data-style-color="self_name_color" title="{{self_tip}}">{{self_name}}</div>
+		<div id="attrition-name-other" class="attrition-name" data-style-color="other_name_color" title="{{other_tip}}">{{other_name}}</div>
+		<div id="attrition-rate" data-style-color="rate_color">{{rate_text}}</div>
+		<div id="attrition-counts-own" class="attrition-counts" title="Units Destroyed / Metal Value Destroyed">
+			<span>{{own_units}}</span>
+			<img class="attrition-icon" src="LuaUI/Images/AttritionCounter/Skull.png" />
+			<span>{{own_metal}}</span>
+			<img class="attrition-icon" src="LuaUI/Images/costIcon.png" />
+		</div>
+		<div id="attrition-counts-other" class="attrition-counts" title="Units Destroyed / Metal Value Destroyed">
+			<span>{{other_units}}</span>
+			<img class="attrition-icon" src="LuaUI/Images/AttritionCounter/Skull.png" />
+			<span>{{other_metal}}</span>
+			<img class="attrition-icon" src="LuaUI/Images/costIcon.png" />
+		</div>
+	</div>
+</body>
+</rml>

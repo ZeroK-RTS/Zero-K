@@ -1,0 +1,173 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#economy-panel {
+			position: absolute;
+			left: 0dp;
+			bottom: 0dp;
+			width: 480dp;
+			padding: 6dp;
+			display: flex;
+			flex-direction: row;
+		}
+
+		.eco-group {
+			position: relative;
+			flex: 1;
+			height: 74dp;
+			margin-right: 4dp;
+			display: flex;
+			flex-direction: row;
+		}
+
+		.eco-side {
+			width: 44dp;
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-end;
+			font-size: 11dp;
+			line-height: 13dp;
+			text-align: center;
+		}
+
+		.eco-bars {
+			position: relative;
+			flex: 1;
+		}
+
+		.eco-bar {
+			position: absolute;
+			left: 4dp;
+			right: 0dp;
+			height: 30dp;
+		}
+
+		.eco-bar.top { top: 4dp; }
+		.eco-bar.bottom { bottom: 4dp; }
+
+		.eco-fill {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			width: 0%;
+		}
+
+		.eco-reserve {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			width: 0%;
+			background-color: rgba(255, 255, 255, 90);
+		}
+
+		.eco-flow {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			text-align: center;
+			line-height: 28dp;
+			font-size: 13dp;
+		}
+
+		.eco-storage {
+			position: absolute;
+			right: 6dp;
+			bottom: 34dp;
+			font-size: 11dp;
+			color: rgba(255, 255, 255, 200);
+		}
+
+		.eco-warn {
+			position: absolute;
+			left: 4dp;
+			right: 4dp;
+			top: -2dp;
+			font-size: 11dp;
+			color: rgba(255, 80, 60, 255);
+			text-align: center;
+		}
+
+		.eco-nostorage {
+			position: absolute;
+			left: 4dp;
+			right: 4dp;
+			bottom: -2dp;
+			font-size: 11dp;
+			color: rgba(255, 170, 40, 255);
+			text-align: center;
+		}
+
+		#eco-extra {
+			position: absolute;
+			left: 6dp;
+			bottom: 84dp;
+			width: 470dp;
+			padding: 4dp 6dp;
+			font-size: 11dp;
+		}
+
+		.eco-extra-row {
+			width: 100%;
+			line-height: 14dp;
+		}
+
+		.eco-extra-toggle {
+			position: absolute;
+			right: 2dp;
+			top: -20dp;
+			width: 16dp;
+			height: 16dp;
+			padding: 0dp;
+			font-size: 11dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="economy-panel" class="zk-window" data-style-background-color="panel_bg" data-model="zk_economy_panel">
+		<div class="eco-group">
+			<div class="eco-side">
+				<div data-style-color="m_expense_color">{{m_expense_text}}</div>
+				<div data-style-color="m_income_color">{{m_income_text}}</div>
+				<div>{{m_storage_text}}</div>
+			</div>
+			<div class="eco-bars">
+				<div class="eco-bar top zk-progressbar">
+					<div class="eco-fill" data-style-width="m_fill_pct" data-style-background-color="m_fill_color" />
+					<div class="eco-reserve" data-style-width="m_reserve_pct" />
+					<div class="eco-flow">{{m_flow_text}}</div>
+				</div>
+				<div class="eco-warn" data-visible="m_warn_visible">{{m_warn_text}}</div>
+				<div class="eco-nostorage" data-visible="m_nostorage_visible">No metal storage!</div>
+			</div>
+		</div>
+		<div class="eco-group">
+			<div class="eco-side">
+				<div data-style-color="e_expense_color">{{e_expense_text}}</div>
+				<div data-style-color="e_income_color">{{e_income_text}}</div>
+				<div>{{e_storage_text}}</div>
+			</div>
+			<div class="eco-bars">
+				<div class="eco-bar bottom zk-progressbar">
+					<div class="eco-fill" data-style-width="e_fill_pct" data-style-background-color="e_fill_color" />
+					<div class="eco-reserve" data-style-width="e_reserve_pct" />
+					<div class="eco-overlay" data-style-width="e_fill_pct" data-style-background-color="e_overlay_color" />
+					<div class="eco-flow">{{e_flow_text}}</div>
+				</div>
+				<div class="eco-warn" data-visible="e_warn_visible">{{e_warn_text}}</div>
+				<div class="eco-nostorage" data-visible="e_nostorage_visible">No energy storage!</div>
+			</div>
+		</div>
+		<button class="zk-button eco-extra-toggle" data-click="toggle_extra()">...</button>
+		<div id="eco-extra" data-visible="extra_visible">
+			<div class="eco-extra-row">Overdrive eff: <span data-style-color="od_color">{{od1_text}}</span>  OD+: <span>{{od2_text}}</span>  E: <span>{{od3_text}}</span></div>
+			<div class="eco-extra-row">Usage: <span data-style-color="usage_color">{{usage_text}}</span>  Efficiency: <span data-style-color="eff_color">{{eff_text}}</span>  Wind: <span data-style-color="wind_color">{{wind_text}}</span></div>
+		</div>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,114 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#selections-window {
+			position: absolute;
+			left: 50%;
+			bottom: 0dp;
+			width: 460dp;
+			height: 150dp;
+			padding: 6dp;
+		}
+
+		#selections-buttons {
+			position: absolute;
+			top: 0dp;
+			left: 0dp;
+			width: 100%;
+			height: 100dp;
+			display: flex;
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: center;
+		}
+
+		.selection-button {
+			position: relative;
+			width: 48dp;
+			height: 48dp;
+			margin: 2dp;
+			background-color: rgba(20, 30, 40, 220);
+			border: 1dp rgba(90, 150, 190, 160);
+			border-radius: 3dp;
+			cursor: pointer;
+		}
+
+		.selection-button img {
+			position: absolute;
+			left: 4dp;
+			top: 4dp;
+			right: 4dp;
+			bottom: 10dp;
+		}
+
+		.selection-count {
+			position: absolute;
+			left: 2dp;
+			bottom: 1dp;
+			font-size: 12dp;
+		}
+
+		.selection-health {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			bottom: 0dp;
+			height: 3dp;
+		}
+
+		#selections-stats {
+			position: absolute;
+			top: 102dp;
+			left: 4dp;
+			right: 4dp;
+			bottom: 2dp;
+			font-size: 12dp;
+			white-space: pre-wrap;
+		}
+
+		#selections-tooltip {
+			position: absolute;
+			width: 220dp;
+			height: 64dp;
+			padding: 6dp;
+			background-color: rgba(10, 14, 20, 230);
+			border: 1dp rgba(90, 150, 190, 200);
+			border-radius: 4dp;
+			font-size: 13dp;
+			z-index: 10;
+		}
+
+		.tt-name {
+			display: block;
+			font-weight: bold;
+		}
+
+		.tt-row {
+			display: block;
+		}
+
+		.tt-health {
+			display: inline-block;
+		}
+	</style>
+</head>
+<body>
+	<div id="selections-tooltip" class="zk-window" data-model="zk_selections" data-visible="tooltip_visible" data-style-left="tooltip_x" data-style-top="tooltip_y">
+		<span class="tt-name">{{single_name}}</span>
+		<span class="tt-row">HP: <span class="tt-health" data-style-color="single_health_color">{{single_health_text}}</span></span>
+		<span class="tt-row">Cost: {{single_cost_text}}</span>
+	</div>
+	<div id="selections-window" class="zk-window" data-model="zk_selections" data-visible="visible">
+		<div id="selections-buttons">
+			<div class="selection-button" data-for="b, i: buttons" data-click="select_group(b.defID)">
+				<img src="b.icon" />
+				<span class="selection-count">{{b.count}}x {{b.name}}</span>
+				<div class="selection-health" data-style-background-color="b.health_color"></div>
+			</div>
+		</div>
+		<div id="selections-stats">{{stats_text}}</div>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,52 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#music-panel {
+			display: none;
+			position: absolute;
+			left: 0dp;
+			top: 120dp;
+			width: 300dp;
+			height: 40dp;
+			padding: 0dp;
+			background-color: rgba(0, 0, 0, 0.6);
+		}
+
+		#music-panel.visible {
+			display: block;
+		}
+
+		#music-track-name {
+			position: absolute;
+			left: 14dp;
+			right: 14dp;
+			top: 6dp;
+			font-size: 13dp;
+			text-align: left;
+			white-space: nowrap;
+			overflow: hidden;
+		}
+
+		#music-track-progress {
+			position: absolute;
+			left: 14dp;
+			right: 14dp;
+			bottom: 4dp;
+			font-size: 12dp;
+			text-align: right;
+		}
+
+		#music-track-progress.hidden {
+			display: none;
+		}
+	</style>
+</head>
+<body>
+	<div id="music-panel" data-model="zk_music_player" data-class-visible="panel_visible">
+		<div id="music-track-name">{{track_name}}</div>
+		<div id="music-track-progress" data-class-hidden="progress_visible">{{progress_text}}</div>
+	</div>
+</body>
+</rml>

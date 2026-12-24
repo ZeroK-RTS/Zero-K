@@ -1,0 +1,41 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#news-ticker {
+			position: absolute;
+			right: 0dp;
+			top: 50dp;
+			width: 430dp;
+			height: 24dp;
+			padding: 0dp;
+			overflow: hidden;
+		}
+
+		#news-ticker-panel {
+			position: absolute;
+			left: 0dp;
+			top: 1dp;
+			width: 100%;
+			height: 22dp;
+			overflow: hidden;
+		}
+
+		.news-event {
+			position: absolute;
+			top: 0dp;
+			font-size: 12dp;
+			white-space: nowrap;
+			cursor: pointer;
+		}
+	</style>
+</head>
+<body>
+	<div id="news-ticker" data-model="zk_news_ticker">
+		<div id="news-ticker-panel" data-style-background-color="bg_color">
+			<div class="news-event" data-for="e, i: events" data-style-left="e.x" data-style-color="e.color" data-click="click_event(i)">{{e.text}}</div>
+		</div>
+	</div>
+</body>
+</rml>

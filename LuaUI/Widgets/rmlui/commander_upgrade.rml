@@ -1,0 +1,106 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#comm-upgrade {
+			position: absolute;
+			left: 4dp;
+			top: 40%;
+			width: 210dp;
+			padding: 8dp;
+			background-color: rgba(10, 14, 20, 0.88);
+			border-radius: 4dp;
+			display: flex;
+			flex-direction: column;
+		}
+
+		.cu-title {
+			font-size: 14dp;
+			text-align: center;
+			margin-bottom: 6dp;
+		}
+
+		.cu-slot {
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			height: 40dp;
+			margin-bottom: 2dp;
+			padding: 2dp 6dp;
+			background-color: rgba(128, 128, 128, 0.35);
+		}
+
+		.cu-slot.active {
+			background-color: rgba(0, 255, 0, 0.4);
+		}
+
+		.cu-slot img {
+			width: 32dp;
+			height: 32dp;
+		}
+
+		.cu-slot .cu-name {
+			margin-left: 8dp;
+			font-size: 12dp;
+			overflow: hidden;
+		}
+
+		.cu-replacements {
+			display: flex;
+			flex-direction: row;
+			flex-wrap: wrap;
+			margin-top: 6dp;
+		}
+
+		.cu-repl {
+			width: 48dp;
+			height: 48dp;
+			margin: 2dp;
+			padding: 2dp;
+			background-color: rgba(128, 128, 128, 0.25);
+		}
+
+		.cu-repl img {
+			width: 44dp;
+			height: 44dp;
+		}
+
+		.cu-footer {
+			display: flex;
+			flex-direction: row;
+			justify-content: space-between;
+			margin-top: 8dp;
+			font-size: 13dp;
+		}
+
+		.cu-btn {
+			width: 60dp;
+			height: 24dp;
+			margin-top: 6dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="comm-upgrade" class="zk-window" data-model="zk_comm_upgrade">
+		<div class="cu-title">Modules</div>
+		<div class="cu-slots">
+			<div class="cu-slot" data-for="s: slots" data-class-active="s.active" data-click="select_slot(s.index)">
+				<img src="{{s.image}}"/>
+				<div class="cu-name">{{s.name}}</div>
+			</div>
+		</div>
+		<div class="cu-replacements">
+			<div class="cu-repl" data-for="m: replacements" data-click="pick_module(m.defID)">
+				<img src="{{m.image}}"/>
+			</div>
+		</div>
+		<div class="cu-footer">
+			<span>Cost: {{cost}}</span>
+			<span>Time: {{time}}</span>
+		</div>
+		<button class="cu-btn zk-button" data-click="accept()">Accept</button>
+		<button class="cu-btn zk-button" data-click="cancel()">Cancel</button>
+	</div>
+</body>
+</rml>

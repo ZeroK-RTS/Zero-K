@@ -1,0 +1,179 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#pw-root {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			background-color: rgba(0, 0, 0, 0);
+		}
+
+		#pw-faction {
+			display: none;
+			position: absolute;
+			left: 2dp;
+			top: 48dp;
+			width: 220dp;
+			height: 116dp;
+		}
+
+		#pw-faction.visible, #pw-teleport.visible, #pw-instructions.visible {
+			display: block;
+		}
+
+		#pw-planet {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			top: 4dp;
+			height: 34dp;
+			text-align: center;
+			font-size: 16dp;
+		}
+
+		.pw-faction-icon {
+			position: absolute;
+			left: 10dp;
+			width: 36dp;
+			height: 36dp;
+			display: none;
+		}
+
+		.pw-faction-icon.visible {
+			display: block;
+		}
+
+		#pw-attacker-icon { top: 20dp; }
+		#pw-defender-icon { top: 60dp; }
+
+		.pw-faction-name {
+			position: absolute;
+			left: 56dp;
+			right: 4dp;
+			height: 36dp;
+			font-size: 14dp;
+			line-height: 36dp;
+		}
+
+		#pw-attacker-name { top: 20dp; }
+		#pw-defender-name { top: 60dp; }
+
+		#pw-teleport {
+			display: none;
+			position: absolute;
+			right: 2dp;
+			top: 48dp;
+			width: 240dp;
+			height: 130dp;
+		}
+
+		#pw-teleport-icon {
+			position: absolute;
+			right: 4dp;
+			top: 2dp;
+			width: 24dp;
+			height: 24dp;
+			display: none;
+		}
+
+		#pw-teleport-icon.visible { display: block; }
+
+		#pw-teleport-label {
+			position: absolute;
+			left: 4dp;
+			top: 4dp;
+			font-size: 14dp;
+		}
+
+		#pw-progress {
+			position: absolute;
+			left: 4dp;
+			right: 4dp;
+			top: 26dp;
+			height: 20dp;
+			display: none;
+		}
+
+		#pw-progress.visible { display: block; }
+
+		#pw-structures {
+			position: absolute;
+			left: 4dp;
+			right: 4dp;
+			top: 52dp;
+			bottom: 4dp;
+			overflow-y: scroll;
+		}
+
+		.pw-structure {
+			height: 16dp;
+			font-size: 14dp;
+		}
+
+		#pw-instructions {
+			display: none;
+			position: absolute;
+			left: 2dp;
+			top: 178dp;
+			width: 480dp;
+			height: 380dp;
+			padding: 6dp;
+		}
+
+		#pw-instructions-title {
+			text-align: center;
+			font-size: 18dp;
+			margin-bottom: 6dp;
+		}
+
+		#pw-instructions-text {
+			position: absolute;
+			left: 6dp;
+			right: 6dp;
+			top: 35dp;
+			bottom: 50dp;
+			font-size: 14dp;
+			white-space: pre-wrap;
+		}
+
+		#pw-instructions-close {
+			position: absolute;
+			right: 5dp;
+			bottom: 6dp;
+			width: 80dp;
+			height: 38dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="pw-root" data-model="zk_planetwars">
+		<div id="pw-faction" class="zk-window" data-class-visible="faction_visible">
+			<div id="pw-planet">{{planet_text}}</div>
+			<img id="pw-attacker-icon" class="pw-faction-icon" data-class-visible="attacker_icon_visible" src="{{attacker_icon}}" />
+			<div id="pw-attacker-name" class="pw-faction-name" data-style-color="attacker_color" data-class-visible="attacker_visible">{{attacker_name}}</div>
+			<img id="pw-defender-icon" class="pw-faction-icon" data-class-visible="defender_icon_visible" src="{{defender_icon}}" />
+			<div id="pw-defender-name" class="pw-faction-name" data-style-color="defender_color" data-class-visible="defender_visible">{{defender_name}}</div>
+		</div>
+		<div id="pw-teleport" class="zk-window" data-class-visible="teleport_visible">
+			<img id="pw-teleport-icon" data-class-visible="teleport_image_visible" src="LuaUI/Images/commands/Bold/drop_beacon.png" />
+			<div id="pw-teleport-label" data-style-color="teleport_label_color">{{teleport_label}}</div>
+			<div id="pw-progress" class="zk-progressbar" data-class-visible="progress_visible">
+				<div class="zk-progressbar-fill" data-style-width="progress_pct" />
+				<div class="zk-progressbar-caption">{{progress_pct}}</div>
+			</div>
+			<div id="pw-structures">
+				<div class="pw-structure" data-for="s, i: structures" data-style-color="s.color">{{s.text}}</div>
+			</div>
+		</div>
+		<div id="pw-instructions" class="zk-window" data-class-visible="instructions_visible">
+			<div id="pw-instructions-title">{{instructions_title}}</div>
+			<div id="pw-instructions-text">{{instructions_text}}</div>
+			<button id="pw-instructions-close" class="zk-button" data-click="close_instructions()">Close</button>
+		</div>
+	</div>
+</body>
+</rml>

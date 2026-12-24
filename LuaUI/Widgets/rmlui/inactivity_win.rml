@@ -1,0 +1,49 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#inactivity-window {
+			right: 60dp;
+			top: 80dp;
+			width: 280dp;
+			height: 160dp;
+		}
+
+		#inactivity-text {
+			position: absolute;
+			left: 36dp;
+			right: 20dp;
+			top: 32dp;
+			text-align: center;
+			font-size: 17dp;
+		}
+
+		#inactivity-text-lower {
+			position: absolute;
+			left: 68dp;
+			right: 30dp;
+			top: 97dp;
+			text-align: center;
+			font-size: 17dp;
+		}
+
+		#inactivity-win-button {
+			position: absolute;
+			left: 54%;
+			right: 26%;
+			top: 55%;
+			bottom: 24%;
+			padding: 0dp;
+			font-size: 17dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="inactivity-window" class="zk-window" data-model="zk_inactivity_win">
+		<div id="inactivity-text">Connection problems detected for opponent</div>
+		<div id="inactivity-text-lower">Wait  or</div>
+		<button id="inactivity-win-button" class="zk-button" tooltip="Stop waiting for dropped players and declare yourself the winner." data-click="win()">Win</button>
+	</div>
+</body>
+</rml>

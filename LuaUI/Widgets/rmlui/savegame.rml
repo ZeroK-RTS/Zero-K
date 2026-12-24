@@ -1,0 +1,165 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#savegame-window {
+			display: none;
+			position: absolute;
+			left: 25%;
+			top: 20%;
+			width: 640dp;
+			height: 60%;
+			padding: 5dp;
+			flex-direction: column;
+		}
+
+		#savegame-window.visible {
+			display: flex;
+		}
+
+		#savegame-title {
+			font-size: 20dp;
+			margin: 2dp 0dp 6dp 0dp;
+		}
+
+		#savegame-list {
+			position: relative;
+			flex: 1;
+			overflow-y: scroll;
+		}
+
+		.savegame-entry {
+			position: relative;
+			display: flex;
+			flex-direction: row;
+			height: 96dp;
+			margin-bottom: 4dp;
+		}
+
+		.savegame-info {
+			flex: 1;
+			padding: 4dp 8dp;
+			background-color: rgba(40, 40, 40, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+			overflow: hidden;
+		}
+
+		.savegame-info:hover {
+			background-color: rgba(60, 60, 60, 0.85);
+		}
+
+		.savegame-name {
+			font-size: 16dp;
+		}
+
+		.savegame-desc {
+			font-size: 13dp;
+			white-space: pre-wrap;
+		}
+
+		.savegame-delete {
+			width: 96dp;
+			height: 100%;
+			margin-left: 4dp;
+		}
+
+		#savegame-editors {
+			display: none;
+			flex-direction: column;
+			margin-top: 4dp;
+		}
+
+		#savegame-editors.visible {
+			display: flex;
+		}
+
+		#savegame-editors input {
+			height: 28dp;
+			margin-bottom: 4dp;
+			font-size: 15dp;
+			background-color: rgba(0, 0, 0, 0.6);
+			color: rgba(255, 255, 255, 255);
+			padding: 2dp 6dp;
+		}
+
+		#savegame-buttons {
+			display: flex;
+			flex-direction: row;
+			justify-content: flex-end;
+			margin-top: 4dp;
+		}
+
+		#savegame-buttons button {
+			width: 80dp;
+			height: 40dp;
+			margin-left: 5dp;
+		}
+
+		#savegame-confirm {
+			display: none;
+			position: absolute;
+			left: 10%;
+			top: 30%;
+			width: 80%;
+			padding: 10dp;
+			background-color: rgba(20, 20, 20, 0.95);
+			border: 1dp solid rgba(150, 150, 150, 0.9);
+			flex-direction: column;
+		}
+
+		#savegame-confirm.visible {
+			display: flex;
+		}
+
+		#savegame-confirm-text {
+			font-size: 14dp;
+			white-space: pre-wrap;
+			margin-bottom: 8dp;
+		}
+
+		#savegame-confirm-buttons {
+			display: flex;
+			flex-direction: row;
+			justify-content: center;
+		}
+
+		#savegame-confirm-buttons button {
+			width: 80dp;
+			height: 32dp;
+			margin: 0dp 5dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="savegame-window" class="zk-window" data-model="zk_savegame" data-class-visible="visible">
+		<div id="savegame-title">{{title}}</div>
+		<div id="savegame-list">
+			<div class="savegame-entry" data-for="s, i: saves">
+				<div class="savegame-info" data-click="click_entry(s.filename)">
+					<div class="savegame-name">{{s.filename}}</div>
+					<div class="savegame-desc">{{s.desc}}</div>
+				</div>
+				<button class="zk-button savegame-delete" data-click="click_delete(s.filename)">Delete</button>
+			</div>
+		</div>
+		<div id="savegame-editors" data-class-visible="save_mode">
+			<input id="savegame-filename" type="text" data-value="filename" placeholder="Save Filename" />
+			<input id="savegame-desc" type="text" data-value="description" placeholder="Save Description" />
+		</div>
+		<div id="savegame-buttons">
+			<button class="zk-button" data-class-visible="save_mode" data-click="click_save()">Save</button>
+			<button class="zk-button" data-class-visible="load_mode" data-click="click_load()">Load</button>
+			<button class="zk-button" data-click="close()">Close</button>
+		</div>
+		<div id="savegame-confirm" data-class-visible="confirm_visible">
+			<div id="savegame-confirm-text">{{confirm_text}}</div>
+			<div id="savegame-confirm-buttons">
+				<button class="zk-button" data-click="confirm_yes()">Yes</button>
+				<button class="zk-button" data-click="confirm_no()">No</button>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

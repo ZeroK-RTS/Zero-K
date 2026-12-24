@@ -1,0 +1,214 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#rogue-overlay {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			background-color: rgba(0, 0, 0, 0.5);
+		}
+
+		#rogue-window {
+			position: absolute;
+			left: 16%;
+			right: 16%;
+			top: 7%;
+			bottom: 5%;
+			padding: 10dp;
+			display: flex;
+			flex-direction: column;
+		}
+
+		#rogue-top {
+			position: relative;
+			width: 100%;
+			height: 60%;
+			display: flex;
+			flex-direction: row;
+		}
+
+		#rogue-bottom {
+			position: relative;
+			width: 100%;
+			height: 40%;
+			overflow-y: scroll;
+		}
+
+		#rogue-reward-list {
+			position: relative;
+			width: 72%;
+			height: 100%;
+			padding: 10dp;
+			overflow-y: scroll;
+		}
+
+		.rogue-cat {
+			position: relative;
+			left: 20dp;
+			right: 20dp;
+			height: 46dp;
+			margin-bottom: 8dp;
+			text-align: center;
+			line-height: 46dp;
+			font-size: 14dp;
+			background-color: rgba(60, 60, 60, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+		}
+
+		.rogue-cat:hover {
+			background-color: rgba(80, 80, 80, 0.85);
+		}
+
+		.rogue-cat.selected {
+			background-color: rgba(250, 122, 66, 0.85);
+		}
+
+		.rogue-cat.disabled {
+			background-color: rgba(26, 26, 26, 0.85);
+			color: rgba(153, 153, 153, 255);
+			pointer-events: none;
+		}
+
+		#rogue-main-display {
+			position: relative;
+			width: 28%;
+			height: 100%;
+			padding: 10dp;
+		}
+
+		#rogue-galaxy, #rogue-options {
+			display: none;
+			position: relative;
+			width: 100%;
+			height: 100%;
+		}
+
+		#rogue-galaxy.visible, #rogue-options.visible {
+			display: block;
+		}
+
+		.rogue-planet {
+			position: absolute;
+			width: 70dp;
+			height: 70dp;
+			text-align: center;
+			line-height: 70dp;
+			font-size: 14dp;
+			background-color: rgba(60, 60, 60, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+		}
+
+		.rogue-planet:hover {
+			background-color: rgba(80, 80, 80, 0.85);
+		}
+
+		.rogue-planet.selected {
+			background-color: rgba(250, 122, 66, 0.85);
+		}
+
+		.rogue-planet.disabled {
+			background-color: rgba(26, 26, 26, 0.85);
+			color: rgba(153, 153, 153, 255);
+			pointer-events: none;
+		}
+
+		#rogue-start-battle {
+			position: absolute;
+			left: 20dp;
+			top: 20dp;
+			width: 140dp;
+			height: 70dp;
+		}
+
+		.rogue-option {
+			position: relative;
+			left: 20dp;
+			width: 200dp;
+			height: 45dp;
+			margin-bottom: 5dp;
+			text-align: center;
+			line-height: 45dp;
+			font-size: 14dp;
+			background-color: rgba(60, 60, 60, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+		}
+
+		.rogue-option:hover {
+			background-color: rgba(80, 80, 80, 0.85);
+		}
+
+		.rogue-section {
+			position: relative;
+			margin-bottom: 4dp;
+		}
+
+		.rogue-section-name {
+			font-size: 16dp;
+			margin-bottom: 4dp;
+		}
+
+		.rogue-items {
+			display: flex;
+			flex-direction: row;
+			flex-wrap: wrap;
+		}
+
+		.rogue-item {
+			width: 64dp;
+			height: 64dp;
+			margin: 0dp 4dp 4dp 0dp;
+			position: relative;
+		}
+
+		.rogue-item img {
+			width: 64dp;
+			height: 64dp;
+		}
+
+		.rogue-item span {
+			position: absolute;
+			left: 4dp;
+			top: 4dp;
+			font-size: 10dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="rogue-overlay" data-model="zk_rogue_rewards">
+		<div id="rogue-window" class="zk-window">
+			<div id="rogue-top">
+				<div id="rogue-reward-list">
+					<div class="rogue-cat" data-for="c, i: categories" data-class-selected="c.selected" data-class-disabled="c.disabled" data-click="click_category(i)">{{c.name}}</div>
+				</div>
+				<div id="rogue-main-display">
+					<div id="rogue-galaxy" data-class-visible="galaxy_visible">
+						<button id="rogue-start-battle" class="zk-button" data-click="start_battle()">Start Battle</button>
+						<div class="rogue-planet" data-for="p, i: planets" data-style-left="p.x" data-style-top="p.y" data-class-selected="p.selected" data-class-disabled="p.disabled" data-click="click_planet(i)" title="{{p.tip}}">{{p.name}}</div>
+					</div>
+					<div id="rogue-options" data-class-visible="options_visible">
+						<div class="rogue-option" data-for="o, i: options" data-click="click_option(i)">{{o.name}}</div>
+					</div>
+				</div>
+			</div>
+			<div id="rogue-bottom">
+				<div class="rogue-section" data-for="s: loadout_sections">
+					<div class="rogue-section-name">{{s.name}}</div>
+					<div class="rogue-items">
+						<div class="rogue-item" data-for="it: s.items" title="{{it.tip}}">
+							<img src="{{it.image}}" />
+							<span>{{it.label}}</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

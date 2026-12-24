@@ -1,0 +1,78 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		body {
+			font-size: 13dp;
+		}
+
+		#roi-window {
+			right: 0dp;
+			top: 150dp;
+			width: 330dp;
+			height: 130dp;
+			padding: 5dp;
+		}
+
+		#roi-header {
+			width: 100%;
+			font-size: 12dp;
+			color: rgba(255, 255, 255, 255);
+			margin-bottom: 4dp;
+		}
+
+		#roi-rows {
+			position: absolute;
+			left: 5dp;
+			right: 5dp;
+			top: 24dp;
+			bottom: 5dp;
+			overflow-y: auto;
+		}
+
+		.roi-row {
+			position: relative;
+			width: 100%;
+			height: 16dp;
+			line-height: 16dp;
+		}
+
+		.roi-name {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			width: 110dp;
+			overflow: hidden;
+			white-space: nowrap;
+		}
+
+		.roi-col {
+			position: absolute;
+			top: 0dp;
+			width: 50dp;
+			overflow: hidden;
+			white-space: nowrap;
+		}
+
+		.roi-roi    { left: 112dp; color: rgba(255, 204, 0, 255); }
+		.roi-base   { left: 170dp; color: rgba(166, 166, 166, 255); }
+		.roi-od     { left: 225dp; color: rgba(26, 204, 26, 255); }
+		.roi-baseinc{ left: 300dp; color: rgba(26, 204, 26, 255); }
+	</style>
+</head>
+<body>
+	<div id="roi-window" class="zk-window" data-model="zk_roi_tracker">
+		<div id="roi-header">Player           Due: OD       Base     Income: OD     Base</div>
+		<div id="roi-rows">
+			<div class="roi-row" data-for="t, i: rows">
+				<div class="roi-name" data-style-color="t.color">{{t.name}}</div>
+				<div class="roi-col roi-roi">{{t.roi}}</div>
+				<div class="roi-col roi-base">{{t.base}}</div>
+				<div class="roi-col roi-od">{{t.od_income}}</div>
+				<div class="roi-col roi-baseinc">{{t.base_income}}</div>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

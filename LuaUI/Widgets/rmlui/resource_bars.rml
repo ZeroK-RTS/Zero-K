@@ -1,0 +1,107 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#resbars-window {
+			position: absolute;
+			top: 0dp;
+			left: 30%;
+			width: 430dp;
+			height: 50dp;
+			padding: 2dp 4dp;
+		}
+
+		.resbar-row {
+			position: relative;
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			height: 18dp;
+			margin-bottom: 2dp;
+		}
+
+		.resbar {
+			position: relative;
+			flex: 1;
+			height: 100%;
+			background-color: rgba(0, 0, 0, 0.55);
+			border: 1dp solid rgba(120, 120, 120, 0.7);
+		}
+
+		.resbar-fill {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			width: 0%;
+		}
+
+		.resbar-overlay {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			width: 0%;
+		}
+
+		.resbar-caption {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			text-align: center;
+			font-size: 11dp;
+			line-height: 16dp;
+			color: rgba(255, 255, 255, 255);
+		}
+
+		.resbar-net {
+			width: 44dp;
+			text-align: center;
+			font-size: 12dp;
+		}
+
+		.resbar-side {
+			width: 40dp;
+			text-align: center;
+			font-size: 11dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="resbars-window" data-model="zk_resource_bars">
+		<div class="resbar-row">
+			<span class="resbar-net" data-style-color="m_total_color">{{m_total}}</span>
+			<div class="resbar" data-style-background-color="m_bar_color">
+				<div class="resbar-fill" data-style-width="m_fill" data-style-background-color="m_fill_color" />
+				<div class="resbar-overlay" data-style-width="m_reserve_fill" data-style-background-color="m_reserve_color" />
+				<div class="resbar-caption">{{m_stored_text}}</div>
+			</div>
+			<span class="resbar-side">{{m_expense}}</span>
+			<span class="resbar-side">{{m_income}}</span>
+		</div>
+		<div class="resbar-row">
+			<span class="resbar-net" data-style-color="e_total_color">{{e_total}}</span>
+			<div class="resbar" data-style-background-color="e_bar_color">
+				<div class="resbar-fill" data-style-width="e_fill" data-style-background-color="e_fill_color" />
+				<div class="resbar-overlay" data-style-width="e_overlay_width" data-style-background-color="e_overlay_color" />
+				<div class="resbar-overlay" data-style-width="e_reserve_fill" data-style-background-color="e_reserve_color" />
+				<div class="resbar-caption">{{e_stored_text}}</div>
+			</div>
+			<span class="resbar-side">{{e_expense}}</span>
+			<span class="resbar-side">{{e_income}}</span>
+		</div>
+		<div class="resbar-row" data-class-visible="bp_visible">
+			<span class="resbar-net">BP</span>
+			<div class="resbar">
+				<div class="resbar-fill" data-style-width="bp_fill" data-style-background-color="bp_fill_color" />
+				<div class="resbar-caption">{{bp_caption}}</div>
+			</div>
+			<span class="resbar-side"></span>
+			<span class="resbar-side"></span>
+		</div>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,38 @@
+<rml>
+	<head>
+		<style>
+			#share-panel {
+				position: absolute;
+				right: 4dp;
+				top: 60dp;
+				width: 280dp;
+				background-color: rgba(0, 0, 0, 0.55);
+				border-radius: 4dp;
+				padding: 4dp;
+			}
+			.share-row {
+				display: flex;
+				flex-direction: row;
+				height: 18dp;
+				line-height: 18dp;
+				font-size: 12dp;
+			}
+			.share-name { flex: 1; overflow: hidden; }
+			.share-btn {
+				width: 40dp;
+				text-align: center;
+				background-color: rgba(255, 255, 255, 0.25);
+				cursor: pointer;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="share-panel" data-model="zk_rmlui_share">
+			<div class="share-row" data-for="e: entries">
+				<div class="share-name">{{e.name}}</div>
+				<div class="share-btn" data-click="shareMetal(e.index)">+M</div>
+				<div class="share-btn" data-click="shareEnergy(e.index)">+E</div>
+			</div>
+		</div>
+	</body>
+</rml>

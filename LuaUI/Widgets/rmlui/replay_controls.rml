@@ -1,0 +1,100 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#replay-controls {
+			position: absolute;
+			right: 10dp;
+			top: 12%;
+			width: 270dp;
+			height: 86dp;
+			padding: 5dp;
+		}
+
+		.rc-progress-track {
+			position: relative;
+			height: 20dp;
+			background-color: rgba(255, 255, 255, 0.8);
+			margin-bottom: 4dp;
+		}
+
+		.rc-progress-speed {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			width: 0%;
+		}
+
+		.rc-progress-target {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			bottom: 0dp;
+			width: 0%;
+			background-color: rgba(200, 200, 200, 0.5);
+		}
+
+		.rc-buttons {
+			display: flex;
+			flex-direction: row;
+			margin-bottom: 4dp;
+		}
+
+		.rc-speed {
+			width: 40dp;
+			height: 20dp;
+			margin-right: 1dp;
+			font-size: 11dp;
+			text-align: center;
+			background-color: rgba(60, 60, 60, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+		}
+
+		.rc-speed.selected {
+			background-color: rgba(250, 122, 66, 0.85);
+		}
+
+		.rc-playpause {
+			width: 80dp;
+			height: 20dp;
+			margin-right: 4dp;
+			font-size: 11dp;
+			background-color: rgba(60, 60, 60, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+		}
+
+		.rc-skip {
+			display: none;
+			width: 160dp;
+			height: 20dp;
+			font-size: 11dp;
+			background-color: rgba(60, 60, 60, 0.85);
+			border: 1dp solid rgba(120, 120, 120, 0.85);
+			cursor: pointer;
+		}
+
+		.rc-skip.visible {
+			display: block;
+		}
+	</style>
+</head>
+<body>
+	<div id="replay-controls" class="zk-window" data-model="zk_replay_controls">
+		<div class="rc-progress-track">
+			<div class="rc-progress-target" data-style-width="target_fill" />
+			<div class="rc-progress-speed" data-style-width="speed_fill" data-style-background-color="speed_color" />
+		</div>
+		<div class="rc-buttons">
+			<button class="rc-speed" data-for="b, i: speed_buttons" data-class-selected="b.selected" data-click="click_speed(i)" title="{{b.tooltip}}">{{b.label}}</button>
+		</div>
+		<div class="rc-buttons">
+			<button class="rc-playpause" data-click="click_playpause()" title="{{playpause_tooltip}}">{{play_label}}</button>
+			<button class="rc-skip" data-class-visible="skip_visible" data-click="click_skip()" title="{{skip_tooltip}}">{{skip_label}}</button>
+		</div>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,18 @@
+<rml>
+	<head>
+		<style>
+			@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+			#minimap-frame {
+				position: absolute;
+				background-color: rgba(0, 0, 0, 0);
+				border: 1dp rgba(255, 255, 255, 0.3);
+			}
+		</style>
+	</head>
+	<body>
+		<div id="minimap-frame" data-model="zk_minimap">
+			<div data-style-left="{{x}}" data-style-top="{{y}}" data-style-width="{{w}}" data-style-height="{{h}}"></div>
+		</div>
+	</body>
+</rml>

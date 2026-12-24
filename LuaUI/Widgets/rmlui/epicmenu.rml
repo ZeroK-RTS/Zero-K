@@ -1,0 +1,164 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#epicmenu-window {
+			position: absolute;
+			left: 35%;
+			top: 12%;
+			width: 420dp;
+			height: 72%;
+			padding: 8dp;
+		}
+
+		#epicmenu-header {
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			height: 28dp;
+			margin-bottom: 6dp;
+		}
+
+		#epicmenu-back {
+			width: 70dp;
+			height: 24dp;
+			padding: 0dp;
+			font-size: 13dp;
+			margin-right: 8dp;
+		}
+
+		#epicmenu-title {
+			flex: 1;
+			text-align: center;
+			font-size: 16dp;
+		}
+
+		#epicmenu-close {
+			width: 20dp;
+			height: 20dp;
+			padding: 0dp;
+			font-size: 13dp;
+			margin-left: 8dp;
+		}
+
+		#epicmenu-list {
+			position: absolute;
+			left: 0dp;
+			right: 0dp;
+			top: 34dp;
+			bottom: 0dp;
+			overflow-y: auto;
+		}
+
+		.opt-row {
+			position: relative;
+			width: 100%;
+			min-height: 26dp;
+			border-bottom: 1dp rgba(100, 160, 200, 40);
+			padding: 3dp 0dp;
+		}
+
+		.opt-name {
+			font-size: 13dp;
+			white-space: normal;
+		}
+
+		.opt-dir-arrow {
+			float: right;
+			font-size: 13dp;
+		}
+
+		.opt-button {
+			width: 100%;
+			text-align: left;
+			font-size: 13dp;
+		}
+
+		.opt-value {
+			position: absolute;
+			right: 4dp;
+			top: 3dp;
+			font-size: 13dp;
+			color: rgba(255, 204, 0, 255);
+		}
+
+		.opt-stepper {
+			position: absolute;
+			right: 4dp;
+			top: 2dp;
+			width: 20dp;
+			height: 20dp;
+			padding: 0dp;
+			font-size: 14dp;
+		}
+
+		.opt-step-down { right: 28dp; }
+
+		.opt-value-mid {
+			position: absolute;
+			right: 30dp;
+			top: 4dp;
+			width: 60dp;
+			text-align: center;
+			font-size: 13dp;
+			color: rgba(255, 204, 0, 255);
+		}
+
+		.opt-desc {
+			font-size: 11dp;
+			color: rgba(255, 255, 255, 120);
+			white-space: normal;
+		}
+
+		.opt-checkbox {
+			position: absolute;
+			right: 8dp;
+			top: 5dp;
+			width: 16dp;
+			height: 16dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="epicmenu-window" class="zk-window" data-model="zk_epicmenu">
+		<div id="epicmenu-header">
+			<button id="epicmenu-back" class="zk-button" data-visible="has_back" data-click="back()">Back</button>
+			<div id="epicmenu-title">{{title}}</div>
+			<button id="epicmenu-close" class="zk-button" data-click="close()">X</button>
+		</div>
+		<div id="epicmenu-list">
+			<div class="opt-row" data-for="o, i: options">
+				<div data-if="o.is_directory">
+					<button class="zk-button opt-button" data-click="click_option(o.id)">{{o.name}} <span class="opt-dir-arrow">&#8250;</span></button>
+				</div>
+				<div data-if="o.is_button">
+					<button class="zk-button opt-button" data-click="click_option(o.id)">{{o.name}}</button>
+				</div>
+				<div data-if="o.is_bool">
+					<div class="opt-name">{{o.name}}</div>
+					<input type="checkbox" class="opt-checkbox" data-checked="o.checked" data-click="click_option(o.id)" />
+				</div>
+				<div data-if="o.is_number">
+					<div class="opt-name">{{o.name}}</div>
+					<button class="zk-button opt-stepper opt-step-down" data-click="option_step(o.id, -1)">-</button>
+					<div class="opt-value-mid">{{o.value_text}}</div>
+					<button class="zk-button opt-stepper" data-click="option_step(o.id, 1)">+</button>
+				</div>
+				<div data-if="o.is_list">
+					<div class="opt-name">{{o.name}}</div>
+					<button class="zk-button opt-value" data-click="option_step(o.id, 1)">{{o.value_text}}</button>
+				</div>
+				<div data-if="o.is_string">
+					<div class="opt-name">{{o.name}}</div>
+					<div class="opt-value">{{o.value_text}}</div>
+				</div>
+				<div data-if="o.is_label">
+					<div class="opt-name">{{o.name}}</div>
+				</div>
+				<div class="opt-desc">{{o.desc}}</div>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

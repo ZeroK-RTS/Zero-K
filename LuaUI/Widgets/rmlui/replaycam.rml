@@ -1,0 +1,49 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#replaycam-window {
+			position: absolute;
+			left: 100px;
+			top: 200px;
+			width: 500px;
+			height: 50px;
+		}
+
+		#replaycam-title {
+			height: 18px;
+			background-color: rgba(40, 60, 80, 220);
+			cursor: move;
+			display: block;
+			font-size: 12px;
+			padding: 2px 6px;
+		}
+
+		#replaycam-body {
+			position: absolute;
+			top: 18px;
+			left: 0px;
+			right: 0px;
+			bottom: 0px;
+			padding: 4px;
+			overflow-y: auto;
+			font-size: 16px;
+			background-color: rgba(0, 0, 0, 140);
+		}
+
+		#replaycam-commentary {
+			display: block;
+			white-space: pre-wrap;
+		}
+	</style>
+</head>
+<body>
+	<div id="replaycam-window" class="zk-window" data-model="zk_replaycam">
+		<div id="replaycam-title" data-mousedown="begin_drag()" data-mousemove="mouse_move()" data-mouseup="end_drag()">Action Tracking</div>
+		<div id="replaycam-body">
+			<span id="replaycam-commentary">{{commentary}}</span>
+		</div>
+	</div>
+</body>
+</rml>

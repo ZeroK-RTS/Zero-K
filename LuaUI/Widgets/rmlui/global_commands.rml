@@ -1,0 +1,76 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#global-commands {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			padding: 2dp;
+			pointer-events: auto;
+		}
+
+		#gc-content {
+			display: flex;
+			flex-direction: row;
+			align-items: center;
+			padding: 2dp;
+		}
+
+		.gc-btn {
+			position: relative;
+			width: 25dp;
+			height: 25dp;
+			margin-right: 2dp;
+			padding: 2dp;
+			border-radius: 3dp;
+		}
+
+		.gc-img {
+			position: absolute;
+			left: 0dp;
+			top: 0dp;
+			right: 0dp;
+			bottom: 0dp;
+		}
+
+		#gc-overlay {
+			position: absolute;
+			left: 0dp;
+			top: 29dp;
+			width: 36dp;
+			padding: 6dp 4dp 0dp 6dp;
+			background-color: rgba(12, 16, 20, 210);
+			border: 1dp rgba(100, 160, 200, 80);
+			border-radius: 4dp;
+			display: flex;
+			flex-direction: column;
+		}
+
+		#gc-overlay .gc-btn {
+			margin-bottom: 2dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="global-commands" class="zk-window" data-model="zk_global_commands">
+		<div id="gc-content" data-style-background-color="bg">
+			<button class="gc-btn zk-button" tooltip="Map overlays" data-click="toggle_overlay()">
+				<img class="gc-img" data-attr-src="overlay_img" />
+			</button>
+			<button class="gc-btn zk-button" data-for="b, i: buttons" data-attr-tooltip="b.tooltip" data-click="press(b.id)">
+				<img class="gc-img" data-attr-src="b.img" />
+			</button>
+			<button class="gc-btn zk-button" data-visible="has_teamcolor" tooltip="Simplified Team Colors" data-click="cycle_teamcolor()">
+				<img class="gc-img" data-attr-src="teamcolor_img" />
+			</button>
+		</div>
+		<div id="gc-overlay" data-visible="overlay_open">
+			<button class="gc-btn zk-button" data-for="ob, i: overlay_buttons" data-click="press(ob.id)">
+				<img class="gc-img" data-attr-src="ob.img" />
+			</button>
+		</div>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,59 @@
+<rml>
+<head>
+	<style>
+		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
+
+		#tip-window {
+			position: absolute;
+			right: 0dp;
+			bottom: 350dp;
+			width: 320dp;
+			height: 100dp;
+			padding: 5dp 5dp 0dp 5dp;
+		}
+
+		#tip-image {
+			position: absolute;
+			left: 5dp;
+			top: 10dp;
+			width: 80dp;
+			height: 80dp;
+		}
+
+		#tip-text {
+			position: absolute;
+			left: 90dp;
+			right: 30dp;
+			top: 16dp;
+			font-size: 12dp;
+			text-align: left;
+			white-space: pre-wrap;
+		}
+
+		#tip-close {
+			position: absolute;
+			right: 3dp;
+			top: 4dp;
+			width: 20dp;
+			height: 20dp;
+			padding: 0dp;
+			background-color: rgba(255, 255, 255, 0.4);
+		}
+
+		#tip-close img {
+			width: 16dp;
+			height: 16dp;
+			margin: 2dp;
+		}
+	</style>
+</head>
+<body>
+	<div id="tip-window" class="zk-window" data-model="zk_tip_dispenser">
+		<img id="tip-image" src="LuaUI/Images/advisor2.jpg" />
+		<div id="tip-text">{{tip_text}}</div>
+		<button id="tip-close" data-click="close()" title="Close Tip Dispenser">
+			<img src="LuaUI/Images/closex_16.png" />
+		</button>
+	</div>
+</body>
+</rml>
