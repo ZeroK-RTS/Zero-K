@@ -50,6 +50,11 @@ end
 
 local Escape = RmlWindow.Escape
 
+-- RmlUi decodes the text of an element twice, but an attribute only once.
+local function EscapeText(text)
+	return (Escape(text):gsub("&amp;", "&amp;amp;"))
+end
+
 -- For the white-space of an element, the one with which it also breaks lines at "\n".
 local LINE_BREAK_STYLE = {normal = "pre-line", nowrap = "pre", ["pre-line"] = "pre-line", ["pre-wrap"] = "pre-wrap", pre = "pre"}
 
@@ -70,7 +75,7 @@ local function PieceToRml(piece, color, whiteSpace, isFirst)
 		if lineBreakStyle then
 			piece, count = piece:gsub("(%S)\n%f[^%s%z]", "%1\001")
 		end
-		piece = Escape(piece):gsub("\001", "\n")
+		piece = EscapeText(piece):gsub("\001", "\n")
 		if count > 0 then
 			color = (color or "") .. "white-space: " .. lineBreakStyle .. ";"
 			return Escape(leading) .. '<span style="' .. color .. '">' .. piece .. "</span>"
@@ -86,14 +91,7 @@ local function KeepSpaces(spaces)
 	return NO_BREAK_SPACE:rep(#spaces - 1) .. " "
 end
 
-local function PieceOfTextBox(piece, isFirst, isLast)
-	piece = piece:gsub("\n+", "\n")
-	if isFirst then
-		piece = piece:gsub("^\n", "")
-	end
-	if isLast then
-		piece = piece:gsub("\n$", "")
-	end
+local function SpacesOfTextBox(piece, isFirst)
 	if piece:find("^ +$") then
 		return piece
 	end
@@ -104,18 +102,44 @@ local function PieceOfTextBox(piece, isFirst, isLast)
 	return piece
 end
 
+-- A colour code can contain the byte of a line break.
+local function RemoveEmptyLines(text)
+	local lines, lineStart, pos, hasText = {}, 1, 1, false
+	while true do
+		local code = text:find("[\255\008\n]", pos)
+		hasText = hasText or (code or #text + 1) > pos
+		local byte = code and text:byte(code)
+		if byte == 255 then
+			pos = code + 4
+		elseif byte == 8 then
+			pos = code + 1
+		else
+			if hasText then
+				lines[#lines + 1] = text:sub(lineStart, (code or 0) - 1)
+			end
+			if not code then
+				return table.concat(lines, "\n")
+			end
+			lineStart, pos, hasText = code + 1, code + 1, false
+		end
+	end
+end
+
 -- Turns text with engine colour codes (\255rgb, \008) and line breaks into RML.
 -- With lineByLine a colour ends at the end of its line, as in Chili's TextBox. In a
 -- Label it goes on. A TextBox also leaves out empty lines and shows every space.
 -- whiteSpace is that of the element, if it is known.
 function RmlWindow.ToRml(text, lineByLine, whiteSpace)
 	text = tostring(text)
+	if lineByLine then
+		text = RemoveEmptyLines(text)
+	end
 	local out, color, pos = {}, nil, 1
 	while true do
 		local code = text:find((lineByLine and color) and "[\255\008\n]" or "[\255\008]", pos)
 		local piece = text:sub(pos, (code or 0) - 1)
 		if lineByLine then
-			piece = PieceOfTextBox(piece, pos == 1, not code)
+			piece = SpacesOfTextBox(piece, pos == 1)
 		end
 		if piece ~= "" then
 			out[#out + 1] = PieceToRml(piece, color, whiteSpace, #out == 0)
@@ -310,24 +334,9 @@ local function ClearChiliHover(window)
 	end
 end
 
--- When a document is closed, RmlUi focuses the one that was used last.
--- If the game had the keyboard, it keeps it.
-local function KeepGameFocus(context, func, document)
-	local focus = context.focus_element
-	local gameHadFocus = not (focus and focus.owner_document)
-	func(document)
-	if gameHadFocus then
-		context.root_element:Focus()
-	end
-end
-
 -- document:Hide() would also bring the window that was used last to the front.
 local function HideDocument(document)
 	document.style.visibility = "hidden"
-end
-
-local function CloseDocument(document)
-	document:Close()
 end
 
 function RmlWindow:_HideTooltip()
@@ -337,14 +346,15 @@ function RmlWindow:_HideTooltip()
 	end
 end
 
+function RmlWindow:_GetTooltipDocument()
+	self.tooltipDocument = self.tooltipDocument or self.context:LoadDocument(TOOLTIP_DOCUMENT, self.documentWidget)
+	return self.tooltipDocument
+end
+
 function RmlWindow:_ShowTooltip(text)
-	local document = self.tooltipDocument
+	local document = self:_GetTooltipDocument()
 	if not document then
-		document = self.context:LoadDocument(TOOLTIP_DOCUMENT, self.documentWidget)
-		if not document then
-			return
-		end
-		self.tooltipDocument = document
+		return
 	end
 	if self.tooltipShown ~= text then
 		document:GetElementById("tooltip-text").inner_rml = RmlWindow.ToRml(text, true)
@@ -919,18 +929,24 @@ local function OnKeyDown(self, ev)
 	end
 end
 
--- Keys go to the game again.
+-- Keys go to the game again. Some element always has the focus, and in a window with a text
+-- field that one would take the tab key. So the document of the tooltip gets it, which has no
+-- such field and, as it is hidden, may come to the front.
 function RmlWindow:ReleaseFocus()
 	self.wantBlur = false
 	self.wantUnfocus = false
 	local focus = self.context.focus_element
 	if self:_IsOwnElement(focus) then
+		local document = self:_GetTooltipDocument()
+		if document then
+			document:Focus()
+		end
 		-- RmlUi gives the focus back to the last element of a document when another
-		-- document is hidden, so the element itself has to lose it too.
+		-- document is hidden, so the element itself has to lose it too. While it has the
+		-- focus, Blur would raise this window above one that the click has just opened.
 		if focus.tag_name ~= "body" then
 			focus:Blur()
 		end
-		self.context.root_element:Focus()
 	end
 end
 
@@ -1203,9 +1219,13 @@ local function IsTweakMode(widget)
 	return handler:InTweakMode()
 end
 
--- The list of a drop-down closes when it loses the focus. Its first child is the arrow.
+-- The list of a drop-down closes when it loses the focus. The focus is on the part that was
+-- clicked. The first child of the drop-down is the arrow.
 local function IsListOpen(element)
-	return element and element.tag_name == "select" and element:GetChild(0):IsPseudoClassSet("checked")
+	while element and element.tag_name ~= "select" do
+		element = element.parent_node
+	end
+	return element and element:GetChild(0):IsPseudoClassSet("checked")
 end
 
 -- There is no event for a button released outside of the window. RmlUi tells only for the
@@ -1338,13 +1358,13 @@ function RmlWindow:Dispose()
 		WG.RmlMouseButton = nil
 	end
 	if self.tooltipDocument then
-		KeepGameFocus(self.context, CloseDocument, self.tooltipDocument)
+		self.tooltipDocument:Close()
 		self.tooltipDocument = nil
 	end
 	if self.translations then
 		WG.ShutdownTranslation(self.translationName)
 	end
-	KeepGameFocus(self.context, CloseDocument, self.document)
+	self.document:Close()
 	self.document = nil
 	if WG.RmlWindows[self.name] == self then
 		WG.RmlWindows[self.name] = nil
