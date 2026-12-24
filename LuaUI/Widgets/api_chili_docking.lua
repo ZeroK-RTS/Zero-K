@@ -95,16 +95,9 @@ local function GetWindows()
 end
 
 local function GetWindowByName(name)
-	local others = WG.DockableWindows
-	if others then
-		for i = 1, #others do
-			if others[i].name == name then
-				return others[i]
-			end
-		end
-	end
-	return screen0:GetChildByName(name)
+	return (WG.RmlWindows and WG.RmlWindows[name]) or screen0:GetChildByName(name)
 end
+WG.GetWindowByName = GetWindowByName
 
 local function Docking_GetWindowSettings(name)
 	if name and settings and settings[name] then

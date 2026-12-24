@@ -1944,6 +1944,17 @@ local function tooltipBreakdown(tooltip)
 	return false
 end
 
+-- For windows that get the click before this widget does. Returns true if it opened.
+local function OpenStatsWindowForTooltip(tooltip, x, y)
+	local ud = tooltipBreakdown(tooltip)
+	local _, cmdID = Spring.GetActiveCommand()
+	if not ud or cmdID then
+		return false
+	end
+	MakeStatsWindow(ud, x, y)
+	return true
+end
+
 ----------------------------------------------------------------
 
 local function hideWindow(window)
@@ -2332,6 +2343,7 @@ function widget:Initialize()
 	widget:ViewResize(Spring.Orig.GetViewGeometry())
 	
 	WG.MakeStatsWindow = MakeStatsWindow
+	WG.OpenStatsWindowForTooltip = OpenStatsWindowForTooltip
 end
 
 function widget:Shutdown()

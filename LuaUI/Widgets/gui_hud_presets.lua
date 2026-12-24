@@ -640,7 +640,7 @@ local function SetupNewWidgets()
 	EnableWidget("Chili Selections & CursorTip v2")
 	EnableWidget("Chili Global Commands")
 
-	if not WG.Chili.Screen0:GetChildByName("Player List") then
+	if not WG.GetWindowByName("Player List") then
 		EnableWidget("Chili Crude Player List")
 	end
 	
@@ -726,7 +726,7 @@ local function GetBottomSizes(screenWidth, screenHeight, parity)
 		-- Player List
 	local playerlistWidth = 310
 	local playerlistHeight = screenHeight/2
-	local playerListControl = WG.Chili.Screen0:GetChildByName("Player List")
+	local playerListControl = WG.GetWindowByName("Player List")
 	if playerListControl then
 		playerlistWidth = playerListControl.minWidth
 	end

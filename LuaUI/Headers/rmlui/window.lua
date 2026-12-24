@@ -320,7 +320,7 @@ function RmlWindow:_UpdateHover(dt)
 		self.hoverTime = self.hoverTime + dt
 	end
 	local isUnit = tooltip and IsUnitTooltip(tooltip)
-	SetChiliHover(self, isUnit and tooltip or NO_TOOLTIP)
+	SetChiliHover(self, (isUnit and tooltip) or (tooltip and NO_TOOLTIP) or nil)
 	local _, _, meta = spGetModKeyState()
 	if tooltip and not isUnit and (meta or self.hoverTime >= RmlWindow.GetTooltipDelay()) then
 		self:_ShowTooltip(tooltip)
@@ -529,17 +529,31 @@ function RmlWindow:_FindClickId(element)
 	end
 end
 
+-- Space and click on something with a unit tooltip, which the context menu can't see.
+function RmlWindow:_OpenUnitStats()
+	local tooltip = self:_FindTooltip()
+	if not (tooltip and WG.OpenStatsWindowForTooltip) then
+		return false
+	end
+	local mx, my = spGetMouseState()
+	return WG.OpenStatsWindowForTooltip(tooltip, mx, my)
+end
+
 local function OnMouseDown(self, ev)
 	local button = ev.parameters.button
 	local target = ev.target_element
 	self.swallowClick = false
-	if self.optionsPath and not self.tweak then
-		local _, _, meta = spGetModKeyState()
-		if meta then
-			self.swallowClick = true
-			ev:StopPropagation()
+	local _, _, meta = spGetModKeyState()
+	if meta and not self.tweak then
+		local handled = button == 0 and self:_OpenUnitStats()
+		if self.optionsPath and not handled then
 			WG.crude.OpenPath(self.optionsPath)
 			WG.crude.ShowMenu()
+			handled = true
+		end
+		if handled then
+			self.swallowClick = true
+			ev:StopPropagation()
 			return
 		end
 	end
@@ -945,6 +959,9 @@ function RmlWindow:Dispose()
 	end
 	KeepGameFocus(self.context, CloseDocument, self.document)
 	self.document = nil
+	if WG.RmlWindows[self.name] == self then
+		WG.RmlWindows[self.name] = nil
+	end
 	self.ref.window = nil
 	setmetatable(self.documentWidget, nil)
 	self.elements = {}
@@ -1075,6 +1092,8 @@ function RmlWindow.New(widget, params)
 
 	self.OnTranslate = params.OnTranslate
 
+	WG.RmlWindows = WG.RmlWindows or {} -- all windows by name, also hidden ones
+	WG.RmlWindows[self.name] = self
 	openWindows[#openWindows + 1] = self
 	HookWidget(widget)
 	return self
