@@ -140,7 +140,7 @@ end
 -- ProjectileCreated is present for the few COB script units.
 function gadget:ProjectileCreated(proID, proOwnerID, weaponID)
 	if proOwnerID and not firedUnits[proOwnerID] and not fakeWeapons[weaponID] then
-		CheckUnitRevealing(proOwnerID, weaponID)
+		CheckUnitRevealing(proOwnerID, Spring.GetUnitDefID(proOwnerID))
 		firedUnits[proOwnerID] = true -- Do not check the unit again until the next slow update.
 	end
 end
