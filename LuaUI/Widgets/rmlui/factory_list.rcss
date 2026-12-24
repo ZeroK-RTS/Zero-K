@@ -1,0 +1,19 @@
+/* The rows of facpanel.rml and facbar.rml, filled by LuaUI/Headers/rmlui/factory_list.lua. */
+
+.row, .strip { display: flex; flex-wrap: nowrap; }
+.row > *, .strip > *, #build > * { flex: 0 0 auto; }
+.strip { width: 2000dp; }
+
+.factory, .unit { position: relative; padding: 0; }
+.unit { text-align: left; }
+.unit.movable { drag: drag; }
+
+.content { position: absolute; left: 4dp; top: 4dp; right: 4dp; bottom: 4dp; }
+.picture { position: absolute; left: 0; top: 0; width: 100%; height: 80%; }
+.fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.progress { position: absolute; left: 4dp; top: 4dp; right: 4dp; bottom: 4dp; background-color: rgba(255, 255, 255, 3); }
+.progress div { width: 0; height: 100%; }
+.cost { position: absolute; left: 2dp; bottom: 2dp; font-size: 11dp; line-height: 1em; }
+.count { position: absolute; right: 0; top: 0; line-height: 1em; }
+.factory .content { left: 3dp; top: 3dp; right: 3dp; bottom: 3dp; }
+.factory .picture { height: 100%; }
