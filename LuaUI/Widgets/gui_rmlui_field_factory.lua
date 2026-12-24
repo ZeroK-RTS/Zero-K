@@ -160,7 +160,7 @@ local function GetButton(x, y, unitDefID, ud, unitName)
 		x = xStr,
 		y = yStr,
 		uid = unitDefID,
-		img = (unitDefID and ud and WG.GetSquareBuildTexture(ud)) or '',
+		img = (unitDefID and ud and 'unitpics/' .. ud.buildpicname) or '',
 		img_visible = (unitDefID ~= nil),
 		is_cancel = (unitDefID == nil),
 		cost = (unitDefID and ud and tostring(ud.metalCost)) or '',

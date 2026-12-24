@@ -183,7 +183,7 @@ RebuildModel = function()
 			local amount = buildQueue[unitDefIDb] or 0
 			buttons[j] = {
 				defID = unitDefIDb,
-				icon = "#" .. unitDefIDb,
+				icon = "unitpics/" .. ud.buildpicname,
 				cost = ud.metalCost .. ' m',
 				count = amount > 0 and tostring(amount) or '',
 				progress = ((unitDefIDb == unitBuildDefID) and math.floor(progress * 100) or 0) .. "%",
@@ -200,7 +200,7 @@ RebuildModel = function()
 			local ud = UnitDefs[unitDefIDb]
 			qbuttons[#qbuttons + 1] = {
 				defID = unitDefIDb,
-				icon = "#" .. unitDefIDb,
+				icon = "unitpics/" .. ud.buildpicname,
 				cost = ud.metalCost .. ' m',
 				count = tostring(count),
 				progress = ((unitDefIDb == unitBuildDefID) and math.floor(progress * 100) or 0) .. "%",
@@ -212,7 +212,7 @@ RebuildModel = function()
 
 		t.facs[i] = {
 			unitID = facInfo.unitID,
-			icon = "#" .. unitDefID,
+			icon = "unitpics/" .. UnitDefs[unitDefID].buildpicname,
 			show_bo = (pressedFac == i),
 			show_q = (pressedFac ~= i),
 			fac_tooltip = WG.Translate("interface", "lmb") .. ' - ' .. WG.Translate("interface", "select") .. '\n'

@@ -36,7 +36,7 @@
 			position: relative;
 		}
 
-		.fp-facicon texture {
+		.fp-facicon img {
 			width: 100%;
 			height: 100%;
 		}
@@ -70,7 +70,7 @@
 			background-color: rgba(255, 255, 255, 230);
 		}
 
-		.fp-btn texture {
+		.fp-btn img {
 			width: 100%;
 			height: 80%;
 		}
@@ -119,12 +119,12 @@
 			<div class="fp-separator" data-if="r.is_separator">{{r.player_name}}</div>
 			<div class="fp-facrow" data-if="!r.is_separator">
 				<div class="fp-facicon" data-class-selected="r.selected" data-attr-tooltip="r.fac_tooltip" data-event-click="click_fac(r.row_index)">
-					<texture data-attr-src="r.icon"/>
+					<img data-attr-src="r.icon != '' ? '/' + r.icon : ''"/>
 					<div class="fp-eta">{{r.eta_text}}</div>
 				</div>
 				<div class="fp-row" data-if="!r.show_q">
 					<div class="fp-btn" data-for="b, j: r.buttons" data-class-queued="b.queued" data-attr-tooltip="b.tooltip" data-event-click="click_build(r.row_index, j + 1)">
-						<texture data-attr-src="b.icon"/>
+						<img data-attr-src="b.icon != '' ? '/' + b.icon : ''"/>
 						<div class="fp-count">{{b.count}}</div>
 						<div class="fp-cost">{{b.cost}}</div>
 						<div class="fp-prog"><div class="fp-prog-fill" data-style-width="b.progress"></div></div>
@@ -133,7 +133,7 @@
 				</div>
 				<div class="fp-row" data-if="!r.show_bo">
 					<div class="fp-btn" data-for="qb, j: r.qbuttons" data-attr-tooltip="qb.tooltip" data-event-click="click_qbuild(r.row_index, j + 1)">
-						<texture data-attr-src="qb.icon"/>
+						<img data-attr-src="qb.icon != '' ? '/' + qb.icon : ''"/>
 						<div class="fp-count">{{qb.count}}</div>
 						<div class="fp-prog"><div class="fp-prog-fill" data-style-width="qb.progress"></div></div>
 					</div>

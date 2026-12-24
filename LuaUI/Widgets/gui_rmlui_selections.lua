@@ -128,7 +128,7 @@ local function UpdateSelectionWindow()
 			defID = defID,
 			name = (ud and ud.humanName) or '?',
 			count = grouped.counts[defID],
-			icon = '#' .. defID,
+			icon = 'unitpics/' .. ud.buildpicname,
 			health_color = core.GetHealthColor((hp or 0) / (maxHp or 1)),
 			unitList = unitList,
 		}
