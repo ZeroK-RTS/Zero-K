@@ -10,7 +10,7 @@ local MODEL_NAME = "zk_comm_upgrade"
 local DOC_PATH = "LuaUI/Widgets/rmlui/commander_upgrade.rml"
 
 local moduleDefs, chassisDefs, upgradeUtilities, LEVEL_BOUND = VFS.Include("LuaRules/Configs/dynamic_comm_defs.lua")
-local CreateCore = VFS.Include("LuaUI/Widgets/api_rmlui_commander_upgrade_core.lua")
+local CreateCore = VFS.Include("LuaUI/Headers/rmlui/commander_upgrade_core.lua")
 
 local rmlContext, document, dm
 

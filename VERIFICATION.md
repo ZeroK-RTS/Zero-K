@@ -266,7 +266,7 @@ Checks:
 ## Commander upgrade (gui_rmlui_commander_upgrade)
 
 Risks:
-- Slot tracking and morph cost math are core-tested (api_rmlui_commander_upgrade_core), but the dynamic comm defs fixture is test-only — check real LuaRules/dynamic_comm_defs.lua loads.
+- Slot tracking and morph cost math are core-tested (commander_upgrade_core), but the dynamic comm defs fixture is test-only — check real LuaRules/dynamic_comm_defs.lua loads.
 - Replacement-set logic for dual-wield (cremcom) had a limit hack — verify the cremcom limit in-game.
 
 Checks:

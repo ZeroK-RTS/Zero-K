@@ -2,7 +2,7 @@
 -- RmlUi Nubtron
 --
 -- RmlUi port of nubtron.lua (Nubtron 2.0 tutorial robot). Task/step state
--- machine lives in api_rmlui_nubtron_core.lua; this widget drives it from
+-- machine lives in nubtron_core.lua; this widget drives it from
 -- engine callins and renders the current step in the document.
 --
 -- Dropped from the chili original: DrawWorld ground circles (raw GL).
@@ -85,7 +85,7 @@ econ_commands = econ_commands or {}
 defense_commands = defense_commands or {}
 special_commands = special_commands or {}
 
-local CreateCore = VFS.Include("LuaUI/Widgets/api_rmlui_nubtron_core.lua")
+local CreateCore = VFS.Include("LuaUI/Headers/rmlui/nubtron_core.lua")
 local core
 
 local rmlContext, document, dm

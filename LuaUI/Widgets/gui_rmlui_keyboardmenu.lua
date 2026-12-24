@@ -10,7 +10,7 @@ local MODEL_NAME = "zk_keyboard_menu"
 local DOC_PATH = "LuaUI/Widgets/rmlui/keyboardmenu.rml"
 
 local VFSInclude = VFS.Include
-local CreateKeyboardMenuCore = VFSInclude("LuaUI/Widgets/api_rmlui_keyboardmenu_core.lua")
+local CreateKeyboardMenuCore = VFSInclude("LuaUI/Headers/rmlui/keyboardmenu_core.lua")
 local core = CreateKeyboardMenuCore({})
 
 function widget:GetInfo()

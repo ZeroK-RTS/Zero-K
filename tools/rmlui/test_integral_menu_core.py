@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone tests for api_rmlui_integral_menu_core.lua."""
+"""Standalone tests for integral_menu_core.lua."""
 import sys
 from lupa import LuaRuntime
 
@@ -15,7 +15,7 @@ def check(name, cond, detail=""):
 
 def run_tests():
     lua = LuaRuntime(unpack_returned_tuples=True)
-    factory = lua.execute("return dofile('LuaUI/Widgets/api_rmlui_integral_menu_core.lua')")
+    factory = lua.execute("return dofile('LuaUI/Headers/rmlui/integral_menu_core.lua')")
     core = factory(lua.eval("{ cmdPosDef = {}, commandDisplayConfig = {} }"))
     check("factory returns core", core is not None)
 

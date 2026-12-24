@@ -4,7 +4,7 @@
 -- RmlUi port of Chili Selections & CursorTip v2 (gui_chili_selections_and_cursortip.lua).
 -- Selection window: unit-type icon grid + group stats text; cursor tooltip:
 -- single-unit readout following the mouse. All formatting, grouping, sorting
--- and stats math come from api_rmlui_selections_core.lua.
+-- and stats math come from selections_core.lua.
 --
 -- Deferred from the original: per-unit reload/shield/jump/ammo/rearm detail
 -- bars in the tooltip, feature tooltips, ctrl-filter release handling,
@@ -25,7 +25,7 @@ end
 
 --------------------------------------------------------------------------------
 
-local CreateSelectionsCore = VFS.Include("LuaUI/Widgets/api_rmlui_selections_core.lua")
+local CreateSelectionsCore = VFS.Include("LuaUI/Headers/rmlui/selections_core.lua")
 local core = CreateSelectionsCore()
 
 local MODEL_NAME = "zk_selections"

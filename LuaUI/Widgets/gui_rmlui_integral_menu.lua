@@ -3,7 +3,7 @@
 --
 -- Port of gui_chili_integral_menu.lua to RmlUi. The command distribution logic,
 -- grid positions, queue editing and grid hotkeys are unchanged and consume the
--- tested core (api_rmlui_integral_menu_core.lua). Chili control construction is
+-- tested core (integral_menu_core.lua). Chili control construction is
 -- replaced by data-model driven RML with CSS grid layout.
 --
 -- CRITICAL STEP STONE: requires separate in-game verification before enabling.
@@ -54,7 +54,7 @@ local cullingSettingsList, commandCulling = VFS.Include("Configs/integral_menu_c
 local transkey = VFS.Include("Configs/transkey.lua")
 local keyboardLayouts = VFS.Include("Configs/keyboard_layout.lua")
 local commandPanels, commandPanelMap, commandDisplayConfig, hiddenCommands, instantCommands, cmdPosDef = VFS.Include("Configs/integral_menu_config.lua")
-local CreateIntegralMenuCore = VFS.Include("LuaUI/Widgets/api_rmlui_integral_menu_core.lua")
+local CreateIntegralMenuCore = VFS.Include("LuaUI/Headers/rmlui/integral_menu_core.lua")
 
 -- customcmds.h.lua populates the environment with CMD_* constants and the
 -- config file relies on them. Set the one the core needs explicitly instead

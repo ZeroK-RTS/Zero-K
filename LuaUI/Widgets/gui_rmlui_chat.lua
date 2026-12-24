@@ -3,7 +3,7 @@
 --
 -- RmlUi port of Chili Chat (gui_chili_chat2_1). Message classification,
 -- output formats, highlight/hide rules and color-token substitution live in
--- api_rmlui_chat_core.lua; this widget owns display state, dedupe and the
+-- chat_core.lua; this widget owns display state, dedupe and the
 -- engine callins (AddConsoleMessage, MapDrawCmd, KeyPress).
 --
 -- Deviations from the chili original:
@@ -140,7 +140,7 @@ options = {
 --------------------------------------------------------------------------------
 
 local VFSInclude = VFS.Include
-local CreateChatCore = VFSInclude("LuaUI/Widgets/api_rmlui_chat_core.lua")
+local CreateChatCore = VFSInclude("LuaUI/Headers/rmlui/chat_core.lua")
 
 local outputFormats = {}
 local chatCore = CreateChatCore({

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Standalone tests for api_rmlui_keyboardmenu_core.lua."""
+"""Standalone tests for keyboardmenu_core.lua."""
 import sys
 
 from lupa import LuaRuntime
 
-CORE_PATH = "LuaUI/Widgets/api_rmlui_keyboardmenu_core.lua"
+CORE_PATH = "LuaUI/Headers/rmlui/keyboardmenu_core.lua"
 
 failures = []
 
