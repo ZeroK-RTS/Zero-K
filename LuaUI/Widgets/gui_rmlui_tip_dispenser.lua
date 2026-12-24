@@ -7,7 +7,7 @@ function widget:GetInfo()
 	return {
 		name = widgetName,
 		desc = "Teaches you to play the game, one tip at a time (RmlUi version of Automatic Tip Dispenser)",
-		author = "KingRaptor; original by zwzsg",
+		author = "KingRaptor; original by zwzsg, Sparkezel",
 		date = "July 30th, 2009",
 		license = "Public Domain",
 		layer = 8,
