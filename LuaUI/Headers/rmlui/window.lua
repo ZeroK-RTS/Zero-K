@@ -22,7 +22,7 @@ local ID_ATTRIBUTE = "zk-window-id"
 
 -- RmlUi button number to the number Chili and the engine call-ins use.
 local MOUSE_BUTTON = {[0] = 1, [1] = 3, [2] = 2}
-local TEXT_INPUT = {input = true, textarea = true}
+local TEXT_INPUT_TYPE = {text = true, password = true}
 
 local spGetModKeyState = Spring.GetModKeyState
 local spGetMouseState  = Spring.GetMouseState
@@ -781,6 +781,24 @@ end
 
 -- Windows stay visible in a cutscene, but take no clicks.
 local function IsInCutscene()
+-- A press that went to the game also ends there. RmlUi doesn't hear of the mouse until it is
+-- released, and would take the release if a window or an element appeared below the place
+-- where it was pressed. Returns whether such a button is down.
+function RmlWindow:_LeaveMouseToGame()
+	local mx, my, left, middle, right = spGetMouseState()
+	if left or middle or right then
+		self.mouseLeft = true
+		self.context:ProcessMouseLeave()
+		return true
+	end
+	if self.mouseLeft then
+		self.mouseLeft = false
+		local _, vsy = Spring.Orig.GetViewSizes()
+		self.context:ProcessMouseMove(mx, vsy - my - 1, 0)
+	end
+	return false
+end
+
 	return WG.Cutscene and WG.Cutscene.IsInCutscene()
 end
 
@@ -885,14 +903,21 @@ local function OnMouseOut(self)
 end
 
 local function OnFocus(self, ev)
-	if TEXT_INPUT[ev.target_element.tag_name] then
+	if IsTextField(ev.target_element) then
+local function IsTextField(element)
+	if element.tag_name == "input" then
+		return TEXT_INPUT_TYPE[element:GetAttribute("type") or "text"]
+	end
+	return element.tag_name == "textarea"
+end
+
 		self.textFocus = true
 		Spring.SDLStartTextInput()
 	end
 end
 
 local function OnBlur(self, ev)
-	if TEXT_INPUT[ev.target_element.tag_name] then
+	if IsTextField(ev.target_element) then
 		self.textFocus = false
 		Spring.SDLStopTextInput()
 	end
@@ -1183,6 +1208,7 @@ end
 local function SetDockable(self, dockable)
 	WG.DockableWindows = WG.DockableWindows or {}
 	local windows = WG.DockableWindows
+		self:_LeaveMouseToGame()
 	if dockable then
 		self:_LoadSavedGeometry()
 		windows[#windows + 1] = self
@@ -1283,6 +1309,8 @@ function RmlWindow:_Update(dt)
 	end
 	local guiHidden = spIsGUIHidden()
 	if guiHidden ~= self.guiHidden then
+		self.pressedId = nil
+		self.wantUnfocus = true
 		self.guiHidden = guiHidden
 		self:_UpdateVisibility()
 	end
@@ -1295,9 +1323,12 @@ function RmlWindow:_Update(dt)
 	if self.staleImages or self.checkImages then
 		self:_RefreshImages()
 	end
-	if self.wantBlur or (IsInCutscene() and self:_IsOwnElement(self.context.focus_element)) or (self.wantUnfocus and not self.textFocus and not IsListOpen(self.context.focus_element)) then
+	local listOpen = IsListOpen(self.context.focus_element)
+	if self.wantBlur or (IsInCutscene() and self:_IsOwnElement(self.context.focus_element))
+			or (self.wantUnfocus and not self.textFocus and not listOpen) or (listOpen and pressedOutside) then
 		self:ReleaseFocus()
 	end
+	local pressedOutside = self:_LeaveMouseToGame()
 	self:_UpdateHover(dt)
 end
 
