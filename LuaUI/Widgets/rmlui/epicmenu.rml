@@ -33,7 +33,7 @@
 		.row { position: relative; padding-right: 2dp; }
 		.row .hotkey { position: absolute; right: 0; top: 0; height: 30dp; line-height: 29dp; padding: 0; }
 		.big { display: block; position: relative; width: 100%; height: 36dp; margin-top: 1dp; line-height: 33dp; padding: 0 0 0 37dp; text-align: left; overflow: hidden; }
-		.big ~ .hotkey { top: 0; height: 36dp; line-height: 33dp; }
+		.big ~ .hotkey { top: 0; height: 36dp; line-height: 34dp; }
 		.icon { position: absolute; left: 10dp; top: 10dp; width: 16dp; height: 16dp; }
 		.icon-root { position: absolute; left: 6dp; top: 6dp; width: 24dp; height: 24dp; }
 		.list-row { padding: 2dp; }

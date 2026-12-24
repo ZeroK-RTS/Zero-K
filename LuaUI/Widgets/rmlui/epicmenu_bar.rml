@@ -29,7 +29,6 @@
 		.one-row .yellow span { left: 40dp; }
 		.one-row .volume-icon { margin: 4dp 0 0 0; }
 		.one-row #flag { margin-top: 7dp; }
-		.one-row .zk-button { margin-top: 1dp; }
 		.yellow { color: rgb(255, 255, 0); }
 		.volume-icon { display: block; width: 18dp; height: 18dp; margin: 0 0 3dp 0; pointer-events: auto; }
 		.item .slider { top: 3.5dp; height: 15dp; margin: 0 0 7dp 0; }
