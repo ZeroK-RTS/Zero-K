@@ -926,11 +926,12 @@ function RmlWindow:ReleaseFocus()
 	local focus = self.context.focus_element
 	if self:_IsOwnElement(focus) then
 		-- RmlUi gives the focus back to the last element of a document when another
-		-- document is hidden, so the element itself has to lose it too.
+		-- document is hidden, so the element itself has to lose it too. While it has the
+		-- focus, Blur would raise this window above one that the click has just opened.
+		self.context.root_element:Focus()
 		if focus.tag_name ~= "body" then
 			focus:Blur()
 		end
-		self.context.root_element:Focus()
 	end
 end
 
