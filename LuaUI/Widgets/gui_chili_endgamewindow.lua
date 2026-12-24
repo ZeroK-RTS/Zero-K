@@ -60,6 +60,7 @@ local global_command_button
 
 -- Flags and timers
 local spec
+local myAllyTeamID
 local showingTab
 local endgame_caption
 local endgame_fontcolor
@@ -524,7 +525,7 @@ local function SetEndgameCaption(winners)
 		else
 			local i_win = false
 			for i = 1, #winners do
-				if (winners[i] == Spring.GetMyAllyTeamID()) then
+				if (winners[i] == myAllyTeamID) then
 					i_win = true
 				end
 			end
@@ -550,7 +551,7 @@ local function SetEndgameCaption(winners)
 				endgame_caption = (winnerTeamName .. " wins!")
 				endgame_fontcolor = {1,1,1,1}
 			end
-		elseif (winners[1] == Spring.GetMyAllyTeamID()) then
+		elseif (winners[1] == myAllyTeamID) then
 			endgame_caption = "Victory!"
 			endgame_fontcolor = {0,1,0,1}
 		elseif (winners[1] == gaiaAllyTeamID) then
@@ -599,6 +600,7 @@ function widget:Initialize()
 
 	SetTeamNamesAndColors()
 	spec = Spring.GetSpectatingState()
+	myAllyTeamID = Spring.GetMyAllyTeamID() -- changes with the watched team after resigning
 	Spring.SendCommands("endgraph 0")
 
 	-- Create the window and configure it to display mid-game stats
