@@ -9,6 +9,7 @@
 			top: 0;
 			width: 100%;
 			text-align: center;
+			white-space: pre;
 		}
 		.vote-row {
 			position: absolute;

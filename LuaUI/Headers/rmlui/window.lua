@@ -641,7 +641,11 @@ end
 -- file is an image file or "#unitDefID"; nil shows nothing.
 function RmlWindow:SetImage(id, file)
 	if self:_Changed(id, "#image", file or "") then
-		self:GetElement(id):SetAttribute("src", file and RmlWindow.GetImage(file) or "")
+		local element = self:GetElement(id)
+		if file then
+			element:SetAttribute("src", RmlWindow.GetImage(file))
+		end
+		element.style.display = file and "block" or "none"
 	end
 end
 
