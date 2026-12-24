@@ -3132,6 +3132,7 @@ end
 local function SetView(newView)
 	pathToOpen = window_sub_cur and curPath
 	local gameTime, clockTime = lbl_gtime.caption, lbl_clock.caption
+	local x, y, width, height = window_crude.x, window_crude.y, window_crude.width, window_crude.height
 	KillSubWindow(true)
 	if window_exit_confirm then
 		DisposeExitConfirmWindow()
@@ -3162,6 +3163,9 @@ local function SetView(newView)
 	else
 		local shown = settings.show_crudemenu
 		MakeMenuBar()
+		-- Docking does not notice a new window with an old name, it would save the default size.
+		window_crude:Resize(width, height)
+		window_crude:SetPos(x, y)
 		if not shown then
 			settings.show_crudemenu = false
 			SetWindowShown(window_crude, false)
