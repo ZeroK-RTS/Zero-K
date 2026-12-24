@@ -1518,7 +1518,7 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		end
 		
 		value = GetStateValue(name, "buildpriority_0")
-		if value then
+		if value and Spring.GetUnitIsBeingBuilt(unitID) then -- Plopped factories finish before UnitCreated.
 			if value == -1 then
 				if builderID then
 					local priority = Spring.GetUnitRulesParam(builderID,"buildpriority")
