@@ -25,4 +25,6 @@
 .unit-right .cost-info { left: 2dp; font-size: 14dp; }
 .cost-info texture { width: 20dp; height: 20dp; }
 .cost-info .row-text { left: 4dp; top: 3dp; }
-#unit-player, #unit-hint { left: 6dp; padding-top: 1dp; }
+
+/* No height, but the unit block becomes as wide as these texts. */
+.text-row { position: relative; height: 0; margin-left: 4dp; padding-right: 2dp; white-space: nowrap; line-height: 14dp; }

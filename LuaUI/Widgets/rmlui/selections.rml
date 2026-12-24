@@ -15,7 +15,7 @@
 		.picture { pointer-events: auto; drag: block; }
 		.icon > .picture { left: 1dp; top: 1dp; }
 		.count { position: absolute; right: 2dp; bottom: 5dp; font-size: 20dp; }
-		.health { position: absolute; left: 1dp; right: 1dp; height: 10dp; }
+		.health { position: absolute; left: 1dp; height: 10dp; }
 	</style>
 </head>
 <body>

@@ -1422,7 +1422,7 @@ local ICON_RML = [[
 	PICTURE
 	<div class="count zk-outline" id="ID-count"></div>
 </div>
-<div class="health zk-progressbar" style="top: HEALTHdp;"><div class="zk-progressbar-fill" id="ID-health-fill"></div></div>
+<div class="health zk-progressbar" style="top: HEALTHdp; width: WIDTHdp;"><div class="zk-progressbar-fill" id="ID-health-fill"></div></div>
 ]]
 
 local function GetUnitGroupIconButton(window, id)
@@ -1898,11 +1898,12 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 		leftWidth, picHeight = GetMultiIconScale()
 	end
 	
-	local extraRows
+	local extraRows, textRows
 	if isTooltipVersion then
-		extraRows = GetCostInfoRml("unit-price") .. strFormat([[
-<div class="row" id="unit-player" style="font-size: %ddp;"></div>
-<div class="row" id="unit-hint" style="font-size: %ddp;"></div>]], fontSize, fontSize)
+		extraRows = GetCostInfoRml("unit-price")
+		textRows = strFormat([[
+<div class="text-row" id="unit-player" style="font-size: %ddp;"></div>
+<div class="text-row" id="unit-hint" style="font-size: %ddp;"></div>]], fontSize, fontSize)
 	else
 		extraRows = GetBarRml("unit-shield", IMAGE.SHIELD, iconSize, barSize, barFont) ..
 			GetBarRml("unit-build", IMAGE.BUILD, iconSize, barSize, barFont)
@@ -1919,6 +1920,7 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 			GetRowRml("unit-wind", iconSize, fontSize, 5),
 		'</div>',
 		strFormat('<div class="unit-right" style="margin-left: %ddp; min-width: %ddp;">', leftWidth, rightWidth),
+			textRows or "",
 			strFormat('<div class="unit-name" style="height: %ddp; font-size: %ddp;">', math.floor(25 * scale + 0.5), nameFont),
 				'<texture id="unit-name-image"/><div id="unit-name-text"></div>',
 			'</div>',
@@ -1958,7 +1960,7 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 	local function unitNameUpdate(newName, newImage)
 		window:SetText("unit-name-text", newName)
 		window:SetImage("unit-name-image", newImage)
-		window:SetStyle("unit-name-text", "padding-left", ((newImage and (ICON_SIZE + 3)) or 2) .. "dp")
+		window:SetStyle("unit-name-text", "padding-left", ((newImage and (ICON_SIZE + 2)) or 2) .. "dp")
 	end
 	
 	local shieldBarUpdate, buildBarUpdate, costInfoPanel
@@ -2193,14 +2195,14 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 				healthBarUpdate(false)
 				local maxHealthPos = picHeight + 4
 				if blueprint and costInfoPanel then
-					costInfoPanel(true, false, unitCost, "Cost:", nil, 46)
+					costInfoPanel(true, false, unitCost, "Cost:", 46)
 					UpdateBuildTime(unitDefID, unitCost)
 					maxHealthPos = maxHealthPos + LEFT_SPACE
 					if isTooltipVersion then
 						rows.Move("unit-hint", picHeight + LEFT_SPACE + 30)
 					end
 				elseif morphTime and costInfoPanel then
-					costInfoPanel(true, SecondsToMinutesSeconds(morphTime), morphCost, "Morph:", nil, 58)
+					costInfoPanel(true, SecondsToMinutesSeconds(morphTime), morphCost, "Morph:", 58)
 					morphShown = true
 					maxHealthPos = maxHealthPos + LEFT_SPACE
 					if isTooltipVersion then
