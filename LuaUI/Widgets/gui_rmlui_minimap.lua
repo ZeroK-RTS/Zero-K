@@ -784,6 +784,8 @@ UpdateWindow = function()
 	UpdateVisibility()
 end
 
+local adjustingRatio = false
+
 local function InitializeWindow()
 	-- Set the size for the default settings.
 	local screenWidth = Spring.GetViewGeometry()
@@ -807,8 +809,10 @@ local function InitializeWindow()
 		tweakResizable = true,
 		optionsPath = options_path,
 		OnResize = function(newWidth, newHeight)
-			if window.fixedRatio then
+			if window.fixedRatio and not adjustingRatio then
+				adjustingRatio = true
 				window:Resize(AdjustToMapAspectRatio(newWidth, newHeight, options.buttonsOnRight.value))
+				adjustingRatio = false
 			end
 		end,
 	})
@@ -822,7 +826,7 @@ local function InitializeWindow()
 end
 
 function widget:MousePress(x, y, button)
-	if last_alpha < 0.01 then
+	if not window or last_alpha < 0.01 then
 		return false
 	end
 	if not Spring.IsAboveMiniMap(x, y) then
@@ -1008,10 +1012,7 @@ function widget:Shutdown()
 	WG.MinimapDraggingCamera = nil
 	WG.MinimapPosition = nil
 	WG.MinimapPositionSpringSpace = nil
-	WG.game_SetLosFogBrightnessMinimum = nil
-	WG.game_SetLosFogBrightnessMaximum = nil
-	WG.SetMinimapVisibility = nil
-	WG.Minimap_SetOptions = nil
+	window = nil -- other widgets may still call the functions in WG
 end
 
 local function SetMapRectangle(x, y, width, height)
