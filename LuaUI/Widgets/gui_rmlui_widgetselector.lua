@@ -94,13 +94,19 @@ local function WidgetEnabledAndActive(wname)
 	return wdata and wdata.active
 end
 
+-- The RmlUi version of a panel has no entry of its own while it is used in place of the original.
+local function GetActiveName(name)
+	return (WG.GetActiveWidgetName and WG.GetActiveWidgetName(name)) or name
+end
+
 -- Update colors for labels of widget checkboxes in widgetlist window
 local function checkWidget(widget)
 	local name = (type(widget) == 'string') and widget or widget.whInfo.name
+	name = widgetHandler.knownWidgets[name].replaces or name
 	
 	local wcheck = widget_checks[name]
 	if wcheck then
-		local wdata = widgetHandler.knownWidgets[name]
+		local wdata = widgetHandler.knownWidgets[GetActiveName(name)]
 		local hilite_color = (wdata.active and green) or (WidgetEnabled(name) and orange) or gray
 		window:SetStyle(wcheck, "color", RmlWindow.ToColor(hilite_color))
 	end
@@ -122,7 +128,7 @@ MakeWidgetList = function()
 	local widgets_cats = {}
 	
 	for name,data in pairs(widgetHandler.knownWidgets) do
-		if not data.alwaysStart and name ~= widget.whInfo.name then
+		if not data.alwaysStart and not widgetHandler:IsRmlUiVersion(name) then
 			data.basename = data.basename or ''
 			data.desc = data.desc or '' --become NIL if zipfile/archive corrupted
 			local _, _, category = string.find(data.basename, "([^_]*)")
@@ -196,9 +202,9 @@ MakeWidgetList = function()
 		local checked = WidgetEnabled(wdata.name)
 		window:SetTooltip(id, tostring(wdata.desc))
 		window:OnClick(id, function()
-			widgetHandler:ToggleWidget(wdata.name)
 			checked = not checked
 			SetChecked(id .. "-box", checked)
+			widgetHandler:ToggleWidget(GetActiveName(wdata.name)) -- last, because it can close this window
 		end)
 		checkWidget(wdata.name) --sets color of label for this widget checkbox
 	end
