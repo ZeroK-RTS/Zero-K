@@ -63,14 +63,19 @@ local function PieceToRml(piece, color, whiteSpace, isFirst)
 		if whiteSpace == "nowrap" and (piece:find("  ") or (isFirst and piece:find("^ "))) then
 			lineBreakStyle = nil -- "pre" would show these spaces
 		end
-		local count = 0
+		local count, leading = 0, ""
+		if lineBreakStyle and not color then -- RmlUi drops a <br/> at the start of a <span>
+			leading, piece = piece:match("^(\n*)(.*)$")
+		end
 		if lineBreakStyle then
 			piece, count = piece:gsub("(%S)\n%f[^%s%z]", "%1\001")
 		end
 		piece = Escape(piece):gsub("\001", "\n")
 		if count > 0 then
 			color = (color or "") .. "white-space: " .. lineBreakStyle .. ";"
+			return Escape(leading) .. '<span style="' .. color .. '">' .. piece .. "</span>"
 		end
+		piece = Escape(leading) .. piece
 	end
 	return color and ('<span style="' .. color .. '">' .. piece .. "</span>") or piece
 end
