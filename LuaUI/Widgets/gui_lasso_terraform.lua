@@ -1220,7 +1220,7 @@ function widget:MousePress(mx, my, button)
 					return true
 				end
 			end
-		else
+		elseif button == 3 then
 			spSetActiveCommand(nil)
 			originalCommandGiven = false
 			return true
