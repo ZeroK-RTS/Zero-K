@@ -74,6 +74,7 @@ local function CheckForVoteSpam (currentTime) --// function return "true" if not
 end
 
 local function RemoveWindow()
+	WG.lastPoll = nil
 	pollActive = false
 	window:Hide()
 	window:Set("canVote", true)
@@ -103,6 +104,7 @@ function widget:AddConsoleMessage(msg)
 			window:Show()
 		end
 		if not hidePoll then -- only draw when X button was not pressed
+			WG.lastPoll = {text = line, msgtype = msg.msgtype} -- for the other version of this window
 			local indexStart = select(2, line:find(string_titleStart))
 			local indexEnd = line:find(string_titleEnd)
 			if not (indexStart and indexEnd) then
@@ -184,5 +186,9 @@ function widget:Initialize()
 	window:OnClick("hide", function()
 		window:Hide()
 		hidePoll = true
+		WG.lastPoll = nil
 	end)
+	if WG.lastPoll then
+		widget:AddConsoleMessage(WG.lastPoll)
+	end
 end
