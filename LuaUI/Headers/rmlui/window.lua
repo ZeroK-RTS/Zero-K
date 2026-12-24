@@ -783,8 +783,13 @@ local function OnBlur(self, ev)
 	end
 end
 
--- As far as a Chili scroll panel moves, and at once.
+-- As far as a Chili scroll panel moves, and at once. A middle click does not start
+-- RmlUi's autoscroll.
 local function OnMouseScroll(self, ev)
+	if ev.parameters.autoscroll then
+		ev:StopPropagation()
+		return
+	end
 	local delta = ev.parameters.wheel_delta_y
 	local element = ev.target_element
 	while element and delta ~= 0 do
