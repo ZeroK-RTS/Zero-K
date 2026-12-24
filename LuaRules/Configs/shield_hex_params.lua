@@ -21,7 +21,7 @@ local PARAMS = {
 	{ key = "FUSE_SEAM_CORE_INT",   optKey = "fuse_seam_core_int",   group = "Semi-Fusion (Same AllyTeam)", label = "Internal Ground Core Mult", default = 0.12, min = 0.00, max = 1.00, step = 0.02, desc = "Multiplier on the white-hot ground ring core inside allied overlap." },
 	{ key = "FUSE_SEAM_GLOW_INT",   optKey = "fuse_seam_glow_int",   group = "Semi-Fusion (Same AllyTeam)", label = "Internal Ground Glow Mult", default = 0.00, min = 0.00, max = 1.00, step = 0.02, desc = "Multiplier on the colored ground ring glow inside allied overlap." },
 	{ key = "FUSE_HAZE_INT",        optKey = "fuse_haze_int",        group = "Semi-Fusion (Same AllyTeam)", label = "Internal Haze Mult",        default = 0.14, min = 0.00, max = 1.00, step = 0.02, desc = "Multiplier on interior haze/cell shimmer inside allied overlap." },
-	{ key = "FUSE_JOIN_GAIN",       optKey = "fuse_join_gain",       group = "Semi-Fusion (Same AllyTeam)", label = "Junction Seam Strength",    default = 0.62, min = 0.00, max = 2.00, step = 0.04, desc = "Brightness of the 3D plasma weld seam where overlapping allied domes intersect." },
+	{ key = "FUSE_JOIN_GAIN",       optKey = "fuse_join_gain",       group = "Semi-Fusion (Same AllyTeam)", label = "Junction Seam Strength",    default = 0.24, min = 0.00, max = 2.00, step = 0.04, desc = "Brightness of the 3D plasma weld seam where overlapping allied domes intersect." },
 
 	-- Funnelweb & Pavise Plasma (Unlinked, No Hexagons)
 	{ key = "PLASMA_FLOW_SPEED",    optKey = "plasma_flow_speed",    group = "Funnelweb & Pavise Plasma", label = "Plasma Flow Speed",         default = 1.00, min = 0.00, max = 4.00,  step = 0.05, desc = "Animation speed of smooth roiling plasma currents on Funnelweb and Pavise." },
@@ -42,12 +42,16 @@ local PARAMS = {
 	{ key = "RIM_TIGHT_GAIN",       optKey = "rim_tight_gain",       group = "Rim & Ground Seam", label = "Tight Rim Gain",         default = 1.00,  min = 0.00, max = 2.50,  step = 0.05, desc = "Intensity of the crisp hot limb line." },
 	{ key = "HOTSPOT_COUNT",        optKey = "hotspot_count",        group = "Rim & Ground Seam", label = "Ground Hotspot Count",   default = 6,     min = 0,    max = 8,     step = 1,    isInt = true, desc = "Number of drifting discharge hotspots modulating ground contact brightness." },
 	{ key = "HOTSPOT_AURA_PX",      optKey = "hotspot_aura_px",      group = "Rim & Ground Seam", label = "Ground Aura Width (px)", default = 36.0,  min = 2.0,  max = 60.0,  step = 1.0,  desc = "Outer screen-pixel bloom radius of the ground contact seam at hotspots." },
+	{ key = "GROUND_SEAM_WIDTH",    optKey = "ground_seam_width",    group = "Rim & Ground Seam", label = "Ground Line Width (px)", default = 2.40,  min = 0.50, max = 8.00,  step = 0.10, desc = "Base screen-pixel thickness of the ground contact seam (applies even when hotspots are off)." },
+	{ key = "GROUND_SEAM_GAIN",     optKey = "ground_seam_gain",     group = "Rim & Ground Seam", label = "Ground Line Brightness", default = 0.58,  min = 0.00, max = 2.00,  step = 0.02, desc = "Overall brightness multiplier for the ground contact line and glow band." },
+	{ key = "GROUND_SEAM_WHITE",    optKey = "ground_seam_white",    group = "Rim & Ground Seam", label = "Ground Line Whiteness",  default = 0.35,  min = 0.00, max = 1.00,  step = 0.05, desc = "Blends the ground contact line from shield hue (0) toward stark white (1)." },
 
-	-- Impact Flash (Monotonic Hit Response)
-	{ key = "HIT_RADIUS_MULT",      optKey = "hit_radius_mult",      group = "Impact Flash", label = "Impact Radius Scale",       default = 3.40,  min = 1.00, max = 8.00,  step = 0.10, desc = "Angular size multiplier of the localized shield impact flash." },
-	{ key = "HIT_DECAY_POW",        optKey = "hit_decay_pow",        group = "Impact Flash", label = "Impact Fade Curve",         default = 1.75,  min = 0.50, max = 3.50,  step = 0.05, desc = "Brightness falloff exponent as hit AoE decays (higher = crisper fadeout)." },
-	{ key = "HIT_HEX_GAIN",         optKey = "hit_hex_gain",         group = "Impact Flash", label = "Impact Hex Illumination",   default = 1.15,  min = 0.00, max = 2.50,  step = 0.05, desc = "Brightness of hex edges and plasma filaments lit around an impact." },
-	{ key = "HIT_CORE_GAIN",        optKey = "hit_core_gain",        group = "Impact Flash", label = "Impact Core Flash",         default = 0.55,  min = 0.00, max = 2.00,  step = 0.05, desc = "Brightness of the localized translucent energy flash at the impact center." },
+	-- Impact Flash (Inward Ripple & Grid Distortion)
+	{ key = "HIT_RADIUS_MULT",      optKey = "hit_radius_mult",      group = "Impact Flash", label = "Impact Radius Scale",       default = 5.40,  min = 1.00, max = 9.00,  step = 0.10, desc = "Angular size multiplier of the localized shield impact ripple." },
+	{ key = "HIT_DECAY_POW",        optKey = "hit_decay_pow",        group = "Impact Flash", label = "Impact Fade Curve",         default = 1.15,  min = 0.40, max = 3.50,  step = 0.05, desc = "Brightness falloff exponent as hit AoE decays (higher = crisper fadeout)." },
+	{ key = "HIT_WARP_GAIN",        optKey = "hit_warp_gain",        group = "Impact Flash", label = "Impact Grid Distortion",    default = 1.15,  min = 0.00, max = 2.50,  step = 0.05, desc = "Strength of the inward-pulsing hex/plasma grid distortion around projectile hits." },
+	{ key = "HIT_HEX_GAIN",         optKey = "hit_hex_gain",         group = "Impact Flash", label = "Impact Hex Illumination",   default = 1.45,  min = 0.00, max = 3.00,  step = 0.05, desc = "Brightness of warped hex edges and plasma filaments lit around an impact." },
+	{ key = "HIT_CORE_GAIN",        optKey = "hit_core_gain",        group = "Impact Flash", label = "Impact Core Flash",         default = 0.25,  min = 0.00, max = 2.00,  step = 0.05, desc = "Tinted energy flash at the impact center (kept subtle so the warped grid stays readable)." },
 
 	-- Hex Lattice
 	{ key = "HEX_SIZE",             optKey = "hex_size",             group = "Hex Lattice", label = "Area Shield Hex Size",     default = 1.00,  min = 0.25,  max = 2.00,  step = 0.05,  desc = "Scales hexagon cell size on large/area shields like Aegis, Aspis, and Nebula (smaller = finer honeycomb)." },
@@ -83,8 +87,8 @@ local PARAMS = {
 	{ key = "HEX_JITTER_AMP2",      optKey = "hex_jitter_amp2",      group = "Hex Electric Flow", label = "Octave 2 Center Amp",      default = 0.0050, min = 0.00, max = 0.05,  step = 0.0005, desc = "Amplitude of fine close-up micro-crackle in dome center." },
 	{ key = "HEX_JITTER_AMP2_RIM",  optKey = "hex_jitter_amp2_rim",  group = "Hex Electric Flow", label = "Octave 2 Rim Amp",         default = 0.0065, min = 0.00, max = 0.05,  step = 0.0005, desc = "Amplitude of fine close-up micro-crackle near rim and base." },
 
-	-- Shield Pop Tear (Multi-Point Containment Failure)
-	{ key = "POP_ENABLED",          optKey = "pop_enabled",          group = "Shield Pop Tear",   label = "Enable Shield Pop Tear",   default = 1,      min = 0,    max = 1,     step = 1,      isInt = true, desc = "Play a multi-point rupture animation when Funnelweb/Pavise drains to 0, or when any active shield is EMPed, disarmed, or destroyed." },
+	-- Shield Pop Tear (Top-Down Containment Failure)
+	{ key = "POP_ENABLED",          optKey = "pop_enabled",          group = "Shield Pop Tear",   label = "Enable Shield Pop Tear",   default = 1,      min = 0,    max = 1,     step = 1,      isInt = true, desc = "Play a top-down collapse animation when Funnelweb/Pavise drains to 0, or when any active shield is EMPed, disarmed, or destroyed." },
 	{ key = "POP_DURATION",         optKey = "pop_duration",         group = "Shield Pop Tear",   label = "Tear Duration (s)",        default = 0.95,   min = 0.20, max = 2.50,  step = 0.05,   desc = "Duration in seconds for the shield collapse rupture to fade across the dome (higher = slower)." },
 	{ key = "POP_SEAM_GAIN",        optKey = "pop_seam_gain",        group = "Shield Pop Tear",   label = "Tear Seam Brightness",     default = 1.00,   min = 0.00, max = 2.50,  step = 0.05,   desc = "Brightness multiplier on the glowing fracture seam along the tearing edge." },
 }

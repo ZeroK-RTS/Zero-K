@@ -102,7 +102,8 @@ function ShieldSphereColorHQParticle:BeginDraw()
 	local _, fullView = airLosState.getSpec()
 	airLosState.fullView = fullView and true or false
 	airLosState.myAllyTeam = airLosState.getMyAlly() or -1
-	gl.Texture(1, "$info:airlos")
+	-- $info:los instead of $info:airlos (see ShieldSphereColorHQHex.lua; avoids 1-frame/sec Recoil $info:airlos blackout)
+	gl.Texture(1, "$info:los")
 	if airLosState.invMapSizeLoc then
 		gl.Uniform(airLosState.invMapSizeLoc, airLosState.invMapX, airLosState.invMapZ)
 	end
