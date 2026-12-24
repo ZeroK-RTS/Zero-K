@@ -1,122 +1,18 @@
 <rml>
 <head>
+	<title>FactoryBar</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<link type="text/rcss" href="/LuaUI/Widgets/rmlui/factory_list.rcss"/>
 	<style>
-
-		#facbar-window {
-			position: absolute;
-			left: 0dp;
-			top: 30%;
-			width: 600dp;
-			height: 200dp;
-			padding: 3dp;
-		}
-
-		#facbar-title {
-			font-size: 14dp;
-			margin-bottom: 2dp;
-		}
-
-		.fac-entry {
-			position: relative;
-			display: flex;
-			flex-direction: row;
-			align-items: flex-start;
-			margin-bottom: 2dp;
-		}
-
-		.fac-icon {
-			width: 60dp;
-			height: 50dp;
-			border: 1dp rgba(120, 120, 120, 217);
-			background-color: rgba(40, 40, 40, 217);
-			cursor: pointer;
-		}
-
-		.fac-icon:hover {
-			background-color: rgba(70, 70, 70, 217);
-		}
-
-		.fac-row {
-			display: flex;
-			flex-direction: row;
-		}
-
-		.fac-row.hidden {
-			display: none;
-		}
-
-		.build-btn {
-			position: relative;
-			width: 50dp;
-			height: 50dp;
-			margin-right: 1dp;
-			background-color: rgba(0, 0, 0, 128);
-			border: 1dp rgba(120, 120, 120, 217);
-			cursor: pointer;
-			overflow: hidden;
-		}
-
-		.build-btn.queued {
-			background-color: rgba(0, 102, 102, 230);
-		}
-
-		.build-btn:hover {
-			background-color: rgba(60, 60, 60, 230);
-		}
-
-		.build-btn img {
-			width: 100%;
-			height: 80%;
-		}
-
-		.build-count {
-			position: absolute;
-			right: 2dp;
-			top: 0dp;
-			font-size: 14dp;
-		}
-
-		.build-cost {
-			position: absolute;
-			left: 2dp;
-			bottom: 1dp;
-			font-size: 11dp;
-		}
-
-		.build-prog {
-			position: absolute;
-			left: 4dp;
-			right: 4dp;
-			bottom: 4dp;
-			height: 6dp;
-			background-color: rgba(255, 178, 0, 153);
-			width: 0%;
-		}
+		#caption { position: absolute; left: 3dp; top: 3dp; line-height: 15dp; }
+		#rows { position: absolute; left: 3dp; top: 23dp; right: 3dp; bottom: 3dp; overflow: hidden; pointer-events: none; }
+		.count { font-size: 14dp; }
+		.progress div { background-color: rgba(255, 179, 0, 153); }
+		.eta { display: none; }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="facbar-window" data-model="zk_facbar">
-		<div id="facbar-title">{{facbar_title}}</div>
-		<div class="fac-entry" data-for="f, i: facs">
-			<img class="fac-icon" data-attr-src="f.icon != '' ? '/' + f.icon : ''" data-event-click="click_fac(i + 1)" data-attr-tooltip="f.fac_tooltip" />
-			<div class="fac-row" data-class-hidden="f.show_bo">
-				<div class="build-btn" data-for="b, j: f.qbuttons" data-event-click="click_qbuild(i + 1, j + 1)" data-attr-tooltip="b.tooltip">
-					<img data-attr-src="b.icon != '' ? '/' + b.icon : ''" />
-					<div class="build-count">{{b.count}}</div>
-					<div class="build-cost">{{b.cost}}</div>
-					<div class="build-prog" data-style-width="b.progress" />
-				</div>
-			</div>
-			<div class="fac-row" data-class-hidden="f.show_q">
-				<div class="build-btn" data-for="b, j: f.buttons" data-class-queued="b.queued" data-event-click="click_build(i + 1, j + 1)" data-attr-tooltip="b.tooltip">
-					<img data-attr-src="b.icon != '' ? '/' + b.icon : ''" />
-					<div class="build-count">{{b.count}}</div>
-					<div class="build-cost">{{b.cost}}</div>
-					<div class="build-prog" data-style-width="b.progress" />
-				</div>
-			</div>
-		</div>
-	</div>
+<body>
+	<div id="caption"></div>
+	<div id="rows"></div>
 </body>
 </rml>
