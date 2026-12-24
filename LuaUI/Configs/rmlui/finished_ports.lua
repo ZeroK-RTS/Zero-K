@@ -12,6 +12,7 @@ local ports = {
 	["Chili Core Selector"] = "RmlUi Core Selector",
 	["Chili Crude Player List"] = "RmlUi Crude Player List",
 	["Chili Custom Modoptions Info"] = "RmlUi Custom Modoptions Info",
+	["Chili Deluxe Player List - Alpha 2.02"] = "RmlUi Deluxe Player List",
 	["Chili Economy Panel Default"] = "RmlUi Economy Panel Default",
 	["Chili EndGame Window"] = "RmlUi EndGame Window",
 	["Chili FactoryBar"] = "RmlUi FactoryBar",
@@ -27,6 +28,7 @@ local ports = {
 	["Chili Resource Bars Classic"] = "RmlUi Resource Bars Classic",
 	["Chili Selections & CursorTip v2"] = "RmlUi Selections & CursorTip",
 	["Chili Share menu v1.24"] = "RmlUi Share menu",
+	["Chili Spectator Panels"] = "RmlUi Spectator Panels",
 	["Chili Vote Display"] = "RmlUi Vote Display",
 	["Chili Widget Selector"] = "RmlUi Widget Selector",
 	["Clippy Comments"] = "RmlUi Clippy Comments",
@@ -46,8 +48,6 @@ local ports = {
 	["RoI Tracker"] = "RmlUi RoI Tracker",
 	["Save Game Menu"] = "RmlUi Save Game Menu",
 	["Startup Info and Selector"] = "RmlUi Startup Info and Selector",
-	["Chili Spectator Panels"] = "RmlUi Spectator Panels",
-	["Chili Deluxe Player List - Alpha 2.02"] = "RmlUi Deluxe Player List",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.

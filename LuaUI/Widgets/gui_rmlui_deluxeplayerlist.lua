@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Deluxe Player List",
     desc      = "Bigger player list with army, defence and income (RmlUi version of Chili Deluxe Player List).",
-    author    = "CarRepairer, KingRaptor, CrazyEddie",
+    author    = "CarRepairer, KingRaptor, CrazyEddie, Sparkezel",
     date      = "2012-06-30",
     license   = "GNU GPL, v2 or later",
     layer     = 50,

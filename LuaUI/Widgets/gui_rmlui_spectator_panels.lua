@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Spectator Panels",
     desc      = "Manages UI panels for displaying team information while spectating (RmlUi version of Chili Spectator Panels).",
-    author    = "GoogleFrog",
+    author    = "GoogleFrog, Sparkezel",
     date      = "5 August 2015",
     license   = "GNU GPL, v2 or later",
     layer     = 0,
