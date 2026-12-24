@@ -1,0 +1,21 @@
+<rml>
+<head>
+	<title>RmlUi theme test</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		body {
+			padding: 0dp;
+		}
+
+		#items > * {
+			position: absolute;
+		}
+
+		.dev-green { image-color: rgba(51, 178, 51, 242); }
+		.dev-dark { image-color: rgba(13, 13, 13, 178); }
+	</style>
+</head>
+<body class="zk-window">
+	<div id="items"></div>
+</body>
+</rml>
