@@ -19,6 +19,7 @@ local ports = {
 	["Chili Rejoining Progress Bar"] = "RmlUi Rejoining Progress Bar",
 	["Chili Selections & CursorTip v2"] = "RmlUi Selections & CursorTip",
 	["Chili Share menu v1.24"] = "RmlUi Share menu",
+	["Chili Integral Menu"] = "RmlUi Integral Menu",
 	["Chili Vote Display"] = "RmlUi Vote Display",
 	["Clippy Comments"] = "RmlUi Clippy Comments",
 	["Context Menu"] = "RmlUi Context Menu",
