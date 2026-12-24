@@ -6,6 +6,7 @@
 // bloom, CAS sharpen, and Chili UI.
 //
 // Designed for RTS readability:
+//   - Separate Terrain vs. Units & Features parameters using the map/model depth buffers.
 //   - Asymmetric luminance curve: deepens washed-out shadows without blowing out
 //     bright white armor or clipping saturated team colors.
 //   - Dark-crush floor: keeps dark units and dark maps legible.
@@ -23,17 +24,26 @@ uniform sampler2D modelEmitTex;   // unit 1: $model_gbuffer_emittex
 uniform sampler2D modelDepthTex;  // unit 2: $model_gbuffer_zvaltex
 uniform sampler2D mapDepthTex;    // unit 3: $map_gbuffer_zvaltex
 
-// x = shadowContrast (1.0..1.7), y = highlightGain (0.9..1.2),
+// Terrain grading:
+// x = shadowContrast (1.0..1.6), y = highlightGain (0.9..1.2),
 // z = shadowDepth (0.0..1.0),    w = splitTone (0.0..1.2)
-uniform vec4 uGradeParams;
+uniform vec4 uTerrainGradeParams;
 
-// x = vibrance (-0.2..0.4),      y = shoulderStrength (0.0..1.0),
-// z = emitBoost (0.0..0.8),      w = highlightDesat (0.0..0.5)
-uniform vec4 uToneParams;
+// x = vibrance (-0.2..0.36),     y = shoulderStrength (0.0..1.0),
+// z = darkFloor (0.20..0.80),    w = reserved
+uniform vec4 uTerrainToneParams;
 
-// x = darkFloor (0.20..0.80),    y = unitDarkProtection (0.0..1.0),
-// z/w = reserved
-uniform vec4 uUnitParams;
+// Units & Features grading:
+// x = shadowContrast (1.0..1.6), y = highlightGain (0.9..1.2),
+// z = shadowDepth (0.0..1.0),    w = splitTone (0.0..1.2)
+uniform vec4 uModelGradeParams;
+
+// x = vibrance (-0.2..0.36),     y = shoulderStrength (0.0..1.0),
+// z = emitBoost (0.0..0.6),      w = highlightDesat (0.0..0.4)
+uniform vec4 uModelToneParams;
+
+// x = darkFloor (0.20..0.80),    y/z/w = reserved
+uniform vec4 uModelExtraParams;
 
 float Luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -84,11 +94,21 @@ vec3 SoftHighlightShoulder(vec3 lin, float shoulderStrength, float highlightDesa
 
 void main() {
 	vec3 sceneSrgb = textureLod(sceneTex, v_uv, 0.0).rgb;
-	vec3 lin = pow(max(sceneSrgb, vec3(0.0)), vec3(2.2));
 
 	float mapDepth   = textureLod(mapDepthTex, v_uv, 0.0).r;
 	float modelDepth = textureLod(modelDepthTex, v_uv, 0.0).r;
-	bool isModel     = (modelDepth < mapDepth);
+	bool hasModel    = (modelDepth > 0.0 && modelDepth < 1.0);
+	bool hasMap      = (mapDepth > 0.0 && mapDepth < 0.9999);
+	bool isModel     = hasModel && (!hasMap || modelDepth < mapDepth);
+	bool isTerrain   = hasMap && !isModel;
+
+	// Leave pure skybox pixels untouched
+	if (!isTerrain && !isModel) {
+		fragColor = vec4(sceneSrgb, 1.0);
+		return;
+	}
+
+	vec3 lin = pow(max(sceneSrgb, vec3(0.0)), vec3(2.2));
 
 	// Detect unit emissive parts (mex core, visors, lamps, energy rings)
 	float emitMask = 0.0;
@@ -97,7 +117,7 @@ void main() {
 		float emPeak  = max(emitSrgb.r, max(emitSrgb.g, emitSrgb.b));
 		if (emPeak > 0.06) {
 			emitMask = smoothstep(0.08, 0.42, emPeak);
-			float emitBoost = uToneParams.z;
+			float emitBoost = uModelToneParams.z;
 			if (emitBoost > 0.001) {
 				// Higher exponent keeps amber/plasma hues saturated instead of bleaching white
 				vec3 richEmit = pow(max(emitSrgb, vec3(0.0)), vec3(2.5));
@@ -106,22 +126,20 @@ void main() {
 		}
 	}
 
-	float shadowContrast     = uGradeParams.x;
-	float highlightGain      = uGradeParams.y;
-	float shadowDepth        = uGradeParams.z;
-	float splitTone          = uGradeParams.w;
-	float vibrance           = uToneParams.x;
-	float shoulderStrength   = uToneParams.y;
-	float highlightDesat     = uToneParams.w;
-	float darkFloor          = uUnitParams.x;
-	float unitDarkProtection = uUnitParams.y;
+	vec4 gradeParams       = isTerrain ? uTerrainGradeParams : uModelGradeParams;
+	float shadowContrast   = gradeParams.x;
+	float highlightGain    = gradeParams.y;
+	float shadowDepth      = gradeParams.z;
+	float splitTone        = gradeParams.w;
+
+	float vibrance         = isTerrain ? uTerrainToneParams.x : uModelToneParams.x;
+	float shoulderStrength = isTerrain ? uTerrainToneParams.y : uModelToneParams.y;
+	float darkFloor        = isTerrain ? uTerrainToneParams.z : uModelExtraParams.x;
+	float highlightDesat   = isTerrain ? 0.0                  : uModelToneParams.w;
 
 	// 1. Asymmetric luminance mapping (deepens washed-out shadows, protects highlights)
 	float lum = max(Luma(lin), 1e-5);
 	float targetLum = AsymmetricToneLuma(lum, shadowContrast, highlightGain, shadowDepth, darkFloor);
-	if (isModel && targetLum < lum && unitDarkProtection > 0.001) {
-		targetLum = mix(targetLum, lum, unitDarkProtection);
-	}
 	float scale = mix(targetLum / lum, 1.0, emitMask * 0.70);
 	lin *= scale;
 
@@ -135,7 +153,7 @@ void main() {
 		lin *= mix(tint, vec3(1.0), emitMask);
 	}
 
-	// 3. Smart vibrance: enriches muted terrain without oversaturating bright team colors
+	// 3. Smart vibrance: enriches muted surfaces without oversaturating bright team colors
 	if (abs(vibrance) > 0.001) {
 		float maxC = max(lin.r, max(lin.g, lin.b));
 		float minC = min(lin.r, min(lin.g, lin.b));
