@@ -38,7 +38,8 @@
 		.icon-root { position: absolute; left: 6dp; top: 6dp; width: 24dp; height: 24dp; }
 		.list-row { padding: 2dp; }
 		.list-item { display: block; width: 100%; height: 20dp; line-height: 19dp; }
-		.location { display: block; width: 270dp; height: 20dp; line-height: 19dp; margin: 4dp 0; padding: 0 2dp; font-size: 11dp; color: rgb(255, 230, 128); }
+		.location { display: block; width: 270dp; height: 20dp; line-height: 19dp; margin: 3dp 0 1dp 0; padding: 0 2dp; font-size: 11dp; }
+		.location:first-child { margin-top: 1dp; }
 		.location .zk-tint-bk { image-color: rgba(26, 26, 26, 204); }
 
 		.check { position: relative; height: 18dp; line-height: 17dp; white-space: pre; pointer-events: auto; drag: block; }
