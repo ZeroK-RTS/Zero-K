@@ -1,12 +1,13 @@
 function widget:GetInfo()
 	return {
 		name    = "RmlUi Action Tracking Camera",
-		desc    = "Automated camera for spectator mode (RmlUi port of Action Tracking Camera)",
+		desc    = "Automated camera for spectator mode (RmlUi version of Action Tracking Camera)",
 		author  = "fiendicus_prime",
 		date    = "2023-11-24",
 		license = "GNU GPL v2",
 		layer   = 0,
-		enabled = false
+		enabled = false,
+		replaces = "Action Tracking Camera",
 	}
 end
 
@@ -63,87 +64,7 @@ local spSetCameraState = Spring.SetCameraState
 local spSetMouseCursor = Spring.SetMouseCursor
 local spWorldToScreenCoords = Spring.WorldToScreenCoords
 
-local rmlContext, document, dm
-
-local MODEL_NAME = "zk_replaycam"
-local DOC_PATH = "LuaUI/Widgets/rmlui/replaycam.rml"
-local WINDOW_NAME = "replaycam_commentary"
-
-local dragging = false
-
-local function GetPixels(el, property, default)
-	return tonumber(string.match(el.style[property] or "", "^(-?[%d%.]+)px$")) or default
-end
-
-local function GetPosition()
-	if not document then
-		return 100, 200
-	end
-	local el = document:GetElementById("replaycam-window")
-	if not el then
-		return 100, 200
-	end
-	return GetPixels(el, "left", 100), GetPixels(el, "top", 200)
-end
-
-local function SetPosition(x, y)
-	if not document then
-		return
-	end
-	local el = document:GetElementById("replaycam-window")
-	if not el then
-		return
-	end
-	el.style.left = math.floor(x) .. "px"
-	el.style.top = math.floor(y) .. "px"
-end
-
-local function GetSize()
-	if not document then
-		return 500, 50
-	end
-	local el = document:GetElementById("replaycam-window")
-	if not el then
-		return 500, 50
-	end
-	return GetPixels(el, "width", 500), GetPixels(el, "height", 50)
-end
-
-local function SetSize(w, h)
-	if not document then
-		return
-	end
-	local el = document:GetElementById("replaycam-window")
-	if not el then
-		return
-	end
-	el.style.width = math.floor(w) .. "px"
-	el.style.height = math.floor(h) .. "px"
-end
-
-local model
-model = {
-	commentary = "The quiet before the storm.",
-	begin_drag = function(ev)
-		if not WG.RmlUiDocking then
-			return
-		end
-		dragging = WG.RmlUiDocking.BeginDrag(WINDOW_NAME, ev.parameters.mouse_x, ev.parameters.mouse_y)
-	end,
-	mouse_move = function(ev)
-		if not (dragging and WG.RmlUiDocking) then
-			return
-		end
-		WG.RmlUiDocking.DragMove(WINDOW_NAME, ev.parameters.mouse_x, ev.parameters.mouse_y)
-	end,
-	end_drag = function()
-		if not (dragging and WG.RmlUiDocking) then
-			return
-		end
-		dragging = false
-		WG.RmlUiDocking.EndDrag(WINDOW_NAME)
-	end,
-}
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
 local CMD_ATTACK = CMD.ATTACK
 local CMD_ATTACK_MOVE = CMD.FIGHT
@@ -164,45 +85,35 @@ local userInactiveSecondsThreshold = 2
 
 -- GUI COMPONENTS
 
+local window
+local userAction
 
 local function setupPanels()
-	if not RmlUi then
+	window = RmlWindow.New(widget, {
+		name = "Action Tracking",
+		document = "LuaUI/Widgets/rmlui/replaycam.rml",
+		dockable = true,
+		x = 100,
+		y = 200,
+		width = 500,
+		height = 50,
+		minWidth = 50,
+		minHeight = 50,
+		draggable = true,
+		resizable = true,
+		tweakDraggable = true,
+		tweakResizable = true,
+	})
+	if not window then
 		return
 	end
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		return
+	-- The widget's own mouse call-ins do not run when the mouse is over the document.
+	local function OnInput()
+		userAction()
 	end
-	document = rmlContext:LoadDocument(DOC_PATH, widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		return
-	end
-	document:Show()
-
-	if WG.RmlUiDocking then
-		WG.RmlUiDocking.Register(WINDOW_NAME, {
-			GetPosition = GetPosition,
-			SetPosition = SetPosition,
-			GetSize = GetSize,
-			SetSize = SetSize,
-			snap = true,
-			persist = WINDOW_NAME,
-		})
-	end
-end
-
-local function DisposePanels()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
+	window.document:AddEventListener("mousedown", OnInput)
+	window.document:AddEventListener("mousescroll", OnInput)
+	window:Show()
 end
 
 i18nPrefix = 'actiontrackingcamera_'
@@ -221,10 +132,11 @@ options = {
 		type = 'bool',
 		value = true,
 		OnChange = function(self)
-			if self.value and not document then
+			if self.value and not window then
 				setupPanels()
-			elseif not self.value and document then
-				DisposePanels()
+			elseif not self.value and window then
+				window:Dispose()
+				window = nil
 			end
 		end,
 	},
@@ -1223,26 +1135,20 @@ local function updateDisplay(event)
 	end
 
 	if options.show_commentary.value then
-		model.commentary = commentary
-		if dm then
-			dm:__SetDirty("commentary")
-		end
+		window:SetText("commentary", commentary)
 	end
 
 	return true
 end
 
 function widget:Shutdown()
-  if WG.RmlUiDocking then
-    WG.RmlUiDocking.Unregister(WINDOW_NAME)
-  end
-  DisposePanels()
   spSetCameraState(initialCameraState, 0)
 end
 
 function widget:Initialize()
 	if not RmlUi or not (spIsReplay() or spGetSpectatingState()) then
 		spEcho("DEACTIVATING " .. widget:GetInfo().name .. " as not spec")
+		options.show_commentary.OnChange = nil -- the options stay in the menu
 		widgetHandler:RemoveWidget()
 		return
 	end
@@ -1295,6 +1201,10 @@ function widget:Initialize()
 
 	if options.show_commentary then
 		setupPanels()
+		if not window then
+			widgetHandler:RemoveWidget()
+			return
+		end
 	end
 
 	initialCameraState = spGetCameraState()
@@ -1367,7 +1277,7 @@ function widget:GameFrame(frame)
 	interestGrid:reset()
 end
 
-local function userAction()
+function userAction()
 	userInactiveSeconds = 0
 end
 
