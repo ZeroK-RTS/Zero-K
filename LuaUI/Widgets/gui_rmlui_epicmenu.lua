@@ -109,6 +109,9 @@ local function AddSlider(window, id, slider)
 	slider.window, slider.id = window, id
 	slider.Move, slider.Release = MoveSlider, ReleaseSlider
 	controls[id] = slider
+	if slider.tooltip then
+		window:SetTooltip(id, slider.tooltip)
+	end
 	SetSliderValue(slider, slider.value)
 end
 
@@ -169,9 +172,24 @@ end
 --------------------------------------------------------------------------------
 -- Menu bar
 
-local gameTime = "00:00"
-local clockTime = ""
 local clockShown = false
+
+local gameTime = {
+	caption = "",
+	SetCaption = function(self, text)
+		self.caption = text
+		bar:SetText("gametime", text)
+	end,
+}
+local clock = {
+	caption = "",
+	SetCaption = function(self, text)
+		self.caption = text
+		if clockShown then
+			bar:SetText("clock", text)
+		end
+	end,
+}
 
 local function SetVolume(slider)
 	WG.crude.SetMasterVolume(slider.value, true)
@@ -230,18 +248,18 @@ local function BuildBar(width, height)
 	local function Add(itemWidth, content)
 		rml[#rml + 1] = ('<div class="item" style="width: %ddp;">%s</div>'):format(itemWidth, content)
 	end
-	local game = ClockRml("gametime", "epicmenu/game.png", "clock yellow")
-	local clock = ClockRml("clock", "clock.png", "clock")
+	local gameRml = ClockRml("gametime", "epicmenu/game.png", "clock yellow")
+	local clockRml = ClockRml("clock", "clock.png", "clock")
 	local volume, music = SliderRml("volume", volumeSlider), SliderRml("music", musicSlider)
 	if height < TWO_ROWS_HEIGHT then
 		if width > 435 then
-			Add(62, clock)
+			Add(62, clockRml)
 		end
-		Add(78, game)
+		Add(78, gameRml)
 		Add(18, '<texture class="volume-icon" tooltip="Volume" src="LuaUI/Images/epicmenu/vol.png"/>')
 		Add(sliderWidth, volume .. music)
 	else
-		Add(80, game .. clock)
+		Add(80, gameRml .. clockRml)
 		Add(18, '<texture class="volume-icon" tooltip="Volume" src="LuaUI/Images/epicmenu/vol.png"/>'
 			.. '<texture class="volume-icon" tooltip="Music" src="LuaUI/Images/epicmenu/vol_music.png"/>')
 		Add(sliderWidth, volume .. music)
@@ -260,11 +278,9 @@ local function BuildBar(width, height)
 	AddSlider(bar, "volume", volumeSlider)
 	AddSlider(bar, "music", musicSlider)
 
-	bar:SetText("gametime", gameTime)
 	clockShown = height >= TWO_ROWS_HEIGHT or width > 435
-	if clockShown then
-		bar:SetText("clock", clockTime)
-	end
+	gameTime:SetCaption(gameTime.caption)
+	clock:SetCaption(clock.caption)
 	bar:SetImage("flag", GetFlagImage(settings.lang))
 	bar:SetText("menu", "Menu (\255\0\255\0" .. WG.crude.GetHotkey("crudesubmenu") .. "\008)")
 	bar:OnClick("flag", menu.MakeFlags)
@@ -281,6 +297,7 @@ end
 
 local rows -- pieces of RML
 local rowCount
+local page = 0 -- counts the pages shown, an old row must not write to a new page
 local afterRows -- functions to call when the rows exist
 
 local function Add(...)
@@ -326,6 +343,7 @@ local function AddWithHotkey(control, path, option, noHotkey, class)
 		return
 	end
 	local id = NewId()
+	local ownPage = page
 	local hotkey = menu.GetHotkeyData(path, option)
 	local function Width(text)
 		return max(text:len()*10, 20)
@@ -335,9 +353,11 @@ local function AddWithHotkey(control, path, option, noHotkey, class)
 	OnClick(id, function()
 		menu.ChangeHotkey(path, option, {
 			SetCaption = function(_, text)
-				subWindow:SetText(id, text)
-				subWindow:SetStyle(id, "width", Width(text) .. "dp")
-				subWindow:SetStyle(id .. "-row", "padding-right", Width(text) + 2 .. "dp")
+				if ownPage == page then
+					subWindow:SetText(id, text)
+					subWindow:SetStyle(id, "width", Width(text) .. "dp")
+					subWindow:SetStyle(id .. "-row", "padding-right", Width(text) + 2 .. "dp")
+				end
 			end,
 		})
 	end, "Hotkey: " .. hotkey)
@@ -380,13 +400,14 @@ end
 
 function AddOption.bool(path, option)
 	local id = NewId()
+	local ownPage = page
 	local checked = option.value or false
 	-- Other widgets change these fields and call Invalidate.
 	local checkbox = {
 		checked = checked,
 		state = {checked = checked},
 		Invalidate = function(self)
-			if option.epic_reference == self and subWindow.document then
+			if ownPage == page and subWindow.document then
 				subWindow:SetClass(id, "checked", self.state.checked)
 			end
 		end,
@@ -575,6 +596,7 @@ local function ShowSubWindow(path, parentPath, searchedElement, messages, labelS
 		pressed = nil
 	end
 
+	page = page + 1
 	rows, rowCount, afterRows = {}, 0, {}
 	local scrollId = AddRows(path, searchedElement, messages, labelScroll)
 	subWindow:SetRml("list", table.concat(rows))
@@ -699,50 +721,14 @@ local function MakeWindows()
 	return confirmWindow
 end
 
-function widget:Initialize()
+local function AttachToMenu()
 	menu = WG.EpicMenu
-	if not menu then
-		widgetHandler:RemoveWidget()
-		return
-	end
 	settings, pathoptions = menu.settings, menu.pathoptions
-	if not MakeWindows() then
-		menu = nil
-		widgetHandler:RemoveWidget()
-		return
-	end
-
 	BuildBar(bar.width, bar.height)
-	MakeFlagRows()
-	subWindow:OnClick("simple", function()
-		settings.simpleSettingsMode = not settings.simpleSettingsMode
-		menu.RemakeEpicMenu()
-	end)
-	subWindow:SetTooltip("simple", "Untick to expand the number of graphics and interface options.")
-	subWindow:OnClick("search", function()
-		Spring.SendCommands("chat", "PasteText /search:")
-	end)
-	subWindow:OnClick("close", function()
-		menu.KillSubWindow()
-		menu.ClearSearch()
-	end)
-
 	menu.SetView({
 		bar = bar,
-		gameTime = {
-			SetCaption = function(_, text)
-				gameTime = text
-				bar:SetText("gametime", text)
-			end,
-		},
-		clock = {
-			SetCaption = function(_, text)
-				clockTime = text
-				if clockShown then
-					bar:SetText("clock", text)
-				end
-			end,
-		},
+		gameTime = gameTime,
+		clock = clock,
 		flag = {
 			Invalidate = function()
 				bar:SetImage("flag", GetFlagImage(settings.lang))
@@ -758,6 +744,40 @@ function widget:Initialize()
 			bar:GetElement("background").class_name = "zk-" .. class:gsub("_", "-")
 		end,
 	})
+end
+
+function widget:Initialize()
+	if not WG.EpicMenu then
+		widgetHandler:RemoveWidget()
+		return
+	end
+	settings = WG.EpicMenu.settings
+	if not MakeWindows() then
+		widgetHandler:RemoveWidget()
+		return
+	end
+
+	MakeFlagRows()
+	subWindow:OnClick("simple", function()
+		settings.simpleSettingsMode = not settings.simpleSettingsMode
+		menu.RemakeEpicMenu()
+	end)
+	subWindow:SetTooltip("simple", "Untick to expand the number of graphics and interface options.")
+	subWindow:OnClick("search", function()
+		Spring.SendCommands("chat", "PasteText /search:")
+	end)
+	subWindow:OnClick("close", function()
+		menu.KillSubWindow()
+		menu.ClearSearch()
+	end)
+	AttachToMenu()
+end
+
+function widget:Update()
+	-- EPIC Menu was turned off and on again.
+	if WG.EpicMenu and WG.EpicMenu ~= menu then
+		AttachToMenu()
+	end
 end
 
 function widget:Shutdown()

@@ -25,8 +25,8 @@
 
 		.yellow { color: rgb(255, 255, 0); }
 		.postit { color: rgb(255, 230, 128); }
-		.label { margin: 2dp; min-height: 19dp; line-height: 19dp; white-space: nowrap; }
-		.text { margin: 2dp; min-height: 30dp; }
+		.label { padding: 2dp; min-height: 19dp; line-height: 19dp; white-space: nowrap; }
+		.text { padding: 2dp; min-height: 30dp; white-space: pre-wrap; }
 
 		.row { position: relative; }
 		.row .hotkey { position: absolute; right: 0; top: 0; height: 30dp; line-height: 30dp; padding: 0; }
@@ -62,10 +62,10 @@
 
 		.icon-label { position: relative; height: 66dp; }
 		.icon-label texture { position: absolute; left: 0; top: 0; width: 64dp; height: 64dp; }
-		.icon-label .label { position: absolute; left: 72dp; top: 24dp; margin: 0; }
+		.icon-label .label { position: absolute; left: 72dp; top: 24dp; padding: 0; }
 
 		.icon-row { position: relative; height: 53dp; padding-left: 2dp; }
-		.choice { position: absolute; top: 17dp; height: 36dp; line-height: 36dp; padding: 0; margin-left: 2dp; font-size: 11dp; }
+		.icon-row .choice.zk-button { position: absolute; top: 17dp; height: 36dp; line-height: 36dp; padding: 0; margin-left: 2dp; font-size: 11dp; }
 		.choice texture { position: absolute; left: 2dp; top: 2dp; right: 2dp; bottom: 2dp; width: 32dp; height: 32dp; margin-left: 2dp; image-color: rgba(255, 255, 255, 178); }
 		.choice.zk-tint texture { image-color: white; }
 		.choice .zk-tint-bk { display: none; image-color: rgba(250, 122, 66, 217); }

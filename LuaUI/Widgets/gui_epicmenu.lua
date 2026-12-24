@@ -113,6 +113,7 @@ local window_help
 local window_getkey
 local lbl_gtime, lbl_fps, lbl_clock, img_flag
 local view -- a widget that draws the windows instead of Chili, see SetView
+local pathToOpen -- the page that was open before SetView
 local cmsettings_index = -1
 local window_sub_cur
 local filterUserInsertedTerm = "" --the term used to search the button list
@@ -3129,7 +3130,8 @@ end
 --   ShowSubWindow, ShowConfirmWindow, ShowKeybindWindow     return a window with x, y, height, Hide and SetVisibility
 --   ShowFlags, SetBarSkin
 local function SetView(newView)
-	local openPath = window_sub_cur and curPath
+	pathToOpen = window_sub_cur and curPath
+	local gameTime, clockTime = lbl_gtime.caption, lbl_clock.caption
 	KillSubWindow(true)
 	DisposeExitConfirmWindow()
 	if window_flags then
@@ -3151,12 +3153,13 @@ local function SetView(newView)
 		view.SetBarSkin(skin[settings.menuClassname] and settings.menuClassname or "panel")
 		window_crude:SetVisibility(settings.show_crudemenu)
 	else
+		local shown = settings.show_crudemenu
 		MakeMenuBar()
+		settings.show_crudemenu = shown
+		SetWindowShown(window_crude, shown)
 	end
-	
-	if openPath then
-		MakeSubWindow(openPath, false)
-	end
+	lbl_gtime:SetCaption(gameTime)
+	lbl_clock:SetCaption(clockTime)
 end
 
 -- For the widget that calls SetView.
@@ -3650,6 +3653,11 @@ function widget:Update()
 	if wantToReapplyBinding then --widget integration request ReApplyKeybinds()?
 		ReApplyKeybinds() --unbind all action/key, rebind action/key
 		wantToReapplyBinding = false
+	end
+	
+	if pathToOpen then
+		MakeSubWindow(pathToOpen, false)
+		pathToOpen = nil
 	end
 	
 	HandleScroll()
