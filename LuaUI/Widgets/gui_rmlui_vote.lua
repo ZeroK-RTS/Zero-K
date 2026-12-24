@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name     = "RmlUi Vote Display",
 		desc     = "GUI for votes (RmlUi version of Chili Vote Display)",
-		author   = "KingRaptor",
+		author   = "KingRaptor, Sparkezel",
 		date     = "2025",
 		license  = "GNU GPL, v2 or later",
 		layer    = -9,

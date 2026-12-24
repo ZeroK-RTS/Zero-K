@@ -2,7 +2,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Rejoining Progress Bar",
     desc      = "v1.132 Show the progress of rejoining and temporarily turn-off Text-To-Speech while rejoining",
-    author    = "msafwan (use UI from KingRaptor's Chili-Vote) ",
+    author    = "msafwan (use UI from KingRaptor's Chili-Vote), Sparkezel",
     date      = "Oct 10, 2012",
     license   = "GNU GPL, v2 or later",
     layer     = 0,

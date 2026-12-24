@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Cheat Sheet",
 		desc      = "Handy hax menu (RmlUi version of Cheat Sheet).",
-		author    = "GoogleFrog, Sprung",
+		author    = "GoogleFrog, Sprung, Sparkezel",
 		date      = "2017-10-10",
 		license   = "GNU GPL, v2 or later",
 		layer     = 0,

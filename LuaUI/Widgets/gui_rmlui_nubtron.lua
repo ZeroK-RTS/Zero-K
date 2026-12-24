@@ -8,7 +8,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Nubtron 2.0",
     desc      = "Friendly Tutorial Robot (RmlUi version of Nubtron 2.0)",
-    author    = "CarRepairer",
+    author    = "CarRepairer, Sparkezel",
     date      = "2008-08-18",
     license   = "GNU GPL, v2 or later",
     layer     = 1,

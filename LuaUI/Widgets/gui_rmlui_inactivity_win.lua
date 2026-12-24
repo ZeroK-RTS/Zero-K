@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Inactivity Win",
     desc      = "GUI for winning the game through opponent inactivity (RmlUi version of Chili Inactivity Win).",
-    author    = "GoogleFrog",
+    author    = "GoogleFrog, Sparkezel",
     date      = "1 August 2015",
     license   = "GNU GPL, v2 or later",
     layer     = 0,

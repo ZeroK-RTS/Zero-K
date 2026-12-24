@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name     = "RmlUi Map Draw Blocker",
 		desc     = "Blocks map drawings from spammers (RmlUi version of Map Draw Blocker).",
-		author   = "SirMaverick",
+		author   = "SirMaverick, Sparkezel",
 		date     = "2010",
 		license  = "GNU GPL, v2 or later",
 		layer    = 0,

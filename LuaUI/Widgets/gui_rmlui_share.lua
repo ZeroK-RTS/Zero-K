@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name     = "RmlUi Share menu",
 		desc     = "FPS style (whole screen, hold to show) player list with comsharing UI (RmlUi version of Chili Share menu)",
-		author   = "Commshare by Shaman, Playerlist by DeinFreund",
+		author   = "Commshare by Shaman, Playerlist by DeinFreund, Sparkezel",
 		date     = "12-3-2016",
 		license  = "PD",
 		layer    = 2000,

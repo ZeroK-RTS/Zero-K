@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name    = "RmlUi Replay control buttons",
 		desc    = "Graphical buttons for controlling replay speed, pausing and skipping pregame chatter (RmlUi version of Replay control buttons)",
-		author  = "knorke",
+		author  = "knorke, Sparkezel",
 		date    = "August 2012", --updated on 20 May 2015
 		license = "stackable",
 		layer   = 1,

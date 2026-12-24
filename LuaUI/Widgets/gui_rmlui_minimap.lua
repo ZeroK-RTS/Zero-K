@@ -2,7 +2,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Minimap",
     desc      = "The minimap and its buttons (RmlUi version of Chili Minimap).",
-    author    = "Licho, CarRepairer",
+    author    = "Licho, CarRepairer, Sparkezel",
     date      = "@2010",
     license   = "GNU GPL, v2 or later",
     layer     = -100000,

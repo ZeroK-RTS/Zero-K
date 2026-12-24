@@ -1,7 +1,7 @@
 function widget:GetInfo() return {
 	name      = "RmlUi RoI Tracker",
 	desc      = "Shows ally RoI (RmlUi version of RoI Tracker)",
-	author    = "Anarchid",
+	author    = "Anarchid, Sparkezel",
 	date      = "Dec 2012",
 	license   = "GPL",
 	layer     = -10,

@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name    = "RmlUi Action Tracking Camera",
 		desc    = "Automated camera for spectator mode (RmlUi version of Action Tracking Camera)",
-		author  = "fiendicus_prime",
+		author  = "fiendicus_prime, Sparkezel",
 		date    = "2023-11-24",
 		license = "GNU GPL v2",
 		layer   = 0,

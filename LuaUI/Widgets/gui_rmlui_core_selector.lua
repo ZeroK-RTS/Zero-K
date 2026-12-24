@@ -4,7 +4,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Core Selector",
     desc      = "Manage your boi, idle cons, and factories (RmlUi version of Chili Core Selector).",
-    author    = "KingRaptor, GoogleFrog",
+    author    = "KingRaptor, GoogleFrog, Sparkezel",
     date      = "2011-6-2",
     license   = "GNU GPL, v2 or later",
     layer     = 1001,

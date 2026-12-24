@@ -3,7 +3,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Selections & CursorTip",
 		desc      = "Selection Window and Cursor Tooltip (RmlUi version of Chili Selections & CursorTip v2).",
-		author    = "GoogleFrog", -- (CarRepairer and jK orginal)
+		author    = "GoogleFrog, Sparkezel", -- (CarRepairer and jK orginal)
 		date      = "9 February 2017",
 		license   = "GNU GPL, v2 or later",
 		layer     = 0,

@@ -2,7 +2,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Chat Bubbles",
     desc      = "Shows chat bubbles (RmlUi version of Chili Chat Bubbles)",
-    author    = "jK",
+    author    = "jK, Sparkezel",
     date      = "2009 & 2010",
     license   = "GNU GPL, v2 or later",
     layer     = 0,

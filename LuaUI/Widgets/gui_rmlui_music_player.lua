@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name    = "RmlUi Music Player",
 		desc    = "Shows the current music track (RmlUi version of the track box of Music Player v2)",
-		author  = "cake, trepan, Smoth, Licho, xponen, moss-orbit",
+		author  = "cake, trepan, Smoth, Licho, xponen, Sparkezel",
 		date    = "24 December 2026",
 		license = "GNU GPL, v2 or later",
 		layer   = 1,

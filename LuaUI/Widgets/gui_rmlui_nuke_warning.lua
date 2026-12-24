@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Nuke Warning",
     desc      = "Displays a warning to players whenever a nuke is launched.",
-    author    = "GoogleFrog",
+    author    = "GoogleFrog, Sparkezel",
     date      = "15 August 2015",
     license   = "GNU GPL, v2 or later",
     layer     = 0,

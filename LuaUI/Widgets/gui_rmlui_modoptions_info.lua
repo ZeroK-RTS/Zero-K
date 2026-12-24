@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Custom Modoptions Info",
     desc      = "Display list of customized modoptions if available (RmlUi version of Chili Custom Modoptions Info)",
-    author    = "xponen",
+    author    = "xponen, Sparkezel",
     date      = "15 March 2014",
     license   = "GNU GPL, v2 or later",
     layer     = 1,

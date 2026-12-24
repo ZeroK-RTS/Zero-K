@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Pro Console",
     desc      = "Chat console (RmlUi version of Chili Pro Console).",
-    author    = "CarRepairer",
+    author    = "CarRepairer, moss-orbit-9f339e",
     date      = "2014-04-20",
     license   = "GNU GPL, v2 or later",
     layer     = 50,

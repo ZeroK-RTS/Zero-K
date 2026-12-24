@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Global Commands",
 		desc      = "Holds global commands, map overlays, playerlist display and other stuff (RmlUi version of Chili Global Commands).",
-		author    = "GoogleFrog",
+		author    = "GoogleFrog, Sparkezel",
 		date      = "16 November 2016",
 		license   = "GNU GPL, v2 or later",
 		layer     = -11,

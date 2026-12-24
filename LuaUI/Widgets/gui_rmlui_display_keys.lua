@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Display Keys 2",
 		desc      = "Displays the current key combination (RmlUi version of Display Keys 2).",
-		author    = "GoogleFrog",
+		author    = "GoogleFrog, Sparkezel",
 		date      = "12 August 2015",
 		license   = "GNU GPL, v2 or later",
 		layer     = -10000,

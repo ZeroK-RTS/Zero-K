@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Crude Player List",
 		desc      = "An inexpensive playerlist (RmlUi version of Chili Crude Player List).",
-		author    = "GoogleFrog",
+		author    = "GoogleFrog, Sparkezel",
 		date      = "8 November 2019",
 		license   = "GNU GPL, v2 or later",
 		layer     = 50,

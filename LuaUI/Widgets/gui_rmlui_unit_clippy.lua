@@ -6,7 +6,7 @@ function widget:GetInfo()
 	return {
 		name = "RmlUi Clippy Comments",
 		desc = "Makes units give tips (RmlUi version of Clippy Comments).",
-		author = "KingRaptor",
+		author = "KingRaptor, Sparkezel",
 		date = "2011.5.6",
 		license = "Public Domain",
 		layer = 0,

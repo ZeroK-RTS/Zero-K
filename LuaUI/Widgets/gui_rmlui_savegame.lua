@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Save Game Menu",
 		desc      = "Implements autosaves and the save menu (RmlUi version of Save Game Menu)",
-		author    = "KingRaptor",
+		author    = "KingRaptor, Sparkezel",
 		date      = "2016.11.24",
 		license   = "GNU GPL, v2 or later",
 		layer     = -9999,

@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi EndGame Window",
     desc      = "Awards, statistics and APM after the game (RmlUi version of Chili EndGame Window).",
-    author    = "CarRepairer, Funkencool",
+    author    = "CarRepairer, Funkencool, Sparkezel",
     date      = "2013-09-05",
     license   = "GNU GPL, v2 or later",
     layer     = 0,

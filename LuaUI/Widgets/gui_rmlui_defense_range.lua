@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Defense Range",
 		desc      = "Window for the options of Defense Range Zero-K, which stays on and draws the ranges.",
-		author    = "very_bad_soldier / versus666",
+		author    = "very_bad_soldier / versus666, moss-orbit-9f339e",
 		date      = "24 December 2026",
 		license   = "GNU GPL v2",
 		layer     = 1, -- after Defense Range Zero-K

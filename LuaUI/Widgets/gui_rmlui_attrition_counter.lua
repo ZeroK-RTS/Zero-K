@@ -3,7 +3,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Attrition Counter",
     desc      = "Shows a counter that keeps track of player/team kills/losses (RmlUi version of Attrition Counter)",
-    author    = "Anarchid, Klon",
+    author    = "Anarchid, Klon, Sparkezel",
     date      = "Dec 2012, Aug 2015",
     license   = "GPL",
     layer     = -10,

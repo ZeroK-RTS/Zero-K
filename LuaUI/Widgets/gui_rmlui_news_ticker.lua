@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name	= "RmlUi News Ticker",
 		desc	= "v1.012 Keeps you up to date on important battlefield events (RmlUi version of News Ticker)",
-		author	= "KingRaptor",
+		author	= "KingRaptor, Sparkezel",
 		date	= "July 26, 2009",
 		license	= "GNU GPL, v2 or later",
 		layer	= 0,

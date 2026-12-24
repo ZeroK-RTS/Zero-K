@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name    = "RmlUi Loading failure pop-up",
 		desc    = "Lets the game fail gracefully instead of crashing (RmlUi version of Loading failure pop-up)",
-		author  = "Sprung, Histidine",
+		author  = "Sprung, Histidine, Sparkezel",
 		date    = "2023-08-10",
 		license = "GNU GPL, v2 or later",
 		layer   = math.huge, -- over any other elements

@@ -2,7 +2,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Context Menu",
     desc      = "Press [Space] while clicking for a context menu (RmlUi version of Context Menu).",
-    author    = "CarRepairer",
+    author    = "CarRepairer, Sparkezel",
     date      = "2009-06-02",
     license   = "GNU GPL, v2 or later",
     layer     = 0,

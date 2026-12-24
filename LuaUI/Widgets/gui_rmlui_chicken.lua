@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Chicken Panel",
 		desc      = "Indian cuisine (RmlUi version of Chili Chicken Panel)",
-		author    = "quantum, KingRaptor",
+		author    = "quantum, KingRaptor, Sparkezel",
 		date      = "May 04, 2008",
 		license   = "GNU GPL, v2 or later",
 		layer     = -9,
