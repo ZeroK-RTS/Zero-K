@@ -547,130 +547,130 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	button-inner: 912px 1202px 50px 17px;
 	button-selected: 1104px 1316px 90px 45px;
 	button-selected-inner: 1124px 1330px 50px 17px;
-	button-hover: 904px 1260px 90px 45px;
-	button-hover-inner: 924px 1274px 50px 17px;
+	button-hover: 804px 1260px 90px 45px;
+	button-hover-inner: 824px 1274px 50px 17px;
 	button-active: 1492px 1188px 90px 45px;
 	button-active-inner: 1512px 1202px 50px 17px;
-	button-disabled: 1792px 1188px 90px 45px;
-	button-disabled-inner: 1812px 1202px 50px 17px;
+	button-off: 1904px 1260px 90px 45px;
+	button-off-inner: 1924px 1274px 50px 17px;
 	button-tiny: 1736px 1372px 24px 24px;
 	button-tiny-inner: 1748px 1384px 0px 0px;
 	button-tiny-selected: 1928px 1372px 24px 24px;
 	button-tiny-selected-inner: 1940px 1384px 0px 0px;
-	button-tiny-hover: 1896px 1372px 24px 24px;
-	button-tiny-hover-inner: 1908px 1384px 0px 0px;
+	button-tiny-hover: 1864px 1372px 24px 24px;
+	button-tiny-hover-inner: 1876px 1384px 0px 0px;
 	button-tiny-active: 1768px 1372px 24px 24px;
 	button-tiny-active-inner: 1780px 1384px 0px 0px;
-	button-tiny-disabled: 1832px 1372px 24px 24px;
-	button-tiny-disabled-inner: 1844px 1384px 0px 0px;
+	button-tiny-off: 1896px 1372px 24px 24px;
+	button-tiny-off-inner: 1908px 1384px 0px 0px;
 	button-overlay: 504px 1316px 90px 45px;
 	button-overlay-inner: 524px 1330px 50px 17px;
 	button-overlay-selected: 1004px 1316px 90px 45px;
 	button-overlay-selected-inner: 1024px 1330px 50px 17px;
-	button-overlay-hover: 904px 1316px 90px 45px;
-	button-overlay-hover-inner: 924px 1330px 50px 17px;
+	button-overlay-hover: 804px 1316px 90px 45px;
+	button-overlay-hover-inner: 824px 1330px 50px 17px;
 	button-overlay-active: 604px 1316px 90px 45px;
 	button-overlay-active-inner: 624px 1330px 50px 17px;
-	button-overlay-disabled: 804px 1316px 90px 45px;
-	button-overlay-disabled-inner: 824px 1330px 50px 17px;
+	button-overlay-off: 904px 1316px 90px 45px;
+	button-overlay-off-inner: 924px 1330px 50px 17px;
 	button-overlay-tiny: 1544px 1372px 24px 24px;
 	button-overlay-tiny-inner: 1556px 1384px 0px 0px;
 	button-overlay-tiny-selected: 1704px 1372px 24px 24px;
 	button-overlay-tiny-selected-inner: 1716px 1384px 0px 0px;
-	button-overlay-tiny-hover: 1672px 1372px 24px 24px;
-	button-overlay-tiny-hover-inner: 1684px 1384px 0px 0px;
+	button-overlay-tiny-hover: 1640px 1372px 24px 24px;
+	button-overlay-tiny-hover-inner: 1652px 1384px 0px 0px;
 	button-overlay-tiny-active: 1576px 1372px 24px 24px;
 	button-overlay-tiny-active-inner: 1588px 1384px 0px 0px;
-	button-overlay-tiny-disabled: 1640px 1372px 24px 24px;
-	button-overlay-tiny-disabled-inner: 1652px 1384px 0px 0px;
+	button-overlay-tiny-off: 1672px 1372px 24px 24px;
+	button-overlay-tiny-off-inner: 1684px 1384px 0px 0px;
 	button-square: 1452px 788px 128px 128px;
 	button-square-inner: 1472px 802px 88px 100px;
 	button-square-selected: 140px 1052px 128px 128px;
 	button-square-selected-inner: 160px 1066px 88px 100px;
-	button-square-hover: 4px 1052px 128px 128px;
-	button-square-hover-inner: 24px 1066px 88px 100px;
+	button-square-hover: 1860px 788px 128px 128px;
+	button-square-hover-inner: 1880px 802px 88px 100px;
 	button-square-active: 1588px 788px 128px 128px;
 	button-square-active-inner: 1608px 802px 88px 100px;
-	button-square-disabled: 1860px 788px 128px 128px;
-	button-square-disabled-inner: 1880px 802px 88px 100px;
+	button-square-off: 4px 1052px 128px 128px;
+	button-square-off-inner: 24px 1066px 88px 100px;
 	button-tab: 1172px 1372px 32px 32px;
 	button-tab-inner: 1182px 1382px 12px 22px;
 	button-tab-selected: 1332px 1372px 32px 32px;
 	button-tab-selected-inner: 1342px 1382px 12px 22px;
-	button-tab-hover: 1292px 1372px 32px 32px;
-	button-tab-hover-inner: 1302px 1382px 12px 22px;
+	button-tab-hover: 1252px 1372px 32px 32px;
+	button-tab-hover-inner: 1262px 1382px 12px 22px;
 	button-tab-active: 1212px 1372px 32px 32px;
 	button-tab-active-inner: 1222px 1382px 12px 22px;
-	button-tab-disabled: 1252px 1372px 32px 32px;
-	button-tab-disabled-inner: 1262px 1382px 12px 22px;
-	button-highlight: 404px 1260px 90px 45px;
-	button-highlight-inner: 424px 1274px 50px 17px;
-	button-highlight-selected: 804px 1260px 90px 45px;
-	button-highlight-selected-inner: 824px 1274px 50px 17px;
-	button-highlight-hover: 704px 1260px 90px 45px;
-	button-highlight-hover-inner: 724px 1274px 50px 17px;
-	button-highlight-active: 504px 1260px 90px 45px;
-	button-highlight-active-inner: 524px 1274px 50px 17px;
-	button-highlight-disabled: 604px 1260px 90px 45px;
-	button-highlight-disabled-inner: 624px 1274px 50px 17px;
+	button-tab-off: 1292px 1372px 32px 32px;
+	button-tab-off-inner: 1302px 1382px 12px 22px;
+	button-highlight: 304px 1260px 90px 45px;
+	button-highlight-inner: 324px 1274px 50px 17px;
+	button-highlight-selected: 704px 1260px 90px 45px;
+	button-highlight-selected-inner: 724px 1274px 50px 17px;
+	button-highlight-hover: 504px 1260px 90px 45px;
+	button-highlight-hover-inner: 524px 1274px 50px 17px;
+	button-highlight-active: 404px 1260px 90px 45px;
+	button-highlight-active-inner: 424px 1274px 50px 17px;
+	button-highlight-off: 604px 1260px 90px 45px;
+	button-highlight-off-inner: 624px 1274px 50px 17px;
 	button-action: 992px 1188px 90px 45px;
 	button-action-inner: 1012px 1202px 50px 17px;
 	button-action-selected: 1392px 1188px 90px 45px;
 	button-action-selected-inner: 1412px 1202px 50px 17px;
-	button-action-hover: 1292px 1188px 90px 45px;
-	button-action-hover-inner: 1312px 1202px 50px 17px;
+	button-action-hover: 1192px 1188px 90px 45px;
+	button-action-hover-inner: 1212px 1202px 50px 17px;
 	button-action-active: 1092px 1188px 90px 45px;
 	button-action-active-inner: 1112px 1202px 50px 17px;
-	button-action-disabled: 1192px 1188px 90px 45px;
-	button-action-disabled-inner: 1212px 1202px 50px 17px;
+	button-action-off: 1292px 1188px 90px 45px;
+	button-action-off-inner: 1312px 1202px 50px 17px;
 	button-option: 4px 1316px 90px 45px;
 	button-option-inner: 24px 1330px 50px 17px;
 	button-option-selected: 404px 1316px 90px 45px;
 	button-option-selected-inner: 424px 1330px 50px 17px;
-	button-option-hover: 304px 1316px 90px 45px;
-	button-option-hover-inner: 324px 1330px 50px 17px;
+	button-option-hover: 204px 1316px 90px 45px;
+	button-option-hover-inner: 224px 1330px 50px 17px;
 	button-option-active: 104px 1316px 90px 45px;
 	button-option-active-inner: 124px 1330px 50px 17px;
-	button-option-disabled: 204px 1316px 90px 45px;
-	button-option-disabled-inner: 224px 1330px 50px 17px;
-	button-negative: 1504px 1260px 90px 45px;
-	button-negative-inner: 1524px 1274px 50px 17px;
-	button-negative-selected: 1904px 1260px 90px 45px;
-	button-negative-selected-inner: 1924px 1274px 50px 17px;
-	button-negative-hover: 1804px 1260px 90px 45px;
-	button-negative-hover-inner: 1824px 1274px 50px 17px;
-	button-negative-active: 1604px 1260px 90px 45px;
-	button-negative-active-inner: 1624px 1274px 50px 17px;
-	button-negative-disabled: 1704px 1260px 90px 45px;
-	button-negative-disabled-inner: 1724px 1274px 50px 17px;
-	button-disabled: 1792px 1188px 90px 45px;
-	button-disabled-inner: 1812px 1202px 50px 17px;
-	button-disabled-selected: 204px 1260px 90px 45px;
-	button-disabled-selected-inner: 224px 1274px 50px 17px;
-	button-disabled-hover: 104px 1260px 90px 45px;
-	button-disabled-hover-inner: 124px 1274px 50px 17px;
-	button-disabled-active: 1892px 1188px 90px 45px;
-	button-disabled-active-inner: 1912px 1202px 50px 17px;
-	button-disabled-disabled: 4px 1260px 90px 45px;
-	button-disabled-disabled-inner: 24px 1274px 50px 17px;
-	button-item: 1004px 1260px 90px 45px;
-	button-item-inner: 1024px 1274px 50px 17px;
-	button-item-selected: 1404px 1260px 90px 45px;
-	button-item-selected-inner: 1424px 1274px 50px 17px;
-	button-item-hover: 1304px 1260px 90px 45px;
-	button-item-hover-inner: 1324px 1274px 50px 17px;
-	button-item-active: 1104px 1260px 90px 45px;
-	button-item-active-inner: 1124px 1274px 50px 17px;
-	button-item-disabled: 1204px 1260px 90px 45px;
-	button-item-disabled-inner: 1224px 1274px 50px 17px;
+	button-option-off: 304px 1316px 90px 45px;
+	button-option-off-inner: 324px 1330px 50px 17px;
+	button-negative: 1404px 1260px 90px 45px;
+	button-negative-inner: 1424px 1274px 50px 17px;
+	button-negative-selected: 1804px 1260px 90px 45px;
+	button-negative-selected-inner: 1824px 1274px 50px 17px;
+	button-negative-hover: 1604px 1260px 90px 45px;
+	button-negative-hover-inner: 1624px 1274px 50px 17px;
+	button-negative-active: 1504px 1260px 90px 45px;
+	button-negative-active-inner: 1524px 1274px 50px 17px;
+	button-negative-off: 1704px 1260px 90px 45px;
+	button-negative-off-inner: 1724px 1274px 50px 17px;
+	button-disabled: 1692px 1188px 90px 45px;
+	button-disabled-inner: 1712px 1202px 50px 17px;
+	button-disabled-selected: 104px 1260px 90px 45px;
+	button-disabled-selected-inner: 124px 1274px 50px 17px;
+	button-disabled-hover: 1892px 1188px 90px 45px;
+	button-disabled-hover-inner: 1912px 1202px 50px 17px;
+	button-disabled-active: 1792px 1188px 90px 45px;
+	button-disabled-active-inner: 1812px 1202px 50px 17px;
+	button-disabled-off: 4px 1260px 90px 45px;
+	button-disabled-off-inner: 24px 1274px 50px 17px;
+	button-item: 904px 1260px 90px 45px;
+	button-item-inner: 924px 1274px 50px 17px;
+	button-item-selected: 1304px 1260px 90px 45px;
+	button-item-selected-inner: 1324px 1274px 50px 17px;
+	button-item-hover: 1104px 1260px 90px 45px;
+	button-item-hover-inner: 1124px 1274px 50px 17px;
+	button-item-active: 1004px 1260px 90px 45px;
+	button-item-active-inner: 1024px 1274px 50px 17px;
+	button-item-off: 1204px 1260px 90px 45px;
+	button-item-off-inner: 1224px 1274px 50px 17px;
 	button-bk: 1592px 1188px 90px 45px;
 	button-bk-inner: 1612px 1202px 50px 17px;
-	button-fg: 304px 1260px 90px 45px;
-	button-fg-inner: 324px 1274px 50px 17px;
+	button-fg: 204px 1260px 90px 45px;
+	button-fg-inner: 224px 1274px 50px 17px;
 	button-tiny-bk: 1800px 1372px 24px 24px;
 	button-tiny-bk-inner: 1812px 1384px 0px 0px;
-	button-tiny-fg: 1864px 1372px 24px 24px;
-	button-tiny-fg-inner: 1876px 1384px 0px 0px;
+	button-tiny-fg: 1832px 1372px 24px 24px;
+	button-tiny-fg-inner: 1844px 1384px 0px 0px;
 	button-overlay-bk: 704px 1316px 90px 45px;
 	button-overlay-bk-inner: 724px 1330px 50px 17px;
 	button-overlay-tiny-bk: 1608px 1372px 24px 24px;
@@ -787,7 +787,7 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button:hover { decorator: ninepatch(button-hover, button-hover-inner); }
 .zk-button:active { decorator: ninepatch(button-active, button-active-inner); }
 .zk-button.zk-static, .zk-button.zk-static:hover, .zk-button.zk-static:active { decorator: ninepatch(button, button-inner); }
-.zk-button.zk-disabled, .zk-button.zk-disabled:hover, .zk-button.zk-disabled:active { decorator: ninepatch(button-disabled, button-disabled-inner); }
+.zk-button.zk-disabled, .zk-button.zk-disabled:hover, .zk-button.zk-disabled:active { decorator: ninepatch(button-off, button-off-inner); }
 .zk-button.zk-tint, .zk-button.zk-tint.zk-static, .zk-button.zk-tint.zk-static:hover, .zk-button.zk-tint.zk-static:active, .zk-button.zk-tint.zk-disabled, .zk-button.zk-tint.zk-disabled:hover, .zk-button.zk-tint.zk-disabled:active { decorator: none; }
 .zk-button.zk-tint:hover { decorator: ninepatch(button-hover, button-hover-inner); }
 .zk-button.zk-tint:active { decorator: ninepatch(button-active, button-active-inner); }
@@ -797,7 +797,7 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button-tiny:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); }
 .zk-button-tiny:active { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
 .zk-button-tiny.zk-static, .zk-button-tiny.zk-static:hover, .zk-button-tiny.zk-static:active { decorator: ninepatch(button-tiny, button-tiny-inner); }
-.zk-button-tiny.zk-disabled, .zk-button-tiny.zk-disabled:hover, .zk-button-tiny.zk-disabled:active { decorator: ninepatch(button-tiny-disabled, button-tiny-disabled-inner); }
+.zk-button-tiny.zk-disabled, .zk-button-tiny.zk-disabled:hover, .zk-button-tiny.zk-disabled:active { decorator: ninepatch(button-tiny-off, button-tiny-off-inner); }
 .zk-button-tiny.zk-tint, .zk-button-tiny.zk-tint.zk-static, .zk-button-tiny.zk-tint.zk-static:hover, .zk-button-tiny.zk-tint.zk-static:active, .zk-button-tiny.zk-tint.zk-disabled, .zk-button-tiny.zk-tint.zk-disabled:hover, .zk-button-tiny.zk-tint.zk-disabled:active { decorator: none; }
 .zk-button-tiny.zk-tint:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); }
 .zk-button-tiny.zk-tint:active { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
@@ -807,7 +807,7 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button-overlay:hover { decorator: ninepatch(button-overlay-hover, button-overlay-hover-inner); }
 .zk-button-overlay:active { decorator: ninepatch(button-overlay-active, button-overlay-active-inner); }
 .zk-button-overlay.zk-static, .zk-button-overlay.zk-static:hover, .zk-button-overlay.zk-static:active { decorator: ninepatch(button-overlay, button-overlay-inner); }
-.zk-button-overlay.zk-disabled, .zk-button-overlay.zk-disabled:hover, .zk-button-overlay.zk-disabled:active { decorator: ninepatch(button-overlay-disabled, button-overlay-disabled-inner); }
+.zk-button-overlay.zk-disabled, .zk-button-overlay.zk-disabled:hover, .zk-button-overlay.zk-disabled:active { decorator: ninepatch(button-overlay-off, button-overlay-off-inner); }
 .zk-button-overlay.zk-tint, .zk-button-overlay.zk-tint.zk-static, .zk-button-overlay.zk-tint.zk-static:hover, .zk-button-overlay.zk-tint.zk-static:active, .zk-button-overlay.zk-tint.zk-disabled, .zk-button-overlay.zk-tint.zk-disabled:hover, .zk-button-overlay.zk-tint.zk-disabled:active { decorator: none; }
 .zk-button-overlay.zk-tint:hover { decorator: ninepatch(button-overlay-hover, button-overlay-hover-inner); }
 .zk-button-overlay.zk-tint:active { decorator: ninepatch(button-overlay-active, button-overlay-active-inner); }
@@ -817,7 +817,7 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button-overlay-tiny:hover { decorator: ninepatch(button-overlay-tiny-hover, button-overlay-tiny-hover-inner); }
 .zk-button-overlay-tiny:active { decorator: ninepatch(button-overlay-tiny-active, button-overlay-tiny-active-inner); }
 .zk-button-overlay-tiny.zk-static, .zk-button-overlay-tiny.zk-static:hover, .zk-button-overlay-tiny.zk-static:active { decorator: ninepatch(button-overlay-tiny, button-overlay-tiny-inner); }
-.zk-button-overlay-tiny.zk-disabled, .zk-button-overlay-tiny.zk-disabled:hover, .zk-button-overlay-tiny.zk-disabled:active { decorator: ninepatch(button-overlay-tiny-disabled, button-overlay-tiny-disabled-inner); }
+.zk-button-overlay-tiny.zk-disabled, .zk-button-overlay-tiny.zk-disabled:hover, .zk-button-overlay-tiny.zk-disabled:active { decorator: ninepatch(button-overlay-tiny-off, button-overlay-tiny-off-inner); }
 .zk-button-overlay-tiny.zk-tint, .zk-button-overlay-tiny.zk-tint.zk-static, .zk-button-overlay-tiny.zk-tint.zk-static:hover, .zk-button-overlay-tiny.zk-tint.zk-static:active, .zk-button-overlay-tiny.zk-tint.zk-disabled, .zk-button-overlay-tiny.zk-tint.zk-disabled:hover, .zk-button-overlay-tiny.zk-tint.zk-disabled:active { decorator: none; }
 .zk-button-overlay-tiny.zk-tint:hover { decorator: ninepatch(button-overlay-tiny-hover, button-overlay-tiny-hover-inner); }
 .zk-button-overlay-tiny.zk-tint:active { decorator: ninepatch(button-overlay-tiny-active, button-overlay-tiny-active-inner); }
@@ -827,7 +827,7 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button-square:hover { decorator: ninepatch(button-square-hover, button-square-hover-inner); }
 .zk-button-square:active { decorator: ninepatch(button-square-active, button-square-active-inner); }
 .zk-button-square.zk-static, .zk-button-square.zk-static:hover, .zk-button-square.zk-static:active { decorator: ninepatch(button-square, button-square-inner); }
-.zk-button-square.zk-disabled, .zk-button-square.zk-disabled:hover, .zk-button-square.zk-disabled:active { decorator: ninepatch(button-square-disabled, button-square-disabled-inner); }
+.zk-button-square.zk-disabled, .zk-button-square.zk-disabled:hover, .zk-button-square.zk-disabled:active { decorator: ninepatch(button-square-off, button-square-off-inner); }
 .zk-button-square.zk-tint, .zk-button-square.zk-tint.zk-static, .zk-button-square.zk-tint.zk-static:hover, .zk-button-square.zk-tint.zk-static:active, .zk-button-square.zk-tint.zk-disabled, .zk-button-square.zk-tint.zk-disabled:hover, .zk-button-square.zk-tint.zk-disabled:active { decorator: none; }
 .zk-button-square.zk-tint:hover { decorator: ninepatch(button-square-hover, button-square-hover-inner); }
 .zk-button-square.zk-tint:active { decorator: ninepatch(button-square-active, button-square-active-inner); }
@@ -837,37 +837,37 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button-tab:hover { decorator: ninepatch(button-tab-hover, button-tab-hover-inner); }
 .zk-button-tab:active { decorator: ninepatch(button-tab-active, button-tab-active-inner); }
 .zk-button-tab.zk-static, .zk-button-tab.zk-static:hover, .zk-button-tab.zk-static:active { decorator: ninepatch(button-tab, button-tab-inner); }
-.zk-button-tab.zk-disabled, .zk-button-tab.zk-disabled:hover, .zk-button-tab.zk-disabled:active { decorator: ninepatch(button-tab-disabled, button-tab-disabled-inner); }
+.zk-button-tab.zk-disabled, .zk-button-tab.zk-disabled:hover, .zk-button-tab.zk-disabled:active { decorator: ninepatch(button-tab-off, button-tab-off-inner); }
 .zk-button-highlight { decorator: ninepatch(button-highlight, button-highlight-inner); }
 .zk-button-highlight.zk-selected { decorator: ninepatch(button-highlight-selected, button-highlight-selected-inner); }
 .zk-button-highlight:hover { decorator: ninepatch(button-highlight-hover, button-highlight-hover-inner); }
 .zk-button-highlight:active { decorator: ninepatch(button-highlight-active, button-highlight-active-inner); }
 .zk-button-highlight.zk-static, .zk-button-highlight.zk-static:hover, .zk-button-highlight.zk-static:active { decorator: ninepatch(button-highlight, button-highlight-inner); }
-.zk-button-highlight.zk-disabled, .zk-button-highlight.zk-disabled:hover, .zk-button-highlight.zk-disabled:active { decorator: ninepatch(button-highlight-disabled, button-highlight-disabled-inner); }
+.zk-button-highlight.zk-disabled, .zk-button-highlight.zk-disabled:hover, .zk-button-highlight.zk-disabled:active { decorator: ninepatch(button-highlight-off, button-highlight-off-inner); }
 .zk-button-action { decorator: ninepatch(button-action, button-action-inner); }
 .zk-button-action.zk-selected { decorator: ninepatch(button-action-selected, button-action-selected-inner); }
 .zk-button-action:hover { decorator: ninepatch(button-action-hover, button-action-hover-inner); }
 .zk-button-action:active { decorator: ninepatch(button-action-active, button-action-active-inner); }
 .zk-button-action.zk-static, .zk-button-action.zk-static:hover, .zk-button-action.zk-static:active { decorator: ninepatch(button-action, button-action-inner); }
-.zk-button-action.zk-disabled, .zk-button-action.zk-disabled:hover, .zk-button-action.zk-disabled:active { decorator: ninepatch(button-action-disabled, button-action-disabled-inner); }
+.zk-button-action.zk-disabled, .zk-button-action.zk-disabled:hover, .zk-button-action.zk-disabled:active { decorator: ninepatch(button-action-off, button-action-off-inner); }
 .zk-button-option { decorator: ninepatch(button-option, button-option-inner); }
 .zk-button-option.zk-selected { decorator: ninepatch(button-option-selected, button-option-selected-inner); }
 .zk-button-option:hover { decorator: ninepatch(button-option-hover, button-option-hover-inner); }
 .zk-button-option:active { decorator: ninepatch(button-option-active, button-option-active-inner); }
 .zk-button-option.zk-static, .zk-button-option.zk-static:hover, .zk-button-option.zk-static:active { decorator: ninepatch(button-option, button-option-inner); }
-.zk-button-option.zk-disabled, .zk-button-option.zk-disabled:hover, .zk-button-option.zk-disabled:active { decorator: ninepatch(button-option-disabled, button-option-disabled-inner); }
+.zk-button-option.zk-disabled, .zk-button-option.zk-disabled:hover, .zk-button-option.zk-disabled:active { decorator: ninepatch(button-option-off, button-option-off-inner); }
 .zk-button-negative { decorator: ninepatch(button-negative, button-negative-inner); }
 .zk-button-negative.zk-selected { decorator: ninepatch(button-negative-selected, button-negative-selected-inner); }
 .zk-button-negative:hover { decorator: ninepatch(button-negative-hover, button-negative-hover-inner); }
 .zk-button-negative:active { decorator: ninepatch(button-negative-active, button-negative-active-inner); }
 .zk-button-negative.zk-static, .zk-button-negative.zk-static:hover, .zk-button-negative.zk-static:active { decorator: ninepatch(button-negative, button-negative-inner); }
-.zk-button-negative.zk-disabled, .zk-button-negative.zk-disabled:hover, .zk-button-negative.zk-disabled:active { decorator: ninepatch(button-negative-disabled, button-negative-disabled-inner); }
+.zk-button-negative.zk-disabled, .zk-button-negative.zk-disabled:hover, .zk-button-negative.zk-disabled:active { decorator: ninepatch(button-negative-off, button-negative-off-inner); }
 .zk-button-disabled { decorator: ninepatch(button-disabled, button-disabled-inner); }
 .zk-button-disabled.zk-selected { decorator: ninepatch(button-disabled-selected, button-disabled-selected-inner); }
 .zk-button-disabled:hover { decorator: ninepatch(button-disabled-hover, button-disabled-hover-inner); }
 .zk-button-disabled:active { decorator: ninepatch(button-disabled-active, button-disabled-active-inner); }
 .zk-button-disabled.zk-static, .zk-button-disabled.zk-static:hover, .zk-button-disabled.zk-static:active { decorator: ninepatch(button-disabled, button-disabled-inner); }
-.zk-button-disabled.zk-disabled, .zk-button-disabled.zk-disabled:hover, .zk-button-disabled.zk-disabled:active { decorator: ninepatch(button-disabled-disabled, button-disabled-disabled-inner); }
+.zk-button-disabled.zk-disabled, .zk-button-disabled.zk-disabled:hover, .zk-button-disabled.zk-disabled:active { decorator: ninepatch(button-disabled-off, button-disabled-off-inner); }
 .zk-panel-0100 { decorator: ninepatch(panel-0100, panel-0100-inner); padding: 4dp 0dp 0dp 0dp; }
 .zk-panel-0110 { decorator: ninepatch(panel-0110, panel-0110-inner); padding: 10dp 0dp 0dp 0dp; }
 .zk-panel-1100 { decorator: ninepatch(panel-1100, panel-1100-inner); padding: 10dp 0dp 0dp 0dp; }
