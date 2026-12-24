@@ -19,12 +19,24 @@ end
 local DOCUMENT = "LuaUI/Widgets/rmlui/dev_theme.rml"
 local GAP = 20
 
+-- One line of text is centred by a line-height close to the height of the control.
+local LINE_OFFSET = {
+	Button = -1,
+	Checkbox = -1,
+	ComboBox = -1,
+	EditBox = 0,
+	TabBarItem = 0,
+}
+
 local pages = {}
 
 local function Button(x, y, w, h, caption, class, params, rmlClass)
 	params = params or {}
 	params.classname = class
 	params.caption = caption
+	if h < 28 and class == "button" then
+		rmlClass = "zk-low"
+	end
 	return {x, y, w, h, "Button", params, '<button class="zk-button ' .. (rmlClass or "") .. '" {pos}>' .. caption .. '</button>'}
 end
 
@@ -49,12 +61,12 @@ local function Progress(x, y, w, h, value, color, caption, params, rmlClass, siz
 	return {x, y, w, h, "Progressbar", params,
 		'<div class="zk-progressbar ' .. (rmlClass or "") .. '" {pos}>' ..
 		'<div class="zk-progressbar-fill" style="' .. (sizeProperty or "width") .. ': ' .. value .. '%; image-color: ' .. ToRgba(color) .. ';"></div>' ..
-		'<div class="zk-progressbar-caption" style="line-height: ' .. h .. 'dp;">' .. caption .. '</div></div>'}
+		'<div class="zk-progressbar-caption" style="line-height: ' .. (h - 1) .. 'dp;">' .. caption .. '</div></div>'}
 end
 
 local function Label(x, y, w, h, size)
 	return {x, y, w, h, "Label", {caption = "Label " .. size .. " Metal: +12.3", fontSize = size, autosize = false, valign = "center"},
-		'<div class="zk-label" {pos:font-size: ' .. size .. 'dp;}>Label ' .. size .. ' Metal: +12.3</div>'}
+		'<div class="zk-label" {pos:font-size: ' .. size .. 'dp; line-height: ' .. (h + math.floor(size/6)) .. 'dp;}>Label ' .. size .. ' Metal: +12.3</div>'}
 end
 
 local LONG_TEXT = "Several lines of text that wrap at the same width in both versions, to compare the line height and the width of the letters."
@@ -116,8 +128,8 @@ pages[1] = {width = 640, height = 560, items = {
 	Progress(240, 435, 180, 10, 70, {0.2, 0.9, 0.3, 1}, "", {noSkin = true, fillPadding = {0, 0, 0, 0}}, "zk-progressbar-plain"),
 	Progress(435, 335, 20, 95, 60, {0.2, 0.9, 0.3, 1}, "", {orientation = "vertical"}, "zk-progressbar-vertical", "height"),
 
-	{240, 455, 180, 4, "Line", {}, '<div class="zk-line" {pos}></div>'},
-	{435, 440, 4, 95, "Line", {style = "vertical"}, '<div class="zk-line-vertical" {pos}></div>'},
+	{240, 452, 180, 10, "Line", {}, '<div class="zk-line" {pos}></div>'},
+	{435, 440, 10, 95, "Line", {style = "vertical"}, '<div class="zk-line-vertical" {pos}></div>'},
 
 	{240, 470, 180, 65, "TextBox", {text = LONG_TEXT, autoHeight = false}, '<div class="zk-text" {pos}>' .. LONG_TEXT .. '</div>'},
 
@@ -128,14 +140,16 @@ pages[1] = {width = 640, height = 560, items = {
 	Label(435, 115, 190, 24, 18),
 	Label(435, 145, 190, 30, 24),
 
-	{435, 185, 190, 140, "ScrollPanel", {children = {{0, 0, 160, 300, "Label", {caption = "Tall content", valign = "top"}}}},
+	{435, 185, 190, 140, "ScrollPanel", {children = {{0, 0, 160, 300, "Label", {caption = "Tall content", valign = "top", autosize = false}}}},
 		'<div class="zk-scrollpanel" {pos}><div style="height: 300dp;">Tall content</div></div>'},
 	{470, 335, 155, 90, "ScrollPanel", {backgroundColor = {0, 0, 0, 0}, borderColor = {0, 0, 0, 0}, padding = {0, 0, 0, 0},
-		children = {{0, 0, 300, 200, "Label", {caption = "Plain, both bars", valign = "top"}}}},
+		children = {{0, 0, 300, 200, "Label", {caption = "Plain, both bars", valign = "top", autosize = false}}}},
 		'<div class="zk-scroll" {pos}><div style="width: 300dp; height: 200dp;">Plain, both bars</div></div>'},
 
 	{470, 440, 71, 24, "TabBarItem", {caption = "Tab"}, '<div class="zk-tab" {pos}>Tab</div>'},
 	{545, 440, 71, 24, "TabBarItem", {caption = "Selected", state = {selected = true, enabled = true}}, '<div class="zk-tab zk-selected" {pos}>Selected</div>'},
+
+	{15, 540, 130, 13, "Label", {caption = "Label autosize"}, '<div class="zk-label" {pos:line-height: 1;}>Label autosize</div>'},
 
 	Panel(470, 475, 70, 60, "panel", "zk-panel"),
 	Panel(550, 475, 70, 60, "panel_internal", "zk-panel-internal"),
@@ -226,8 +240,9 @@ local function CreateRmlSide(x, y)
 	for i = 1, #data.items do
 		local item = data.items[i]
 		local style = string.format("left: %ddp; top: %ddp; width: %ddp; height: %ddp;", item[1], item[2], item[3], item[4])
-		if item[5] ~= "TextBox" and item[5] ~= "ScrollPanel" then
-			style = style .. " line-height: " .. item[4] .. "dp;"
+		local lineOffset = LINE_OFFSET[item[5]]
+		if lineOffset then
+			style = style .. " line-height: " .. (item[4] + lineOffset) .. "dp;"
 		end
 		rml[i] = item[7]:gsub("{pos:?([^}]*)}", function(extra)
 			return 'id="item' .. i .. '" style="' .. style .. extra .. '"'
