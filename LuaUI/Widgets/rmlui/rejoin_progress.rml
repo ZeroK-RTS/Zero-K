@@ -24,7 +24,7 @@
 		}
 
 		#rejoin-fill {
-			background-color: rgba(230, 38, 51, 255);
+			image-color: rgba(230, 38, 51, 255);
 		}
 	</style>
 </head>

@@ -34,11 +34,11 @@
 		}
 
 		.vote-fill-yes {
-			background-color: rgba(51, 230, 77, 255);
+			image-color: rgba(51, 230, 77, 255);
 		}
 
 		.vote-fill-no {
-			background-color: rgba(230, 38, 51, 255);
+			image-color: rgba(230, 38, 51, 255);
 		}
 	</style>
 </head>
