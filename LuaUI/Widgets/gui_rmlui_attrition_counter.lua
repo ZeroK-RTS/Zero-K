@@ -1,23 +1,22 @@
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
-
+local version = 2.131
 function widget:GetInfo()
   return {
     name      = "RmlUi Attrition Counter",
-    desc      = "Shows a counter that keeps track of player/team kills/losses. (RmlUi port of Chili Attrition Counter)",
+    desc      = "Shows a counter that keeps track of player/team kills/losses (RmlUi version of Attrition Counter)",
     author    = "Anarchid, Klon",
     date      = "Dec 2012, Aug 2015",
     license   = "GPL",
     layer     = -10,
-    enabled   = false
+    enabled   = false,
+    replaces  = "Attrition Counter",
+    swapAtStart = true, -- it would lose its counts
   }
 end
 
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
-
+include("colors.lua")
 VFS.Include("LuaRules/Configs/constants.lua")
 
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 local GetLeftRightAllyTeamIDs = VFS.Include("LuaUI/Headers/allyteam_selection_utilities.lua")
 
 options_path = 'Settings/HUD Panels/Extras/Attrition Counter'
@@ -33,33 +32,7 @@ options = {
 	},
 }
 
-local rmlContext, document, dm
-local windowVisible = true
-
-local MODEL_NAME = "zk_attrition_counter"
-local DOC_PATH = "LuaUI/Widgets/rmlui/attrition_counter.rml"
-
-local grey_css = "rgba(128,128,128,255)"
-local blue_css = "rgba(51,51,255,255)"
-local white_css = "rgba(255,255,255,255)"
-
-local model = {
-	rate_text = '---',
-	rate_color = grey_css,
-	self_name = '',
-	self_name_color = white_css,
-	other_name = '',
-	other_name_color = white_css,
-	own_units = 0,
-	own_metal = '/ 0',
-	other_units = 0,
-	other_metal = '/ 0',
-	self_tip = '',
-	other_tip = '',
-}
-
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
+local blue = {.2,.2,1,1}
 
 local abs = math.abs
 local floor = math.floor
@@ -69,14 +42,25 @@ local GetUnitHealth = Spring.GetUnitHealth
 local GetTeamColor = Spring.GetTeamColor
 local GetTeamInfo = Spring.GetTeamInfo
 local GetPlayerInfo = Spring.GetPlayerInfo
+local UnitDestroyed = Spring.UnitDestroyed -- (unitID, unitDefID, unitTeam, attackerID, attackerDefID, attackerTeam)
 
-local spectating = Spring.GetSpectatingState()
+local spectating = Spring.GetSpectatingState();
 
+local WINDOW_HEIGHT = 65
+
+local window
 local global_command_button
 
-local gaiaTeam
+local tooltips = {
+	["own-units"] = "Units Destroyed",
+	["own-metal"] = "Metal Value Destroyed",
+	["other-units"] = "Units Destroyed",
+	["other-metal"] = "Metal Value Destroyed",
+}
+
 local myTeam
 local myAllyTeam
+local gaiaTeam
 local enemyAllyTeam
 
 local h = 0.00000001
@@ -85,7 +69,7 @@ local teams = {
 	--	[teamID] = {
 	--		lostUnits = <number>
 	--		lostMetal = <number>
-	--		rate = (allyTeams[other].lostMetal / #allyTeams[other].teamIDs) / lostMetal : <number> -- unused
+	-- 		rate = (allyTeams[other].lostMetal / #allyTeams[other].teamIDs) / lostMetal : <number> -- unused
 	--		friendAllyTeamID = teamID <number>
 	--		enemyAllyTeamID = teamID <number>
 	--		color = {R,G,B,A} <table<number, ..., string>>
@@ -96,7 +80,7 @@ local allyTeams = {
 	--	[allyTeamID] = {
 	--		lostUnits = <number>
 	--		lostMetal = <number>
-	--		rate = allyTeams[other].lostMetal / lostMetal : <number>
+	-- 		rate = allyTeams[other].lostMetal / lostMetal : <number>
 	--		teamIDs = { <number>  teamID = true, ... }
 	--		color = {R,G,B,A}
 	--		name = allyteam# or playername <string>
@@ -105,18 +89,20 @@ local allyTeams = {
 	--      name = <string>
 }setmetatable(allyTeams, {__index = function (t, k) rawset(t, k, {lostUnits = 0, lostMetal = h, rate = -1, numPlayers = 0, teamIDs = {}}); return t[k] end}) --
 
-local frame = 0
+local frame = 0 -- options.updateFrequency.value
 local doUpdate = false
+
 
 ------------------------------------------------------------------------------------------------------------------------------------
 --------------- local functions
 ------------------------------------------------------------------------------------------------------------------------------------
 
-local function RgbToCss(c)
-	if not c then
-		return white_css
+local function rgbToString(c)
+	if(c) then
+		return '\255'..string.char(floor(c[1]*255))..string.char(floor(c[2]*255))..string.char(floor(c[3]*255))
+	else
+		return rgbToString({1,1,1,1});
 	end
-	return "rgba(" .. floor(c[1]*255) .. "," .. floor(c[2]*255) .. "," .. floor(c[3]*255) .. "," .. floor((c[4] or 1)*255) .. ")"
 end
 
 local function cap (x) return math.max(math.min(x,1),0) end
@@ -163,61 +149,77 @@ local function GetOpposingAllyTeams()
 	if #returnData ~= 2 then
 		return
 	end
-
+	
 	return returnData
 end
 
 local function UpdateCounters()
-
 	local rate = allyTeams[myAllyTeam].rate
-	local caption
-	if rate < 0 then caption = 'N/A'; dm.rate_color = grey_css
-	elseif rate > 9.99 then caption = 'PWN!'; dm.rate_color = blue_css
+	local caption, color
+	if rate > 9.99 then
+		caption = 'PWN!'
+		color = blue
 	else
 		caption = tostring(floor(rate*100))..'%'
-		dm.rate_color = RgbToCss({
+		color = {
 			cap(3-rate*2),
 			cap(2*rate-1),
 			cap((rate-2) / 2),
-			1})
+			1}
 	end
-
-	dm.rate_text = caption
-
-	dm.own_units = allyTeams[enemyAllyTeam].lostUnits
-	dm.own_metal = '/ '..floor(allyTeams[enemyAllyTeam].lostMetal)
-
-	dm.other_units = allyTeams[myAllyTeam].lostUnits
-	dm.other_metal = '/ '..floor(allyTeams[myAllyTeam].lostMetal)
+	window:SetText("rate", caption)
+	window:SetStyle("rate", "color", RmlWindow.ToColor(color))
+	
+	window:SetText("own-units-text", allyTeams[enemyAllyTeam].lostUnits)
+	window:SetText("own-metal-text", '/ '..floor(allyTeams[enemyAllyTeam].lostMetal))
+	
+	window:SetText("other-units-text", allyTeams[myAllyTeam].lostUnits)
+	window:SetText("other-metal-text", ' / '..floor(allyTeams[myAllyTeam].lostMetal))
 end
+
 
 local function UpdateTooltips()
 	local at = allyTeams[myAllyTeam]
-	local ttip = at.name..'\n\n'..'Units Lost: \t\t\t'..floor(at.lostUnits)
-		..'\nMetal Lost: \t\t\t'..floor(at.lostMetal)..'\n\n\nLost Units / Metal by Player:\n\n'
+	local ttip = rgbToString(at.color)..at.name..'\n\008Units Lost:        '..floor(at.lostUnits)
+		..'\nMetal Lost:        '..floor(at.lostMetal)..'\nLost Units / Metal by Player:'
 	for team, _ in pairs (at.teamIDs) do
 		local t = teams[team]
-		ttip = ttip..(t.name or 'Unnamed Player')..':  '..floor(t.lostUnits)..' / '..floor(t.lostMetal).."\n"
+		ttip = ttip..'\n'..rgbToString(t.color)..(t.name or 'Unnamed Player')..'\008'..':  '..floor(t.lostUnits)..' / '..floor(t.lostMetal)
 	end
-	dm.self_tip = ttip
-
+	tooltips["name-self"] = ttip
+	
 	at = allyTeams[enemyAllyTeam]
-	ttip = at.name..'\n\n'..'Units Lost: \t\t\t'..floor(at.lostUnits)
-		..'\nMetal Lost: \t\t\t'..floor(at.lostMetal)..'\n\n\nLost Units / Metal by Player:\n\n'
+	ttip = rgbToString(at.color)..at.name..'\n\008Units Lost:        '..floor(at.lostUnits)
+		..'\nMetal Lost:        '..floor(at.lostMetal)..'\nLost Units / Metal by Player:'
 	for team, _ in pairs (at.teamIDs) do
 		local t = teams[team]
-		ttip = ttip..(t.name or 'Unnamed Player')..':  '..floor(t.lostUnits)..' / '..floor(t.lostMetal).."\n"
+		ttip = ttip..'\n'..rgbToString(t.color)..(t.name or 'Unnamed Player')..'\008'..':  '..floor(t.lostUnits)..' / '..floor(t.lostMetal)
 	end
-	dm.other_tip = ttip
+	tooltips["name-other"] = ttip
 end
+
 
 local function UpdateRates()
 	local friendTeam = allyTeams[myAllyTeam]
 	local enemyTeam = allyTeams[enemyAllyTeam]
-
-	friendTeam.rate = enemyTeam.lostMetal / friendTeam.lostMetal
-	enemyTeam.rate = friendTeam.lostMetal / enemyTeam.lostMetal
+	
+	-- player vs enemy team average. the information is largely misleading as no connection to players' individual kills can be made
+	-- -> players with no activity at all will show good rates, more active players will show bad rates even when possibly making cost
+	--[[
+	for i, _ in pairs(teams) do
+		enemyTeam = allyTeams[teams[i].enemyAllyTeam]
+		teams[i].rate = enemyTeam.lostMetal / (enemyTeam.numPlayers * teams[i].lostMetal)
+		
+	end
+	--]]
+	
+	-- The total can fall to 0 when captured units return.
+	local friendLost = math.max(h, friendTeam.lostMetal)
+	local enemyLost = math.max(h, enemyTeam.lostMetal)
+	friendTeam.rate = enemyLost / friendLost
+	enemyTeam.rate = friendLost / enemyLost
 end
+
 
 ------------------------------------------------------------------------------------------------------------------------------------
 --------------- widget: functions
@@ -226,16 +228,12 @@ end
 local function languageChanged ()
 	if global_command_button then
 		global_command_button.tooltip = WG.Translate("interface", "toggle_attrition_counter_name") .. "\n\n" .. WG.Translate("interface", "toggle_attrition_counter_desc")
+		global_command_button:Invalidate()
 	end
 	-- todo: translate the rest of the widget as well
 end
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-
 	--[[ in the original design, "own" team was supposed to be on the left,
 	     but when speccing it's better to put the geographical left there ]]
 	if spectating then
@@ -254,28 +252,28 @@ function widget:Initialize()
 			allyTeams[td.allyTeamID].color = td.color;
 			allyTeams[td.allyTeamID].name = td.name;
 			allyTeams[td.allyTeamID].numPlayers = td.name;
-
+			
 			if(myAllyTeam ~= td.allyTeamID) then enemyAllyTeam = td.allyTeamID end
 		end
-
+		
 		for i, t in pairs(_teams) do
 			local _,leader,_,isAI,_,allyTeamID = Spring.GetTeamInfo(t, false)
 			local elo = 0;
-
+			
 			allyTeams[allyTeamID].teamIDs[t] = true;
 			teams[t].name = GetTeamName(t);
 			teams[t].friendlyAllyTeam = allyTeamID;
 			teams[t].enemyAllyTeam = (allyTeamID == myAllyTeam and enemyAllyTeam or myAllyTeam);
-
+			
 			if(isAI) then
 				elo = 1000;
 			else
 				local keys = select(10,GetPlayerInfo(leader));
 				elo = (keys and keys.elo) or 1000;
 			end
-
+			
 			teams[t].elo = elo;
-
+			
 			if allyTeams[allyTeamID].highestElo then
 				if elo > teams[allyTeams[allyTeamID].highestElo].elo then
 					allyTeams[allyTeamID].highestElo = teamID
@@ -289,60 +287,41 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget()
 		return
 	end
-
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
+	
+	if not CreateWindow() then
+		widgetHandler:RemoveWidget()
 		return
 	end
-
-	model.self_name = allyTeams[myAllyTeam].name
-	if dm then dm:__SetDirty("self_name") end
-	model.self_name_color = RgbToCss(allyTeams[myAllyTeam].color)
-	if dm then dm:__SetDirty("self_name_color") end
-	model.other_name = allyTeams[enemyAllyTeam].name
-	if dm then dm:__SetDirty("other_name") end
-	model.other_name_color = RgbToCss(allyTeams[enemyAllyTeam].color)
-	if dm then dm:__SetDirty("other_name_color") end
-
-	document = rmlContext:LoadDocument(DOC_PATH, widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document:Show()
-	windowVisible = true
-
 	UpdateTooltips()
 
 	WG.InitializeTranslation (languageChanged, GetInfo().name)
+end
 
-	if WG.GlobalCommandBar then
-		local function ToggleWindow()
-			if document then
-				windowVisible = not windowVisible
-				if windowVisible then
-					document:Show()
-				else
-					document:Hide()
-				end
-			end
-		end
-		global_command_button = WG.GlobalCommandBar.AddCommand("LuaUI/Images/AttritionCounter/Skull.png", "", ToggleWindow)
+
+function widget:Shutdown()
+	WG.ShutdownTranslation(GetInfo().name)
+	if global_command_button then
+		global_command_button:Hide()
 	end
 end
 
-function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
+-- Clicks go through the window, so RmlUi does not know which text is under the mouse.
+local function GetHoveredTooltip()
+	local mx, my = Spring.GetMouseState()
+	local _, vsy = Spring.Orig.GetViewSizes()
+	my = vsy - my
+	for id, tooltip in pairs(tooltips) do
+		local element = window:GetElement(id)
+		local x, y = mx - element.absolute_left, my - element.absolute_top
+		if x >= 0 and y >= 0 and x < element.offset_width and y < element.offset_height then
+			return tooltip
+		end
 	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
+end
+
+function widget:Update()
+	if window.visible then
+		window:SetTooltip("", GetHoveredTooltip())
 	end
 end
 
@@ -356,6 +335,7 @@ function widget:GameFrame(n)
 		doUpdate = false
 	end
 end
+
 
 local deadUnits = {} -- in spec mode UnitDestroyed would sometimes be called twice for the same unit, so we need to prevent it from counting twice
 local capturedUnits = {} -- UnitTaken doesn't seem to have the luxury of reading capture_controller when unit is returned to owner
@@ -373,11 +353,11 @@ local function UnitTransfered(unitID, unitDefID, oldTeamID, newTeamID)
 			local team = teams[newTeamID]
 			team.lostUnits = team.lostUnits - 1
 			team.lostMetal = team.lostMetal - worth
-
+			
 			local allyTeam = allyTeams[team.friendlyAllyTeam]
 			allyTeam.lostUnits = allyTeam.lostUnits - 1
 			allyTeam.lostMetal = allyTeam.lostMetal - worth
-
+			
 			doUpdate = true
 		end
 	else
@@ -390,7 +370,7 @@ local function UnitTransfered(unitID, unitDefID, oldTeamID, newTeamID)
 			local team = teams[oldTeamID]
 			team.lostUnits = team.lostUnits + 1
 			team.lostMetal = team.lostMetal + worth
-
+			
 			local allyTeam = allyTeams[team.friendlyAllyTeam]
 			allyTeam.lostUnits = allyTeam.lostUnits + 1
 			allyTeam.lostMetal = allyTeam.lostMetal + worth
@@ -408,29 +388,32 @@ function widget:UnitGiven(unitID, unitDefID, newTeamID, oldTeamID) --//will be e
 end
 
 function widget:UnitDestroyed(unitID, unitDefID, teamID, attUnitID, attDefID, attTeamID)
-
+	
 	-- if its also the same kind of unit, its safe to assume that it is the very same unit
 	-- else it is most likely not the same unit but an old table entry and a re-used unitID. we just keep the entry
 	-- small margin of error remains
-
+	
+	
+	
 	-- prevents factory-cancel from counting as kill.
 	-- TODO: only count mobile units because statics are never factory-made
 	local buildProgress = select(5, GetUnitHealth(unitID))
 	if GetUnitHealth(unitID) > 0 and buildProgress < 1 then return end
-
+	
 	-- don't count morphed units
 	local wasMorphed = Spring.GetUnitRulesParam(unitID, "wasMorphedTo");
 	if wasMorphed then return end
 
 	if teamID == gaiaTeam then return end
-
+	
 	if deadUnits[unitID] and deadUnits[unitID] == unitDefID then
 		deadUnits[unitID] = nil
 		return
 	end
-
+	
 	capturedUnits[unitID] = nil;
-
+	
+		
 	deadUnits[unitID] = unitDefID
 
 		-- might just ignore gaia, it will set up a table for it and track its losses but nothing else will happen?
@@ -438,20 +421,74 @@ function widget:UnitDestroyed(unitID, unitDefID, teamID, attUnitID, attDefID, at
 
 	local ud = UnitDefs[unitDefID]
 	if ud.customParams.dontcount or ud.customParams.is_drone then return end
-
+	
 	-- ignore deaths of presently mind-controlled units
 	local captureController = Spring.GetUnitRulesParam(unitID,"capture_controller");
 	if captureController and captureController ~= -1 then return end
-
+		
 	local worth = Spring.Utilities.GetUnitCost(unitID, unitDefID) * buildProgress
-
+	
+	-- if teamID and unitID and unitDefID and teamID ~= gaiaTeam then
 	local team = teams[teamID]
 	team.lostUnits = team.lostUnits + 1
 	team.lostMetal = team.lostMetal + worth
-
+	
 	local allyTeam = allyTeams[team.friendlyAllyTeam]
 	allyTeam.lostUnits = allyTeam.lostUnits + 1
 	allyTeam.lostMetal = allyTeam.lostMetal + worth
-
+		
 	doUpdate = true
+		
+	-- else Echo("<AttritionCounter>: missing param"..(teamID or 'teamID').." - "..(unitID or 'unitID').." - "..(unitDefID or 'UnitDefID')) return end
+end
+
+
+------------------------------------------------------------------------------------------------------------------------------------
+--------------- layout
+------------------------------------------------------------------------------------------------------------------------------------
+
+local function SetName(id, allyTeam)
+	window:SetText(id, allyTeam.name)
+	window:SetStyle(id, "color", RmlWindow.ToColor(allyTeam.color))
+	window:SetStyle(id, "top", allyTeam.name:find("\n") and "9.5dp" or "19.5dp")
+end
+
+function CreateWindow()
+	window = RmlWindow.New(widget, {
+		name = "AttritionCounter",
+		document = "LuaUI/Widgets/rmlui/attrition_counter.rml",
+		right = 0,
+		y = "10%",
+		width = 400,
+		height = WINDOW_HEIGHT,
+		minWidth = 250,
+		minHeight = WINDOW_HEIGHT,
+		dockable = true,
+		dockableSavePositionOnly = true,
+		draggable = false,
+		resizable = false,
+		tweakDraggable = true,
+		tweakResizable = true,
+		passClicks = true,
+		OnResize = function(width, height)
+			if height > WINDOW_HEIGHT then
+				window:Resize(width, WINDOW_HEIGHT)
+			end
+		end,
+	})
+	if not window then
+		return false
+	end
+	
+	SetName("name-self", allyTeams[myAllyTeam])
+	SetName("name-other", allyTeams[enemyAllyTeam])
+	window:Show()
+	
+	if WG.GlobalCommandBar then
+		local function ToggleWindow()
+			window:SetVisibility(not window.visible)
+		end
+		global_command_button = WG.GlobalCommandBar.AddCommand("LuaUI/Images/AttritionCounter/Skull.png", "", ToggleWindow)
+	end
+	return true
 end
