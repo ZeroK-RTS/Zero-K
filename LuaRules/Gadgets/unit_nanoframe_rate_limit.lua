@@ -33,6 +33,9 @@ function gadget:AllowUnitCreation(unitDefID, builderID, builderTeam, x, y, z, fa
 	if not builderID then
 		return true
 	end
+	if Spring.GetUnitRulesParam(builderID, "disarmed") == 1 then
+		return false, false -- Keep the order, to start building when the disarm ends.
+	end
 	local frame = Spring.GetGameFrame()
 	if (not unitLastFrame[builderID]) or frame >= unitLastFrame[builderID] + FRAME_GAP then
 		unitLastFrame[builderID] = frame
