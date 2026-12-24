@@ -9,9 +9,10 @@ local MODEL_NAME = "zk_cheats"
 local DOC_PATH = "LuaUI/Widgets/rmlui/cheats.rml"
 local dm
 
-local document
+local rmlContext, document
 
-local model = {
+local model
+model = {
 	visible = false,
 	cheat_checked = false,
 	godmode_checked = false,
@@ -61,12 +62,18 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget(self)
 		return
 	end
-	local ctx = RmlUi.GetContext("shared")
-	dm = ctx:OpenDataModel(MODEL_NAME, model)
-	document = ctx:LoadDocument(DOC_PATH, self)
-	if document then
-		document:Show()
+	rmlContext = RmlUi.GetContext("shared")
+	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
+	if not dm then
+		widgetHandler:RemoveWidget(self)
+		return
 	end
+	document = rmlContext:LoadDocument(DOC_PATH, self)
+	if not document then
+		widgetHandler:RemoveWidget(self)
+		return
+	end
+	document:Show()
 	SyncFromEngine()
 end
 
@@ -74,6 +81,10 @@ function widget:Shutdown()
 	if document then
 		document:Close()
 		document = nil
+	end
+	if rmlContext and dm then
+		rmlContext:RemoveDataModel(MODEL_NAME)
+		dm = nil
 	end
 end
 

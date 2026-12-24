@@ -1165,31 +1165,10 @@ function widget:Initialize()
 	local viewX, viewY = Spring.GetViewGeometry()
 	local width = math.max(350, math.min(450, viewX * viewY * 0.0004))
 	local height = math.min(viewY / 4.5, 200 * width / 450) + 8
-	local windowX, windowY = 0, 0
 	document.style.width = width .. "dp"
 	document.style.height = height .. "dp"
 	document.style.bottom = "0dp"
 	document.style.left = "0dp"
-
-	if WG.RmlUiDocking then
-		WG.RmlUiDocking.Register("integralwindow", {
-			GetPosition = function()
-				return windowX, windowY, width, height, true
-			end,
-			SetPosition = function(x, y)
-				if document then
-					windowX, windowY = x, y
-					document.style.left = x .. "dp"
-					document.style.bottom = y .. "dp"
-				end
-			end,
-			GetSize = function()
-				return width, height, true
-			end,
-			snap = true,
-			persist = true,
-		})
-	end
 
 	WG.IntegralMenu = {
 		GetCommandButtonPosition = function(cmdID)
@@ -1218,9 +1197,6 @@ end
 function widget:Shutdown()
 	WG.IntegralVisible = nil
 	WG.IntegralMenu = nil
-	if WG.RmlUiDocking then
-		WG.RmlUiDocking.Unregister("integralwindow")
-	end
 	if document then
 		document:Close()
 		document = nil

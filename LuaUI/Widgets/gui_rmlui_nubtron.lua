@@ -116,6 +116,40 @@ local function addTabText(unitDefID)
 	return " under the <Units> tab."
 end
 
+-- Every unit class gets the same steps for selecting, placing and building it.
+local function AddUnitClassSteps()
+	for unitClass, units in pairs(unitClasses) do
+		if mClasses[unitClass] then
+			steps['selectBuild' .. unitClass] = {
+				image = 'unitpics/' .. units[1] .. '.png',
+				errIfAnyNot = { 'BotLabSelected' },
+				passIfAny = { 'build' .. unitClass, 'have' .. unitClass },
+			}
+			steps['build' .. unitClass] = {
+				errIfAnyNot = { 'BotLabSelected', 'build' .. unitClass },
+			}
+		else
+			steps['finish' .. unitClass] = {
+				errIfAnyNot = { 'commSelected' },
+				passIfAny = { 'build' .. unitClass },
+				passIfAnyNot = { 'unf' .. unitClass },
+			}
+			steps['selectBuild' .. unitClass] = {
+				image = 'LuaUI/Images/nubtron/build' .. unitClass .. '.png',
+				errIfAnyNot = { 'commSelected' },
+				passIfAny = { 'selbuild' .. unitClass, 'build' .. unitClass },
+			}
+			steps['start' .. unitClass] = {
+				errIfAnyNot = { 'commSelected', 'selbuild' .. unitClass },
+				passIfAny = { 'build' .. unitClass },
+			}
+			steps['build' .. unitClass] = {
+				errIfAnyNot = { 'commSelected', 'build' .. unitClass },
+			}
+		end
+	end
+end
+
 local function SetupText(langCode)
 	local texts = VFS.Include(LUAUI_DIRNAME .. "Configs/nubtron_texts.lua", nil, VFS.ZIP)
 	local texts_lang = (texts and texts[langCode]) or (texts and texts.en)
@@ -360,6 +394,7 @@ function widget:Initialize()
 		return
 	end
 
+	AddUnitClassSteps()
 	core = CreateCore({
 		unitClasses = unitClasses,
 		mClasses = mClasses,

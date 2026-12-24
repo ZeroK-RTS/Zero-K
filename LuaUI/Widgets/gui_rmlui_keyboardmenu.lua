@@ -41,6 +41,7 @@ local model = {
 		{ id = 'unbound', name = 'Other' },
 	},
 	keys = {},
+	curTab = curTab,
 }
 
 --------------------------------------------------------------------------------
@@ -63,7 +64,8 @@ end
 local assigned = {}
 
 SetupCommands = function()
-	local commands = (widgetHandler and widgetHandler.commands) or {}
+	assigned = {}
+	local commands = widgetHandler:GetCommands() or {}
 
 	for i = 1, #model.keys do
 		model.keys[i].label = ''
@@ -93,16 +95,17 @@ end
 -- Model handlers (called from RML)
 --------------------------------------------------------------------------------
 
-function model.setTab(tab)
+function model.setTab(ev, tab)
 	if curTab == tab then
 		return
 	end
 	curTab = tab
+	dm.curTab = tab
 	SetupCommands()
 	dm:__SetDirty("keys")
 end
 
-function model.keyClick(idx)
+function model.keyClick(ev, idx)
 	local slot = model.keys[idx]
 	if slot and slot.cmdid and Spring.SetActiveCommand then
 		Spring.SetActiveCommand(slot.cmdid, 1)
@@ -132,6 +135,7 @@ function widget:Initialize()
 	if not document then
 		rmlContext:RemoveDataModel(MODEL_NAME)
 		dm = nil
+		widgetHandler:RemoveWidget(self)
 		return
 	end
 	document:Show()

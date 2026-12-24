@@ -110,6 +110,7 @@ function widget:Initialize()
 		return
 	end
 	scrW, scrH = Spring.GetViewSizes()
+	document:Show()
 end
 
 function widget:Shutdown()

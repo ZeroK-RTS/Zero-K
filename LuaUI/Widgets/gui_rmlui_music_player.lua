@@ -9,7 +9,6 @@ function widget:GetInfo()
 		date = "24 June 2015",
 		license = "GNU GPL, v2 or later",
 		layer = 1,
-		handler = true,
 		enabled = false
 	}
 end
