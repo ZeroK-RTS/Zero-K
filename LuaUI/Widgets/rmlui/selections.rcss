@@ -19,6 +19,7 @@
 .row { position: absolute; left: 0; right: 0; white-space: nowrap; }
 .row texture { position: absolute; left: 0; top: 0; }
 .row .zk-progressbar { position: absolute; top: 0; right: 0; }
+.row .zk-progressbar-caption { white-space: pre; }
 .row-text { position: absolute; }
 .unit-right .row { left: 4dp; }
 
