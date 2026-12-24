@@ -804,12 +804,9 @@ local function IsInCutscene()
 	return WG.Cutscene and WG.Cutscene.IsInCutscene()
 end
 
--- The press does nothing else. RmlUi doesn't mark the document as pressed then.
+-- The press does nothing else.
 local function SwallowPress(self, ev)
 	self.swallowClick = true
-	if ev.parameters.button == 0 then
-		self.document:SetPseudoClass("active", true)
-	end
 	ev:StopPropagation()
 end
 
@@ -819,6 +816,11 @@ local function OnMouseDown(self, ev)
 	WG.RmlMouseButton = MOUSE_BUTTON[button] -- widgets don't get these clicks otherwise
 	self.heldButton = button
 	self.swallowClick = false
+	if button == 0 then
+		-- Tells _UpdateHeldButton that the button is down. RmlUi takes it away at the release, but
+		-- only sets it itself when the mouse is inside the window and not on a part that sticks out.
+		self.document:SetPseudoClass("active", true)
+	end
 	if IsInCutscene() then
 		self.wantBlur = true
 		SwallowPress(self, ev)
