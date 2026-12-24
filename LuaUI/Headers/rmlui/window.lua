@@ -1195,9 +1195,13 @@ local function IsTweakMode(widget)
 	return handler:InTweakMode()
 end
 
--- The list of a drop-down closes when it loses the focus. Its first child is the arrow.
+-- The list of a drop-down closes when it loses the focus. The focus is on the part that was
+-- clicked. The first child of the drop-down is the arrow.
 local function IsListOpen(element)
-	return element and element.tag_name == "select" and element:GetChild(0):IsPseudoClassSet("checked")
+	while element and element.tag_name ~= "select" do
+		element = element.parent_node
+	end
+	return element and element:GetChild(0):IsPseudoClassSet("checked")
 end
 
 -- There is no event for a button released outside of the window. RmlUi tells only for the
