@@ -61,7 +61,7 @@ BUTTONS = {
 }
 
 # Kinds that can be recoloured at run time with an untinted background (-bk) and glow (-fg, if the kind has one).
-TINTABLE = ("button", "button-tiny", "button-overlay", "button-overlay-tiny", "button-square")
+TINTABLE = ("button", "button-tiny", "button-overlay", "button-overlay-tiny", "button-square", "button-tab")
 
 DEFAULT_BACKGROUND = (0.8, 0.8, 1, 0.4)  # Control.backgroundColor, where the skin sets none.
 
