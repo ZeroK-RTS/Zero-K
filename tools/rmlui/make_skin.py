@@ -63,7 +63,7 @@ BUTTONS = {
 # Kinds that can be recoloured at run time with an untinted background (-bk) and glow (-fg, if the kind has one).
 TINTABLE = ("button", "button-tiny", "button-overlay", "button-overlay-tiny", "button-square")
 
-SCROLLPANEL_BACKGROUND = (0.8, 0.8, 1, 0.4)  # default/skin.lua, skin.general
+DEFAULT_BACKGROUND = (0.8, 0.8, 1, 0.4)  # Control.backgroundColor, where the skin sets none.
 
 # Sprite: (image, tiles)
 IMAGES = {
@@ -92,6 +92,8 @@ IMAGES = {
 	"trackbar-thumb":         ("trackbar_thumb", None),
 	"progressbar":            ("tech_progressbar_empty", (14, 8, 14, 8)),
 	"progressbar-fill":       ("tech_progressbar_full", (14, 8, 14, 8)),
+	"progressbar-vertical":      ("tech_progressbar_empty", (14, 8, 14, 8)),
+	"progressbar-fill-vertical": ("tech_progressbar_full", (14, 8, 14, 8)),
 	"progressbar-low":        ("tech_progressbar_empty", (14, 8, 14, 8)),
 	"progressbar-fill-low":   ("tech_progressbar_full", (14, 8, 14, 8)),
 	"node-selected":          ("node_selected", (9, 9, 9, 9)),
@@ -108,6 +110,8 @@ SMALLER = {
 	"scrollbar":                 ((5, 5, 5, 5), (1, 1)),        # Scroll bar 11 wide.
 	"scrollbar-knob":            ((5, 7, 5, 7), (1, 1)),
 	"scrollbar-knob-horizontal": ((4, 5, 4, 5), (1, 1)),
+	"progressbar-vertical":      ((10, 6, 10, 6), (1, 2)),      # Upright progress bar 20 wide.
+	"progressbar-fill-vertical": ((6, 3, 6, 3), (1, 1)),
 	"progressbar-low":           ((7, 4, 7, 4), (2, 1)),        # Progress bar 7 or 8 high.
 	"progressbar-fill-low":      ((4, 2, 4, 2), (2, 1)),
 	"combobox":                  ((11, 10, 24, 10), (16, 2)),   # Combo box 22 high.
@@ -255,7 +259,10 @@ def sprites():
 	yield from tab_states()
 	yield from combo_states()
 	for name, (image, tiles) in IMAGES.items():
-		pixels = load(image)
+		pixels = load(image, DEFAULT_BACKGROUND if name == "panel-small" else WHITE)
+		if name == "scrollpanel-border":  # Chili draws only the edge of this image.
+			left, top, right, bottom = tiles
+			pixels[top:-bottom, left:-right] = 0
 		if name == "trackbar-thumb":
 			width, height = THUMB_SIZE
 			pixels = resize(pixels, (0, pixels.shape[0], 0, 0), (0, height, 0, 0), WINDOW_CENTRE)
@@ -268,7 +275,7 @@ def sprites():
 	for name, (tiles, _) in FANCY_PANELS.items():
 		yield "panel-" + name.replace("_", "-"), resize(load("panel_" + name), tiles, tiles, WINDOW_CENTRE), tiles
 	image, tiles = IMAGES["scrollpanel"]
-	yield "scrollpanel-tinted", load(image, SCROLLPANEL_BACKGROUND), tiles
+	yield "scrollpanel-tinted", load(image, DEFAULT_BACKGROUND), tiles
 	yield "resize-grip", resize_grip(), None
 
 
