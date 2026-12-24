@@ -1,59 +1,18 @@
 <rml>
 <head>
+	<title>Tip Dispenser</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#tip-window {
-			position: absolute;
-			right: 0dp;
-			bottom: 350dp;
-			width: 320dp;
-			height: 100dp;
-			padding: 5dp 5dp 0dp 5dp;
-		}
-
-		#tip-image {
-			position: absolute;
-			left: 5dp;
-			top: 10dp;
-			width: 80dp;
-			height: 80dp;
-		}
-
-		#tip-text {
-			position: absolute;
-			left: 90dp;
-			right: 30dp;
-			top: 16dp;
-			font-size: 12dp;
-			text-align: left;
-			white-space: pre-wrap;
-		}
-
-		#tip-close {
-			position: absolute;
-			right: 3dp;
-			top: 4dp;
-			width: 20dp;
-			height: 20dp;
-			padding: 0dp;
-			background-color: rgba(255, 255, 255, 102);
-		}
-
-		#tip-close img {
-			width: 16dp;
-			height: 16dp;
-			margin: 2dp;
-		}
+		#image { position: absolute; left: 10dp; top: 10dp; width: 80dp; height: 80dp; }
+		#text { position: absolute; left: 95dp; top: 14dp; bottom: 0; width: 200dp; overflow: hidden; font-size: 12dp; line-height: 1em; }
+		#close { position: absolute; right: 8dp; top: 4dp; width: 20dp; height: 20dp; padding: 0; }
+		#close .zk-tint-bk { image-color: rgba(255, 255, 255, 102); }
+		#close texture { position: absolute; left: 2dp; top: 2dp; width: 16dp; height: 16dp; }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="tip-window" class="zk-window" data-model="zk_tip_dispenser">
-		<img id="tip-image" src="/LuaUI/Images/advisor2.jpg" />
-		<div id="tip-text">{{tip_text}}</div>
-		<button id="tip-close" data-event-click="close()" tooltip="Close Tip Dispenser">
-			<img src="/LuaUI/Images/closex_16.png" />
-		</button>
-	</div>
+<body class="zk-window">
+	<texture id="image" src="LuaUI/Images/advisor2.jpg"/>
+	<div id="text" class="zk-text"/>
+	<button id="close" class="zk-button zk-low zk-tint" tooltip="Close Tip Dispenser"><div class="zk-tint-bk"/><texture src="LuaUI/Images/closex_16.png"/></button>
 </body>
 </rml>
