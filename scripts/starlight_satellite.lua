@@ -47,6 +47,7 @@ local function MonitorHost()
 			end
 		else
 			parentUnitID = Spring.GetUnitRulesParam(unitID,'cannot_damage_unit')
+			GG.starlightSatelliteInvulnerable[unitID] = (parentUnitID and true) or false
 			--if not parentUnitID then return end
 		end
 		Sleep(33)
@@ -56,9 +57,8 @@ end
 function script.Create()
 	--Move(Satellite, y_axis, -10)
 	--Spin(Satellite, x_axis, math.rad(80))
-	StartThread(MonitorHost)
 	GG.starlightSatelliteInvulnerable = GG.starlightSatelliteInvulnerable or {}
-	GG.starlightSatelliteInvulnerable[unitID] = true
+	StartThread(MonitorHost)
 end
 
 local function Dock()
