@@ -24,11 +24,18 @@ local ports = {
 	["Loading failure pop-up"] = "RmlUi Loading failure pop-up",
 	["Chili Custom Modoptions Info"] = "RmlUi Custom Modoptions Info",
 	["Chili Inactivity Win"] = "RmlUi Inactivity Win",
+	["Chili Chicken Panel"] = "RmlUi Chicken Panel",
+	["Chili Nuke Warning"] = "RmlUi Nuke Warning",
+	["Chili Rejoining Progress Bar"] = "RmlUi Rejoining Progress Bar",
+	["Replay control buttons"] = "RmlUi Replay control buttons",
+	["Action Tracking Camera"] = "RmlUi Action Tracking Camera",
+	["News Ticker"] = "RmlUi News Ticker",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.
 local views = {
 	"RmlUi Defense Range",
+	"RmlUi Music Player",
 }
 
 return ports, views

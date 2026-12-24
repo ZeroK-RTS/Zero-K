@@ -1,16 +1,19 @@
 function widget:GetInfo()
   return {
     name      = "RmlUi Rejoining Progress Bar",
-    desc      = "Show the progress of rejoining and temporarily turn-off Text-To-Speech while rejoining (RmlUi port of Chili Rejoining Progress Bar)",
-    author    = "msafwan",
+    desc      = "v1.132 Show the progress of rejoining and temporarily turn-off Text-To-Speech while rejoining",
+    author    = "msafwan (use UI from KingRaptor's Chili-Vote) ",
     date      = "Oct 10, 2012",
     license   = "GNU GPL, v2 or later",
     layer     = 0,
     enabled   = false,
+    replaces  = "Chili Rejoining Progress Bar",
   }
 end
 
 if Spring.IsReplay() then return end
+
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
 local gameSpeed = Game.gameSpeed
 
@@ -20,10 +23,9 @@ local MOVING_AVG_COUNT = 30 -- update periods
 
 local UPDATE_RATE_S = UPDATE_RATE_F / gameSpeed
 
-local MODEL_NAME = "zk_rejoin_progress"
-
-local rmlContext, document, dm
-local active = false
+local window
+local catchingUp -- unknown at first: the original may have left the speech off
+local gameOver = false
 
 local localFrame = Spring.GetGameFrame()
 local serverFrame
@@ -36,24 +38,6 @@ for i = 1, MOVING_AVG_COUNT do
 end
 local movingAvgTotal = 0
 local movingAvgIndex = 1
-
-local model = {
-	title = "Catching up...",
-	bar_caption = "?/?",
-	bar_pct = "0%",
-}
-
-local function ParseFrameTime(frames)
-	local secs = math.floor(frames / gameSpeed)
-	local h = math.floor(secs / 3600)
-	local m = math.floor((secs % 3600) / 60)
-	local s = secs % 60
-	if (h > 0) then
-		return string.format('%02i:%02i:%02i', h, m, s)
-	else
-		return string.format('%02i:%02i', m, s)
-	end
-end
 
 function widget:GameProgress (n) -- happens every 300 frames
 	if not serverFrame then
@@ -78,13 +62,43 @@ function widget:GameStart()
 	running = true
 end
 
+local function SetCatchingUp(newCatchingUp)
+	if catchingUp == newCatchingUp then
+		return
+	end
+	catchingUp = newCatchingUp
+	window:SetVisibility(catchingUp)
+	if WG.TextToSpeech then
+		WG.TextToSpeech.SetEnabled(not catchingUp)
+	end
+end
+
 function widget:GameOver()
-	widgetHandler:RemoveCallIn("Update")
+	gameOver = true
+	SetCatchingUp(false)
+end
+
+function widget:Shutdown()
+	if WG.TextToSpeech then
+		WG.TextToSpeech.SetEnabled(true)
+	end
+end
+
+local function ParseFrameTime(frames)
+	local secs = math.floor(frames / gameSpeed)
+	local h = math.floor(secs / 3600)
+	local m = math.floor((secs % 3600) / 60)
+	local s = secs % 60
+	if (h > 0) then
+		return string.format('%02i:%02i:%02i', h, m, s)
+	else
+		return string.format('%02i:%02i', m, s)
+	end
 end
 
 local t = UPDATE_RATE_S
 function widget:Update (dt)
-	if not serverFrame then
+	if gameOver or not serverFrame then
 		return
 	end
 
@@ -99,76 +113,52 @@ function widget:Update (dt)
 	local framesLeft = serverFrame - localFrame
 
 	if framesLeft > CATCH_UP_THRESHOLD then
-		if not active then
-			if document then
-				document:Show()
-			end
-			if WG.TextToSpeech then
-				WG.TextToSpeech.SetEnabled(false)
-			end
-			active = true
+		if not catchingUp then
+			previousFramesLeft = framesLeft
 		end
+		SetCatchingUp(true)
 	else
-		if active then
-			if document then
-				document:Hide()
-			end
-			if WG.TextToSpeech then
-				WG.TextToSpeech.SetEnabled(true)
-			end
-			active = false
-		end
+		SetCatchingUp(false)
 		return
 	end
 
 	local currentCatchUpRate = previousFramesLeft - framesLeft
 	previousFramesLeft = framesLeft
-
+	
 	movingAvgTotal = movingAvgTotal - movingAvg[movingAvgIndex] + currentCatchUpRate
 	movingAvg[movingAvgIndex] = currentCatchUpRate
 	movingAvgIndex = (movingAvgIndex % MOVING_AVG_COUNT) + 1
 
-	dm.bar_caption = "The server is " .. ParseFrameTime(framesLeft) .. " ahead, at " .. ParseFrameTime(serverFrame)
-	dm.bar_pct = math.floor(100 * localFrame / serverFrame) .. "%"
+	window:SetText("caption", "The server is " .. ParseFrameTime(framesLeft) .. " ahead, at " .. ParseFrameTime(serverFrame))
+	window:SetStyle("fill", "width", string.format("%.1f%%", 100 * localFrame / serverFrame))
 
 	if movingAvgTotal > 0 then
 		local avgCatchupRatePerPeriod = movingAvgTotal / MOVING_AVG_COUNT
 		local avgCatchupRatePerFrame = avgCatchupRatePerPeriod / UPDATE_RATE_F
 		local etaFrames = framesLeft / avgCatchupRatePerFrame
-		dm.title = "Catching up, ETA: " .. ParseFrameTime(etaFrames)
+		window:SetText("title", "Catching up, ETA: " .. ParseFrameTime(etaFrames))
 	else
-		dm.title = "Catching up, ETA: unknown"
+		window:SetText("title", "Catching up, ETA: unknown")
 	end
 end
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document = rmlContext:LoadDocument("LuaUI/Widgets/rmlui/rejoin_progress.rml", widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document:Hide()
-end
+	local screenWidth = Spring.GetViewGeometry()
 
-function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
+	window = RmlWindow.New(widget, {
+		name = "rejoinProgress",
+		document = "LuaUI/Widgets/rmlui/rejoin_progress.rml",
+		x = 0,
+		y = screenWidth*2/11 + 32,
+		width = 280,
+		height = 60,
+		minWidth = 50,
+		minHeight = 50,
+		dockable = true,
+		tweakDraggable = true,
+		tweakResizable = true,
+	})
+	if not window then
+		widgetHandler:RemoveWidget()
 	end
 end

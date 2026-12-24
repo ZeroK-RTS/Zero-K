@@ -1,52 +1,39 @@
 <rml>
 <head>
+	<title>Music player</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#music-panel {
-			display: none;
+		#panel {
 			position: absolute;
-			left: 0dp;
-			top: 120dp;
-			width: 300dp;
-			height: 40dp;
-			padding: 0dp;
-			background-color: rgba(0, 0, 0, 153);
+			left: 0;
+			top: -1dp;
+			right: 0;
+			bottom: 0;
+			padding: 0;
 		}
-
-		#music-panel.visible {
-			display: block;
-		}
-
-		#music-track-name {
+		#track {
 			position: absolute;
 			left: 14dp;
-			right: 14dp;
 			top: 6dp;
-			font-size: 13dp;
-			text-align: left;
-			white-space: nowrap;
-			overflow: hidden;
-		}
-
-		#music-track-progress {
-			position: absolute;
-			left: 14dp;
 			right: 14dp;
-			bottom: 4dp;
-			font-size: 12dp;
-			text-align: right;
+			bottom: 8dp;
+			line-height: 13dp;
+			overflow: hidden;
+			word-break: break-word;
 		}
-
-		#music-track-progress.hidden {
-			display: none;
+		#progress {
+			position: absolute;
+			right: 14dp;
+			bottom: 7dp;
+			line-height: 16dp;
+			white-space: nowrap;
 		}
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="music-panel" data-model="zk_music_player" data-class-visible="panel_visible">
-		<div id="music-track-name">{{track_name}}</div>
-		<div id="music-track-progress" data-class-hidden="!progress_visible">{{progress_text}}</div>
+<body>
+	<div id="panel" class="zk-main-window-small-very-flat">
+		<div id="track"></div>
+		<div id="progress"></div>
 	</div>
 </body>
 </rml>

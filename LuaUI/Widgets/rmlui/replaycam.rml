@@ -1,50 +1,29 @@
 <rml>
 <head>
+	<title>Action Tracking Camera</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#replaycam-window {
-			position: absolute;
-			left: 100px;
-			top: 200px;
-			width: 500px;
-			height: 50px;
+		#panel {
+			box-sizing: border-box;
+			width: 100%;
+			height: 100%;
+			padding: 4dp;
+			overflow: hidden auto;
+			decorator: ninepatch(scrollpanel-border, scrollpanel-border-inner);
 		}
-
-		#replaycam-title {
-			height: 18px;
-			background-color: rgba(40, 60, 80, 220);
-			cursor: move;
-			drag: drag;
-			display: block;
-			font-size: 12px;
-			padding: 2px 6px;
+		#panel scrollbarvertical, #panel scrollbarvertical sliderbar {
+			width: 6dp;
 		}
-
-		#replaycam-body {
-			position: absolute;
-			top: 18px;
-			left: 0px;
-			right: 0px;
-			bottom: 0px;
-			padding: 4px;
-			overflow-y: auto;
-			font-size: 16px;
-			background-color: rgba(0, 0, 0, 140);
-		}
-
-		#replaycam-commentary {
-			display: block;
-			white-space: pre-wrap;
+		#commentary {
+			padding: 1dp 4dp 7dp 4dp;
+			font-size: 16dp;
+			line-height: 1em;
 		}
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="replaycam-window" class="zk-window" data-model="zk_replaycam">
-		<div id="replaycam-title" data-event-dragstart="begin_drag()" data-event-drag="mouse_move()" data-event-dragend="end_drag()">Action Tracking</div>
-		<div id="replaycam-body">
-			<span id="replaycam-commentary">{{commentary}}</span>
-		</div>
+<body>
+	<div id="panel">
+		<div id="commentary">The quiet before the storm.</div>
 	</div>
 </body>
 </rml>

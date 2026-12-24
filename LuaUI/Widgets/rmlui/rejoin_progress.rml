@@ -1,40 +1,45 @@
 <rml>
 <head>
+	<title>Rejoin progress</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#rejoin-window {
-			left: 2dp;
-			top: 28%;
-			width: 280dp;
-			height: 60dp;
-			padding: 6dp;
-		}
-
-		#rejoin-title {
+		#title {
+			position: absolute;
+			left: 0;
+			top: -1dp;
+			z-index: 1;
 			width: 100%;
+			line-height: 14dp;
 			text-align: center;
-			font-size: 13dp;
-			margin-bottom: 4dp;
+			white-space: nowrap;
 		}
-
-		#rejoin-progress {
+		#bar {
+			position: absolute;
+			left: 0;
+			top: 20%;
 			width: 100%;
-			height: 18dp;
+			height: 50%;
 		}
-
-		#rejoin-fill {
-			image-color: rgba(230, 38, 51, 255);
+		#fill {
+			image-color: rgb(230, 38, 51);
+		}
+		#caption {
+			position: absolute;
+			left: 0;
+			top: 50%;
+			width: 100%;
+			margin-top: -9dp;
+			line-height: 16dp;
+			text-align: center;
+			white-space: nowrap;
 		}
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="rejoin-window" class="zk-window" data-model="zk_rejoin_progress">
-		<div id="rejoin-title">{{title}}</div>
-		<div id="rejoin-progress" class="zk-progressbar">
-			<div id="rejoin-fill" class="zk-progressbar-fill" data-style-width="bar_pct" />
-			<div class="zk-progressbar-caption">{{bar_caption}}</div>
-		</div>
+<body>
+	<div id="title"></div>
+	<div class="zk-progressbar" id="bar">
+		<div class="zk-progressbar-fill" id="fill"/>
+		<div id="caption"></div>
 	</div>
 </body>
 </rml>

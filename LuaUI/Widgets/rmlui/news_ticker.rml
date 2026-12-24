@@ -1,40 +1,47 @@
 <rml>
 <head>
+	<title>News ticker</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#news-ticker {
+		#panel {
 			position: absolute;
-			right: 0dp;
-			top: 50dp;
-			width: 430dp;
-			height: 24dp;
-			padding: 0dp;
-			overflow: hidden;
-		}
-
-		#news-ticker-panel {
-			position: absolute;
-			left: 0dp;
+			left: 0;
 			top: 1dp;
 			width: 100%;
-			height: 22dp;
-			overflow: hidden;
+			height: 24dp;
 		}
-
-		.news-event {
+		#strip {
 			position: absolute;
-			top: 0dp;
+			left: 5dp;
+			top: 5dp;
+			right: 5dp;
+			height: 14dp;
+			overflow: hidden;
+			clip: always;
+		}
+		/* Wide, because a label is never wider than its parent. */
+		#track {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 5000dp;
+			height: 14dp;
+		}
+		.label {
+			position: absolute;
+			top: 0;
+			line-height: 14dp;
 			font-size: 12dp;
 			white-space: nowrap;
-			cursor: pointer;
+			pointer-events: auto;
+			drag: block;
 		}
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="news-ticker" data-model="zk_news_ticker">
-		<div id="news-ticker-panel" data-style-background-color="bg_color">
-			<div class="news-event" data-for="e, i: events" data-style-left="e.x" data-style-color="e.color" data-event-click="click_event(i + 1)">{{e.text}}</div>
+<body>
+	<div id="panel" class="zk-panel">
+		<div id="strip">
+			<div id="track"></div>
 		</div>
 	</div>
 </body>

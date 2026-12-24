@@ -4,12 +4,13 @@
 function widget:GetInfo()
 	return {
 		name      = "RmlUi Chicken Panel",
-		desc      = "Indian cuisine (RmlUi port of Chili Chicken Panel)",
+		desc      = "Indian cuisine (RmlUi version of Chili Chicken Panel)",
 		author    = "quantum, KingRaptor",
 		date      = "May 04, 2008",
 		license   = "GNU GPL, v2 or later",
 		layer     = -9,
-		enabled   = false
+		enabled   = false,
+		replaces  = "Chili Chicken Panel",
 	}
 end
 
@@ -23,62 +24,62 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 VFS.Include("LuaRules/Utilities/tobool.lua")
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
-local gameSpeed = Game.gameSpeed
+local Spring          = Spring
+local gl, GL          = gl, GL
+local widgetHandler   = widgetHandler
+local math            = math
+local table           = table
 
-local panelFont      = "LuaUI/Fonts/komtxt__.ttf"
+local waveFont        = LUAUI_DIRNAME.."Fonts/Skrawl_40"
 
-local viewSizeX, viewSizeY = 0, 0
+local viewSizeX, viewSizeY = 0,0
 
+local red             = "\255\255\001\001"
+local white           = "\255\255\255\255"
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-local gameInfo = {}
-local waveMessage = nil
-local waveCount = 0
+local gameInfo		  = {}
+local waveMessage
+local waveSpacingY    = 7
+local waveY           = 800
+local waveSpeed       = 0.2
+local waveCount       = 0
 local waveTime
-
-local MODEL_NAME = "zk_chicken_panel"
-
-local rmlContext, document, dm
-
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
 -- include the unsynced (widget) config data
 local file              = LUAUI_DIRNAME .. 'Configs/chickengui_config.lua'
 local configs           = VFS.Include(file, nil, VFS.ZIP)
+--local difficulties    = configs.difficulties
 local roostName         = configs.roostName
 local chickenColorSet   = configs.colorSet
 
-local function EscapeToRgba(escapeStr, alpha)
-	local r, g, b = string.byte(escapeStr, 2, 4)
-	return string.format("rgba(%i, %i, %i, %i)", r or 255, g or 255, b or 255, alpha or 255)
-end
-
 local chickenNamesPlural = {}
 for chickenName, color in pairs(chickenColorSet) do
-	chickenNamesPlural[chickenName] = Spring.Utilities.GetHumanName(UnitDefNames[chickenName])
+	chickenNamesPlural[chickenName] = color .. Spring.Utilities.GetHumanName(UnitDefNames[chickenName]) .. "\008"
 end
 
 local eggs = (Spring.GetModOptions().eggs == '1')
 local speed = (Spring.GetModOptions().speedchicken == '1')
 
-local function tobool(v)
-	if Spring.Utilities and Spring.Utilities.tobool then
-		return Spring.Utilities.tobool(v)
-	end
-	return v == '1' or v == true
-end
-
-local hidePanel = tobool(Spring.GetModOptions().chicken_hidepanel)
-local noWaveMessages = tobool(Spring.GetModOptions().chicken_nowavemessages)
+local hidePanel = Spring.Utilities.tobool(Spring.GetModOptions().chicken_hidepanel)
+local noWaveMessages = Spring.Utilities.tobool(Spring.GetModOptions().chicken_nowavemessages)
 
 -- include the synced (gadget) config data
 VFS.Include("LuaRules/Configs/spawn_defs.lua", nil, VFS.ZIP)
 
--- widget.X proxies widget-env globals in the handler, so widget.difficulties
--- is the global `difficulties` table set by spawn_defs.lua
-local difficulty = difficulties[modes[Spring.GetGameRulesParam("difficulty")]]
+-- totally broken: claims it changes the data but doesn't!
+--[[
+for key, value in pairs(widget.difficulties[modes[Spring.GetGameRulesParam("difficulty")] ]) do
+		widget.key = value
+end
+widget.difficulties = nil
+]]--
+
+local difficulty = widget.difficulties[modes[Spring.GetGameRulesParam("difficulty")]]
 
 local rules = {
 	"queenTime",
@@ -91,7 +92,7 @@ local rules = {
 	roostName .. "Kills",
 }
 
-for chickenName, _ in pairs(chickenColorSet) do
+for chickenName,_ in pairs(chickenColorSet) do
 	rules[#rules + 1] = chickenName .. 'Count'
 	rules[#rules + 1] = chickenName .. 'Kills'
 end
@@ -99,90 +100,76 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local panelHidden = false
+local window
+local global_command_button
 
-local model
-model = {
-	anger_text = "",
-	anger_color = "rgba(255, 255, 255, 255)",
-	chickens_text = "",
-	burrows_text = "",
-	aggro_text = "",
-	aggro_color = "rgba(255, 255, 255, 255)",
-	tech_text = "",
-	mode_text = "",
-	mode_color = "rgba(255, 255, 255, 255)",
-	wave_active = false,
-	wave_lines = {},
-	toggle = function()
-		panelHidden = not panelHidden
-		if document then
-			if panelHidden then
-				document:Hide()
-			else
-				document:Show()
-			end
-		end
-	end,
-}
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+fontHandler.UseFont(waveFont)
+local waveFontSize   = fontHandler.GetFontSize()
 
 --------------------------------------------------------------------------------
 -- utility functions
 --------------------------------------------------------------------------------
 
 local function GetCount(type)
+	local t = {}
 	local total = 0
-	for chickenName, colorInfo in pairs(chickenColorSet) do
-		total = total + (gameInfo[chickenName .. type] or 0)
+	for chickenName,colorInfo in pairs(chickenColorSet) do
+		local subTotal = gameInfo[chickenName..type]
+		t[#t+1] = colorInfo..subTotal
+		total = total + subTotal
 	end
 	return total
 end
 
+-- I'm sure there's something to do this automatically but ehhh...
 local function FormatTime(s)
 	if not s then return '' end
 	s = math.floor(s)
 	local neg = (s < 0)
-	if neg then s = -s end
+	if neg then s = -s end	-- invert it here and add the minus sign later, since it breaks if we try to work on it directly
 	local m = math.floor(s/60)
-	s = s % 60
+	s = s%60
 	local h = math.floor(m/60)
-	m = m % 60
-	if s < 10 then s = "0" .. s end
-	if m < 10 then m = "0" .. m end
-	local str = (h .. ":" .. m .. ":" .. s)
-	if neg then str = "-" .. str end
+	m = m%60
+	if s < 10 then s = "0"..s end
+	if m < 10 then m = "0"..m end
+	local str = (h..":"..m..":"..s)
+	if neg then str = "-"..str end
 	return str
 end
 
+-- explanation for string.char: http://springrts.com/phpbb/viewtopic.php?f=23&t=24952
 local function GetColor(percent)
 	local midpt = (percent > 50)
 	local r, g
 	if midpt then
 		r = 255
-		g = math.floor(255 * (100 - percent) / 50)
+		g = math.floor(255*(100-percent)/50)
 	else
-		r = math.floor(255 * percent / 50)
+		r = math.floor(255*percent/50)
 		g = 255
 	end
-	return string.format("rgba(%i, %i, 0, 255)", r, g)
+	return string.char(255,r,g,0)
 end
 
 local function GetColorAggression(value)
-	local r, g, b
-	if (value <= -1) then
+	local r,g,b
+	if (value<=-1) then
 		r = 255
-		g = math.max(255 + value * 25, 0)
-		b = math.max(255 + value * 25, 0)
-	elseif (value >= 1) then
-		r = math.max(255 - value * 25, 0)
+		g = math.max(255 + value*25, 0)
+		b = math.max(255 + value*25, 0)
+	elseif (value>=1) then
+		r = math.max(255 - value*25, 0)
 		g = 255
-		b = math.max(255 - value * 25, 0)
+		b = math.max(255 - value*25, 0)
 	else
-		r = 255
-		g = 255
-		b = 255
+		r=255
+		g=255
+		b=255
 	end
-	return string.format("rgba(%i, %i, %i, 255)", r, g, b)
+	return string.char(255,r,g,b)
 end
 
 -- gets the synced config setting for current difficulty
@@ -192,60 +179,50 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-local tooltipAnger, tooltipBurrowRespawn, tooltipBurrowTech = '', '', ''
+local tooltipAnger, tooltipBurrowRespawn, tooltipBurrowTech, toolTIpBurrowTech2 = '', '', '', ''
 
 local function WriteTooltipsOnce()
-	local regressTime = GetDifficultyValue('burrowRegressTime') / (gameInfo.malus or 1)
-	tooltipBurrowRespawn = "When killed, each burrow has a " .. math.floor(GetDifficultyValue('burrowRespawnChance') * 100) .. "% chance of respawning"
-	tooltipBurrowTech = "Each burrow killed reduces chicken tech progress by " .. ("%.1f"):format(regressTime) .. " seconds"
+	local regressTime = GetDifficultyValue('burrowRegressTime')/gameInfo.malus
+	--tooltipAnger = "Each burrow killed reduces time remaining by ".. ("%.1f"):format(GetDifficultyValue('burrowQueenTime')/gameInfo.malus) .." seconds"
+	tooltipBurrowRespawn = "When killed, each burrow has a ".. math.floor(GetDifficultyValue('burrowRespawnChance')*100) .."% chance of respawning"
+	window:SetTooltip("aggro", "Each burrow killed increases aggression rating by "..("%.1f"):format(GetDifficultyValue('humanAggroPerBurrow')/gameInfo.malus).."\n"..
+		"Aggression rating decreases by "..("%.2f"):format(GetDifficultyValue('humanAggroDecay')).." per wave")
+	tooltipBurrowTech = "Each burrow killed reduces chicken tech progress by "..("%.1f"):format(regressTime).. " seconds"
+	tooltipBurrowTech2 = "Tech progress floor = " .. math.floor(GetDifficultyValue('techTimeFloorFactor')*100) .."% of game time"
 end
 
 -- generates breakdown of kills and deaths for each chicken type, sorted by appearance order ingame
 local function MakeChickenBreakdown()
 	local chickenTypes = difficulty.chickenTypes
 	local t = {}
-	local tNames = {}
-	for chickenName, colorInfo in pairs(chickenColorSet) do
-		local count = gameInfo[chickenName .. "Count"] or 0
-		local kills = gameInfo[chickenName .. "Kills"] or 0
-		t[#t + 1] = {
-			name = chickenNamesPlural[chickenName] or chickenName,
-			color = EscapeToRgba(colorInfo),
-			text = count .. "/" .. kills,
-		}
-		tNames[#tNames + 1] = {name = chickenName, entry = t[#t]}
+	local tNames = {}	-- reverse direction: get chicken name from final string
+	for chickenName,colorInfo in pairs(chickenColorSet) do
+		local count = gameInfo[chickenName.."Count"]
+		local kills = gameInfo[chickenName.."Kills"]
+		local str = "\n"..chickenNamesPlural[chickenName]..": \255\0\255\0"..count.."\008/\255\255\0\0"..kills
+		t[#t+1] = str
+		tNames[str] = chickenName
 	end
-	table.sort(tNames, function(a, b)
-		local ta = chickenTypes and chickenTypes[a.name]
-		local tb = chickenTypes and chickenTypes[b.name]
-		if (not ta) or (not tb) then
-			return false
-		end
-		return ta["time"] < tb["time"]
-	end)
-	local out = {}
-	for i = 1, #tNames do
-		out[i] = tNames[i].entry
-	end
-	return out
+	-- sort by chicken appearance
+	table.sort(t,
+				function(a,b)
+					if (not chickenTypes[tNames[a]]) or (not chickenTypes[tNames[b]]) then
+						return false
+					end
+					return chickenTypes[tNames[a]]["time"] < chickenTypes[tNames[b]]["time"]
+				end
+			)
+	--table.sort(t, function(a,b) return tNames[a] < tNames[b] end )	-- alphabetical order
+	return table.concat(t)
 end
 
 -- done every second
 local function UpdateAnger()
 	local curTime = Spring.GetGameSeconds()
-	local angerPercent = (curTime / (gameInfo.queenTime or 1)) * 100
-	model.anger_color = GetColor(math.min(angerPercent, 100))
-	if dm then dm:__SetDirty("anger_color") end
-	model.anger_text = "Hive Anger : " .. math.floor(angerPercent) .. "%"
-	if dm then dm:__SetDirty("anger_text") end
-	if (angerPercent < 100) and (not endlessMode) then
-		model.anger_text = model.anger_text .. " (" .. FormatTime((gameInfo.queenTime or 0) - curTime) .. " left)"
-		if dm then dm:__SetDirty("anger_text") end
-	end
-	if dm then
-		dm.anger_text = model.anger_text
-		dm.anger_color = model.anger_color
-	end
+	local angerPercent = (curTime / gameInfo.queenTime) * 100
+	local angerString = "Hive Anger : ".. GetColor( math.min(angerPercent, 100) )..math.floor(angerPercent).."% \008"
+	if (angerPercent < 100) and (not endlessMode) then angerString = angerString .. "("..FormatTime(gameInfo.queenTime - curTime) .. " left)" end
+	window:SetText("anger", angerString)
 end
 
 -- done every 2 seconds
@@ -254,23 +231,38 @@ local function UpdateRules()
 		gameInfo[rule] = Spring.GetGameRulesParam(rule) or 0
 	end
 
+	-- write info
 	local chickenCount, chickenKills = GetCount("Count"), GetCount("Kills")
-	model.chickens_text = "Chickens alive/killed : " .. chickenCount .. "/" .. chickenKills
-	if dm then dm:__SetDirty("chickens_text") end
-	model.burrows_text = "Burrows alive/killed : " .. gameInfo[roostName .. "Count"] .. "/" .. gameInfo[roostName .. "Kills"]
-	if dm then dm:__SetDirty("burrows_text") end
-	model.aggro_text = "Player aggression rating: " .. ("%.3f"):format(gameInfo["humanAggro"])
-	if dm then dm:__SetDirty("aggro_text") end
-	model.aggro_color = GetColorAggression(gameInfo["humanAggro"])
-	if dm then dm:__SetDirty("aggro_color") end
-	model.tech_text = "Tech progress modifier : " .. FormatTime(gameInfo["techAccel"])
-	if dm then dm:__SetDirty("tech_text") end
+	window:SetText("chickens", "Chickens alive/killed : \255\0\255\0"..chickenCount.."\008/\255\255\0\0"..chickenKills)
+	window:SetText("burrows", "Burrows alive/killed : \255\0\255\0"..gameInfo[roostName .. "Count"].."\008/\255\255\0\0"..gameInfo[roostName .. "Kills"])
+	window:SetText("aggro", "Player aggression rating: "..GetColorAggression(gameInfo["humanAggro"])..("%.3f"):format(gameInfo["humanAggro"]))
+	
+	window:SetText("tech", "Tech progress modifier : "..FormatTime(gameInfo["techAccel"]))
+	window:SetTooltip("chickens", "Chickens spawn every ".. GetDifficultyValue('chickenSpawnRate') .." seconds\n"..MakeChickenBreakdown())
 
-	if (gameInfo.lagging == 1) then
-		model.mode_text = "Anti-Lag Enabled"
-		if dm then dm:__SetDirty("mode_text") end
-		model.mode_color = "rgba(255, 51, 51, 255)"
-		if dm then dm:__SetDirty("mode_color") end
+	-- tooltips, antilag
+	local miniQueenTime = difficulty.miniQueenTime and difficulty.miniQueenTime[1]
+	local aggro = math.max(gameInfo["humanAggro"], GetDifficultyValue('humanAggroQueenTimeMin'))
+	aggro = math.min(aggro, GetDifficultyValue('humanAggroQueenTimeMax'))
+	local queenTimeReduction = GetDifficultyValue('burrowQueenTime')*GetDifficultyValue('humanAggroQueenTimeFactor')*aggro
+	queenTimeReduction = math.max(queenTimeReduction, 0)
+	
+	local tooltipAnger = "Killing a burrow (at current PAR) reduces time remaining by ".. ("%.1f"):format(queenTimeReduction) .." seconds"
+	if miniQueenTime then tooltipAnger = tooltipAnger .. "\nDragons arrive at ".. FormatTime(math.floor(gameInfo.queenTime * miniQueenTime)) .. " (".. math.floor(miniQueenTime*100) .."%)" end
+	window:SetTooltip("anger", tooltipAnger)
+		
+	local techTime = -gameInfo["humanAggro"]
+	if techTime > 0 then
+		techTime = techTime * GetDifficultyValue('humanAggroTechTimeRegress')
+	else
+		techTime = techTime * GetDifficultyValue('humanAggroTechTimeProgress')
+	end
+	window:SetTooltip("tech", tooltipBurrowTech) --.."\nTech progress change next wave (at current PAR): "..("%.1f"):format(techTime) .." seconds"	--FIXME: gives misleading values
+	
+	window:SetTooltip("burrows", "Burrow spawn time (at current burrow count): ".. ("%.1f"):format(GetDifficultyValue('burrowSpawnRate')*0.25*(gameInfo[roostName.."Count"] + 1)/gameInfo.malus) .." seconds\n"..
+		tooltipBurrowRespawn)
+	
+	if (gameInfo.lagging == 1) then window:SetText("mode", red.."Anti-Lag Enabled\008")
 	else
 		local substr = ''
 		if eggs and speed then
@@ -280,51 +272,24 @@ local function UpdateRules()
 		elseif speed then
 			substr = " (Speed)"
 		end
-		model.mode_text = "Mode: " .. (configs.difficulties[gameInfo.difficulty] or '?') .. substr
-		if dm then dm:__SetDirty("mode_text") end
-		model.mode_color = "rgba(255, 255, 255, 255)"
-		if dm then dm:__SetDirty("mode_color") end
-	end
-
-	if dm then
-		dm.chickens_text = model.chickens_text
-		dm.burrows_text = model.burrows_text
-		dm.aggro_text = model.aggro_text
-		dm.aggro_color = model.aggro_color
-		dm.tech_text = model.tech_text
-		dm.mode_text = model.mode_text
-		dm.mode_color = model.mode_color
+		window:SetText("mode", "Mode: " .. configs.difficulties[gameInfo.difficulty] .. substr)
 	end
 end
 
 --------------------------------------------------------------------------------
 -- wave messages
 --------------------------------------------------------------------------------
-
-local function ShowWaveMessage()
-	model.wave_lines = waveMessage
-	model.wave_active = true
-	if dm then dm:__SetDirty("wave_active") end
-	if dm then
-		local t = dm:__GetTable()
-		t.wave_lines = waveMessage
-		dm.wave_active = true
-		dm:__SetDirty("wave_lines")
-	end
-	waveTime = Spring.GetTimer()
+local function WaveRow(n)
+	return n*(waveFontSize+waveSpacingY)
 end
 
 local function MakeLine(chicken, n)
 	if (n <= 0) then
-		return nil
+		return
 	end
-	local humanName = chickenNamesPlural[chicken] or Spring.Utilities.GetHumanName(UnitDefNames[chicken]) or chicken
-	local color = chickenColorSet[chicken]
-	return {
-		name = humanName,
-		color = color and EscapeToRgba(color) or "rgba(255, 255, 255, 255)",
-		text = humanName .. " x" .. n,
-	}
+	local humanName = Spring.Utilities.GetHumanName(UnitDefNames[chicken])
+	local color = chickenColorSet[chicken] or ""
+	return color..humanName.." x"..n
 end
 
 function ChickenEvent(chickenEventArgs)
@@ -332,7 +297,7 @@ function ChickenEvent(chickenEventArgs)
 		if noWaveMessages then
 			return
 		end
-
+		
 		local chicken1Name       = chickenEventArgs[1]
 		local chicken2Name       = chickenEventArgs[2]
 		local chicken1Number     = chickenEventArgs[3]
@@ -340,42 +305,57 @@ function ChickenEvent(chickenEventArgs)
 		if (gameInfo[roostName .. 'Count'] < 1) then
 			return
 		end
-		waveMessage = {}
-		waveCount = waveCount + 1
-		waveMessage[1] = {text = "Wave " .. waveCount, color = "rgba(255, 255, 255, 255)"}
+		waveMessage    = {}
+		waveCount      = waveCount + 1
+		waveMessage[1] = "Wave "..waveCount
 		if (chicken1Name and chicken2Name and chicken1Name == chicken2Name) then
 			if (chicken2Number and chicken2Number) then
-				waveMessage[2] = MakeLine(chicken1Name, (chicken2Number + chicken1Number) * gameInfo[roostName .. 'Count'])
+				waveMessage[2] =
+					MakeLine(chicken1Name, (chicken2Number+chicken1Number)*gameInfo[roostName .. 'Count'])
 			else
-				waveMessage[2] = MakeLine(chicken1Name, chicken1Number * gameInfo[roostName .. 'Count'])
+				waveMessage[2] =
+					MakeLine(chicken1Name, chicken1Number*gameInfo[roostName .. 'Count'])
 			end
 		elseif (chicken1Name and chicken2Name) then
-			waveMessage[2] = MakeLine(chicken1Name, chicken1Number * gameInfo[roostName .. 'Count'])
-			waveMessage[3] = MakeLine(chicken2Name, chicken2Number * gameInfo[roostName .. 'Count'])
+			waveMessage[2] = MakeLine(chicken1Name, chicken1Number*gameInfo[roostName .. 'Count'])
+			waveMessage[3] = MakeLine(chicken2Name, chicken2Number*gameInfo[roostName .. 'Count'])
 		end
-
-		ShowWaveMessage()
-
+		
+		waveTime = Spring.GetTimer()
+		
+	-- table.foreachi(waveMessage, print)
+	-- local t = Spring.GetGameSeconds()
+	-- print(string.format("time %d:%d", t/60, t%60))
+	-- print""
 	elseif (chickenEventArgs.type == "burrowSpawn") then
 		UpdateRules()
 	elseif (chickenEventArgs.type == "miniQueen") then
-		waveMessage = {{text = "Here be dragons!", color = "rgba(255, 255, 255, 255)"}}
-		ShowWaveMessage()
+		waveMessage    = {}
+		waveMessage[1] = "Here be dragons!"
+		waveTime = Spring.GetTimer()
 	elseif (chickenEventArgs.type == "queen") then
-		waveMessage = {{text = "The Hive is angered!", color = "rgba(255, 255, 255, 255)"}}
-		ShowWaveMessage()
+		waveMessage    = {}
+		waveMessage[1] = "The Hive is angered!"
+		waveTime = Spring.GetTimer()
 	elseif (chickenEventArgs.type == "refresh") then
 		UpdateRules()
 		UpdateAnger()
 	end
 end
 
-function widget:Update()
-	if model.wave_active and waveTime and Spring.DiffTimers(Spring.GetTimer(), waveTime) > 5 then
-		model.wave_active = false
-		if dm then dm:__SetDirty("wave_active") end
-		if dm then
-			dm.wave_active = false
+function widget:DrawScreen()
+	viewSizeX, viewSizeY = gl.GetViewSizes()
+	if (waveMessage)  then
+		local t = Spring.GetTimer()
+		fontHandler.UseFont(waveFont)
+		local waveY = viewSizeY - Spring.DiffTimers(t, waveTime)*waveSpeed*viewSizeY
+		if (waveY > 0) then
+			for i=1,#waveMessage do
+				fontHandler.DrawCentered(waveMessage[i], viewSizeX/2, waveY-WaveRow(i))
+			end
+		else
+			waveMessage = nil
+			waveY = viewSizeY
 		end
 	end
 end
@@ -384,55 +364,54 @@ end
 --------------------------------------------------------------------------------
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
+	window = RmlWindow.New(widget, {
+		name = "chickenpanel",
+		document = "LuaUI/Widgets/rmlui/chicken.rml",
+		width = 270,
+		height = 189,
+		right = 0,
+		y = 100,
+		dockable = true,
+		tweakDraggable = true,
+		noClickThrough = true,
+	})
+	if not window then
+		widgetHandler:RemoveWidget()
 		return
 	end
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document = rmlContext:LoadDocument("LuaUI/Widgets/rmlui/chicken.rml", widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-
+	
 	widgetHandler:RegisterGlobal("ChickenEvent", ChickenEvent)
 	UpdateRules()
 	WriteTooltipsOnce()
 	UpdateAnger()
 
-	panelHidden = hidePanel or false
 	if hidePanel then
-		document:Hide()
-	else
-		document:Show()
+		return
 	end
+	window:Show()
 
-	if WG.GlobalCommandBar and not hidePanel then
-		WG.GlobalCommandBar.AddCommand("LuaUI/Images/chicken.png", "Chicken info", model.toggle)
+	if WG.GlobalCommandBar then
+		local function ToggleWindow()
+			window:SetVisibility(not window.visible)
+		end
+		global_command_button = WG.GlobalCommandBar.AddCommand("LuaUI/Images/chicken.png", "Chicken info", ToggleWindow)
 	end
 end
 
 function widget:Shutdown()
+	fontHandler.FreeFont(waveFont)
 	widgetHandler:DeregisterGlobal("ChickenEvent")
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
+	if global_command_button then
+		global_command_button:Hide()
 	end
 end
 
 function widget:GameFrame(n)
-	if (n % 60 < 1) then UpdateRules() end
+	if (n%60< 1) then UpdateRules() end
 	-- every second for smoother countdown
-	if (n % 30 < 1) then UpdateAnger() end
+	if (n%30< 1) then UpdateAnger() end
 end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+

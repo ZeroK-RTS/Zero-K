@@ -1,37 +1,39 @@
 <rml>
 <head>
+	<title>Nuke warning</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#nuke-window {
-			left: 0dp;
-			right: 0dp;
-			top: 0dp;
-			bottom: 0dp;
-			background-color: rgba(0, 0, 0, 0);
-			border: 0dp;
-			padding: 0dp;
-			pointer-events: none;
-		}
-
-		#nuke-text {
+		#warning {
 			position: absolute;
-			left: 0dp;
-			right: 0dp;
+			left: 0;
+			top: 0;
+			width: 100%;
+			margin-top: -0.05em;
+			line-height: 1em;
 			text-align: center;
-			pointer-events: none;
+			color: rgb(255, 51, 0);
+			font-effect: outline(3px rgb(77, 26, 0));
 		}
-
+		#warning.second-color {
+			color: rgb(230, 153, 26);
+			font-effect: outline(3px rgb(64, 38, 0));
+		}
+		/* Chili scales the outline, a font effect ignores units. */
+		@media (min-resolution: 1.4x) {
+			#warning { font-effect: outline(4px rgb(77, 26, 0)); }
+			#warning.second-color { font-effect: outline(4px rgb(64, 38, 0)); }
+		}
+		@media (min-resolution: 1.9x) {
+			#warning { font-effect: outline(5px rgb(77, 26, 0)); }
+			#warning.second-color { font-effect: outline(5px rgb(64, 38, 0)); }
+		}
+		#warning.huge {
+			top: 50%;
+			transform: translateY(-50%);
+		}
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="nuke-window" class="zk-window" data-model="zk_nuke_warning">
-		<div id="nuke-text"
-			data-style-top="top"
-			data-style-transform="translate"
-			data-style-font-size="font_size"
-			data-style-color="color"
-			data-style-font-effect="font_effect">{{caption}}</div>
-	</div>
+<body data-model="zk_nuke_warning">
+	<div id="warning">{{t.nuclear_launch_detected}}</div>
 </body>
 </rml>
