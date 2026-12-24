@@ -42,10 +42,15 @@ local RML_ESCAPES = {
 	["\n"] = "<br/>",
 }
 
+local function SeparateBrackets(brackets)
+	local bracket = brackets:sub(1, 1)
+	return (bracket .. "<span/>"):rep(#brackets - 1) .. bracket
+end
+
 function RmlWindow.Escape(text)
 	text = tostring(text):gsub('[&<>"\n]', RML_ESCAPES)
 	-- Double brackets would start a data expression.
-	return (text:gsub("{{", "{<span/>{"):gsub("}}", "}<span/>}"))
+	return (text:gsub("{+", SeparateBrackets):gsub("}+", SeparateBrackets))
 end
 
 local Escape = RmlWindow.Escape
@@ -58,18 +63,29 @@ end
 -- For the white-space of an element, the one with which it also breaks lines at "\n".
 local LINE_BREAK_STYLE = {normal = "pre-line", nowrap = "pre", ["pre-line"] = "pre-line", ["pre-wrap"] = "pre-wrap", pre = "pre"}
 
+local NO_BREAK_SPACE = "\194\160"
+
+-- RmlUi gives a line in a <span> no height if nothing is in it.
+local function FillEmptyLines(lineBreaks)
+	return "\n" .. (NO_BREAK_SPACE .. "\n"):rep(#lineBreaks - 1)
+end
+
 -- RmlUi draws every line after a <br/> on its own, which costs as much as another text, but
 -- all lines of one piece of text at once.
-local function PieceToRml(piece, color, whiteSpace, isFirst)
+local function PieceToRml(piece, color, whiteSpace, atLineStart)
 	if piece:find("^ +$") then -- RmlUi drops a piece that is only spaces
 		piece = ("&nbsp;"):rep(#piece)
 	else
 		local lineBreakStyle = LINE_BREAK_STYLE[whiteSpace]
-		if whiteSpace == "nowrap" and (piece:find("  ") or (isFirst and piece:find("^ "))) then
+		if whiteSpace == "nowrap" and (piece:find("  ") or (atLineStart and piece:find("^ "))) then
 			lineBreakStyle = nil -- "pre" would show these spaces
 		end
+		piece = piece:gsub("\n+", FillEmptyLines)
+		if atLineStart and piece:find("^\n") then
+			piece = NO_BREAK_SPACE .. piece
+		end
 		local count, leading = 0, ""
-		if lineBreakStyle and not color then -- RmlUi drops a <br/> at the start of a <span>
+		if lineBreakStyle and not color then
 			leading, piece = piece:match("^(\n*)(.*)$")
 		end
 		if lineBreakStyle then
@@ -85,18 +101,16 @@ local function PieceToRml(piece, color, whiteSpace, isFirst)
 	return color and ('<span style="' .. color .. '">' .. piece .. "</span>") or piece
 end
 
-local NO_BREAK_SPACE = "\194\160"
-
 local function KeepSpaces(spaces)
 	return NO_BREAK_SPACE:rep(#spaces - 1) .. " "
 end
 
-local function SpacesOfTextBox(piece, isFirst)
+local function SpacesOfTextBox(piece, atLineStart)
 	if piece:find("^ +$") then
 		return piece
 	end
 	piece = piece:gsub("  +", KeepSpaces):gsub("\n ", "\n" .. NO_BREAK_SPACE)
-	if isFirst then
+	if atLineStart then
 		piece = piece:gsub("^ ", NO_BREAK_SPACE)
 	end
 	return piece
@@ -134,15 +148,16 @@ function RmlWindow.ToRml(text, lineByLine, whiteSpace)
 	if lineByLine then
 		text = RemoveEmptyLines(text)
 	end
-	local out, color, pos = {}, nil, 1
+	local out, color, pos, atLineStart = {}, nil, 1, true
 	while true do
 		local code = text:find((lineByLine and color) and "[\255\008\n]" or "[\255\008]", pos)
 		local piece = text:sub(pos, (code or 0) - 1)
 		if lineByLine then
-			piece = SpacesOfTextBox(piece, pos == 1)
+			piece = SpacesOfTextBox(piece, atLineStart)
 		end
 		if piece ~= "" then
-			out[#out + 1] = PieceToRml(piece, color, whiteSpace, #out == 0)
+			out[#out + 1] = PieceToRml(piece, color, whiteSpace, atLineStart)
+			atLineStart = piece:find("\n$") ~= nil
 		end
 		if not code then
 			break
@@ -1003,17 +1018,28 @@ end
 function RmlWindow:SetText(id, text, lineByLine)
 	if self:_Changed(id, "#text", text) then
 		local element = self:GetElement(id)
-		element.inner_rml = RmlWindow.ToRml(text, lineByLine, element.style["white-space"])
+		element.inner_rml = RmlWindow.ToRml(text, lineByLine, not self.unstyled and element.style["white-space"] or nil)
 	end
 end
 
 function RmlWindow:SetStyle(id, property, value)
 	if self:_Changed(id, property, value) then
 		local style = self:GetElement(id).style
+		local transparent = self.transparent[id]
+		if property == "decorator" and transparent then
+			transparent.decorator = tostring(value)
+			return
+		end
 		style[property] = tostring(value)
 		if property == "image-color" then
 			-- RmlUi also draws what is fully transparent.
-			style.decorator = IsTransparent(value) and "none" or nil
+			if IsTransparent(value) then
+				self.transparent[id] = transparent or {decorator = self.written[id].decorator}
+				style.decorator = "none"
+			elseif transparent then
+				self.transparent[id] = nil
+				style.decorator = transparent.decorator
+			end
 		end
 	end
 end
@@ -1055,7 +1081,7 @@ end
 -- Forgets the clicks and tooltips of elements whose id starts with "<id>-".
 function RmlWindow:_ForgetInside(id)
 	local prefix = id .. "-"
-	for _, list in ipairs({self.elements, self.written, self.tooltips, self.clicks, self.changes}) do
+	for _, list in ipairs({self.elements, self.written, self.transparent, self.tooltips, self.clicks, self.changes}) do
 		for key in pairs(list) do
 			if key:sub(1, #prefix) == prefix then
 				list[key] = nil
@@ -1076,6 +1102,7 @@ function RmlWindow:SetRml(id, rml)
 	self.written = {}
 	self.passedElement = nil
 	self.staleImages = 2
+	self.unstyled = 2
 	element.inner_rml = rml
 	CorrectImages(element)
 end
@@ -1091,6 +1118,7 @@ function RmlWindow:AddElement(parentId, id, class, rml)
 	CorrectImages(element)
 	self.elements[id] = element
 	self.staleImages = 2
+	self.unstyled = 2
 	return element
 end
 
@@ -1100,7 +1128,7 @@ function RmlWindow:RemoveElement(id)
 	end
 	local element = self:GetElement(id)
 	self:_ForgetInside(id)
-	self.written[id], self.tooltips[id], self.clicks[id], self.changes[id] = nil, nil, nil, nil
+	self.written[id], self.transparent[id], self.tooltips[id], self.clicks[id], self.changes[id] = nil, nil, nil, nil, nil
 	self.elements = {}
 	self.passedElement = nil
 	self.staleImages = 2
@@ -1253,6 +1281,8 @@ function RmlWindow:_UpdateHeldButton()
 end
 
 function RmlWindow:_Update(dt)
+	-- New elements get the style of their class when RmlUi updates, after the widgets.
+	self.unstyled = self.unstyled and self.unstyled > 1 and self.unstyled - 1 or nil
 	if self.heldButton or self.afterRelease then
 		self:_UpdateHeldButton()
 	end
@@ -1423,6 +1453,7 @@ local function CreateWindow(widget, params)
 		documentWidget = setmetatable({}, {__index = widget, __newindex = widget}),
 		elements = {},
 		written = {},
+		transparent = {}, -- the decorators of elements that are not drawn
 		tooltips = {},
 		clicks = {},
 		changes = {},
