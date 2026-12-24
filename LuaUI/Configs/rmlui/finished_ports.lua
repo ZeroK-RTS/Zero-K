@@ -12,6 +12,7 @@ local ports = {
 
 -- RmlUi widgets that draw the windows of an original which stays on.
 local views = {
+	"RmlUi Music Player",
 }
 
 return ports, views
