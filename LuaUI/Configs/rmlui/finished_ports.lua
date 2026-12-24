@@ -46,6 +46,8 @@ local ports = {
 	["RoI Tracker"] = "RmlUi RoI Tracker",
 	["Save Game Menu"] = "RmlUi Save Game Menu",
 	["Startup Info and Selector"] = "RmlUi Startup Info and Selector",
+	["Chili Spectator Panels"] = "RmlUi Spectator Panels",
+	["Chili Deluxe Player List - Alpha 2.02"] = "RmlUi Deluxe Player List",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.

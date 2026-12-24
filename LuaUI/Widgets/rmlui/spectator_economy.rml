@@ -1,0 +1,45 @@
+<rml>
+<head>
+	<title>Spectator economy panel</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#content { position: absolute; left: 10dp; top: 6dp; right: 10dp; bottom: 6dp; }
+		.resource { position: absolute; top: 0; width: 50%; height: 100%; font-effect: outline(1dp black); }
+		#metal { left: 0; color: rgb(136, 214, 251); }
+		#energy { left: 50%; color: rgb(237, 237, 0); }
+		.resource div { line-height: 1em; white-space: nowrap; }
+		.income { position: absolute; left: 1%; top: 44%; width: 24%; margin-top: -0.5em; padding-right: 3dp; box-sizing: border-box; text-align: center; }
+		.resource .zk-progressbar { position: absolute; left: 26%; top: 12%; right: 4%; height: 36%; }
+		#metal-fill { image-color: rgb(136, 214, 251); }
+		#energy-fill { image-color: rgb(237, 237, 0); }
+		#energy-flash { position: absolute; left: 4dp; top: 3dp; right: 4dp; bottom: 3dp; width: auto; height: auto; image-color: transparent; }
+		.flow { position: absolute; left: 0; top: 50%; width: 100%; text-align: center; color: rgba(204, 204, 204, 242); }
+		.overdrive, .reclaim { position: absolute; top: 51%; margin-top: 0.5dp; color: white; }
+		.overdrive { left: 29%; }
+		.reclaim { left: 63%; }
+	</style>
+</head>
+<body class="zk-main-window-small-very-flat">
+	<div id="content">
+		<div class="resource" id="metal">
+			<div class="income" id="metal-income">0.0</div>
+			<div class="zk-progressbar">
+				<div class="zk-progressbar-fill" id="metal-fill"></div>
+				<div class="flow" id="metal-flow"></div>
+			</div>
+			<div class="overdrive" id="metal-overdrive">OD: 0</div>
+			<div class="reclaim" id="metal-reclaim">Re: 0</div>
+		</div>
+		<div class="resource" id="energy">
+			<div class="income" id="energy-income">0.0</div>
+			<div class="zk-progressbar">
+				<div class="zk-progressbar-fill" id="energy-fill"></div>
+				<div class="zk-progressbar-fill" id="energy-flash"></div>
+				<div class="flow" id="energy-flow"></div>
+			</div>
+			<div class="overdrive" id="energy-overdrive">OD: 0</div>
+			<div class="reclaim" id="energy-reclaim">Re: 0</div>
+		</div>
+	</div>
+</body>
+</rml>
