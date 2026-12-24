@@ -95,6 +95,7 @@ IMAGES = {
 	"progressbar-low":        ("tech_progressbar_empty", (14, 8, 14, 8)),
 	"progressbar-fill-low":   ("tech_progressbar_full", (14, 8, 14, 8)),
 	"node-selected":          ("node_selected", (9, 9, 9, 9)),
+	"bubble":                 ("../BubbleBlack/BubbleBlack", (20, 20, 20, 20)),
 	"line":                   ("tech_line", None),
 	"line-vertical":          ("tech_line_vert", None),
 	"tweak":                  ("../default/tweak_overlay", (31, 31, 31, 31)),
