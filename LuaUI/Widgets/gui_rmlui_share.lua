@@ -18,6 +18,15 @@ function widget:GetInfo()
 	}
 end
 
+options_path = 'Settings/HUD Panels/Share Menu'
+options = {
+	shareAmount = {
+		name = 'Amount per click',
+		type = 'number',
+		value = 100, min = 10, max = 1000, step = 10,
+	},
+}
+
 local MODEL_NAME = "zk_rmlui_share"
 local DOC_PATH = "LuaUI/Widgets/rmlui/share.rml"
 local UPDATE_PERIOD = 1

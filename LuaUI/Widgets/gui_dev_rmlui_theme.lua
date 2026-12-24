@@ -237,7 +237,7 @@ local function CreateRmlSide(x, y)
 	local style = document.style
 	style.left, style.top = x .. "dp", y .. "dp"
 	style.width, style.height = data.width .. "dp", data.height .. "dp"
-	document:Show(RmlModalFlag.None, RmlFocusFlag.None)
+	document:Show(RmlUi.RmlModalFlag.None, RmlUi.RmlFocusFlag.None)
 	if state ~= "live" then
 		for i = 1, #data.items do
 			document:GetElementById("item" .. i):SetPseudoClass(state == "hover" and "hover" or "active", true)
