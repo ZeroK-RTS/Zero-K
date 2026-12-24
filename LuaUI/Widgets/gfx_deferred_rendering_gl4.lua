@@ -284,7 +284,7 @@ local enableLightShafts = true
 local shaftIntensity = 1.0
 local screenSpaceShadows = 2
 
-options_path = 'Settings/Graphics/Effects'
+options_path = 'Settings/Graphics/Lighting'
 options_order = { 'volumetricShafts', 'volumetricShaftIntensity' }
 options = {
 	volumetricShafts = {
