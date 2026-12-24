@@ -3,12 +3,12 @@
 	<title>Local Widgets Config</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-		#title { position: absolute; left: 0; top: 5dp; width: 100%; line-height: 16dp; text-align: center; color: rgba(255, 255, 255, 115); white-space: nowrap; pointer-events: none; }
-		.row { position: absolute; left: 28dp; width: 215dp; height: 39dp; line-height: 38dp; }
-		#warning { top: 33dp; height: auto; font-size: 14dp; line-height: 1.2em; pointer-events: none; }
-		#enable { top: 130dp; }
+		#title { position: absolute; left: 0; top: 4dp; width: 100%; line-height: 16dp; text-align: center; color: rgba(255, 255, 255, 115); white-space: nowrap; pointer-events: none; }
+		.row { position: absolute; left: 28dp; width: 215dp; height: 39dp; line-height: 36dp; }
+		#warning { top: 30.5dp; height: auto; font-size: 14dp; line-height: 14dp; pointer-events: none; }
+		#enable { top: 129dp; }
 		#first { top: 194dp; }
-		#close { top: 259dp; padding: 0; }
+		#close { top: 258dp; padding: 0; }
 		.zk-checkbox input.checkbox { pointer-events: none; }
 	</style>
 </head>

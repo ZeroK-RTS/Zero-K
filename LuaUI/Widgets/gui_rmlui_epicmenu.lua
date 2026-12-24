@@ -642,8 +642,9 @@ end
 --------------------------------------------------------------------------------
 -- Small windows
 
+-- The original centres them without their frame, which is 10 to the left and 6 above.
 local function Center(window, height)
-	window:SetPos((window.screenWidth - window.width)/2, (window.screenHeight - (height or window.height))/2, nil, height)
+	window:SetPos(floor((window.screenWidth - window.width)/2) + 10, floor((window.screenHeight - (height or window.height))/2) + 6, nil, height)
 end
 
 local function ShowFlags()
@@ -672,7 +673,7 @@ local function MakeFlagRows()
 	local rml = {}
 	for i = 1, #languages do
 		local language = languages[i]
-		rml[i] = ('<div class="language"><div class="flag" id="list-flag%d">%s</div><button class="zk-button zk-low" id="list-name%d">%s</button></div>'):format(
+		rml[i] = ('<div class="language"><div class="flag" id="list-flag%d">%s</div><button class="zk-button zk-low" id="list-name%d"><div class="name">%s</div></button></div>'):format(
 			i, ImageRml(GetFlagImage(language.lang), ""), i, ToRml(language.name))
 	end
 	flagWindow:SetRml("list", table.concat(rml))

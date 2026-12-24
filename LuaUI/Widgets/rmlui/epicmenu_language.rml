@@ -5,10 +5,11 @@
 	<style>
 		#caption { position: absolute; left: 0; right: 0; top: 5dp; line-height: 16dp; text-align: center; color: rgba(255, 255, 255, 115); }
 		#list { position: absolute; left: 15dp; right: 15dp; top: 21dp; bottom: 35dp; padding: 10dp; }
-		.language { display: flex; height: 26dp; padding: 3dp 0; box-sizing: border-box; }
+		.language { display: flex; height: 25.2dp; }
 		.flag { width: 50%; pointer-events: auto; cursor: pointer; }
-		.flag texture { display: block; width: 29dp; height: 20dp; margin: 0 auto; }
-		.language .zk-button { width: 50%; height: 20dp; line-height: 19dp; padding: 0; }
+		.flag texture { display: block; width: 22dp; height: 15dp; margin: 5dp auto 0 auto; }
+		.language .zk-button { position: relative; flex: 1 1 0; height: 15dp; line-height: 14dp; margin: 5dp 5dp 0 5dp; padding: 0; }
+		.name { position: absolute; left: -20dp; right: -20dp; top: 0; }
 		#buttons { position: absolute; left: 15dp; right: 15dp; bottom: 11dp; }
 		#close { display: block; width: 100%; height: 21dp; line-height: 20dp; }
 	</style>

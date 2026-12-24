@@ -26,14 +26,14 @@
 		.yellow { color: rgb(255, 255, 0); }
 		.postit { color: rgb(255, 230, 128); }
 		.label { padding: 2dp; min-height: 13dp; line-height: 13dp; white-space: pre; }
-		.text { padding: 2dp; min-height: 30dp; line-height: 13dp; white-space: pre-wrap; }
+		.text { padding: 0 2dp 4dp 2dp; min-height: 30dp; line-height: 13dp; white-space: pre-line; }
 		.label:first-child { padding-top: 0; }
 		.label:first-child + .text, .label:first-child + .list-row { margin-top: -2dp; }
 
 		.row { position: relative; padding-right: 2dp; }
 		.row .hotkey { position: absolute; right: 0; top: 0; height: 30dp; line-height: 29dp; padding: 0; }
-		.big { display: block; position: relative; width: 100%; height: 36dp; margin-top: 1dp; line-height: 35dp; padding: 0 0 0 37dp; text-align: left; }
-		.big ~ .hotkey { top: 0; height: 36dp; line-height: 35dp; }
+		.big { display: block; position: relative; width: 100%; height: 36dp; margin-top: 1dp; line-height: 33dp; padding: 0 0 0 37dp; text-align: left; overflow: hidden; }
+		.big ~ .hotkey { top: 0; height: 36dp; line-height: 33dp; }
 		.icon { position: absolute; left: 10dp; top: 10dp; width: 16dp; height: 16dp; }
 		.icon-root { position: absolute; left: 6dp; top: 6dp; width: 24dp; height: 24dp; }
 		.list-row { padding: 2dp; }

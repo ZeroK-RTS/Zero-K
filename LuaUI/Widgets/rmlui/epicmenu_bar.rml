@@ -17,23 +17,24 @@
 		.thumb { position: absolute; top: 0; width: 5dp; height: 100%; margin-left: -2.5dp; decorator: image(trackbar-thumb fill); }
 		.slider:hover .thumb { image-color: rgb(240, 128, 59); }
 		#background { position: absolute; left: 0; top: 0; right: 0; bottom: 0; box-sizing: border-box; image-color: white; }
-		#content { position: absolute; right: 2.5dp; top: 0; bottom: 5dp; display: flex; align-items: center; }
+		#content { position: absolute; right: 3.5dp; top: 0; bottom: 7dp; display: flex; align-items: center; }
+		#content.one-row { right: 2.5dp; align-items: flex-start; }
 		.item { position: relative; margin: 0 2.5dp; }
-		.clock { height: 20dp; line-height: 20dp; white-space: nowrap; }
-		.clock texture { width: 20dp; height: 20dp; margin-right: 2dp; vertical-align: middle; }
-		.one-row { align-items: flex-start; }
-		.one-row .clock texture { position: absolute; left: 3dp; top: 5dp; margin: 0; }
-		.one-row .clock span { position: absolute; left: 28dp; top: 9dp; line-height: 13dp; }
+		.clock { position: relative; top: 0.5dp; height: 20dp; line-height: 13dp; white-space: nowrap; }
+		.clock texture { position: absolute; left: 8dp; top: 0; width: 20dp; height: 20dp; }
+		.clock span { position: absolute; left: 42dp; top: 3dp; }
+		.one-row .clock texture { left: 3dp; top: 5dp; }
+		.one-row .clock span { left: 28dp; top: 9dp; }
 		.one-row .yellow texture { left: 7dp; }
 		.one-row .yellow span { left: 40dp; }
-		.one-row .volume-icon { margin: 6dp 0 0 0; }
-		.one-row #flag { margin-top: 9dp; }
+		.one-row .volume-icon { margin: 4dp 0 0 0; }
+		.one-row #flag { margin-top: 7dp; }
 		.one-row .zk-button { margin-top: 1dp; }
 		.yellow { color: rgb(255, 255, 0); }
-		.volume-icon { display: block; width: 18dp; height: 18dp; margin: 2dp 0; pointer-events: auto; }
-		.item .slider { height: 15dp; margin: 5dp 0; }
+		.volume-icon { display: block; width: 18dp; height: 18dp; margin: 0 0 3dp 0; pointer-events: auto; }
+		.item .slider { top: 3.5dp; height: 15dp; margin: 0 0 7dp 0; }
 		.item .thumb { width: 4dp; margin-left: -2dp; }
-		.one-row .slider { height: 12dp; margin: 2dp 0 -1dp 0; }
+		.one-row .slider { top: 0; height: 12dp; margin: 0 0 -1dp 0; }
 		.one-row .thumb { width: 3dp; margin-left: -1.5dp; }
 		#flag { display: block; width: 16dp; height: 11dp; pointer-events: auto; cursor: pointer; }
 		.item .zk-button { width: 100%; padding: 0; }
