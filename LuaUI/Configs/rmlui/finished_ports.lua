@@ -8,6 +8,7 @@ local ports = {
 	["Chili Rejoining Progress Bar"] = "RmlUi Rejoining Progress Bar",
 	["Replay control buttons"] = "RmlUi Replay control buttons",
 	["Action Tracking Camera"] = "RmlUi Action Tracking Camera",
+	["News Ticker"] = "RmlUi News Ticker",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.

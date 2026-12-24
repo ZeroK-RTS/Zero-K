@@ -1,27 +1,35 @@
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
-
 function widget:GetInfo()
 	return {
 		name	= "RmlUi News Ticker",
-		desc	= "v1.012 Keeps you up to date on important battlefield events (RmlUi port of Chili News Ticker)",
+		desc	= "v1.012 Keeps you up to date on important battlefield events (RmlUi version of News Ticker)",
 		author	= "KingRaptor",
 		date	= "July 26, 2009",
 		license	= "GNU GPL, v2 or later",
 		layer	= 0,
-		enabled	= false
+		enabled	= false,  --  loaded by default?
+		replaces = "News Ticker",
 	}
 end
-
+include("Widgets/COFCTools/ExportUtilities.lua")
 VFS.Include("LuaRules/Configs/constants.lua")
 
+--[[
+-- Features:
+_ Informs player of unit completion/death events, with sound events depending of incomes ( so no constant 'unit operational unit operational unit operational' when building heaps of peewees).
+-- To do:
+_ Maybe fusion this with minimap_events.lua and unit_marker.lua as they have a pretty similar task, maybe even unit_sounds.
+--]]
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local rmlContext, document, dm
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
-local MODEL_NAME = "zk_news_ticker"
-local DOC_PATH = "LuaUI/Widgets/rmlui/news_ticker.rml"
+local labels = {}
+local labelCount = 0
+local scrolled = 0 -- how far the track with all labels has moved to the left
+local window_ticker
+local trackStyle
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -29,17 +37,17 @@ local DOC_PATH = "LuaUI/Widgets/rmlui/news_ticker.rml"
 local soundTimeout = 0
 local lastEventFrame = {}
 
-local timerUpdate = 0
+local lastUpdate = 0
 local lastMExcessEvent = 0
 local lastEStallEvent = 0
 local airSpotted = false
 local nukeSpotted = false
 
 local UPDATE_PERIOD = 0.03	-- seconds
+local UPDATE_PERIOD_LONG = 0.5	-- seconds
 local UPDATE_PERIOD_RESOURCES = 90	-- gameframes
 local RESOURCE_WARNING_PERIOD = 900	-- gameframes
 local MAX_EVENTS = 20
-local TICKER_WIDTH = 430
 local metalMap = false
 
 local mIncome = 0
@@ -49,46 +57,30 @@ local colorOrange = {1,0.5,0,1}
 local colorYellow = {1,1,0,1}
 local colorGreen = {0,1,0,1}
 
+--local myPlayer				= Spring.GetMyPlayerID()
 local myTeam				= Spring.GetMyTeamID()
-
-local Echo				= Spring.Echo
+--------------------------------------------------------------------------------
+--SPEEDUPS
+--------------------------------------------------------------------------------
+local Echo			= Spring.Echo
 local spGetTeam			= Spring.GetUnitTeam
+local spGetGameSeconds		= Spring.GetGameSeconds
 local spInView			= Spring.IsUnitInView
 local spGetTeamRes		= Spring.GetTeamResources
 local spGetLastAttacker		= Spring.GetUnitLastAttacker
+local spGetSpectatingState	= Spring.GetSpectatingState
+local spIsReplay		= Spring.IsReplay
 local spGetMyTeamID		= Spring.GetMyTeamID
 local spAreTeamsAllied		= Spring.AreTeamsAllied
 
 local spPlaySoundFile		= Spring.PlaySoundFile
-
+local spMarkerAddPoint		= Spring.MarkerAddPoint
 --------------------------------------------------------------------------------
 --CONFIG
 --------------------------------------------------------------------------------
 local fontSize = 12
 local labelSpacing = 15
 local scrollSpeed = math.ceil(60*UPDATE_PERIOD)
-
-local function Rgba(c)
-	if not c then
-		return "rgba(255,255,255,255)"
-	end
-	return "rgba(" .. math.floor(c[1]*255) .. "," .. math.floor(c[2]*255) .. "," .. math.floor(c[3]*255) .. "," .. math.floor((c[4] or 1)*255) .. ")"
-end
-
-local SetTickerVisiblity
-
-local model
-model = {
-	events = {},
-	bg_color = "rgba(255,255,255,204)",
-	click_event = function(ev, i)
-		local t = dm:__GetTable()
-		local e = t.events[i]
-		if e and e.has_pos then
-			SetCameraTarget(e.pos_x, e.pos_y, e.pos_z, 1)
-		end
-	end,
-}
 
 options_path = 'Settings/HUD Panels/News Ticker'
 options = {
@@ -97,8 +89,7 @@ options = {
 		type = "number",
 		value = 0.8, min = 0, max = 1, step = 0.01,
 		OnChange = function(self)
-			model.bg_color = "rgba(255,255,255," .. math.floor((self.value or 0.7)*255) .. ")"
-			if dm then dm:__SetDirty("bg_color") end
+			window_ticker:SetStyle("panel", "image-color", RmlWindow.ToColor({1, 1, 1, self.value}))
 		end,
 	},
 	minCostMult = {
@@ -113,7 +104,7 @@ options = {
 		value = false,
 		desc = "Hides the visible bar",
 		OnChange = function(self)
-			SetTickerVisiblity(not self.value)
+			window_ticker:SetVisibility(not self.value)
 		end
 	},
 	useSounds = {
@@ -122,7 +113,7 @@ options = {
 		value = true,
 		desc = "Voice announcements for events.",
 	},
-
+	
 }
 
 local timeoutConstant = 60
@@ -131,17 +122,18 @@ local sounds = {
 	unitComplete = {file = "sounds/reply/advisor/unit_operational.wav"},
 	structureComplete = {file = "sounds/reply/advisor/construction_complete.wav"},
 	factoryIdle = {file = "sounds/reply/advisor/factory_idle.wav"},
-
+	
 	aircraftShotDown = {file = "sounds/reply/advisor/aircraft_shot_down.wav"},
 	commanderLost = {file = "sounds/reply/advisor/commander_lost.wav"},
 	buildingDestroyed = {file = "sounds/reply/advisor/building_destroyed.wav"},
 	unitLost = {file = "sounds/reply/advisor/unit_lost.wav"},
-
+	
 	enemyAirSpotted = {file = "sounds/reply/advisor/enemy_aircraft_spotted.wav"},
-
+	enemyNukeSpotted = {file = "sounds/reply/advisor/enemy_nuke_spotted.wav"},
+	
 	stallingMetal = {file = "sounds/reply/advisor/stall_metal.wav"},
 	stallingEnergy = {file = "sounds/reply/advisor/stall_energy.wav"},
-
+	
 	excessMetal = {file = "sounds/reply/advisor/excess_metal.wav"},
 }
 for name,data in pairs(sounds) do
@@ -152,17 +144,26 @@ local noMonitor = {
 	[UnitDefNames.terraunit.id] = true,
 }
 
+--local mFactor = 10 --multiply by current M income to get the minimum cost for newsworthiness
 local useDeathMinCost = true
 local useCompleteMinCost = true
 local logDeathInView = true
 local logCompleteInView = true
 
+--local widgetString = "\255\255\255\255<Unit News> \008"	--ARGB
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
--- add a news event - adds it to the ticker and plays a sound if needed
+--function isSpec()
+--	if (spGetSpectatingState or spIsReplay) then
+--		return true
+--	end
+--end
+
+-- add a news event - makes a label and plays a sound if needed
 local function AddEvent(str, unitDefID, color, sound, pos)
-	if #model.events > MAX_EVENTS then
+	if #labels > MAX_EVENTS then
 		return
 	end
 	local frame = Spring.GetGameFrame()
@@ -170,28 +171,29 @@ local function AddEvent(str, unitDefID, color, sound, pos)
 		if lastEventFrame[unitDefID] == frame then return end -- FIXME: stupid way of doing spam protection
 		lastEventFrame[unitDefID] = frame
 	end
-
+	
 	if not options.hideBar.value then
-		local x = TICKER_WIDTH
-		local lastLabel = model.events[#model.events]
+		local x = window_ticker.width + scrolled
+		local lastLabel = labels[#labels]
 		if lastLabel then
-			x = math.max(x, lastLabel.x + lastLabel.w + labelSpacing)
+			x = math.max(x, lastLabel.x + lastLabel.width + labelSpacing)
 		end
-
-		local t = dm:__GetTable()
-		t.events[#t.events + 1] = {
-			text = str,
-			color = Rgba(color),
-			x = x,
-			w = string.len(str) * fontSize/2,
-			has_pos = (pos ~= nil),
-			pos_x = pos and pos[1] or 0,
-			pos_y = pos and pos[2] or 0,
-			pos_z = pos and pos[3] or 0,
-		}
-		dm:__SetDirty("events")
+		
+		labelCount = labelCount + 1
+		local id = "label" .. labelCount
+		local element = window_ticker:AddElement("track", id, "label", RmlWindow.ToRml(str))
+		element.style.left = x .. "dp"
+		element.style.color = RmlWindow.ToColor(color)
+		if pos then
+			window_ticker:OnClick(id, function()
+				SetCameraTarget(pos[1], pos[2], pos[3], 1)
+			end)
+		end
+		window_ticker.document:UpdateDocument() -- the next label needs the width
+		
+		labels[#labels+1] = {id = id, x = x, width = element.offset_width/(WG.uiScale or 1)}
 	end
-
+	
 	if options.useSounds.value and soundTimeout < frame then
 		if WG.Cutscene and WG.Cutscene.IsInCutscene() then
 			return
@@ -205,35 +207,21 @@ end
 
 --WG.AddNewsEvent = AddEvent	-- if we ever want other widgets to use the ticker
 
--- scrolls events, removes the ones that run off the edge
-local function ProcessLabels(dt)
-	local scroll = scrollSpeed * (dt / UPDATE_PERIOD)
-	local t = dm:__GetTable()
-	local events = t.events
-	local toRemove = {}
-	for i = 1, #events do
-		local label = events[i]
-		label.x = label.x - scroll
-		if label.x + label.w <= 0 then
-			toRemove[#toRemove + 1] = i
-		end
+-- scrolls labels, removes the ones that run off the edge
+local function ProcessLabels()
+	if not labels[1] then
+		return
 	end
-	for i = #toRemove, 1, -1 do
-		table.remove(events, toRemove[i])
+	scrolled = scrolled + scrollSpeed
+	while labels[1] and labels[1].x + labels[1].width <= scrolled do
+		window_ticker:RemoveElement(labels[1].id)
+		table.remove(labels, 1)
 	end
-	if #toRemove > 0 then
-		dm:__SetDirty("events")
+	if not labels[1] then
+		scrolled = 0
 	end
-end
-
-SetTickerVisiblity = function(bool)
-	if document then
-		if bool then
-			document:Show()
-		else
-			document:Hide()
-		end
-	end
+	-- Moving one element with "left" does not lay out the document.
+	trackStyle.left = -scrolled .. "dp"
 end
 
 local function CheckSpecState()
@@ -246,15 +234,24 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+local timerUpdate = 0
+local timerUpdateLong = 0
 function widget:Update(dt)
 	if myTeam ~= spGetMyTeamID() then
 		myTeam = spGetMyTeamID()
 	end
 	timerUpdate = timerUpdate + dt
 	if timerUpdate > UPDATE_PERIOD then
-		ProcessLabels(timerUpdate)
+		ProcessLabels()
 		timerUpdate = 0
 	end
+	--[[
+	timerUpdateLong = timerUpdateLong + dt
+	if timerUpdateLong > UPDATE_PERIOD_LONG then
+		CheckSpecState()
+		timerUpdateLong = 0
+	end
+	]]--
 end
 
 function widget:GameFrame(n)
@@ -298,9 +295,9 @@ function widget:UnitDestroyed(unitID, unitDefID, unitTeam)
 	if (spGetTeam(unitID) ~= myTeam) or (ud.metalCost < (mIncome * options.minCostMult.value) and useDeathMinCost) then return end
 	--can u c me?
 	if (spInView(unitID)) and (logDeathInView == false) then return end
-
+	
 	local pos = {Spring.GetUnitPosition(unitID)}
-
+	
 	local humanName = Spring.Utilities.GetHumanName(ud)
 	if (ud.canFly) then AddEvent(humanName .. " shot down", unitDefID, colorRed, "aircraftShotDown", pos)
 	elseif (ud.isFactory) then AddEvent(humanName .. ": factory destroyed", unitDefID, colorRed, "buildingDestroyed", pos)
@@ -316,10 +313,13 @@ function widget:UnitFinished(unitID, unitDefID, unitTeam)
 	--visibility check
 	if (spGetTeam(unitID) ~= myTeam) or (spInView(unitID)) and (logCompleteInView == false) then return end
 	local ud = UnitDefs[unitDefID]
+	--for name,param in ud:pairs() do
+	--	Spring.Echo(name,param)
+	--end
 	-- cheap units aren't newsworthy unless they're builders
 	if ((not ud.isBuilder) and (UnitDefs[unitDefID].metalCost < (mIncome * options.minCostMult.value) and useCompleteMinCost)) or noMonitor[unitDefID] then return end
 	local pos = {Spring.GetUnitPosition(unitID)}
-
+	
 	local humanName = Spring.Utilities.GetHumanName(ud)
 	if (not ud.canMove) or (ud.isFactory) then
 		AddEvent(humanName .. ": construction completed", unitDefID, colorGreen, "structureComplete", pos)
@@ -345,9 +345,17 @@ function widget:TeamDied(teamID)
 	end
 end
 
+--[[
+function widget:TeamChanged(teamID)
+	--// ally changed
+	local playerName = Spring.GetPlayerInfo(Spring.GetPlayerList(teamID)[1], false)
+	widget:AddWarning(playerName .. ' allied')
+end
+--]]
+
 function widget:PlayerChanged(playerID)
 	local playerName,active,isSpec,teamID = Spring.GetPlayerInfo(playerID, false)
-	local _,_,isDead = Spring.GetTeamInfo(teamID, false)
+  local _,_,isDead = Spring.GetTeamInfo(teamID, false)
 	if (isSpec) then
 		if not isDead then
 			AddEvent(playerName .. ' resigned', nil, colorOrange)
@@ -359,7 +367,7 @@ end
 
 function widget:PlayerRemoved(playerID, reason)
 	local playerName,active,isSpec = Spring.GetPlayerInfo(playerID, false)
-	if isSpec then return end
+	if spec then return end
 	if reason == 0 then
 		AddEvent(playerName .. ' timed out', nil, colorOrange)
 	elseif reason == 1 then
@@ -372,36 +380,28 @@ function widget:PlayerRemoved(playerID, reason)
 end
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(widget)
-		return
-	end
 	metalMap = (not Spring.GetGameRulesParam("mex_count") or Spring.GetGameRulesParam("mex_count") == -1)
-
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
+	--Spring.Echo("Is metal map: " .. tostring(metalMap))
+	
+	window_ticker = RmlWindow.New(widget, {
+		name = "news_ticker_window",
+		document = "LuaUI/Widgets/rmlui/news_ticker.rml",
+		y = 50,	-- positioned directly under resbars
+		right = 0,
+		width = 430,
+		height = fontSize * 2 + 2,
+		minWidth = 50,
+		minHeight = fontSize * 2 + 2,
+		dockable = true,
+		tweakDraggable = true,
+		tweakResizable = true,
+		optionsPath = options_path,
+	})
+	if not window_ticker then
+		widgetHandler:RemoveWidget()
 		return
 	end
-
-	document = rmlContext:LoadDocument(DOC_PATH, widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document:Show()
-end
-
-function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
+	trackStyle = window_ticker:GetElement("track").style
+	options.backgroundOpacity:OnChange()
+	window_ticker:Show()
 end
