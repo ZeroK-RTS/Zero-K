@@ -6,6 +6,7 @@ local ports = {
 	["Galaxy Battle Handler"] = "RmlUi Galaxy Battle Handler",
 	["MessageBoxes ZK"] = "RmlUi MessageBoxes ZK",
 	["Objectives"] = "RmlUi Objectives",
+	["PlanetWars Info"] = "RmlUi PlanetWars Info",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.
