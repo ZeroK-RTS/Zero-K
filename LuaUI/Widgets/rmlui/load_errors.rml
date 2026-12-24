@@ -1,41 +1,14 @@
 <rml>
 <head>
+	<title>Unit definitions failed to load</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#load-errors-window {
-			left: 2dp;
-			top: 100dp;
-			width: 950dp;
-			height: 400dp;
-		}
-
-		#load-errors-text {
-			position: absolute;
-			left: 6dp;
-			right: 6dp;
-			top: 6dp;
-			bottom: 100dp;
-			font-size: 40dp;
-			white-space: pre-wrap;
-		}
-
-		#load-errors-exit {
-			position: absolute;
-			right: 5dp;
-			bottom: 6dp;
-			width: 350dp;
-			height: 80dp;
-			padding: 0dp;
-			font-size: 40dp;
-		}
+		#text { position: absolute; left: 16dp; top: 4dp; right: 16dp; font-size: 64dp; font-effect: shadow(5dp 5dp rgba(13, 13, 13, 210)); pointer-events: none; }
+		#exit { display: block; position: absolute; left: 310dp; right: 15dp; bottom: 12dp; height: 80dp; line-height: 79dp; font-size: 64dp; font-effect: shadow(5dp 5dp rgba(13, 13, 13, 210)); }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="load-errors-window" class="zk-window" data-model="zk_load_errors">
-		<div id="load-errors-text">UNIT DEFS FAILED TO LOAD!
-LOOK FOR "UNIT DEFS LOADING ERROR" IN INFOLOG.TXT FOR LOGS</div>
-		<button id="load-errors-exit" class="zk-button" data-event-click="exit()">EXIT TO LOBBY</button>
-	</div>
+<body class="zk-main-window-small">
+	<div id="text">UNIT DEFS FAILED TO LOAD!<br/>LOOK FOR "UNIT DEFS LOADING ERROR" IN INFOLOG.TXT FOR LOGS</div>
+	<button class="zk-button" id="exit">EXIT TO LOBBY</button>
 </body>
 </rml>
