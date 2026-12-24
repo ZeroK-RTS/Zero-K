@@ -310,24 +310,9 @@ local function ClearChiliHover(window)
 	end
 end
 
--- When a document is closed, RmlUi focuses the one that was used last.
--- If the game had the keyboard, it keeps it.
-local function KeepGameFocus(context, func, document)
-	local focus = context.focus_element
-	local gameHadFocus = not (focus and focus.owner_document)
-	func(document)
-	if gameHadFocus then
-		context.root_element:Focus()
-	end
-end
-
 -- document:Hide() would also bring the window that was used last to the front.
 local function HideDocument(document)
 	document.style.visibility = "hidden"
-end
-
-local function CloseDocument(document)
-	document:Close()
 end
 
 function RmlWindow:_HideTooltip()
@@ -337,14 +322,15 @@ function RmlWindow:_HideTooltip()
 	end
 end
 
+function RmlWindow:_GetTooltipDocument()
+	self.tooltipDocument = self.tooltipDocument or self.context:LoadDocument(TOOLTIP_DOCUMENT, self.documentWidget)
+	return self.tooltipDocument
+end
+
 function RmlWindow:_ShowTooltip(text)
-	local document = self.tooltipDocument
+	local document = self:_GetTooltipDocument()
 	if not document then
-		document = self.context:LoadDocument(TOOLTIP_DOCUMENT, self.documentWidget)
-		if not document then
-			return
-		end
-		self.tooltipDocument = document
+		return
 	end
 	if self.tooltipShown ~= text then
 		document:GetElementById("tooltip-text").inner_rml = RmlWindow.ToRml(text, true)
@@ -919,16 +905,21 @@ local function OnKeyDown(self, ev)
 	end
 end
 
--- Keys go to the game again.
+-- Keys go to the game again. Some element always has the focus, and in a window with a text
+-- field that one would take the tab key. So the document of the tooltip gets it, which has no
+-- such field and, as it is hidden, may come to the front.
 function RmlWindow:ReleaseFocus()
 	self.wantBlur = false
 	self.wantUnfocus = false
 	local focus = self.context.focus_element
 	if self:_IsOwnElement(focus) then
+		local document = self:_GetTooltipDocument()
+		if document then
+			document:Focus()
+		end
 		-- RmlUi gives the focus back to the last element of a document when another
 		-- document is hidden, so the element itself has to lose it too. While it has the
 		-- focus, Blur would raise this window above one that the click has just opened.
-		self.context.root_element:Focus()
 		if focus.tag_name ~= "body" then
 			focus:Blur()
 		end
@@ -1339,13 +1330,13 @@ function RmlWindow:Dispose()
 		WG.RmlMouseButton = nil
 	end
 	if self.tooltipDocument then
-		KeepGameFocus(self.context, CloseDocument, self.tooltipDocument)
+		self.tooltipDocument:Close()
 		self.tooltipDocument = nil
 	end
 	if self.translations then
 		WG.ShutdownTranslation(self.translationName)
 	end
-	KeepGameFocus(self.context, CloseDocument, self.document)
+	self.document:Close()
 	self.document = nil
 	if WG.RmlWindows[self.name] == self then
 		WG.RmlWindows[self.name] = nil
