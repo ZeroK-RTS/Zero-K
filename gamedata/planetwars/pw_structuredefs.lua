@@ -54,6 +54,8 @@ local structureConfig = {
 		unitDef.footprintz = 4
 		unitDef.metalcost = 5000
 
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
+		
 		unitDef.customparams.soundselect = "cloaker_select"
 
 		unitDef.collisionvolumescales = [[60 70 60]]
@@ -73,6 +75,8 @@ local structureConfig = {
 		unitDef.footprintx = 20
 		unitDef.footprintz = 16
 		unitDef.metalcost = 1200
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.soundselect = "building_select1"
 
@@ -84,7 +88,7 @@ local structureConfig = {
 		unitDef.canmove = true
 		unitDef.canattack = true
 		unitDef.workertime = 10
-		unitDef.buildoptions = { [[gunshiptrans]], [[gunshipheavytrans]] }
+		unitDef.buildoptions = { [[gunshiptrans]], [[gunshipheavytrans]]} -- whynaut give this a lil better stuff? It is strider sized, so that might be a good use for it.
 		unitDef.customparams.landflystate = [[0]]
 		unitDef.customparams.factory_land_state = 0
 
@@ -104,6 +108,8 @@ local structureConfig = {
 		unitDef.footprintx = 16
 		unitDef.footprintz = 11
 		unitDef.metalcost = 1500
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.soundselect = "building_select1"
 
@@ -132,6 +138,8 @@ local structureConfig = {
 		unitDef.objectname = "pw_mine2.dae"
 		unitDef.script = "pw_mine2.lua"
 		unitDef.icontype = [[pw_energy]]
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams = unitDef.customparams or {}
 		unitDef.customparams.pylonrange = 300
@@ -155,7 +163,9 @@ local structureConfig = {
 		unitDef.description = "Produces 100 energy/turn"
 		unitDef.objectname = "pw_mine.dae"
 		unitDef.script = "pw_mine.lua"
-
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
+		
 		unitDef.customparams = unitDef.customparams or {}
 		unitDef.customparams.pylonrange = 400
 		unitDef.customparams.removewait = 1
@@ -242,6 +252,8 @@ local structureConfig = {
 		unitDef.footprintx = 6
 		unitDef.footprintz = 6
 		unitDef.metalcost = 800
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.soundselect = "radar_select"
 
@@ -249,8 +261,8 @@ local structureConfig = {
 		unitDef.customparams.outline_y = 260
 		unitDef.customparams.outline_yoff = 95
 
-		unitDef.sightdistance = 800
-		unitDef.radardistance = 2100
+		unitDef.sightdistance = 1120
+		unitDef.radardistance = 6000
 		unitDef.radaremitheight = 150
 		unitDef.sightemitheight = 150
 		unitDef.onoffable = false
@@ -298,6 +310,8 @@ local structureConfig = {
 		unitDef.footprintx = 3
 		unitDef.footprintz = 3
 		unitDef.metalcost = 300
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.evacuation_speed = "1" -- 10 minutes
 
@@ -320,6 +334,8 @@ local structureConfig = {
 		unitDef.footprintx = 6
 		unitDef.footprintz = 6
 		unitDef.metalcost = 400
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.evacuation_speed = "1.25" -- 8 minutes
 
@@ -363,15 +379,17 @@ local structureConfig = {
 		unitDef.explodeas = "GRAV_BLAST"
 		unitDef.selfdestructas = "GRAV_BLAST"
 
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
+		
 		unitDef.customparams.soundselect = "radar_select"
 
 		unitDef.customparams.area_cloak = 1
-		unitDef.customparams.area_cloak_upkeep = 12
+		unitDef.customparams.area_cloak_upkeep = 0
 		unitDef.customparams.area_cloak_radius = 550
 		unitDef.customparams.area_cloak_decloak_distance = 75
 		unitDef.radardistancejam = 550
-		unitDef.onoffable = true
-		unitDef.energyupkeep = 1.5
+		unitDef.onoffable = false
+		unitDef.energyupkeep = 0
 		unitDef.customparams.priority_misc = 2
 
 		unitDef.collisionvolumescales = [[120 100 120]]
@@ -391,6 +409,8 @@ local structureConfig = {
 		unitDef.footprintz = 5
 		unitDef.metalcost = 1000
 
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
+		
 		unitDef.customparams.soundselect = "shield_select"
 
 		unitDef.collisionvolumescales = [[80 25 60]]
@@ -410,7 +430,9 @@ local structureConfig = {
 		unitDef.footprintz = 5
 		unitDef.metalcost = 1000
 		unitDef.metalstorage = 100000
-		unitDef.energystorage = 0
+		unitDef.energystorage = 500
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.soundselect = "shield_select"
 
@@ -430,6 +452,8 @@ local structureConfig = {
 		unitDef.footprintx = 6
 		unitDef.footprintz = 6
 		unitDef.metalcost = 2000
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams.soundselect = "shield_select"
 
@@ -450,6 +474,8 @@ local structureConfig = {
 		unitDef.objectname = "pw_mine3.dae"
 		unitDef.script = "pw_mine3.lua"
 		unitDef.icontype = [[pw_metal]]
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams = unitDef.customparams or {}
 		unitDef.customparams.removewait = 1
@@ -457,7 +483,7 @@ local structureConfig = {
 
 		unitDef.footprintx = 12
 		unitDef.footprintz = 12
-		unitDef.metalcost = 2000
+		unitDef.metalcost = 5000
 
 		unitDef.explodeas = "NUCLEAR_MISSILE"
 		unitDef.selfdestructas = "NUCLEAR_MISSILE"
@@ -480,6 +506,8 @@ local structureConfig = {
 		unitDef.footprintz = 9
 
 		unitDef.buildpic = "pw_generic.png"
+		
+		unitDef.catergory = [[UNARMED STUPIDTARGET]]
 
 		unitDef.customparams = unitDef.customparams or {}
 		unitDef.customparams.removewait = 1
