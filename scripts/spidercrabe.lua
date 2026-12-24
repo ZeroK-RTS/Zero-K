@@ -355,7 +355,10 @@ function script.FireWeapon(num)
 end
 
 function script.AimFromWeapon(num)
-	if num == 1 then return turret
+	if num == 1 then
+		-- The turret of a curled Crab is below the surface in water deeper than 18, and nothing can fire from there.
+		local _, y = Spring.GetUnitPosition(unitID)
+		return (y < -15 and canon) or turret
 	else return rocket end
 end
 
