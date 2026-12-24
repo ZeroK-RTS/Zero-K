@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi AI Set Start",
 		desc      = "UI for setting AI start position (RmlUi version of Chili AI Set Start).",
-		author    = "GoogleFrog",
+		author    = "GoogleFrog, Sparkezel",
 		date      = "1 July 2017",
 		license   = "GNU GPL, v2 or later",
 		layer     = 0,

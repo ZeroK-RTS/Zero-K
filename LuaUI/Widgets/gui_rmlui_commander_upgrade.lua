@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Commander Upgrade",
     desc      = "Interface for commander upgrade selection (RmlUi version of Chili Commander Upgrade).",
-    author    = "GoogleFrog",
+    author    = "GoogleFrog, Sparkezel",
     date      = "29 December 2015",
     license   = "GNU GPL, v2 or later",
 	handler   = true,

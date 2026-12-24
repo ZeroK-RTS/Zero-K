@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name	= "RmlUi Startup Info and Selector",
 		desc	= "Shows important information and options on startup (RmlUi version of Startup Info and Selector).",
-		author	= "SirMaverick",
+		author	= "SirMaverick, moss-orbit-9f339e",
 		date	= "2009,2010",
 		license	= "GNU GPL, v2 or later",
 		layer	= 0,

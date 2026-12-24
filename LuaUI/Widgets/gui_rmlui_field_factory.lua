@@ -2,7 +2,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Field Factory Selector",
 		desc      = "Selects construction option from a factory (RmlUi version of Field Factory Selector)",
-		author    = "GoogleFrog",
+		author    = "GoogleFrog, Sparkezel",
 		date      = "2 April 2024",
 		license   = "GNU GPL, v2 or later",
 		layer     = 0,
