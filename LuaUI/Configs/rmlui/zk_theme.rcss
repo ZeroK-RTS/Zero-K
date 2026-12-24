@@ -123,22 +123,22 @@ body {
 .zk-window-resize {
 	display: none;
 	position: absolute;
-	right: 9dp;
-	bottom: 9dp;
+	right: 0;
+	bottom: 0;
+	padding: 0 9dp 9dp 0; /* the corner outside the picture also resizes */
 	width: 12dp;
 	height: 12dp;
 	z-index: 1001;
 	pointer-events: auto;
 	drag: drag;
 	cursor: nwse-resize;
-	decorator: image(resize-grip fill);
+	decorator: image(resize-grip fill) content-box;
 }
 
 .zk-main-window > .zk-window-resize, .zk-main-window-tall > .zk-window-resize,
 .zk-main-window-small > .zk-window-resize, .zk-main-window-small-tall > .zk-window-resize,
 .zk-main-window-small-flat > .zk-window-resize, .zk-main-window-small-very-flat > .zk-window-resize {
-	right: 11dp;
-	bottom: 7dp;
+	padding: 0 11dp 7dp 0;
 }
 
 .zk-tooltip {
