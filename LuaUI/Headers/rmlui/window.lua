@@ -197,11 +197,20 @@ function RmlWindow:_RefreshImages()
 	self.checkImages = self.checkImages and self.checkImages > 1 and self.checkImages - 1 or nil
 	local textures = self.document:GetElementsByTagName("texture")
 	local sizes = self.imageSizes
+	if #textures ~= #sizes then
+		all = true
+		sizes = {}
+		self.imageSizes = sizes
+	end
 	for i = 1, #textures do
-		local size = textures[i].offset_width .. "x" .. textures[i].offset_height
+		local texture = textures[i]
+		local left, top = texture.absolute_left, texture.absolute_top
+		-- As RmlUi rounds the size it draws.
+		local size = (floor(left + texture.offset_width + 0.5) - floor(left + 0.5))
+			.. "x" .. (floor(top + texture.offset_height + 0.5) - floor(top + 0.5))
 		if all or sizes[i] ~= size then
 			sizes[i] = size
-			textures[i].style["border-top-left-radius"] = "0px"
+			texture.style["border-top-left-radius"] = "0px"
 		end
 	end
 end
@@ -557,20 +566,27 @@ function RmlWindow:_ScreenChanged()
 	local old, new = self.defaults, self:_GetDefaults(self.width, self.height)
 	self.defaults = new
 	local x, y = self.x, self.y
+	local width = IsSame(self.width, old.width) and new.width or self.width
+	local height = IsSame(self.height, old.height) and new.height or self.height
+	local toRight, toBottom = oldWidth - (x + self.width), oldHeight - (y + self.height)
+	-- Docking would put the window back to the old place, unless a preset gave it a new one.
+	local savedX, savedY
+	if self.dockable and WG.Docking_GetWindowSettings then
+		savedX, savedY = WG.Docking_GetWindowSettings(self.name)
+	end
+	local isSaved = savedX and IsSame(savedX, x) and IsSame(savedY, y)
 	if IsSame(x, old.x) then
 		x = new.x
-	elseif oldWidth - (x + self.width) < x then
-		x = x + screenWidth - oldWidth
+	elseif toRight < x then
+		x = screenWidth - toRight - width
 	end
 	if IsSame(y, old.y) then
 		y = new.y
-	elseif oldHeight - (y + self.height) < y then
-		y = y + screenHeight - oldHeight
+	elseif toBottom < y then
+		y = screenHeight - toBottom - height
 	end
-	self:SetPos(x, y, IsSame(self.width, old.width) and new.width or self.width,
-		IsSame(self.height, old.height) and new.height or self.height)
-	-- Docking does not see hidden windows and would put them back.
-	if self.dockable and not self.visible and WG.Docking_GetWindowSettings and WG.Docking_GetWindowSettings(self.name) then
+	self:SetPos(x, y, width, height)
+	if isSaved then
 		WG.SetWindowPosAndSize(self.name, self.x, self.y, self.width, self.height)
 	end
 end
@@ -590,7 +606,7 @@ function RmlWindow:_UpdateMouseCatch()
 		end
 	end
 	if self.passClicks then
-		catch = catch or (meta and self:_HasSpaceClick())
+		catch = catch or self.heldButton or (meta and self:_HasSpaceClick())
 	else
 		catch = catch or self.canDrag or self.noClickThrough
 	end
@@ -693,15 +709,24 @@ local function IsInCutscene()
 	return WG.Cutscene and WG.Cutscene.IsInCutscene()
 end
 
+-- The press does nothing else. RmlUi doesn't mark the document as pressed then.
+local function SwallowPress(self, ev)
+	self.swallowClick = true
+	if ev.parameters.button == 0 then
+		self.document:SetPseudoClass("active", true)
+	end
+	ev:StopPropagation()
+end
+
 local function OnMouseDown(self, ev)
 	local button = ev.parameters.button
 	local target = ev.target_element
 	WG.RmlMouseButton = MOUSE_BUTTON[button] -- widgets don't get these clicks otherwise
 	self.heldButton = button
-	self.swallowClick = IsInCutscene()
-	if self.swallowClick then
+	self.swallowClick = false
+	if IsInCutscene() then
 		self.wantBlur = true
-		ev:StopPropagation()
+		SwallowPress(self, ev)
 		return
 	end
 	local _, _, meta = spGetModKeyState()
@@ -715,8 +740,7 @@ local function OnMouseDown(self, ev)
 			handled = true
 		end
 		if handled then
-			self.swallowClick = true
-			ev:StopPropagation()
+			SwallowPress(self, ev)
 			return
 		end
 	end
@@ -741,7 +765,7 @@ local function OnMouseUp(self, ev)
 	WG.RmlMouseButton = nil
 	self.heldButton = nil
 	self.wantUnfocus = true
-	if self.swallowClick then
+	if self.swallowClick or IsInCutscene() then
 		ev:StopPropagation()
 		return
 	end
@@ -752,7 +776,7 @@ local function OnMouseUp(self, ev)
 end
 
 local function OnClickCapture(self, ev)
-	if self.swallowClick or self.dragging then
+	if self.swallowClick or self.dragging or IsInCutscene() then
 		ev:StopPropagation()
 	end
 end
@@ -767,7 +791,7 @@ local function OnDragStart(self, ev)
 end
 
 local function OnDrag(self, ev)
-	if self.dragging then
+	if self.dragging and not IsInCutscene() then
 		self:_OnDrag(ev.parameters.mouse_x, ev.parameters.mouse_y)
 	end
 end
@@ -997,6 +1021,7 @@ function RmlWindow:RemoveElement(id)
 	self.written[id], self.tooltips[id], self.clicks[id], self.changes[id] = nil, nil, nil, nil
 	self.elements = {}
 	self.passedElement = nil
+	self.staleImages = 2
 	element.parent_node:RemoveChild(element)
 end
 
@@ -1130,7 +1155,7 @@ function RmlWindow:_UpdateHeldButton()
 		return
 	end
 	local held
-	if self.heldButton == 0 and not self.swallowClick then
+	if self.heldButton == 0 then
 		held = self.document:IsPseudoClassSet("active")
 	else
 		held = self:_IsOwnElement(self.context.hover_element)
@@ -1155,7 +1180,7 @@ function RmlWindow:_Update(dt)
 	self:_UpdateMouseCatch()
 	self:_UpdateAutoSize()
 	self:_RefreshImages()
-	if self.wantBlur or (self.textFocus and IsInCutscene()) or (self.wantUnfocus and not self.textFocus and not IsListOpen(self.context.focus_element)) then
+	if self.wantBlur or (IsInCutscene() and self:_IsOwnElement(self.context.focus_element)) or (self.wantUnfocus and not self.textFocus and not IsListOpen(self.context.focus_element)) then
 		self:ReleaseFocus()
 	end
 	self:_UpdateHover(dt)
