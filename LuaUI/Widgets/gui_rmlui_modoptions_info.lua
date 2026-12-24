@@ -4,17 +4,19 @@
 function widget:GetInfo()
   return {
     name      = "RmlUi Custom Modoptions Info",
-    desc      = "Display list of customized modoptions if available (RmlUi port of Chili Custom Modoptions Info)",
+    desc      = "Display list of customized modoptions if available (RmlUi version of Chili Custom Modoptions Info)",
     author    = "xponen",
     date      = "15 March 2014",
     license   = "GNU GPL, v2 or later",
     layer     = 1,
-    enabled   = false
+    enabled   = false,
+    replaces  = "Chili Custom Modoptions Info",
   }
 end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 local options = VFS.Include("ModOptions.lua")
 
 local displayExceptions = {
@@ -28,28 +30,67 @@ local forceHideModoptions = {
 	hidemodoptionswindow = true
 }
 
-local MODEL_NAME = "zk_modoptions_info"
+local IMAGE_EXPANDED = "LuaUI/Widgets/chili/Skins/Evolved/treeview_node_expanded.png"
+local IMAGE_COLLAPSED = "LuaUI/Widgets/chili/Skins/Evolved/treeview_node_collapsed.png"
 
-local rmlContext, document, dm
+local window2, window3
+local selectedNode
 
-local model = {
-	options = {},
-	notes = "",
-	has_notes = false,
-	close_main = function()
-		if document then
-			document:Hide()
+local function NewWindow(name, document, y, height)
+	local window = RmlWindow.New(widget, {
+		name = name,
+		document = document,
+		x = 50,
+		y = y,
+		width = 220,
+		height = height,
+		minWidth = 50,
+		minHeight = 50,
+		dockable = true,
+		dockableSavePositionOnly = true,
+		draggable = true,
+		resizable = true,
+	})
+	if window then
+		window:OnClick("close", function()
+			window:Hide()
+		end)
+		window:Show()
+	end
+	return window
+end
+
+-- Adds texts[level] with the following texts inside it, closed.
+local function AddNode(parentId, id, texts, level, isLast)
+	local hasChildren = texts[level + 1]
+	window2:AddElement(parentId, id, "node",
+		(isLast and '' or '<div class="line"/>') ..
+		'<div class="row" id="' .. id .. '-row"><div class="stem"/><div class="branch"/>' ..
+		(hasChildren and '<div class="toggle" id="' .. id .. '-toggle"><texture id="' .. id .. '-image" src="' .. IMAGE_COLLAPSED .. '"/></div>' or '') ..
+		RmlWindow.ToRml(texts[level], true) .. '</div><div class="children" id="' .. id .. '-children"/>')
+
+	local function Select()
+		if selectedNode then
+			window2:SetClass(selectedNode, "zk-node-selected", false)
 		end
-	end,
-	close_notes = function()
-		if document then
-			document:Hide()
-		end
-	end,
-}
+		selectedNode = id .. "-row"
+		window2:SetClass(selectedNode, "zk-node-selected", true)
+	end
+	window2:OnClick(id .. "-row", Select)
+	if not selectedNode then
+		Select()
+	end
 
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
+	if hasChildren then
+		local expanded = false
+		window2:OnClick(id .. "-toggle", function()
+			expanded = not expanded
+			window2:SetStyle(id .. "-children", "display", expanded and "block" or "none")
+			window2:SetImage(id .. "-image", expanded and IMAGE_EXPANDED or IMAGE_COLLAPSED)
+		end)
+		AddNode(id .. "-children", id .. "-node", texts, level + 1, true)
+	end
+end
 
 function widget:Initialize()
 	-- ZK Mission Editor mission
@@ -57,18 +98,18 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget()
 		return
 	end
-
+	
 	-- Chobby campaign mission
 	if Spring.GetModOptions().singleplayercampaignbattleid then
 		widgetHandler:RemoveWidget()
 		return
 	end
 
-	if Spring.GetGameFrame() > 1800 then
-		widgetHandler:RemoveWidget() --auto-close in case user do /luaui reload
+	if Spring.GetGameFrame() > 0 then
+		widgetHandler:RemoveWidget() -- GameStart, which closes the windows, does not come again
 		return
 	end
-
+	
 	local displayWindow = false
 	local forceHideWindow = false
 
@@ -99,21 +140,18 @@ function widget:Initialize()
 				if forceHideModoptions[keyName] then
 					forceHideWindow = true
 				end
-				customizedModOptions[#customizedModOptions + 1] = {
-					name = options[i].name,
-					value = "value: " .. tostring(value),
-					desc = options[i].desc or "",
-				}
+				customizedModOptions[#customizedModOptions + 1] = {options[i].name, "value: "..value, options[i].desc}
 			end
 		end
 	end
 
 	local autoHandicapValue = Spring.GetGameRulesParam("econ_mult_auto_value")
+	--Spring.Echo("Widget_autoHandicapValue", autoHandicapValue)
 	if autoHandicapValue then
 		customizedModOptions[#customizedModOptions + 1] = {
-			name = "Handicap Value: " .. math.round(autoHandicapValue * 100) .. "%",
-			value = "value: " .. math.round(autoHandicapValue, 3),
-			desc = "The income multipler for the lower rated player.",
+			"Handicap Value: " .. math.round(autoHandicapValue * 100) .. "%",
+			"value: " .. math.round(autoHandicapValue, 3),
+			"The income multipler for the lower rated player.",
 		}
 	end
 
@@ -121,55 +159,27 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget()
 		return
 	end
+	local vsx, vsy = Spring.GetViewGeometry()
 
-	model.options = customizedModOptions
-	if dm then dm:__SetDirty("options") end
+	local height = math.min(180,vsy/2)
+
+	window2 = NewWindow("active_modoptions_window", "LuaUI/Widgets/rmlui/modoptions_info.rml", vsy - 480, height)
+	if not window2 then
+		widgetHandler:RemoveWidget()
+		return
+	end
+	for i = 1, #customizedModOptions do
+		AddNode("tree", "node" .. i, customizedModOptions[i], 1, i == #customizedModOptions)
+	end
+
 	if optionsNotes then
-		model.notes = optionsNotes:gsub("\\n", "\n")
-		if dm then dm:__SetDirty("notes") end
-		model.has_notes = true
-		if dm then dm:__SetDirty("has_notes") end
+		window3 = NewWindow("modoptions_notes_window", "LuaUI/Widgets/rmlui/modoptions_notes.rml", vsy - 480 - height*1.1, height)
+		if window3 then
+			window3:SetText("notes", (optionsNotes:gsub("\\n", "\n")), true)
+		end
 	end
-
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document = rmlContext:LoadDocument("LuaUI/Widgets/rmlui/modoptions_info.rml", widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document:Show()
 end
 
 function widget:GameStart()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
 	widgetHandler:RemoveWidget()
-end
-
-function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
 end

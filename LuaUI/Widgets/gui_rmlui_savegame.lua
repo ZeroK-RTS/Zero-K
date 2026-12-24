@@ -4,41 +4,34 @@
 function widget:GetInfo()
 	return {
 		name      = "RmlUi Save Game Menu",
-		desc      = "Implements autosaves and the save menu (RmlUi port of Chili Save Game Menu)",
+		desc      = "Implements autosaves and the save menu (RmlUi version of Save Game Menu)",
 		author    = "KingRaptor",
 		date      = "2016.11.24",
 		license   = "GNU GPL, v2 or later",
 		layer     = -9999,
-		enabled   = false
+		enabled   = false,
+		replaces  = "Save Game Menu",
 	}
 end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
-local MODEL_NAME = "zk_savegame"
-local DOC_PATH = "LuaUI/Widgets/rmlui/savegame.rml"
-
-local rmlContext, document, dm
-
-local function MarkDirty(...)
-	if not dm then return end
-	for i = 1, select('#', ...) do
-		dm:__SetDirty((select(i, ...)))
-	end
-end
-
-local SAVEGAME_BUTTON_HEIGHT = 128
 local SAVE_DIR = "Saves"
 local SAVE_DIR_LENGTH = string.len(SAVE_DIR) + 2
+local AUTOSAVE_DIR = SAVE_DIR .. "/auto"
 local MAX_SAVES = 99999
 
 local LOAD_GAME_STRING = "loadFilename "
 local SAVE_TYPE = "save "
+-- https://springrts.com/mantis/view.php?id=6219
+-- https://springrts.com/mantis/view.php?id=6222
+
+local mainWindow
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-
 options_path = 'Settings/Autosave'
 options =
 {
@@ -84,13 +77,34 @@ local function SecondsToClock(seconds)
 	end
 end
 
+local function DisposeWindow()
+	if mainWindow then
+		mainWindow:Dispose()
+		mainWindow = nil
+	end
+end
+
 local function trim(str)
-	return str:match'^()%s*$' and '' or str:match'^%s*(.*%S)'
+  return str:match'^()%s*$' and '' or str:match'^%s*(.*%S)'
 end
 
 --------------------------------------------------------------------------------
 -- Savegame utlity functions
 --------------------------------------------------------------------------------
+-- FIXME: currently unused as it doesn't seem to give the correct order
+local function SortSavesByDate(a, b)
+	if a == nil or b == nil then
+		return false
+	end
+	--Spring.Echo(a.id, b.id, a.date.hour, b.date.hour, a.date.hour>b.date.hour)
+	
+	if a.date.year > b.date.year then return true end
+	if a.date.yday > b.date.yday then return true end
+	if a.date.hour > b.date.hour then return true end
+	if a.date.min > b.date.min then return true end
+	if a.date.sec > b.date.sec then return true end
+	return false
+end
 
 local function SortSavesByFilename(a, b)
 	if a == nil or b == nil then
@@ -128,6 +142,7 @@ local function GetSave(path)
 	else
 		local engineSaveFilename = GetSaveWithExtension(string.sub(path, 1, -5))
 		if not engineSaveFilename then
+			--Spring.Log(widget:GetInfo().name, LOG.ERROR, "Save " .. engineSaveFilename .. " does not exist")
 			return nil
 		else
 			return ret
@@ -156,7 +171,7 @@ end
 local function FindFirstEmptySaveSlot(name)
 	for i = 0, MAX_SAVES do
 		local num = string.format("%05d", i)
-		if not VFS.FileExists(SAVE_DIR .. "/" .. name .. num .. ".lua") then
+		if not VFS.FileExists(SAVE_DIR .. "/" .. name.. num .. ".lua") then
 			return name .. string.format("%05d", i)
 		end
 	end
@@ -168,7 +183,7 @@ local function GetSaveDescText(saveFile)
 	return (saveFile.description or "no description")
 		.. "\n" .. saveFile.gameName .. " " .. saveFile.gameVersion
 		.. "\n" .. saveFile.map
-		.. "\n" .. (WG.Translate("interface", "time_ingame") or "Ingame time") .. ": " .. SecondsToClock((saveFile.totalGameframe or saveFile.gameframe or 0)/30)
+		.. "\n" .. (WG.Translate("interface", "time_ingame") or "Ingame time").. ": " ..  SecondsToClock((saveFile.totalGameframe or saveFile.gameframe or 0)/30)
 		.. "\n" .. WriteDate(saveFile.date)
 end
 
@@ -179,9 +194,10 @@ local function SaveGame(filename, description, requireOverwrite)
 	local success, err = pcall(
 		function()
 			Spring.CreateDir(SAVE_DIR)
-			filename = (filename and trim(filename)) or FindFirstEmptySaveSlot("save")
-			local path = SAVE_DIR .. "/" .. filename .. ".lua"
+			filename = (filename and trim(filename)) or  FindFirstEmptySaveSlot("save")
+			path = SAVE_DIR .. "/" .. filename .. ".lua"
 			local saveData = {}
+			--saveData.filename = filename
 			saveData.date = os.date('*t')
 			saveData.description = description or "No description"
 			saveData.gameName = Game.gameName
@@ -193,17 +209,19 @@ local function SaveGame(filename, description, requireOverwrite)
 			saveData.totalGameframe = Spring.GetGameFrame()
 			saveData.playerName = Spring.GetPlayerInfo(Spring.GetMyPlayerID(), false)
 			table.save(saveData, path)
-
+			
+			-- TODO: back up existing save?
+			--if VFS.FileExists(SAVE_DIR .. "/" .. filename) then
+			--end
+			
 			if requireOverwrite then
 				Spring.SendCommands(SAVE_TYPE .. filename .. " -y")
 			else
 				Spring.SendCommands(SAVE_TYPE .. filename)
 			end
 			Spring.Log(widget:GetInfo().name, LOG.INFO, "Saved game to " .. path)
-
-			if dm then
-				dm.visible = false
-			end
+			
+			DisposeWindow()
 		end
 	)
 	if (not success) then
@@ -226,6 +244,9 @@ local function LoadGameByFilename(filename)
 			end
 			local success, err = pcall(
 				function()
+					-- This should perhaps be handled in chobby first?
+					--Spring.Log(widget:GetInfo().name, LOG.INFO, "Save file " .. path .. " loaded")
+					
 					local script = [[
 	[GAME]
 	{
@@ -267,186 +288,112 @@ local function DeleteSave(filename)
 end
 
 --------------------------------------------------------------------------------
--- Data model / UI
+-- Save/Load UI
 --------------------------------------------------------------------------------
-
-local model
-model = {
-	visible = false,
-	save_mode = true,
-	load_mode = false,
-	title = 'Save Game',
-	filename = '',
-	description = '',
-	saves = {},
-	confirm_visible = false,
-	confirm_text = '',
-	close = function()
-		model.visible = false
-		if dm then dm:__SetDirty("visible") end
-		MarkDirty("visible")
-		if document then document:Hide() end
-	end,
-	click_save = function()
-		MarkDirty("confirm_text", "confirm_action", "confirm_filename", "confirm_visible", "visible", "saves")
-		local filename = model.filename
-		if filename and string.len(filename) ~= 0 then
-			filename = trim(filename)
-			filename = string.gsub(filename, " ", "_")
-			if filename and VFS.FileExists(SAVE_DIR .. "/" .. filename .. ".lua") then
-				model.confirm_text = WG.Translate("interface", "save_overwrite_confirm") or ("Save \"" .. filename .. "\" already exists. Overwrite?")
-				if dm then dm:__SetDirty("confirm_text") end
-				model.confirm_action = 'overwrite_save'
-				if dm then dm:__SetDirty("confirm_action") end
-				model.confirm_filename = filename
-				if dm then dm:__SetDirty("confirm_filename") end
-				model.confirm_visible = true
-				if dm then dm:__SetDirty("confirm_visible") end
-			else
-				SaveGame(filename, model.description)
-				model.visible = false
-				if dm then dm:__SetDirty("visible") end
-			end
-		end
-	end,
-	click_load = function()
-		MarkDirty("confirm_text", "confirm_action", "confirm_filename", "confirm_visible")
-		local filename = model.filename
-		if filename and string.len(filename) ~= 0 then
-			model.confirm_text = WG.Translate("interface", "load_confirm") or ("Loading will lose any unsaved progress.\nDo you wish to continue?")
-			if dm then dm:__SetDirty("confirm_text") end
-			model.confirm_action = 'load'
-			if dm then dm:__SetDirty("confirm_action") end
-			model.confirm_filename = filename
-			if dm then dm:__SetDirty("confirm_filename") end
-			model.confirm_visible = true
-			if dm then dm:__SetDirty("confirm_visible") end
-		end
-	end,
-	click_entry = function(ev, filename)
-		if not filename then return end
-		MarkDirty("confirm_text", "confirm_action", "confirm_filename", "confirm_visible", "visible")
-		if model.save_mode then
-			local description
-			for i = 1, #model.saves do
-				if model.saves[i].filename == filename then
-					description = model.saves[i].raw_description
-					break
-				end
-			end
-			if filename and VFS.FileExists(SAVE_DIR .. "/" .. filename .. ".lua") then
-				model.confirm_text = WG.Translate("interface", "save_overwrite_confirm") or ("Save \"" .. filename .. "\" already exists. Overwrite?")
-				if dm then dm:__SetDirty("confirm_text") end
-				model.confirm_action = 'overwrite_save'
-				if dm then dm:__SetDirty("confirm_action") end
-				model.confirm_filename = filename
-				if dm then dm:__SetDirty("confirm_filename") end
-				model.confirm_description = description
-				if dm then dm:__SetDirty("confirm_description") end
-				model.confirm_visible = true
-				if dm then dm:__SetDirty("confirm_visible") end
-			else
-				SaveGame(filename, description)
-				model.visible = false
-				if dm then dm:__SetDirty("visible") end
-			end
-		else
-			model.confirm_text = WG.Translate("interface", "load_confirm") or ("Loading will lose any unsaved progress.\nDo you wish to continue?")
-			if dm then dm:__SetDirty("confirm_text") end
-			model.confirm_action = 'load'
-			if dm then dm:__SetDirty("confirm_action") end
-			model.confirm_filename = filename
-			if dm then dm:__SetDirty("confirm_filename") end
-			model.confirm_visible = true
-			if dm then dm:__SetDirty("confirm_visible") end
-		end
-	end,
-	click_delete = function(ev, filename)
-		if not filename then return end
-		model.confirm_text = "Are you sure you want to delete this save?"
-		if dm then dm:__SetDirty("confirm_text") end
-		model.confirm_action = 'delete'
-		if dm then dm:__SetDirty("confirm_action") end
-		model.confirm_filename = filename
-		if dm then dm:__SetDirty("confirm_filename") end
-		model.confirm_visible = true
-		if dm then dm:__SetDirty("confirm_visible") end
-	end,
-	confirm_yes = function()
-		local action = model.confirm_action
-		local filename = model.confirm_filename
-		model.confirm_visible = false
-		if dm then dm:__SetDirty("confirm_visible") end
-		MarkDirty("confirm_visible")
-		if action == 'overwrite_save' then
-			DeleteSave(filename)
-			SaveGame(filename, model.confirm_description, true)
-		elseif action == 'load' then
-			LoadGameByFilename(filename)
-		elseif action == 'delete' then
-			DeleteSave(filename)
-			local saves = GetSaves()
-			local t = dm and dm:__GetTable()
-			if t then
-				t.saves = {}
-				for i = 1, #saves do
-					t.saves[i] = {
-						filename = saves[i].filename,
-						desc = GetSaveDescText(saves[i]),
-						raw_description = saves[i].description,
-					}
-				end
-				dm:__SetDirty("saves")
-			end
-		end
-	end,
-	confirm_no = function()
-		model.confirm_visible = false
-		if dm then dm:__SetDirty("confirm_visible") end
-		MarkDirty("confirm_visible")
-	end,
-}
-
-local function FillSavesList()
-	local saves = GetSaves()
-	local t = dm:__GetTable()
-	t.saves = {}
-	for i = 1, #saves do
-		t.saves[i] = {
-			filename = saves[i].filename,
-			desc = GetSaveDescText(saves[i]),
-			raw_description = saves[i].description,
-		}
+local function SaveLoadConfirmationDialogPopup(filename, saveMode, description)
+	local text
+	if saveMode then
+		text = WG.Translate("interface", "save_overwrite_confirm") or ("Save \"" .. filename .. "\" already exists. Overwrite?")
+	else
+		text = WG.Translate("interface", "load_confirm") or ("Loading will lose any unsaved progress.\nDo you wish to continue?")
 	end
-	dm:__SetDirty("saves")
+	
+	local yesFunc = function()
+			if (saveMode) then
+				DeleteSave(filename)
+				SaveGame(filename, description, true)
+				-- TODO refresh UI
+			else
+				LoadGameByFilename(filename)
+			end
+		end
+	WG.crude.MakeExitConfirmWindow(text, yesFunc, 78, true, false)
+end
+
+local function PromptSave(filename, description)
+	filename = trim(filename)
+	filename = string.gsub(filename, " ", "_")
+	local saveExists = filename and VFS.FileExists(SAVE_DIR .. "/" .. filename .. ".lua") or false
+	if saveExists then
+		SaveLoadConfirmationDialogPopup(filename, true, description)
+	else
+		SaveGame(filename, description)
+		WG.crude.KillSubWindow(false)
+	end
+end
+
+-- Makes a button for a save game on the save/load screen
+local function AddSaveEntryButton(id, saveFile, saveMode)
+	mainWindow:AddElement("list", id, "entry",
+		'<button class="zk-button" id="' .. id .. '-button"><div class="name">' .. RmlWindow.ToRml(saveFile.filename) .. '</div>'
+		.. '<div class="description">' .. RmlWindow.ToRml(GetSaveDescText(saveFile), true) .. '</div></button>'
+		.. '<button class="zk-button" id="' .. id .. '-delete"><div class="centered">'
+		.. RmlWindow.ToRml(WG.Translate("interface", "delete") or "Delete") .. '</div></button>')
+
+	mainWindow:OnClick(id .. "-button", function()
+		if saveMode then
+			PromptSave(saveFile.filename, saveFile.description)
+		else
+			SaveLoadConfirmationDialogPopup(saveFile.filename, false)
+		end
+	end)
+	mainWindow:OnClick(id .. "-delete", function()
+		local window = mainWindow
+		WG.crude.MakeExitConfirmWindow("Are you sure you want to delete this save?", function()
+			DeleteSave(saveFile.filename)
+			if window == mainWindow then
+				window:RemoveElement(id)
+			end
+		end, 78, false, false)
+	end)
 end
 
 local function CreateWindow(saveMode)
-	if document then
-		document:Show()
-	end
-	model.visible = false
-	if dm then dm:__SetDirty("visible") end
-	model.save_mode = saveMode
-	if dm then dm:__SetDirty("save_mode") end
-	model.load_mode = not saveMode
-	if dm then dm:__SetDirty("load_mode") end
-	model.title = saveMode and "Save Game" or "Load Game"
-	if dm then dm:__SetDirty("title") end
-	model.filename = ''
-	if dm then dm:__SetDirty("filename") end
-	model.description = ''
-	if dm then dm:__SetDirty("description") end
-	model.confirm_visible = false
-	if dm then dm:__SetDirty("confirm_visible") end
-
-	if WG.crude and WG.crude.AllowPauseOnMenuChange and WG.crude.AllowPauseOnMenuChange(true) then
+	DisposeWindow()
+	if WG.crude and WG.crude.AllowPauseOnMenuChange(true) then
 		Spring.SendCommands("pause 1")
 	end
-
-	FillSavesList()
-	model.visible = true
-	if dm then dm:__SetDirty("visible") end
+	
+	mainWindow = RmlWindow.New(widget, {
+		name = 'zk_saveUI_saveWindow',
+		document = "LuaUI/Widgets/rmlui/savegame.rml",
+		x = Spring.GetViewGeometry() / 2 - 320,
+		y = "20%",
+		width = 640,
+		height = "60%",
+		minWidth = 50,
+		minHeight = 50,
+		dockable = false,
+		draggable = true,
+	})
+	if not mainWindow then
+		return
+	end
+	
+	mainWindow:SetText("caption", saveMode and "Save Game" or "Load Game")
+	mainWindow:SetText("save", WG.Translate("interface", "save") or "Save")
+	mainWindow:SetText("close", WG.Translate("interface", "close") or "Close")
+	mainWindow:SetStyle("save-controls", "display", saveMode and "block" or "none")
+	
+	local saves = GetSaves()
+	for i = 1, #saves do
+		AddSaveEntryButton("save" .. i, saves[i], saveMode)
+	end
+	
+	for _, id in ipairs({"filename", "description"}) do
+		mainWindow:OnChange(id, function(value)
+			mainWindow:SetStyle(id .. "-hint", "display", value == "" and "block" or "none")
+		end)
+	end
+	
+	mainWindow:OnClick("save", function()
+		local filename = mainWindow:GetElement("filename"):GetValue()
+		if string.len(filename) ~= 0 then
+			PromptSave(filename, mainWindow:GetElement("description"):GetValue())
+		end
+	end)
+	mainWindow:OnClick("close", DisposeWindow)
+	mainWindow:Show()
 end
 
 --------------------------------------------------------------------------------
@@ -468,39 +415,12 @@ end
 --------------------------------------------------------------------------------
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-
-	document = rmlContext:LoadDocument(DOC_PATH, widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document:Hide()
-
 	WG.SaveGame = externalFunctions
 end
 
 function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
+	WG.SaveGame = nil
+	DisposeWindow()
 end
 
 function widget:RecvLuaMsg(msg, playerID)

@@ -1,0 +1,16 @@
+<rml>
+<head>
+	<title>Modoption notes</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#caption { position: absolute; left: 0; top: 7dp; width: 100%; line-height: 13dp; text-align: center; color: rgba(255, 255, 255, 115); pointer-events: none; }
+		#close { position: absolute; right: 14dp; top: 10dp; width: 10dp; height: 10dp; line-height: 9dp; padding: 0; color: rgba(255, 255, 255, 140); }
+		#notes { position: absolute; left: 14dp; top: 22dp; right: 14dp; bottom: 10dp; padding: 4dp; white-space: pre-wrap; word-break: break-word; }
+	</style>
+</head>
+<body class="zk-main-window-small-tall">
+	<div id="caption">Modoption notes:</div>
+	<div class="zk-scroll" id="notes"></div>
+	<button class="zk-button zk-low" id="close" tooltip="Close window">x</button>
+</body>
+</rml>

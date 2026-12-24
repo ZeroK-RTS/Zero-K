@@ -4,33 +4,23 @@
 function widget:GetInfo()
   return {
     name      = "RmlUi Inactivity Win",
-    desc      = "GUI for winning the game through opponent inactivity. (RmlUi port of Chili Inactivity Win)",
+    desc      = "GUI for winning the game through opponent inactivity (RmlUi version of Chili Inactivity Win).",
     author    = "GoogleFrog",
     date      = "1 August 2015",
     license   = "GNU GPL, v2 or later",
     layer     = 0,
-    enabled   = false
+    enabled   = false,
+    replaces  = "Chili Inactivity Win",
   }
 end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-
-local rmlContext, document, dm
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
 local windowVisible = false
 local timeSinceLastUpdate = 0
-
-local MODEL_NAME = "zk_inactivity_win"
-
-local model = {
-	win = function()
-		Spring.SendCommands("luarules inactivitywin")
-	end,
-}
-
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
+local mainWindow
 
 local function GetDesiredWindowActivation()
 	local allyTeamID = Spring.GetMyAllyTeamID()
@@ -41,7 +31,7 @@ local function GetDesiredWindowActivation()
 	if inactivityWin ~= allyTeamID then
 		return false
 	end
-
+	
 	local replay = Spring.IsReplay()
 	if replay then
 		return false
@@ -50,7 +40,7 @@ local function GetDesiredWindowActivation()
 	if specating then
 		return false
 	end
-
+	
 	return true
 end
 
@@ -66,19 +56,19 @@ function widget:Update(dt)
 	if desiredActive and Spring.IsGameOver() then
 		desiredActive = false
 	end
-
+	
 	if desiredActive ~= windowVisible then
 		if desiredActive then
 			windowVisible = true
-			if document then
-				document:Show()
-			end
+			mainWindow:Show()
 		else
 			windowVisible = false
-			if document then
-				document:Hide()
-			end
+			mainWindow:Hide()
 		end
+	end
+	
+	if windowVisible then
+		mainWindow:BringToFront()
 	end
 end
 
@@ -86,33 +76,22 @@ end
 --------------------------------------------------------------------------------
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
+	mainWindow = RmlWindow.New(widget, {
+		name = "inactivityWindow2",
+		document = "LuaUI/Widgets/rmlui/inactivity_win.rml",
+		width = 280,
+		height = 160,
+		y = 80,
+		right = 60,
+		dockable = false,
+		draggable = true,
+		tweakDraggable = true,
+	})
+	if not mainWindow then
+		widgetHandler:RemoveWidget()
 		return
 	end
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document = rmlContext:LoadDocument("LuaUI/Widgets/rmlui/inactivity_win.rml", widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document:Hide()
-end
-
-function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
+	mainWindow:OnClick("win", function()
+		Spring.SendCommands("luarules inactivitywin")
+	end)
 end
