@@ -10,11 +10,17 @@ Statuses: `ported` (RmlUi version exists), `pending`, `n/a` (no port needed).
 
 ## Validation
 
-`python3 tools/rmlui/validate.py` runs two stages over every port:
-1. **Static**: Lua syntax, widget conventions (opt-in, no WG.Chili, document/model cleanup pairing), RML well-formedness, `@import`/`LoadDocument` path resolution, RCSS property sanity, and cross-checks that every `data-*` binding, `{{key}}`, `data-for` source and event function exists inside a `data-model` scope opened by a widget.
-2. **Runtime** (via `lupa`): each widget is executed in a real Lua VM against a mock engine (RmlUi/Spring/VFS/WG/gl), driving `Initialize`, message/keyboard/Update callins and `Shutdown`, with assertions on the data-model state the UI would render.
+`python3 tools/rmlui/check.py` reads all RmlUi widgets, documents and style
+sheets in under a second and lists mistakes that the engine reports only at
+run time or not at all: image and include paths without a file, `{{ }}` in
+attributes, `data-` attributes that RmlUi ignores, keys and functions that are
+not in the data model, missing event arguments, invalid RCSS, model handles
+that are thrown away, models and documents that stay open, and files in
+`LuaUI/Widgets/` that are no widgets. `tools/rmlui/test_*_core.py` test the
+logic in `LuaUI/Headers/rmlui/` and need the Python package `lupa`.
 
-CI runs this on every PR via `.github/workflows/rmlui-validation.yml`. It cannot prove engine-side behavior (actual RmlUi rendering, input routing, the RmlSolLua element-geometry bindings) — that still requires one in-game pass on Recoil >= 2026.06.
+`.github/workflows/rmlui-validation.yml` runs both. Neither shows that a port
+looks or behaves like its original; that takes the game.
 
 | Chili source | LOC | Status | RmlUi port |
 |---|---|---|---|

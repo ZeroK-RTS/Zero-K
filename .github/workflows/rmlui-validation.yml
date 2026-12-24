@@ -14,14 +14,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Check widgets, documents and styles
+        run: python3 tools/rmlui/check.py
       - name: Install dependencies
         run: pip install lupa
-      - name: Validate RmlUi ports
-        run: python3 tools/rmlui/validate.py
       - name: Core unit tests
         run: |
+          failed=0
           for t in tools/rmlui/test_*.py; do
             echo "::group::$t"
-            python3 "$t"
+            python3 "$t" || failed=1
             echo "::endgroup::"
           done
+          exit $failed

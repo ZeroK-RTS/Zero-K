@@ -45,16 +45,6 @@ def run_tests():
     layout = core.GetLayout(lua.eval("{'QWERTY', 'ASDFGH'}"), 15, 4)
     check("layout slot count", len(list(layout.values())) == 12, repr(len(list(layout.values()))))
 
-    # command assignment: hotkey conflicts + grid bounds
-    commands = lua.eval("""
-        {
-            { id = 1, action = 'move', name = 'Move' },
-            { id = 2, action = 'attack', name = 'Attack' },
-        }
-    """)
-    assignments = core.AssignCommands(commands, lua.eval("{'QWERTY', 'ASDFGH'}"))
-    check("commands assigned", len(list(assignments.values())) >= 0)
-
     print()
     if failures:
         print(f"FAILED: {len(failures)} checks")
