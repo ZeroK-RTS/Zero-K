@@ -1,8 +1,10 @@
 -- RmlUi widgets that can replace a Chili widget without losing anything.
 -- [name of the original widget] = name of the RmlUi widget
 local ports = {
+	["Chili Chat Bubbles"] = "RmlUi Chat Bubbles",
 	["Chili Core Selector"] = "RmlUi Core Selector",
 	["Chili Selections & CursorTip v2"] = "RmlUi Selections & CursorTip",
+	["Chili Pro Console"] = "RmlUi Pro Console",
 	["Chili Vote Display"] = "RmlUi Vote Display",
 }
 

@@ -1,106 +1,48 @@
 <rml>
-	<head>
-		<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
-		<style>
+<head>
+	<title>Chat</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		.text { position: relative; top: -0.15em; min-height: 10dp; }
+		.long { word-break: break-word; }
+		.flag { position: absolute; width: 30dp; height: 20dp; padding: 0; }
+		.flag texture { position: absolute; left: 9dp; top: 4dp; width: 14dp; height: 14dp; }
+		.marker { box-sizing: content-box; position: relative; min-height: 15dp; }
 
-			#pro-chat {
-				position: absolute;
-				left: 0dp;
-				bottom: 60dp;
-				width: 480dp;
-				display: block;
-			}
+		#chat-view, #backchat-view, #backchat-border { position: absolute; left: 0; top: 0; right: 0; bottom: 27dp; }
+		#chat-view {
+			overflow: hidden;
+			clip: always; /* by itself RmlUi does not clip what goes over the top */
+			decorator: ninepatch(scrollpanel-border, scrollpanel-border-inner), ninepatch(scrollpanel, scrollpanel-inner);
+			image-color: transparent;
+		}
+		#chat { position: absolute; left: 1dp; right: 6dp; bottom: 4dp; }
+		#chat .line { margin-right: -1dp; padding: 4dp 0 0 4dp; }
+		#chat .plain { margin-right: 0; padding: 1dp; }
+		#chat .marker { padding: 7dp 1dp 3dp 39dp; }
+		#chat .flag { left: 4dp; top: 4dp; }
 
-			.line {
-				display: flex;
-				flex-direction: row;
-				font-size: 13dp;
-				line-height: 17dp;
-				pointer-events: none;
-			}
+		#backchat-view { display: none; overflow-x: hidden; pointer-events: none; }
+		#backchat { padding: 2dp 8dp 2dp 3dp; }
+		#backchat .line { padding: 2dp; }
+		#backchat .marker { padding: 5dp 3dp 5dp 37dp; }
+		#backchat .flag { left: 2dp; top: 2dp; }
+		#backchat-border {
+			display: none;
+			decorator: ninepatch(scrollpanel-border, scrollpanel-border-inner);
+			image-color: rgba(0, 0, 0, 128);
+		}
 
-			.line.pointline {
-				pointer-events: auto;
-				cursor: pointer;
-			}
-
-			.line .name {
-				width: 120dp;
-				text-align: right;
-				margin-right: 10dp;
-				overflow: hidden;
-			}
-
-			.line .flag {
-				width: 14dp;
-				margin-right: 4dp;
-				background-color: rgba(255, 255, 255, 204);
-			}
-
-			.line .text {
-				flex: 1;
-			}
-
-			#backchat {
-				position: absolute;
-				left: 0dp;
-				bottom: 60dp;
-				width: 480dp;
-				height: 300dp;
-				background-color: rgba(0, 0, 0, 128);
-				border-radius: 4dp;
-				padding: 4dp;
-				overflow-y: auto;
-			}
-
-			#backchat .line .text {
-				color: rgba(255, 255, 255, 255);
-			}
-
-			#debug-console {
-				position: absolute;
-				left: 0dp;
-				top: 60dp;
-				width: 480dp;
-				height: 200dp;
-				background-color: rgba(0, 0, 0, 153);
-				border-radius: 4dp;
-				padding: 4dp;
-				overflow-y: auto;
-				font-size: 12dp;
-			}
-		</style>
-	</head>
-	<body class="zk-screen">
-		<div id="pro-chat" data-model="zk_pro_console">
-			<div id="backchat" data-visible="backlog_shown">
-				<div class="line"
-					data-for="l: backchat_lines"
-					data-class-pointline="l.ispoint"
-					data-event-click="lineClick(l.id)">
-					<span class="name" data-style-color="l.name_color">{{l.name}}</span>
-					<span class="flag" data-visible="l.ispoint"></span>
-					<span class="text" data-style-color="l.text_color">{{l.text}}</span>
-				</div>
-			</div>
-
-			<div id="chat" data-visible="backlog_shown == false">
-				<div class="line"
-					data-for="l: chat_lines"
-					data-style-opacity="l.opacity"
-					data-class-pointline="l.ispoint"
-					data-event-click="lineClick(l.id)">
-					<span class="name" data-style-color="l.name_color">{{l.name}}</span>
-					<span class="flag" data-visible="l.ispoint"></span>
-					<span class="text" data-style-color="l.text_color">{{l.text}}</span>
-				</div>
-			</div>
-
-			<div id="debug-console" data-visible="console_enabled">
-				<div class="line" data-for="l: console_lines">
-					<span class="text" data-style-color="l.text_color">{{l.text}}</span>
-				</div>
-			</div>
-		</div>
-	</body>
+		#arrow { position: absolute; bottom: 4dp; width: 22dp; height: 22dp; padding: 0; }
+		#arrow texture { position: absolute; left: 1dp; top: 1dp; width: 20dp; height: 20dp; }
+	</style>
+</head>
+<body class="zk-outline">
+	<div id="chat-view"><div id="chat"></div></div>
+	<div id="backchat-view" class="zk-scroll">
+		<div id="backchat"></div>
+	</div>
+	<div id="backchat-border"/>
+	<button id="arrow" class="zk-button zk-button-overlay-tiny" tooltip="Swap between decaying chat and scrollable chat backlog."><texture id="arrow-image" src="LuaUI/Images/arrowhead.png"/></button>
+</body>
 </rml>
