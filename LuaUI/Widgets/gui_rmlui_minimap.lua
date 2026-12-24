@@ -55,6 +55,7 @@ local default_fog_brightness = 0.5
 local widgetsWantVisibleMinimap = true
 local inOverview = false
 local leftClickDraggingCamera = false
+local updateRunOnceRan = false
 
 local usingNewEngine = (#{Spring.GetLosViewColors()} == 5) -- newer engine has radar2
 
@@ -524,7 +525,8 @@ options = {
 			{key = 'arnone',    name = 'Map Fills Window'},
 		},
 		OnChange = function(self)
-			if not window then return end
+			-- Before the first update the options are not loaded, and the wrong size would be saved.
+			if not (window and updateRunOnceRan) then return end
 			local arwindow = self.value == 'arwindow'
 			window.fixedRatio = arwindow
 			if arwindow then
@@ -686,7 +688,6 @@ local function setSensorState(newState)
 end
 
 local firstUpdate = true
-local updateRunOnceRan = false
 
 function widget:Update()
 	if firstUpdate then
@@ -699,8 +700,8 @@ function widget:Update()
 			setSensorState(options.initialSensorState.value)
 			updateRadarColors()
 		end
-		options.use_map_ratio.OnChange(options.use_map_ratio) -- Wait for docking to provide saved window size
 		updateRunOnceRan = true
+		options.use_map_ratio.OnChange(options.use_map_ratio) -- Wait for docking to provide saved window size
 	end
 	if not window then
 		return
