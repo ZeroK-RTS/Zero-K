@@ -82,22 +82,24 @@ end
 
 -- A widget which can't be stopped during a game is only swapped for the next one.
 local function ReplaceAtStart(oldName, newName)
-	waitForStart[oldName] = not IsActive(oldName) or nil
+	waitForStart[oldName] = nil
 	waitForStart[newName] = not IsActive(newName) or nil
-	SetOrder(oldName, 0)
-	SetOrder(newName, 1)
+	widgetHandler.orderAtNextStart[oldName] = 0
+	widgetHandler.orderAtNextStart[newName] = 1
+	widgetHandler:SaveOrderList()
 end
 
 local function Replace(oldName, newName)
-	local known = widgetHandler.knownWidgets[newName]
+	local known, oldKnown = widgetHandler.knownWidgets[newName], widgetHandler.knownWidgets[oldName]
 	if not (known and IsTurnedOn(oldName)) then -- a panel the player has turned off stays off
 		return
 	end
-	local swapAtStart = known.swapAtStart or widgetHandler.knownWidgets[oldName].swapAtStart
+	local swapAtStart = known.swapAtStart or (oldKnown and oldKnown.swapAtStart)
 	if swapAtStart and RmlUi and not HasFailed(oldName) then
 		ReplaceAtStart(oldName, newName)
 		return
 	end
+	widgetHandler.orderAtNextStart[oldName], widgetHandler.orderAtNextStart[newName] = nil, nil
 	TurnOff(oldName)
 	-- They share options and hotkeys, which went with the old one. If both were on, the new one adds them again.
 	TurnOff(newName)
@@ -154,8 +156,12 @@ end
 
 function widget:Initialize()
 	WG.GetActiveWidgetName = function(name)
-		local port = options.useRmlUi.value and RmlUi and finishedPorts[name]
-		return (port and not waitForStart[port] and port) or name
+		local port = finishedPorts[name]
+		if not port or IsActive(name) then
+			return name
+		end
+		local usePort = options.useRmlUi.value and RmlUi and not HasFailed(port) and not waitForStart[port]
+		return (IsActive(port) or usePort or waitForStart[name]) and port or name
 	end
 end
 
