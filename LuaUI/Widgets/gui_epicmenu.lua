@@ -3127,13 +3127,20 @@ end
 
 -- newView draws the windows until SetView(nil). It has
 --   bar, gameTime, clock, flag, masterVolume, musicVolume   in place of the Chili controls
---   ShowSubWindow, ShowConfirmWindow, ShowKeybindWindow     return a window with x, y, height, Hide and SetVisibility
+--   ShowSubWindow, ShowConfirmWindow, ShowKeybindWindow     return a window of Headers/rmlui/window.lua
 --   ShowFlags, SetBarSkin
 local function SetView(newView)
 	pathToOpen = window_sub_cur and curPath
 	local gameTime, clockTime = lbl_gtime.caption, lbl_clock.caption
 	KillSubWindow(true)
-	DisposeExitConfirmWindow()
+	if window_exit_confirm then
+		DisposeExitConfirmWindow()
+		UnpauseFromExitConfirmWindow()
+	end
+	if get_key then
+		get_key = false
+		CloseWindow(window_getkey)
+	end
 	if window_flags then
 		window_flags:Dispose()
 		window_flags = nil
@@ -3155,8 +3162,10 @@ local function SetView(newView)
 	else
 		local shown = settings.show_crudemenu
 		MakeMenuBar()
-		settings.show_crudemenu = shown
-		SetWindowShown(window_crude, shown)
+		if not shown then
+			settings.show_crudemenu = false
+			SetWindowShown(window_crude, false)
+		end
 	end
 	lbl_gtime:SetCaption(gameTime)
 	lbl_clock:SetCaption(clockTime)

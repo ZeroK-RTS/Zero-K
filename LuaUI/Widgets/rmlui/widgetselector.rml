@@ -10,8 +10,8 @@
 		#list .header, #list .empty { text-align: center; }
 		#list .header { color: rgb(255, 255, 0); }
 		#bar { position: absolute; left: 10dp; right: 10dp; bottom: 10dp; height: 26dp; pointer-events: none; }
-		#categorize { position: absolute; left: 5dp; bottom: 0; width: 30%; height: 16dp; line-height: 16dp; }
-		#bar .zk-button { position: absolute; top: 0; width: 30%; height: 26dp; line-height: 26dp; padding: 0; }
+		#categorize { position: absolute; left: 5dp; bottom: 0; width: 30%; height: 16dp; line-height: 15dp; }
+		#bar .zk-button { position: absolute; top: 0; width: 30%; height: 26dp; line-height: 25dp; padding: 0; }
 		#search { left: 33%; }
 		#close { left: 66%; }
 		.zk-checkbox input.checkbox { pointer-events: none; }
@@ -22,8 +22,8 @@
 	<div id="scroll" class="zk-scrollpanel"><div id="list"></div></div>
 	<div id="bar">
 		<div id="categorize" class="zk-checkbox" tooltip="List widgets by category">Categorize<input type="checkbox" id="categorize-box"/></div>
-		<button id="search" class="zk-button">Search</button>
-		<button id="close" class="zk-button">Close</button>
+		<button id="search" class="zk-button zk-low">Search</button>
+		<button id="close" class="zk-button zk-low">Close</button>
 	</div>
 </body>
 </rml>

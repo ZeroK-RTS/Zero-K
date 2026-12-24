@@ -4,7 +4,7 @@
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
 		#question { position: absolute; left: 10dp; right: 10dp; top: 10dp; line-height: 18dp; text-align: center; white-space: nowrap; }
-		.zk-button { position: absolute; bottom: 10dp; width: 140dp; height: 32dp; line-height: 32dp; }
+		.zk-button { position: absolute; bottom: 10dp; width: 140dp; height: 32dp; line-height: 31dp; }
 		#yes { left: 14dp; }
 		#no { right: 14dp; }
 	</style>

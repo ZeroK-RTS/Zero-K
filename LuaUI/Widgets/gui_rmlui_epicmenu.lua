@@ -161,7 +161,8 @@ function widget:DragControl(event)
 end
 
 function widget:ReleaseControl(event)
-	if pressed then
+	-- dragend has no button
+	if pressed and (event.parameters.button or 0) == 0 then
 		local control = pressed
 		pressed = nil
 		CallControl(control, "Release", event)
@@ -265,7 +266,7 @@ local function BuildBar(width, height)
 		Add(sliderWidth, volume .. music)
 	end
 	Add(16, '<texture id="flag" tooltip="Choose Language"/>')
-	local buttonStyle = ("height: %ddp; line-height: %ddp;"):format(height - 9, height - 9)
+	local buttonStyle = ("height: %ddp; line-height: %ddp;"):format(height - 9, height - 10)
 	Add(BUTTON_WIDTH, '<button class="zk-button" id="menu" style="' .. buttonStyle .. '"></button>')
 	if lobby then
 		Add(BUTTON_WIDTH, '<button class="zk-button" id="lobby" style="' .. buttonStyle .. '"></button>')
@@ -395,7 +396,7 @@ function AddOption.iconlabel(_, option, _, labelId)
 end
 
 function AddOption.text(_, option)
-	Add(LabelRml(option.name, "yellow"), '<div class="text">', ToRml(option.value or ""), '</div>')
+	Add(LabelRml(option.name, "yellow"), '<div class="text">', ToRml(option.value or "", true), '</div>')
 end
 
 function AddOption.bool(path, option)
@@ -460,13 +461,14 @@ function AddOption.list(_, option)
 		local item = option.items[i]
 		item.value = item.key
 		local id = NewId()
-		Add('<button class="zk-button list-item" id="', id, '">', ToRml(item.name), '</button>')
+		Add('<button class="zk-button zk-low list-item" id="', id, '">', ToRml(item.name), '</button>')
 		OnClick(id, function() option.OnChange(item) end, item.desc)
 	end
 end
 
 function AddOption.iconButtonRow(_, option)
 	local rowId = NewId()
+	local ownPage = page
 	Add('<div class="icon-row"><div class="number-name" id="', rowId, '">', ToRml(option.name), '</div>')
 	SetTooltip(rowId, option.desc)
 
@@ -487,7 +489,9 @@ function AddOption.iconButtonRow(_, option)
 		x = x + width + 2
 		OnClick(id, function()
 			option.OnChange(item)
-			PaintSelection()
+			if ownPage == page then
+				PaintSelection()
+			end
 		end, item.desc or item.name)
 	end
 	Add('</div>')
@@ -561,7 +565,7 @@ local function AddRows(path, searchedElement, messages, labelScroll)
 		if searchedElement and location ~= lastLocation then
 			lastLocation = location
 			local id = NewId()
-			Add('<button class="zk-button zk-tint location" id="', id, '"><div class="zk-tint-bk"/>- Location: ', ToRml(location), '</button>')
+			Add('<button class="zk-button zk-low zk-tint location" id="', id, '"><div class="zk-tint-bk"/>- Location: ', ToRml(location), '</button>')
 			OnClick(id, function()
 				menu.ClearSearch()
 				menu.MakeSubWindow(location, false)
@@ -667,7 +671,7 @@ local function MakeFlagRows()
 	local rml = {}
 	for i = 1, #languages do
 		local language = languages[i]
-		rml[i] = ('<div class="language"><div class="flag" id="list-flag%d">%s</div><button class="zk-button" id="list-name%d">%s</button></div>'):format(
+		rml[i] = ('<div class="language"><div class="flag" id="list-flag%d">%s</div><button class="zk-button zk-low" id="list-name%d">%s</button></div>'):format(
 			i, ImageRml(GetFlagImage(language.lang), ""), i, ToRml(language.name))
 	end
 	flagWindow:SetRml("list", table.concat(rml))

@@ -8,13 +8,13 @@
 		.language { display: flex; height: 26dp; padding: 3dp 0; box-sizing: border-box; }
 		.flag { width: 50%; pointer-events: auto; cursor: pointer; }
 		.flag texture { display: block; width: 29dp; height: 20dp; margin: 0 auto; }
-		.language .zk-button { width: 50%; height: 20dp; line-height: 20dp; padding: 0; }
-		#close { position: absolute; left: 15dp; right: 15dp; bottom: 11dp; height: 21dp; line-height: 21dp; }
+		.language .zk-button { width: 50%; height: 20dp; line-height: 19dp; padding: 0; }
+		#close { position: absolute; left: 15dp; right: 15dp; bottom: 11dp; height: 21dp; line-height: 20dp; }
 	</style>
 </head>
 <body class="zk-window zk-main-window-small-tall">
 	<div id="caption">Choose Language</div>
 	<div id="list" class="zk-scrollpanel"></div>
-	<button class="zk-button" id="close">Close</button>
+	<button class="zk-button zk-low" id="close">Close</button>
 </body>
 </rml>

@@ -16,7 +16,7 @@
 		.step { position: absolute; top: 0; width: 4dp; height: 100%; margin-left: -2dp; }
 		.thumb { position: absolute; top: 0; width: 5dp; height: 100%; margin-left: -2.5dp; decorator: image(trackbar-thumb fill); }
 		.slider:hover .thumb { image-color: rgb(240, 128, 59); }
-		#background { position: absolute; left: 0; top: 0; right: 0; bottom: 0; box-sizing: border-box; }
+		#background { position: absolute; left: 0; top: 0; right: 0; bottom: 0; box-sizing: border-box; image-color: white; }
 		#content { position: absolute; right: 4dp; top: 0; bottom: 5dp; display: flex; align-items: center; }
 		.item { margin: 0 2dp; }
 		.clock { height: 20dp; line-height: 20dp; white-space: nowrap; }
