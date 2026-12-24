@@ -80,19 +80,43 @@ local function PieceToRml(piece, color, whiteSpace, isFirst)
 	return color and ('<span style="' .. color .. '">' .. piece .. "</span>") or piece
 end
 
+local NO_BREAK_SPACE = "\194\160"
+
+local function KeepSpaces(spaces)
+	return NO_BREAK_SPACE:rep(#spaces - 1) .. " "
+end
+
+local function PieceOfTextBox(piece, isFirst, isLast)
+	piece = piece:gsub("\n+", "\n")
+	if isFirst then
+		piece = piece:gsub("^\n", "")
+	end
+	if isLast then
+		piece = piece:gsub("\n$", "")
+	end
+	if piece:find("^ +$") then
+		return piece
+	end
+	piece = piece:gsub("  +", KeepSpaces):gsub("\n ", "\n" .. NO_BREAK_SPACE)
+	if isFirst then
+		piece = piece:gsub("^ ", NO_BREAK_SPACE)
+	end
+	return piece
+end
+
 -- Turns text with engine colour codes (\255rgb, \008) and line breaks into RML.
 -- With lineByLine a colour ends at the end of its line, as in Chili's TextBox. In a
--- Label it goes on. A TextBox also leaves out empty lines. whiteSpace is that of the
--- element, if it is known.
+-- Label it goes on. A TextBox also leaves out empty lines and shows every space.
+-- whiteSpace is that of the element, if it is known.
 function RmlWindow.ToRml(text, lineByLine, whiteSpace)
 	text = tostring(text)
-	if lineByLine then
-		text = text:gsub("\n+", "\n"):gsub("^\n", ""):gsub("\n$", "")
-	end
 	local out, color, pos = {}, nil, 1
 	while true do
 		local code = text:find((lineByLine and color) and "[\255\008\n]" or "[\255\008]", pos)
 		local piece = text:sub(pos, (code or 0) - 1)
+		if lineByLine then
+			piece = PieceOfTextBox(piece, pos == 1, not code)
+		end
 		if piece ~= "" then
 			out[#out + 1] = PieceToRml(piece, color, whiteSpace, #out == 0)
 		end
