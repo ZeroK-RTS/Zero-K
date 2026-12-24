@@ -107,6 +107,71 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+-- Images
+-- The engine gives RmlUi images whose colours are not multiplied by their alpha,
+-- which makes half transparent pixels glow. So <texture> elements get a corrected
+-- copy, shared by all widgets.
+
+local function DrawCorrected(file)
+	gl.Clear(GL.COLOR_BUFFER_BIT, 0, 0, 0, 0)
+	gl.Color(1, 1, 1, 1)
+	gl.BlendFuncSeparate(GL.SRC_ALPHA, GL.ZERO, GL.ONE, GL.ZERO)
+	gl.Texture(file)
+	gl.TexRect(-1, -1, 1, 1, 0, 0, 1, 1)
+	gl.Texture(false)
+	gl.BlendFunc(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
+end
+
+local function DrawPendingImages()
+	local images = WG.RmlImages
+	if not images or not next(images.pending) then
+		return
+	end
+	gl.Blending(true)
+	for file, texture in pairs(images.pending) do
+		gl.RenderToTexture(texture, DrawCorrected, file)
+		gl.GenerateMipmap(texture)
+	end
+	images.pending = {}
+end
+
+-- Returns the src of a <texture> element for an image file or "#unitDefID".
+function RmlWindow.GetImage(file)
+	WG.RmlImages = WG.RmlImages or {textures = {}, pending = {}}
+	local images = WG.RmlImages
+	local texture = images.textures[file]
+	if texture then
+		return texture
+	end
+	local info = gl.TextureInfo(file)
+	texture = info and info.xsize > 0 and gl.CreateTexture(info.xsize, info.ysize, {
+		min_filter = GL.LINEAR_MIPMAP_LINEAR,
+		mag_filter = GL.LINEAR,
+		wrap_s = GL.CLAMP_TO_EDGE,
+		wrap_t = GL.CLAMP_TO_EDGE,
+		fbo = true,
+	})
+	if not texture then
+		Spring.Log(LOG_SECTION, LOG.ERROR, "Could not load image " .. file)
+		return file
+	end
+	images.textures[file] = texture
+	images.pending[file] = texture
+	return texture
+end
+
+local function CorrectImages(element)
+	local textures = element:GetElementsByTagName("texture")
+	for i = 1, #textures do
+		local file = textures[i]:GetAttribute("src")
+		if file and file ~= "" and file:sub(1, 1) ~= "!" then
+			textures[i]:SetAttribute("src", RmlWindow.GetImage(file))
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
 -- Tooltip and hover state shared with Chili
 
 -- The engine does not tell Chili that the mouse is over an RmlUi document, and
@@ -554,6 +619,13 @@ function RmlWindow:SetAttribute(id, attribute, value)
 	end
 end
 
+-- file is an image file or "#unitDefID"; nil shows nothing.
+function RmlWindow:SetImage(id, file)
+	if self:_Changed(id, "#image", file or "") then
+		self:GetElement(id):SetAttribute("src", file and RmlWindow.GetImage(file) or "")
+	end
+end
+
 function RmlWindow:SetTooltip(id, tooltip)
 	self.tooltips[id] = tooltip
 end
@@ -564,6 +636,33 @@ function RmlWindow:SetRml(id, rml)
 	self.elements = {}
 	self.written = {}
 	element.inner_rml = rml
+	CorrectImages(element)
+end
+
+-- For lists: adds an element with this content to another one. Ids inside it should
+-- start with "<id>-", so that RemoveElement can forget them.
+function RmlWindow:AddElement(parentId, id, class, rml)
+	local element = self.document:CreateElement("div")
+	element = self:GetElement(parentId):AppendChild(element)
+	element.id = id
+	element.class_name = class
+	element.inner_rml = rml or ""
+	CorrectImages(element)
+	self.elements[id] = element
+	return element
+end
+
+function RmlWindow:RemoveElement(id)
+	local element = self:GetElement(id)
+	local prefix = id .. "-"
+	for _, list in ipairs({self.elements, self.written, self.tooltips, self.clicks}) do
+		for key in pairs(list) do
+			if key == id or key:sub(1, #prefix) == prefix then
+				list[key] = nil
+			end
+		end
+	end
+	element.parent_node:RemoveChild(element)
 end
 
 -- Writes a value of the data model if it changed.
@@ -804,6 +903,7 @@ function RmlWindow.New(widget, params)
 		return
 	end
 
+	CorrectImages(self.document)
 	self.document.style["box-sizing"] = "border-box"
 	self.tweakOverlay = self:_AddDecoration("zk-window-tweak")
 	self.resizeHandle = self:_AddDecoration("zk-window-resize")
@@ -830,6 +930,7 @@ function RmlWindow.New(widget, params)
 	end
 
 	Hook(widget, "Update", function(dt) self:_Update(dt) end)
+	Hook(widget, "DrawGenesis", DrawPendingImages)
 	Hook(widget, "ViewResize", function() self:_ScreenChanged() end)
 	Hook(widget, "Shutdown", function() self:Dispose() end)
 	return self
