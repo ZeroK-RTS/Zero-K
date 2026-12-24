@@ -1,72 +1,34 @@
 <rml>
 <head>
+	<title>AI start positions</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#ai-start-window {
-			left: 50dp;
-			top: 150dp;
-			width: 250dp;
-			height: 250dp;
-		}
-
-		#ai-start-title {
-			width: 100%;
-			height: 35dp;
-			line-height: 35dp;
-			text-align: center;
-			font-size: 17dp;
-			color: rgba(204, 204, 204, 230);
-		}
-
-		#ai-start-list {
-			position: absolute;
-			left: 8dp;
-			right: 8dp;
-			top: 36dp;
-			bottom: 8dp;
-			overflow-y: auto;
-		}
-
-		.ai-start-item {
-			width: 100%;
-			height: 48dp;
-			margin-bottom: 3dp;
-		}
-
-		.ai-start-button {
-			width: 100%;
-			height: 100%;
-			padding: 0dp;
-		}
-
-		.ai-start-text {
+		#title {
 			position: absolute;
 			left: 10dp;
+			top: 6dp;
 			right: 10dp;
-			top: 12dp;
-			bottom: 10dp;
-			font-size: 14dp;
+			line-height: 38dp;
+			font-size: 20dp;
+			text-align: center;
+			color: rgba(204, 204, 204, 230);
 		}
-
-		.ai-start-sub {
-			font-size: 12dp;
+		#teams { position: absolute; left: 18dp; top: 42dp; right: 18dp; bottom: 14dp; overflow-x: hidden; }
+		#teams .zk-button {
+			display: block;
+			height: 48dp;
+			margin-bottom: 3dp;
+			padding: 10dp 10dp 0dp 10dp;
+			font-size: 14dp;
+			line-height: 14dp;
+			text-align: left;
+			white-space: normal;
+			overflow: hidden;
 		}
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="ai-start-window" class="zk-window" data-model="zk_ai_start">
-		<div id="ai-start-title">Set AI Start Positions</div>
-		<div id="ai-start-list">
-			<div class="ai-start-item" data-for="t, i: teams">
-				<button class="zk-button ai-start-button" data-event-click="select(t.teamID)">
-					<div class="ai-start-text" data-style-color="t.color">
-						{{t.name}}
-						<div class="ai-start-sub">AI: {{t.teamID}}, Ally: {{t.allyTeamID}}</div>
-					</div>
-				</button>
-			</div>
-		</div>
-	</div>
+<body class="zk-window zk-main-window-small-tall">
+	<div id="title" class="zk-outline">Set AI Start Positions</div>
+	<div id="teams" class="zk-scrollpanel"></div>
 </body>
 </rml>

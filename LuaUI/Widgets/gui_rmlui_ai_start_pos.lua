@@ -1,22 +1,23 @@
 function widget:GetInfo()
 	return {
 		name      = "RmlUi AI Set Start",
-		desc      = "UI for setting AI start position. (RmlUi port of Chili AI Set Start)",
+		desc      = "UI for setting AI start position (RmlUi version of Chili AI Set Start).",
 		author    = "GoogleFrog",
 		date      = "1 July 2017",
 		license   = "GNU GPL, v2 or later",
 		layer     = 0,
 		handler   = true,
 		enabled   = false,
+		replaces  = "Chili AI Set Start",
 	}
 end
 
 VFS.Include("LuaRules/Configs/customcmds.h.lua")
 
--------------------------------------------------------------------------------------
--------------------------------------------------------------------------------------
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
-local BUTTON_HEIGHT = 48
+-------------------------------------------------------------------------------------
+-------------------------------------------------------------------------------------
 
 local setAiPosCommand = {
 	id      = CMD_SET_AI_START,
@@ -33,10 +34,8 @@ local setAiPosCommand = {
 -------------------------------------------------------------------------------------
 -- Variables
 
-local MODEL_NAME = "zk_ai_start"
-
-local rmlContext, document, dm
 local activePlacementTeamID
+local aiPositionWindow
 
 -------------------------------------------------------------------------------------
 -------------------------------------------------------------------------------------
@@ -45,6 +44,52 @@ local function SelectAiPlacement(teamID)
 	activePlacementTeamID = teamID
 	local index = Spring.GetCmdDescIndex(CMD_SET_AI_START)
 	Spring.SetActiveCommand(index, 1)
+end
+
+local function AddAiButton(window, teamData)
+	local tooltip = "Set start position for AI " .. teamData.teamID ..
+		".\nName: " .. teamData.name ..
+		"\nOwner: " .. teamData.playerName ..
+		"\nAlly: " .. teamData.allyTeamID
+	
+	local id = "team" .. teamData.teamID
+	local r, g, b = Spring.GetTeamColor(teamData.teamID)
+	
+	window:AddElement("teams", id, "zk-button zk-outline")
+	window:SetText(id, teamData.name .. "\nAI: " .. teamData.teamID .. ", Ally: " .. teamData.allyTeamID)
+	window:SetStyle(id, "color", RmlWindow.ToColor({r, g, b}))
+	window:SetTooltip(id, tooltip)
+	window:OnClick(id, function()
+		SelectAiPlacement(teamData.teamID)
+	end)
+end
+
+local function InitializeControls(aiTeams)
+	local window = RmlWindow.New(widget, {
+		name = "AiStartPosWindow",
+		document = "LuaUI/Widgets/rmlui/ai_start_pos.rml",
+		x = 50,
+		y = 150,
+		width = 250,
+		height = 250,
+		minWidth = 250,
+		minHeight = 150,
+		dockable = true,
+		dockableSavePositionOnly = true,
+		draggable = true,
+		resizable = true,
+		tweakDraggable = true,
+		tweakResizable = true,
+	})
+	if not window then
+		return
+	end
+	
+	for i = 1, #aiTeams do
+		AddAiButton(window, aiTeams[i])
+	end
+	window:Show()
+	return window
 end
 
 -------------------------------------------------------------------------------------
@@ -68,19 +113,7 @@ end
 -------------------------------------------------------------------------------------
 -- Initialization and removal
 
-function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
-end
-
 function widget:GameFrame()
-	self:Shutdown()
 	widgetHandler:RemoveWidget(widget)
 end
 
@@ -90,11 +123,11 @@ local function SpawnDisabled()
 end
 
 function widget:Initialize()
-	if not RmlUi or SpawnDisabled() or (Spring.GetGameFrame() > 0) then
+	if SpawnDisabled() or (Spring.GetGameFrame() > 0) then
 		widgetHandler:RemoveWidget(widget)
 		return
 	end
-
+	
 	local aiTeams = {}
 	local teamList = Spring.GetTeamList()
 	for i = 1, #teamList do
@@ -103,39 +136,19 @@ function widget:Initialize()
 		if isAI then
 			local skirmishAIID, name, hostingPlayerID, shortName, version, options = Spring.GetAIInfo(teamID)
 			local playerName = Spring.GetPlayerInfo(hostingPlayerID, false)
-			local r, g, b = Spring.GetTeamColor(teamID)
 			aiTeams[#aiTeams + 1] = {
 				teamID = teamID,
 				allyTeamID = allyTeamID,
 				name = name or "unknown",
 				playerName = playerName or "unknown",
-				color = string.format("rgba(%i, %i, %i, 255)", math.floor(r*255), math.floor(g*255), math.floor(b*255)),
 			}
 		end
 	end
-
-	if #aiTeams == 0 then
-		widgetHandler:RemoveWidget(widget)
-		return
+	
+	if #aiTeams > 0 then
+		aiPositionWindow = InitializeControls(aiTeams)
 	end
-
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, {
-		teams = aiTeams,
-		select = function(ev, teamID)
-			SelectAiPlacement(teamID)
-		end,
-	})
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
+	if not aiPositionWindow then
 		widgetHandler:RemoveWidget(widget)
-		return
 	end
-	document = rmlContext:LoadDocument("LuaUI/Widgets/rmlui/ai_start_pos.rml", widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(widget)
-		return
-	end
-	document:Show()
 end

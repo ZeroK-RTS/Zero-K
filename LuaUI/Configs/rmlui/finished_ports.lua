@@ -4,6 +4,7 @@ local ports = {
 	["Chili Core Selector"] = "RmlUi Core Selector",
 	["Chili Commander Upgrade"] = "RmlUi Commander Upgrade",
 	["Startup Info and Selector"] = "RmlUi Startup Info and Selector",
+	["Chili AI Set Start"] = "RmlUi AI Set Start",
 	["Chili Vote Display"] = "RmlUi Vote Display",
 }
 
