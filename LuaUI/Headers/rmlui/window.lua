@@ -287,7 +287,7 @@ local function IsUnitTooltip(text)
 end
 
 function RmlWindow:_FindTooltip()
-	local element = self.context.hover_element
+	local element = self.passedElement or self.context.hover_element
 	while element do
 		local tooltip = self.tooltips[element.id] or element:GetAttribute("tooltip")
 		if tooltip then
@@ -298,17 +298,35 @@ function RmlWindow:_FindTooltip()
 	return self.tooltip or self.tooltips[self.document.id]
 end
 
--- Over a part of the window that lets clicks through, and not over another document.
 function RmlWindow:_IsMouseInside()
-	local element = self.context.hover_element
-	if element and element.owner_document then
-		return false
-	end
 	local scale = GetScale()
 	local _, vsy = Spring.Orig.GetViewSizes()
 	local mx, my, _, _, _, outside = spGetMouseState()
 	local x, y = mx/scale, (vsy - my)/scale
 	return not outside and x >= self.x and x < self.x + self.width and y >= self.y and y < self.y + self.height
+end
+
+-- Whether the mouse is over a part that lets clicks through, and not over another document.
+function RmlWindow:_FindPassedElement()
+	self.passedElement = nil
+	local element = self.context.hover_element
+	if (element and element.owner_document) or not self:_IsMouseInside() then
+		return false
+	end
+	local mx, my = spGetMouseState()
+	local _, vsy = Spring.Orig.GetViewSizes()
+	local point
+	for id in pairs(self.tooltips) do
+		element = self:GetElement(id)
+		if element and element:IsClassSet("zk-pass-clicks") and element.visible then
+			point = point or RmlUi.Vector2f.new(mx, vsy - my)
+			if element:IsPointWithinElement(point) then
+				self.passedElement = element
+				return true
+			end
+		end
+	end
+	return self.passClicks
 end
 
 function RmlWindow:_IsOwnElement(element)
@@ -317,10 +335,12 @@ function RmlWindow:_IsOwnElement(element)
 end
 
 function RmlWindow:_UpdateHover(dt)
-	if self.passClicks and self:_IsMouseInside() then
+	local wasPassed = self.hoverPassed
+	self.hoverPassed = self:_FindPassedElement()
+	if self.hoverPassed then
 		self.checkHover = false
 		self.hovered = true
-	elseif self.checkHover or self.passClicks then
+	elseif self.checkHover or wasPassed then
 		self.checkHover = false
 		if not self:_IsOwnElement(self.context.hover_element) then
 			self:_EndHover()
@@ -500,8 +520,14 @@ end
 -- With passClicks the window only takes the mouse while space is held.
 function RmlWindow:_UpdateMouseCatch()
 	local catch = self.tweak and (self.canDrag or self.canResize)
+	local _, _, meta = spGetModKeyState()
+	if meta ~= self.meta then
+		self.meta = meta
+		if #self.document:GetElementsByClassName("zk-pass-clicks") > 0 then
+			self.document:SetClass("zk-space", meta)
+		end
+	end
 	if self.passClicks then
-		local _, _, meta = spGetModKeyState()
 		catch = catch or meta
 	else
 		catch = catch or self.canDrag or self.noClickThrough
