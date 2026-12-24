@@ -29,7 +29,7 @@
 			.dpl-cpu { width: 40dp; text-align: right; }
 		</style>
 	</head>
-	<body>
+	<body class="zk-screen">
 		<div id="dpl" data-model="zk_deluxe_playerlist">
 			<div class="dpl-row" data-for="e: entries">
 				<div class="dpl-status">{{e.status}}</div>

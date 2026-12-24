@@ -249,6 +249,10 @@ def check_widget(lua, files):
 	for i in range(len(t)):
 		if 'rmlui' in path and lua.seq(i, 'alwaysStart', '=', 'true'):
 			bad(i, 'load', 'alwaysStart overrides enabled = false, so the port runs next to the original')
+	declared = any(lua.name(i, 'options') and lua.op(i + 1, '=') for i in range(len(t)))
+	for i in range(1, len(t)):
+		if not declared and lua.seq(i, 'options', '.') and t[i - 1] not in ('.', ':'):
+			bad(i, 'options', 'the widget has no options table')
 	handler = any(lua.seq(i, 'handler', '=', 'true') for i in range(len(t)))
 	elements, model_tables = set(), set()
 	for i in range(1, len(t) - 2):
@@ -507,8 +511,8 @@ class Document:
 				self.bad('rcss', f'RCSS has no property "{modifier}"')
 			elif modifier in LENGTHS and simple == 'num':
 				self.bad('rcss', f'{name}="{value}": a length needs a unit')
-		if view == 'attr' and modifier == 'src' and tag == 'img' and not value.lstrip().startswith("'/"):
-			self.bad('path', f'<img> looks for "{value}" next to the document; use <texture>, which starts at the root of the game')
+		if view == 'attr' and modifier == 'src' and tag == 'img' and not re.search(r"(^|\?)\s*'/", value):
+			self.bad('path', f'<img> looks for "{value}" next to the document; write \'/\' + in front')
 
 	def event(self, value):
 		model = self.scope()
@@ -570,7 +574,7 @@ def main():
 		with open(os.path.join(root, path), encoding='utf-8', errors='replace') as f:
 			return f.read()
 
-	models, checked = {}, []
+	models, checked, unsized = {}, [], set()
 	for path in sorted(widgets):
 		src = read(path)
 		if 'rmlui' not in path and 'OpenDataModel' not in src and 'RmlWindow.New' not in src:
@@ -578,6 +582,8 @@ def main():
 		lua = Lua(path, src)
 		check_widget(lua, files)
 		checked.append(lua)
+		if 'rmlui' in path and 'LoadDocument' in src and not re.search(r'\bdocument\.style\.width\b', src):
+			unsized.update(re.findall(r'[\w/]+\.rml\b', src))
 		for model, line in lua.models.items():
 			if model in models:
 				report(path, line, 'model', f'data model "{model}" is also opened by {models[model].path}')
@@ -589,6 +595,10 @@ def main():
 		styles[path] = {'selectors': check_styles(path, css, 1, path, files), 'font': bool(re.search(r'\bfont-family\s*:', css))}
 	bound = collections.defaultdict(set)
 	for path in sorted(documents):
+		if path in unsized and re.search(r'<body(?![^>]*\bclass=)', read(path)):
+			report(path, 1, 'body', 'the body has no size, so right, bottom and % place panels off the screen: use class zk-screen')
+		if path in unsized and '<texture' in read(path):
+			report(path, 1, 'path', 'the engine draws nothing when a <texture> gets its src and its size at the same time; use <img src="/...">')
 		for model, keys in Document(path, read(path), files, models, styles).bound.items():
 			bound[model] |= keys
 	for lua in checked:

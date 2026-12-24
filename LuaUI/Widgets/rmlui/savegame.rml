@@ -132,7 +132,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="savegame-window" class="zk-window" data-model="zk_savegame" data-class-visible="visible">
 		<div id="savegame-title">{{title}}</div>
 		<div id="savegame-list">

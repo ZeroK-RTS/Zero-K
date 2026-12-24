@@ -71,7 +71,7 @@
 			margin-bottom: 2dp;
 		}
 
-		.award-panel texture {
+		.award-panel img {
 			width: 30dp;
 			height: 40dp;
 			margin-right: 5dp;
@@ -158,7 +158,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="endgame-window" data-model="zk_endgame_window">
 		<div id="endgame-caption" data-style-color="caption_color">{{caption_text}}</div>
 		<div id="endgame-tabs">
@@ -171,7 +171,7 @@
 				<div class="endgame-team" data-for="t, i: awards">
 					<div class="endgame-team-name" data-style-color="t.team_color">{{t.team_name}}</div>
 					<div class="award-panel" data-for="a, j: t.awards">
-						<texture class="award-trophy" data-attr-src="a.trophy" data-attr-tooltip="a.desc" />
+						<img class="award-trophy" data-attr-src="a.trophy != '' ? '/' + a.trophy : ''" data-attr-tooltip="a.desc" />
 						<div class="award-texts">
 							<div class="award-name">{{a.name}}</div>
 							<div class="award-record">{{a.record}}</div>

@@ -27,7 +27,7 @@
 			}
 		</style>
 	</head>
-	<body>
+	<body class="zk-screen">
 		<div id="share-panel" data-model="zk_rmlui_share">
 			<div class="share-row" data-for="e: entries">
 				<div class="share-name">{{e.name}}</div>

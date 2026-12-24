@@ -70,7 +70,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="attrition-window" class="zk-window" data-model="zk_attrition_counter">
 		<div id="attrition-name-self" class="attrition-name" data-style-color="self_name_color" data-attr-tooltip="self_tip">{{self_name}}</div>
 		<div id="attrition-name-other" class="attrition-name" data-style-color="other_name_color" data-attr-tooltip="other_tip">{{other_name}}</div>

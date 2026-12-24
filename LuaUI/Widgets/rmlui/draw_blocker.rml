@@ -41,7 +41,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="draw-blocker" class="zk-window" data-model="zk_draw_blocker">
 		<div class="db-header">Map draw activity (point / line / erase per second)</div>
 		<div class="db-row" data-for="r: rows" data-class-blocked="r.blocked">

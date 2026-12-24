@@ -61,7 +61,7 @@
 		.roi-baseinc{ left: 300dp; color: rgba(26, 204, 26, 255); }
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="roi-window" class="zk-window" data-model="zk_roi_tracker">
 		<div id="roi-header">Player           Due: OD       Base     Income: OD     Base</div>
 		<div id="roi-rows">

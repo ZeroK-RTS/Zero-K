@@ -15,7 +15,7 @@
 			flex-direction: row;
 		}
 
-		#nubtron texture {
+		#nubtron img {
 			width: 80dp;
 			height: 80dp;
 		}
@@ -43,9 +43,9 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="nubtron" data-model="zk_nubtron">
-		<texture data-attr-src="portrait"/>
+		<img data-attr-src="portrait != '' ? '/' + portrait : ''"/>
 		<div class="nubtron-body">
 			<div class="nubtron-title">{{title_text}}</div>
 			<div class="nubtron-blurb">{{blurb_text}}</div>

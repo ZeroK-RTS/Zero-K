@@ -82,7 +82,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="replay-controls" class="zk-window" data-model="zk_replay_controls">
 		<div class="rc-progress-track">
 			<div class="rc-progress-target" data-style-width="target_fill" />

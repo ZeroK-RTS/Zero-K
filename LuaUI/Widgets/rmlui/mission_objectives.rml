@@ -76,7 +76,7 @@
 			background-color: rgba(60, 60, 60, 217);
 		}
 
-		.obj-row texture {
+		.obj-row img {
 			width: 30dp;
 			height: 30dp;
 			margin: 0dp 4dp;
@@ -87,7 +87,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="obj-root" data-model="zk_mission_objectives">
 		<div id="obj-toggle" data-class-unread="unread" data-event-click="toggle_open()" tooltip="Show objectives">
 			<img src="/LuaUI/Images/Crystal_Clear_action_flag.png" />
@@ -98,7 +98,7 @@
 			</div>
 			<div id="obj-list">
 				<div class="obj-row" data-for="o, i: objectives" data-event-click="click_objective(i + 1)" data-attr-tooltip="o.desc">
-					<texture data-attr-src="o.status_img" />
+					<img data-attr-src="o.status_img != '' ? '/' + o.status_img : ''" />
 					<div class="obj-title" data-style-color="o.color">{{o.title}}</div>
 				</div>
 			</div>

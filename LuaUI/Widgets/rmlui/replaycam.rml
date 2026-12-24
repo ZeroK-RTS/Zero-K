@@ -39,7 +39,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="replaycam-window" class="zk-window" data-model="zk_replaycam">
 		<div id="replaycam-title" data-event-dragstart="begin_drag()" data-event-drag="mouse_move()" data-event-dragend="end_drag()">Action Tracking</div>
 		<div id="replaycam-body">

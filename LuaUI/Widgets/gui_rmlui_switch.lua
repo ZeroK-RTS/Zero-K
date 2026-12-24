@@ -19,7 +19,10 @@ end
 
 local finishedPorts = VFS.Include("LuaUI/Configs/rmlui/finished_ports.lua")
 
+local CHECK_PERIOD = 1
+
 local wantSwitch = true
+local checkTime = 0
 
 options_path = "Settings/Interface/RmlUi"
 options_order = {"useRmlUi"}
@@ -44,20 +47,57 @@ local function IsActive(name)
 	return known and known.active
 end
 
+-- Turned on, but it could not start or was removed because of an error.
+local function HasFailed(name)
+	return widgetHandler.knownWidgets[name] and not IsActive(name) and (widgetHandler.orderList[name] or 0) > 0
+end
+
+local function TurnOff(name)
+	widgetHandler:DisableWidget(name)
+	widgetHandler.orderList[name] = 0
+	widgetHandler:SaveOrderList()
+end
+
+local function TurnOn(name)
+	local ok, err = pcall(widgetHandler.EnableWidget, widgetHandler, name)
+	if not ok then
+		Spring.Log(widget:GetInfo().name, LOG.ERROR, "Error while starting " .. name .. ": " .. tostring(err))
+	end
+	return IsActive(name)
+end
+
 -- A panel the player has turned off stays off.
 local function Replace(oldName, newName)
-	if not (IsActive(oldName) and widgetHandler.knownWidgets[newName]) then
+	if not (widgetHandler.knownWidgets[newName] and (IsActive(oldName) or HasFailed(oldName))) then
 		return
 	end
-	widgetHandler:DisableWidget(oldName)
-	widgetHandler:EnableWidget(newName)
-	if not IsActive(newName) then
+	TurnOff(oldName)
+	-- They share options and hotkeys, which went with the old one. If both were on, the new one adds them again.
+	TurnOff(newName)
+	if not TurnOn(newName) then
 		Spring.Log(widget:GetInfo().name, LOG.ERROR, "Could not start " .. newName .. ", keeping " .. oldName)
-		widgetHandler:EnableWidget(oldName)
+		TurnOff(newName)
+		TurnOn(oldName)
 	end
 end
 
-function widget:Update()
+local function RestoreFailedPorts()
+	for chiliName, rmlName in pairs(finishedPorts) do
+		if HasFailed(rmlName) then
+			Spring.Log(widget:GetInfo().name, LOG.ERROR, rmlName .. " stopped, going back to " .. chiliName)
+			TurnOff(rmlName)
+			TurnOff(chiliName)
+			TurnOn(chiliName)
+		end
+	end
+end
+
+function widget:Update(dt)
+	checkTime = checkTime + dt
+	if checkTime > CHECK_PERIOD then
+		checkTime = 0
+		RestoreFailedPorts()
+	end
 	if not wantSwitch then
 		return
 	end

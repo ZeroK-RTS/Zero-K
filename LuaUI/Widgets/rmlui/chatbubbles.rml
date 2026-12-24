@@ -54,10 +54,10 @@
 
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="bubbles" data-model="zk_chat_bubbles">
 		<div class="bubble" data-style-border-left-color="t.border" data-class-fading="t.fading" data-for="t, i: bubbles" data-event-click="clicked(t.id)">
-			<texture class="bubble-avatar" data-attr-src="t.avatar" />
+			<img class="bubble-avatar" data-attr-src="t.avatar != '' ? '/' + t.avatar : ''" />
 			<div class="bubble-text">
 				<span data-style-color="t.name_color">{{t.name}}: </span><span>{{t.text}}</span>
 			</div>

@@ -148,6 +148,9 @@ end
 
 
 function widget:IsAbove()
+	if WG.RmlUiHover then -- RmlUi windows are above Chili
+		return true
+	end
 	local x, y, lmb, mmb, rmb, outsideSpring = Spring.ScaledGetMouseState()
 	return (not outsideSpring) and (not screen0:IsEmpty()) and screen0:IsAbove(x,y)
 end
@@ -345,6 +348,9 @@ end
 
 
 function widget:IsAbove(x,y)
+	if WG.RmlUiHover then -- RmlUi windows are above Chili
+		return true
+	end
 	if WG.uiScale and WG.uiScale ~= 1 then
 		x, y = x/WG.uiScale, y/WG.uiScale
 	end

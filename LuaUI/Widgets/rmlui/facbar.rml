@@ -65,7 +65,7 @@
 			background-color: rgba(60, 60, 60, 230);
 		}
 
-		.build-btn texture {
+		.build-btn img {
 			width: 100%;
 			height: 80%;
 		}
@@ -95,14 +95,14 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="facbar-window" data-model="zk_facbar">
 		<div id="facbar-title">{{facbar_title}}</div>
 		<div class="fac-entry" data-for="f, i: facs">
-			<texture class="fac-icon" data-attr-src="f.icon" data-event-click="click_fac(i + 1)" data-attr-tooltip="f.fac_tooltip" />
+			<img class="fac-icon" data-attr-src="f.icon != '' ? '/' + f.icon : ''" data-event-click="click_fac(i + 1)" data-attr-tooltip="f.fac_tooltip" />
 			<div class="fac-row" data-class-hidden="f.show_bo">
 				<div class="build-btn" data-for="b, j: f.qbuttons" data-event-click="click_qbuild(i + 1, j + 1)" data-attr-tooltip="b.tooltip">
-					<texture data-attr-src="b.icon" />
+					<img data-attr-src="b.icon != '' ? '/' + b.icon : ''" />
 					<div class="build-count">{{b.count}}</div>
 					<div class="build-cost">{{b.cost}}</div>
 					<div class="build-prog" data-style-width="b.progress" />
@@ -110,7 +110,7 @@
 			</div>
 			<div class="fac-row" data-class-hidden="f.show_q">
 				<div class="build-btn" data-for="b, j: f.buttons" data-class-queued="b.queued" data-event-click="click_build(i + 1, j + 1)" data-attr-tooltip="b.tooltip">
-					<texture data-attr-src="b.icon" />
+					<img data-attr-src="b.icon != '' ? '/' + b.icon : ''" />
 					<div class="build-count">{{b.count}}</div>
 					<div class="build-cost">{{b.cost}}</div>
 					<div class="build-prog" data-style-width="b.progress" />

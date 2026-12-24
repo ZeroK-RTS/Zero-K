@@ -35,7 +35,7 @@
 			background-color: rgba(0, 255, 0, 102);
 		}
 
-		.cu-slot texture {
+		.cu-slot img {
 			width: 32dp;
 			height: 32dp;
 		}
@@ -61,7 +61,7 @@
 			background-color: rgba(128, 128, 128, 64);
 		}
 
-		.cu-repl texture {
+		.cu-repl img {
 			width: 44dp;
 			height: 44dp;
 		}
@@ -81,18 +81,18 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="comm-upgrade" class="zk-window" data-model="zk_comm_upgrade">
 		<div class="cu-title">Modules</div>
 		<div class="cu-slots">
 			<div class="cu-slot" data-for="s: slots" data-class-active="s.active" data-event-click="select_slot(s.index)">
-				<texture data-attr-src="s.image"/>
+				<img data-attr-src="s.image != '' ? '/' + s.image : ''"/>
 				<div class="cu-name">{{s.name}}</div>
 			</div>
 		</div>
 		<div class="cu-replacements">
 			<div class="cu-repl" data-for="m: replacements" data-event-click="pick_module(m.defID)">
-				<texture data-attr-src="m.image"/>
+				<img data-attr-src="m.image != '' ? '/' + m.image : ''"/>
 			</div>
 		</div>
 		<div class="cu-footer">

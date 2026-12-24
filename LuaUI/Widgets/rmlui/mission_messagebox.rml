@@ -22,7 +22,7 @@
 			flex-direction: row;
 		}
 
-		.mm-persistent texture {
+		.mm-persistent img {
 			width: 96dp;
 			height: 96dp;
 		}
@@ -59,7 +59,7 @@
 			flex-direction: row;
 		}
 
-		.mm-convo texture {
+		.mm-convo img {
 			width: 96dp;
 			height: 96dp;
 		}
@@ -71,10 +71,10 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="mission-msgs" data-model="zk_mission_msgs">
 		<div class="mm-persistent" data-visible="persistent_visible">
-			<texture data-attr-src="persistent_image"/>
+			<img data-attr-src="persistent_image != '' ? '/' + persistent_image : ''"/>
 			<div class="mm-persistent-text">{{persistent_text}}</div>
 			<div class="mm-nav">
 				<button class="zk-button" data-visible="has_prev" data-event-click="show_prev()">&lt;</button>
@@ -84,7 +84,7 @@
 			</div>
 		</div>
 		<div class="mm-convo" data-visible="convo_visible">
-			<texture data-attr-src="convo_image"/>
+			<img data-attr-src="convo_image != '' ? '/' + convo_image : ''"/>
 			<div class="mm-convo-text">{{convo_text}}</div>
 			<button class="zk-button" data-event-click="convo_continue()">OK</button>
 		</div>

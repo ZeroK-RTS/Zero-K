@@ -32,7 +32,7 @@
 			background-color: rgba(70, 70, 70, 217);
 		}
 
-		.ff-button img, .ff-button texture {
+		.ff-button img {
 			position: absolute;
 			left: 0dp;
 			top: 0dp;
@@ -77,10 +77,10 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="ff-window" class="zk-window" data-model="zk_field_factory" data-class-visible="visible" data-class-with-warning="has_warning" data-style-left="x" data-style-top="y">
 		<div class="ff-button" data-for="b, i: buttons" data-style-left="b.x" data-style-top="b.y" data-event-click="click_button(i + 1)" data-attr-tooltip="b.tooltip">
-			<texture data-if="b.img_visible" data-attr-src="b.img" />
+			<img data-if="b.img_visible" data-attr-src="b.img != '' ? '/' + b.img : ''" />
 			<img class="ff-cancel" data-if="b.is_cancel" src="/LuaUI/Images/commands/Bold/cancel.png" />
 			<div class="ff-cost">{{b.cost}}</div>
 		</div>

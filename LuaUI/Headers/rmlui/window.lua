@@ -17,6 +17,7 @@ local TOOLTIP_DOCUMENT = "LuaUI/Widgets/rmlui/tooltip.rml"
 local TOOLTIP_OFFSET = 20
 local NO_TOOLTIP = "NONE"
 local LOG_SECTION = "RmlWindow"
+local ID_ATTRIBUTE = "zk-window-id"
 
 -- RmlUi button number to the number Chili and the engine call-ins use.
 local MOUSE_BUTTON = {[0] = 1, [1] = 3, [2] = 2}
@@ -25,7 +26,8 @@ local TEXT_INPUT = {input = true, textarea = true}
 local spGetModKeyState = Spring.GetModKeyState
 local spGetMouseState  = Spring.GetMouseState
 local spIsGUIHidden    = Spring.IsGUIHidden
-local floor, max, min  = math.floor, math.max, math.min
+local abs, floor       = math.abs, math.floor
+local max, min         = math.max, math.min
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -171,6 +173,20 @@ local function CorrectImages(element)
 	end
 end
 
+-- RmlUi tells an element about its new size before it updates the size that images
+-- are drawn with, so they keep the previous one. Setting this property draws them
+-- again. The layout runs after Update, so it takes until the next one.
+function RmlWindow:_RefreshImages()
+	if not self.staleImages then
+		return
+	end
+	self.staleImages = self.staleImages > 1 and self.staleImages - 1 or nil
+	local textures = self.document:GetElementsByTagName("texture")
+	for i = 1, #textures do
+		textures[i].style["border-top-left-radius"] = "0px"
+	end
+end
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Tooltip and hover state shared with Chili
@@ -179,7 +195,8 @@ end
 -- many widgets ask Chili's screen whether the mouse is over the interface.
 local hoverControl
 
-local function SetChiliHover(tooltip)
+local function SetChiliHover(window, tooltip)
+	WG.RmlUiHover = window
 	local Chili = WG.Chili
 	if not Chili then
 		return
@@ -200,7 +217,11 @@ local function SetChiliHover(tooltip)
 	screen0.currentTooltip = tooltip
 end
 
-local function ClearChiliHover()
+local function ClearChiliHover(window)
+	if WG.RmlUiHover ~= window then
+		return
+	end
+	WG.RmlUiHover = nil
 	local screen0 = WG.Chili and WG.Chili.Screen0
 	if screen0 and hoverControl and WG.Chili.UnlinkSafe(screen0._lastHoveredControl) == hoverControl then
 		screen0.hoveredControl = nil
@@ -209,17 +230,36 @@ local function ClearChiliHover()
 	end
 end
 
+-- When a document is hidden or closed, RmlUi focuses the one that was used last.
+-- If the game had the keyboard, it keeps it.
+local function KeepGameFocus(context, func, document)
+	local focus = context.focus_element
+	local gameHadFocus = not (focus and focus.owner_document)
+	func(document)
+	if gameHadFocus then
+		context.root_element:Focus()
+	end
+end
+
+local function HideDocument(document)
+	document:Hide()
+end
+
+local function CloseDocument(document)
+	document:Close()
+end
+
 function RmlWindow:_HideTooltip()
 	if self.tooltipShown then
 		self.tooltipShown = nil
-		self.tooltipDocument:Hide()
+		KeepGameFocus(self.context, HideDocument, self.tooltipDocument)
 	end
 end
 
 function RmlWindow:_ShowTooltip(text)
 	local document = self.tooltipDocument
 	if not document then
-		document = self.context:LoadDocument(TOOLTIP_DOCUMENT, self.widget)
+		document = self.context:LoadDocument(TOOLTIP_DOCUMENT, self.documentWidget)
 		if not document then
 			return
 		end
@@ -258,7 +298,7 @@ end
 
 function RmlWindow:_IsOwnElement(element)
 	local document = element and element.owner_document
-	return (document and document.url == self.document.url) or false
+	return (document and document:GetAttribute(ID_ATTRIBUTE) == self.documentID) or false
 end
 
 function RmlWindow:_UpdateHover(dt)
@@ -272,17 +312,20 @@ function RmlWindow:_UpdateHover(dt)
 		return
 	end
 	local tooltip = self:_FindTooltip()
-	if tooltip ~= self.hoverTooltip then
-		self.hoverTooltip = tooltip
+	local mx, my = spGetMouseState()
+	if mx ~= self.hoverX or my ~= self.hoverY then
+		self.hoverX, self.hoverY = mx, my
 		self.hoverTime = 0
+	else
+		self.hoverTime = self.hoverTime + dt
 	end
-	self.hoverTime = self.hoverTime + dt
 	local isUnit = tooltip and IsUnitTooltip(tooltip)
-	SetChiliHover(isUnit and tooltip or NO_TOOLTIP)
-	if not tooltip or isUnit then
-		self:_HideTooltip()
-	elseif self.hoverTime >= RmlWindow.GetTooltipDelay() then
+	SetChiliHover(self, isUnit and tooltip or NO_TOOLTIP)
+	local _, _, meta = spGetModKeyState()
+	if tooltip and not isUnit and (meta or self.hoverTime >= RmlWindow.GetTooltipDelay()) then
 		self:_ShowTooltip(tooltip)
+	else
+		self:_HideTooltip()
 	end
 end
 
@@ -294,9 +337,9 @@ end
 function RmlWindow:_EndHover()
 	if self.hovered then
 		self.hovered = false
-		self.hoverTooltip = nil
+		self.hoverX = nil
 		self:_HideTooltip()
-		ClearChiliHover()
+		ClearChiliHover(self)
 	end
 end
 
@@ -306,6 +349,7 @@ end
 -- x, y, width and height are plain fields, read by Chili Docking.
 
 function RmlWindow:_ApplyGeometry()
+	self.staleImages = 2
 	local scale = GetScale()
 	local style = self.document.style
 	local left = floor(self.x*scale + 0.5) .. "px"
@@ -362,6 +406,31 @@ local function GetDefaultGeometry(params)
 	return x, y, width, height
 end
 
+-- Without a given width or height the content decides; docking needs to know the result.
+function RmlWindow:_UpdateAutoSize()
+	if not (self.autoWidth or self.autoHeight) then
+		return
+	end
+	local document = self.document
+	local scale = GetScale()
+	local width = self.autoWidth and max(self.minWidth, document.offset_width/scale) or self.width
+	local height = self.autoHeight and max(self.minHeight, document.offset_height/scale) or self.height
+	if document.offset_width == 0 or (abs(width - self.width) < 1 and abs(height - self.height) < 1) then
+		return
+	end
+	local x, y
+	if not self.moved then
+		local params = self.params
+		if not params.x and params.right then
+			x = self.screenWidth - Resolve(params.right, self.screenWidth) - width
+		end
+		if not params.y and params.bottom then
+			y = self.screenHeight - Resolve(params.bottom, self.screenHeight) - height
+		end
+	end
+	self:SetPos(x, y, width, height)
+end
+
 function RmlWindow:_LoadSavedGeometry()
 	if not (self.dockable and WG.Docking_GetWindowSettings) then
 		return
@@ -370,6 +439,7 @@ function RmlWindow:_LoadSavedGeometry()
 	if not x then
 		return
 	end
+	self.moved = true
 	if (self.resizable or self.tweakResizable) and not self.dockableNoResize then
 		self:SetPos(x, y, width, height)
 	else
@@ -423,6 +493,7 @@ end
 function RmlWindow:_OnDrag(mx, my)
 	local scale = GetScale()
 	local start = self.dragStart
+	self.moved = true
 	if start.resize then
 		self:SetPos(start.x, start.y,
 			min(start.width + (mx - start.mx)/scale, self.screenWidth - start.x),
@@ -437,10 +508,14 @@ end
 -- Mouse and keyboard
 
 -- RmlUi replaces the environment of the function it is given, so the widget's
--- own functions are only ever called through this closure.
+-- own functions are only ever called through this closure. The engine never frees
+-- it, so it must not hold on to the window.
 function RmlWindow:_Listen(event, func, capture)
+	local ref = self.ref
 	self.document:AddEventListener(event, function(ev)
-		func(self, ev)
+		if ref.window then
+			func(ref.window, ev)
+		end
 	end, capture or false)
 end
 
@@ -604,6 +679,7 @@ function RmlWindow:_Changed(id, key, value)
 		return false
 	end
 	written[key] = value
+	self.staleImages = 2
 	return true
 end
 
@@ -636,7 +712,11 @@ end
 -- file is an image file or "#unitDefID"; nil shows nothing.
 function RmlWindow:SetImage(id, file)
 	if self:_Changed(id, "#image", file or "") then
-		self:GetElement(id):SetAttribute("src", file and RmlWindow.GetImage(file) or "")
+		local element = self:GetElement(id)
+		if file then
+			element:SetAttribute("src", RmlWindow.GetImage(file))
+		end
+		element.style.display = file and "block" or "none"
 	end
 end
 
@@ -644,11 +724,26 @@ function RmlWindow:SetTooltip(id, tooltip)
 	self.tooltips[id] = tooltip
 end
 
+-- Forgets the clicks and tooltips of elements whose id starts with "<id>-".
+function RmlWindow:_ForgetInside(id)
+	local prefix = id .. "-"
+	for _, list in ipairs({self.elements, self.written, self.tooltips, self.clicks}) do
+		for key in pairs(list) do
+			if key:sub(1, #prefix) == prefix then
+				list[key] = nil
+			end
+		end
+	end
+end
+
 -- Replaces everything inside an element. Elements inside it are looked up again.
+-- Ids inside it that have clicks or tooltips should start with "<id>-".
 function RmlWindow:SetRml(id, rml)
 	local element = self:GetElement(id)
+	self:_ForgetInside(id)
 	self.elements = {}
 	self.written = {}
+	self.staleImages = 2
 	element.inner_rml = rml
 	CorrectImages(element)
 end
@@ -663,19 +758,14 @@ function RmlWindow:AddElement(parentId, id, class, rml)
 	element.inner_rml = rml or ""
 	CorrectImages(element)
 	self.elements[id] = element
+	self.staleImages = 2
 	return element
 end
 
 function RmlWindow:RemoveElement(id)
 	local element = self:GetElement(id)
-	local prefix = id .. "-"
-	for _, list in ipairs({self.elements, self.written, self.tooltips, self.clicks}) do
-		for key in pairs(list) do
-			if key == id or key:sub(1, #prefix) == prefix then
-				list[key] = nil
-			end
-		end
-	end
+	self:_ForgetInside(id)
+	self.elements[id], self.written[id], self.tooltips[id], self.clicks[id] = nil, nil, nil, nil
 	element.parent_node:RemoveChild(element)
 end
 
@@ -683,6 +773,7 @@ end
 function RmlWindow:Set(key, value)
 	if self.model[key] ~= value then
 		self.dm[key] = value
+		self.staleImages = 2
 	end
 end
 
@@ -694,6 +785,7 @@ function RmlWindow:_UpdateTranslations()
 	end
 	if self.dm then
 		self.dm:__SetDirty("t")
+		self.staleImages = 2
 	end
 	if self.OnTranslate then
 		self.OnTranslate()
@@ -711,12 +803,13 @@ function RmlWindow:_UpdateVisibility()
 	end
 	self.shown = shown
 	if shown then
+		self.staleImages = 2
 		self.document:Show(RmlUi.RmlModalFlag.None, RmlUi.RmlFocusFlag.None)
 	else
 		self:ReleaseFocus()
 		self:_EndHover()
 		self.dragging = false
-		self.document:Hide()
+		KeepGameFocus(self.context, HideDocument, self.document)
 	end
 end
 
@@ -770,9 +863,6 @@ local function IsTweakMode(widget)
 end
 
 function RmlWindow:_Update(dt)
-	if not self.document then
-		return
-	end
 	local guiHidden = spIsGUIHidden()
 	if guiHidden ~= self.guiHidden then
 		self.guiHidden = guiHidden
@@ -782,19 +872,29 @@ function RmlWindow:_Update(dt)
 		return
 	end
 	self:_UpdateTweak(IsTweakMode(self.widget))
+	self:_UpdateAutoSize()
+	self:_RefreshImages()
 	if self.wantBlur or (self.wantUnfocus and not self.textFocus) then
 		self:ReleaseFocus()
 	end
 	self:_UpdateHover(dt)
 end
 
+-- Every widget includes its own copy of this file, so these are its windows.
+local openWindows = {}
+
 local function Hook(widget, name, func)
 	local original = widget[name]
 	widget[name] = function(w, ...)
 		-- The widget handler only guards functions which exist when the widget is loaded.
-		local ok, err = pcall(func, ...)
-		if not ok then
-			Spring.Log(LOG_SECTION, LOG.ERROR, "Error in " .. name .. " of " .. widget.whInfo.name .. ": " .. tostring(err))
+		for i = #openWindows, 1, -1 do
+			local window = openWindows[i]
+			if window then
+				local ok, err = pcall(func, window, ...)
+				if not ok then
+					Spring.Log(LOG_SECTION, LOG.ERROR, "Error in " .. name .. " of " .. widget.whInfo.name .. ": " .. tostring(err))
+				end
+			end
 		end
 		if original then
 			return original(w, ...)
@@ -810,22 +910,43 @@ local function Hook(widget, name, func)
 	end
 end
 
+local hooked = false
+
+local function HookWidget(widget)
+	if hooked then
+		return
+	end
+	hooked = true
+	Hook(widget, "Update", RmlWindow._Update)
+	Hook(widget, "DrawGenesis", DrawPendingImages)
+	Hook(widget, "ViewResize", RmlWindow._ScreenChanged)
+	Hook(widget, "Shutdown", RmlWindow.Dispose)
+end
+
 -- Removes the document and the data model. Called when the widget shuts down.
 function RmlWindow:Dispose()
 	if not self.document then
 		return
 	end
+	for i = 1, #openWindows do
+		if openWindows[i] == self then
+			table.remove(openWindows, i)
+			break
+		end
+	end
 	self:Hide()
 	self:_HideTooltip()
 	if self.tooltipDocument then
-		self.tooltipDocument:Close()
+		KeepGameFocus(self.context, CloseDocument, self.tooltipDocument)
 		self.tooltipDocument = nil
 	end
 	if self.translations then
 		WG.ShutdownTranslation(self.translationName)
 	end
-	self.document:Close()
+	KeepGameFocus(self.context, CloseDocument, self.document)
 	self.document = nil
+	self.ref.window = nil
+	setmetatable(self.documentWidget, nil)
 	self.elements = {}
 	if self.dm then
 		self.context:RemoveDataModel(self.modelName)
@@ -843,7 +964,8 @@ end
 --   dockable, dockableSavePositionOnly, dockableNoResize, fixedRatio, minimizable   as in Chili
 --   optionsPath      opened by clicking the window while space is held
 --   translations, translationDatabase    keys to put into the model as t.<key>
---   OnResize(width, height), OnTranslate()
+--   OnResize(width, height)
+--   OnTranslate()    the language changed; not called for the first language
 -- The window starts hidden. Returns nil and logs an error if RmlUi can't show it.
 function RmlWindow.New(widget, params)
 	local context = RmlUi and RmlUi.GetContext(CONTEXT_NAME)
@@ -878,16 +1000,22 @@ function RmlWindow.New(widget, params)
 		dockableNoResize = params.dockableNoResize,
 		fixedRatio = params.fixedRatio,
 		optionsPath = params.optionsPath,
-		OnTranslate = params.OnTranslate,
 		visible = false,
 		shown = false,
 		hoverTime = 0,
 		guiHidden = spIsGUIHidden(),
+		drawnAboveChili = true, -- for Chili Docking
+		-- What the engine keeps after the window is closed only reaches the widget through these.
+		ref = {},
+		documentWidget = setmetatable({}, {__index = widget, __newindex = widget}),
 		elements = {},
 		written = {},
 		tooltips = {},
 		clicks = {},
 	}, RmlWindow)
+	self.ref.window = self
+	WG.RmlWindowCount = (WG.RmlWindowCount or 0) + 1
+	self.documentID = tostring(WG.RmlWindowCount)
 	self.screenWidth, self.screenHeight = GetScreenSize()
 	if params.minimizable then
 		self.minimizable = true
@@ -909,7 +1037,7 @@ function RmlWindow.New(widget, params)
 	if self.modelName then
 		self.dm = context:OpenDataModel(self.modelName, self.model, widget)
 	end
-	self.document = context:LoadDocument(params.document, widget)
+	self.document = context:LoadDocument(params.document, self.documentWidget)
 	if not self.document or (self.modelName and not self.dm) then
 		Spring.Log(LOG_SECTION, LOG.ERROR, "Failed to open " .. params.document)
 		if self.dm then
@@ -918,6 +1046,7 @@ function RmlWindow.New(widget, params)
 		return
 	end
 
+	self.document:SetAttribute(ID_ATTRIBUTE, self.documentID)
 	CorrectImages(self.document)
 	self.document.style["box-sizing"] = "border-box"
 	self.tweakOverlay = self:_AddDecoration("zk-window-tweak")
@@ -944,10 +1073,10 @@ function RmlWindow.New(widget, params)
 		WG.InitializeTranslation(function() self:_UpdateTranslations() end, self.translationName)
 	end
 
-	Hook(widget, "Update", function(dt) self:_Update(dt) end)
-	Hook(widget, "DrawGenesis", DrawPendingImages)
-	Hook(widget, "ViewResize", function() self:_ScreenChanged() end)
-	Hook(widget, "Shutdown", function() self:Dispose() end)
+	self.OnTranslate = params.OnTranslate
+
+	openWindows[#openWindows + 1] = self
+	HookWidget(widget)
 	return self
 end
 
