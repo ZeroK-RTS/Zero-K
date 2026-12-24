@@ -1,0 +1,20 @@
+<rml>
+<head>
+	<title>Choose Language</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#caption { position: absolute; left: 0; right: 0; top: 8dp; line-height: 16dp; text-align: center; }
+		#list { position: absolute; left: 15dp; right: 15dp; top: 21dp; bottom: 35dp; }
+		.language { display: flex; height: 26dp; padding: 3dp 0; box-sizing: border-box; }
+		.flag { width: 50%; pointer-events: auto; cursor: pointer; }
+		.flag texture { display: block; width: 29dp; height: 20dp; margin: 0 auto; }
+		.language .zk-button { width: 50%; height: 20dp; line-height: 20dp; padding: 0; }
+		#close { position: absolute; left: 15dp; right: 15dp; bottom: 11dp; height: 21dp; line-height: 21dp; }
+	</style>
+</head>
+<body class="zk-window zk-main-window-small-tall">
+	<div id="caption">Choose Language</div>
+	<div id="list" class="zk-scrollpanel"></div>
+	<button class="zk-button" id="close">Close</button>
+</body>
+</rml>

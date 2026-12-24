@@ -1,0 +1,37 @@
+<rml>
+<head>
+	<title>Menu bar</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		.slider {
+			display: block;
+			position: relative;
+			width: 100%;
+			height: 20dp;
+			pointer-events: auto;
+			drag: block;
+			decorator: ninepatch(trackbar, trackbar-inner);
+		}
+		.track { position: absolute; left: 4dp; right: 5dp; top: 0; bottom: 0; }
+		.step { position: absolute; top: 0; width: 4dp; height: 100%; margin-left: -2dp; }
+		.thumb { position: absolute; top: 0; width: 5dp; height: 100%; margin-left: -2.5dp; decorator: image(trackbar-thumb fill); }
+		.slider:hover .thumb { image-color: rgb(240, 128, 59); }
+		#background { position: absolute; left: 0; top: 0; right: 0; bottom: 0; box-sizing: border-box; }
+		#content { position: absolute; right: 4dp; top: 0; bottom: 5dp; display: flex; align-items: center; }
+		.item { margin: 0 2dp; }
+		.clock { height: 20dp; line-height: 20dp; white-space: nowrap; }
+		.clock texture { width: 20dp; height: 20dp; margin-right: 2dp; vertical-align: middle; }
+		.one-row .clock texture { height: 26dp; }
+		.yellow { color: rgb(255, 255, 0); }
+		.volume-icon { display: block; width: 18dp; height: 18dp; margin: 2dp 0; pointer-events: auto; }
+		.item .slider { height: 15dp; margin: 5dp 0; }
+		.one-row .slider { height: 12dp; margin: 0; }
+		#flag { display: block; width: 16dp; height: 11dp; pointer-events: auto; cursor: pointer; }
+		.item .zk-button { width: 100%; padding: 0; }
+	</style>
+</head>
+<body>
+	<div id="background"></div>
+	<div id="content"></div>
+</body>
+</rml>
