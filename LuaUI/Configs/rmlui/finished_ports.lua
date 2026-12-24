@@ -6,6 +6,7 @@ local ports = {
 	["Chili Selections & CursorTip v2"] = "RmlUi Selections & CursorTip",
 	["Chili Pro Console"] = "RmlUi Pro Console",
 	["Chili Vote Display"] = "RmlUi Vote Display",
+	["Context Menu"] = "RmlUi Context Menu",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.

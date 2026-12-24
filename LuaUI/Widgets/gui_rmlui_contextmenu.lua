@@ -1,125 +1,1964 @@
---------------------------------------------------------------------------------
--- RmlUi Context Menu
---
--- RmlUi port of Chili Context Menu (gui_contextmenu.lua).
--- Simplified: meta+click on a unit shows a stats window with the core
--- fields (health, cost, mass, speed). Deferred: weapon tables, abilities
--- breakdown, commander modules, price window, ground tooltips.
---------------------------------------------------------------------------------
-
 function widget:GetInfo()
-	return {
-		name      = "RmlUi Context Menu",
-		desc      = "RmlUi port of Chili Context Menu",
-		author    = "CarRepairer, GoogleFrog",
-		date      = "2012, 2026",
-		license   = "GNU GPL, v2 or later",
-		layer     = 1500,
-		enabled   = false,
-	}
+  return {
+    name      = "RmlUi Context Menu",
+    desc      = "Press [Space] while clicking for a context menu (RmlUi version of Context Menu).",
+    author    = "CarRepairer",
+    date      = "2009-06-02",
+    license   = "GNU GPL, v2 or later",
+    layer     = 0,
+    enabled   = false,
+    replaces  = "Context Menu",
+  }
 end
 
-local MODEL_NAME = "zk_contextmenu"
-local DOC_PATH = "LuaUI/Widgets/rmlui/contextmenu.rml"
+--[[
+Todo:
+- Puppy kamikaziness (is through weapon/gadget, not self-D)
+- Deployability (Crab, Djinn, Slasher) - needs sensible way to convey these, each one does different thing when static
+- Weapon impulse (no idea how the values relate to applied force, will need research)
+- Drone production (would need some work to do properly because of entanglement)
+- Clogging (Dirtbag)
+- Water tank (Archer)
 
-local rmlContext, document, dm
-local scrW, scrH = 0, 0
+Customparams to add to units:
+stats_show_death_explosion
 
-local model = {
-	visible = false,
-	x = 0,
-	y = 0,
-	name = '',
-	health = 0,
-	cost = 0,
-	mass = 0,
-	speed = 0,
-}
+Customparams to add to weapons:
+stats_hide_aoe
+stats_hide_range
+stats_hide_damage
+stats_hide_reload
+stats_hide_dps
+stats_hide_projectile_speed
 
-local function ShowStats(ud, x, y)
-	if not dm then
+]]
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+include("keysym.lua")
+VFS.Include("LuaRules/Utilities/numberfunctions.lua")
+VFS.Include("LuaRules/Utilities/versionCompare.lua")
+
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
+
+local spGetCurrentTooltip    = Spring.GetCurrentTooltip
+local spTraceScreenRay       = Spring.TraceScreenRay
+local spGetModKeyState       = Spring.GetModKeyState
+
+local strFormat              = string.format
+
+local VFSMODE      = VFS.RAW_FIRST
+local confdata = VFS.Include(LUAUI_DIRNAME .. "Configs/epicmenu_conf.lua", nil, VFSMODE)
+local color = confdata.color
+
+local emptyTable = {}
+
+local moduleDefs, chassisDefs, upgradeUtilities = VFS.Include("LuaRules/Configs/dynamic_comm_defs.lua")
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+local screen0
+local color2incolor
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+local WINDOW_WIDTH  = 450
+
+local scrH = 0
+
+local newWindows = {}
+
+local colorCyan = {0.2, 0.7, 1, 1}
+local colorFire = {1, 0.3, 0, 1}
+local colorPurple = {0.9, 0.2, 1, 1}
+local colorDisarm = {0.5, 0.5, 0.5, 1}
+local colorCapture = {0.6, 1, 0.6, 1}
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- Generate unit behaviour paths
+local BEHAVIOUR_PATH = "Settings/Unit Behaviour/Default States/"
+
+local behaviourPath = {}
+local unitAlreadyAdded = {}
+
+local function AddFactoryOfUnits(defName)
+	if unitAlreadyAdded[defName] then
 		return
 	end
-	model.name = ud.humanName or ud.name or '?'
-	model.health = math.floor(ud.health or 0)
-	model.cost = math.floor(ud.metalCost or 0)
-	model.mass = math.floor(ud.mass or 0)
-	model.speed = math.floor((ud.speed or 0) * 10) / 10
-	model.x = x
-	if dm then dm:__SetDirty("x") end
-	model.y = y
-	if dm then dm:__SetDirty("y") end
-	model.visible = true
-	dm:__SetDirty("name")
-	dm:__SetDirty("health")
-	dm:__SetDirty("cost")
-	dm:__SetDirty("mass")
-	dm:__SetDirty("speed")
-	dm:__SetDirty("visible")
-end
-
-local function HideStats()
-	model.visible = false
-	if dm then
-		dm:__SetDirty("visible")
+	local ud = UnitDefNames[defName]
+	local name = string.gsub(ud.humanName, "/", "-")
+	local path = BEHAVIOUR_PATH .. name
+	behaviourPath[ud.id] = path
+	if ud.customParams.parent_of_plate then
+		behaviourPath[UnitDefNames[ud.customParams.parent_of_plate].id] = path
+	end
+	for i = 1, #ud.buildOptions do
+		behaviourPath[ud.buildOptions[i]] = path
 	end
 end
 
-function widget:MousePress(x, y, button)
-	if button ~= 3 then
-		HideStats()
-		return false
+AddFactoryOfUnits("factoryshield")
+AddFactoryOfUnits("factorycloak")
+AddFactoryOfUnits("factoryveh")
+AddFactoryOfUnits("factoryplane")
+AddFactoryOfUnits("factorygunship")
+AddFactoryOfUnits("factoryhover")
+AddFactoryOfUnits("factoryamph")
+AddFactoryOfUnits("factoryspider")
+AddFactoryOfUnits("factoryjump")
+AddFactoryOfUnits("factorytank")
+AddFactoryOfUnits("factoryship")
+AddFactoryOfUnits("striderhub")
+AddFactoryOfUnits("staticmissilesilo")
+
+local buildOpts = VFS.Include("gamedata/buildoptions.lua")
+local factory_commands, econ_commands, defense_commands, special_commands = include("Configs/integral_menu_commands_processed.lua", nil, VFS.RAW_FIRST)
+
+for i = 1, #buildOpts do
+	local name = buildOpts[i]
+	local unitDefID = UnitDefNames[name].id
+	if econ_commands[-unitDefID] then
+		behaviourPath[unitDefID] = BEHAVIOUR_PATH .. "Economy"
+	elseif defense_commands[-unitDefID] then
+		behaviourPath[unitDefID] = BEHAVIOUR_PATH .. "Defence"
+	elseif special_commands[-unitDefID] then
+		behaviourPath[unitDefID] = BEHAVIOUR_PATH .. "Special"
+	else
+		behaviourPath[-unitDefID] = BEHAVIOUR_PATH .. "Misc"
 	end
-	local traceType, data = Spring.TraceScreenRay(x, y, false, true)
-	if traceType == 'unit' then
-		local unitDefID = Spring.GetUnitDefID(data)
-		local ud = unitDefID and UnitDefs[unitDefID]
-		if ud then
-			ShowStats(ud, x, y)
-			return true
-		end
-	elseif traceType == 'feature' then
-		local featureDefID = Spring.GetFeatureDefID(data)
-		local fd = featureDefID and FeatureDefs[featureDefID]
-		if fd then
-			ShowStats(fd, x, y)
-			return true
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+local function MakeStatsWindow()
+end
+
+options_order = {'shortNotation', 'window_height', 'window_to_cursor', 'window_pos_x', 'window_pos_y', 'text_hotkey'}
+options_path = 'Help/Unit List'
+options = {
+	shortNotation = {
+		name = "Short Number Notation",
+		type = 'bool',
+		value = false,
+		noHotkey = true,
+		desc = 'Shows short number notation for HP and other values.',
+		path = 'Settings/HUD Panels/Unit Stats Help Window'
+	},
+	window_height = {
+		name = "Window Height",
+		type = 'number',
+		value = 450,
+		min = 450,
+		max = 1000,
+		desc = 'Set default window height.',
+		path = 'Settings/HUD Panels/Unit Stats Help Window'
+	},
+	window_to_cursor = {
+		name = "Create window under cursor",
+		type = 'bool',
+		value = true,
+		desc = 'Creates the window under the mouse cursor, otherwise uses the values below for position.',
+		path = 'Settings/HUD Panels/Unit Stats Help Window'
+	},
+	window_pos_x = {
+		name = "Window Default X",
+		type = 'number',
+		value = 150,
+		min = 0,
+		max = 2000,
+		path = 'Settings/HUD Panels/Unit Stats Help Window'
+	},
+	window_pos_y = {
+		name = "Window Default Y",
+		type = 'number',
+		value = 150,
+		min = 0,
+		max = 2000,
+		path = 'Settings/HUD Panels/Unit Stats Help Window'
+	},
+	
+	text_hotkey = {
+		name = 'Global Construction Hotkeys',
+		type = 'text',
+		value = [[These hotkey are always active. To edit the in-tab hotkeys look in "Hotkeys/Command Panel". Each tab can even have their own layout.]],
+		path = 'Hotkeys/Construction',
+	},
+}
+
+local alreadyAdded = {}
+
+local function addUnit (unitDefID, path, buildable)
+	if (alreadyAdded[unitDefID]) then
+		return
+	end
+	alreadyAdded[unitDefID] = true
+	local ud = UnitDefs[unitDefID]
+	local unitName = ud.humanName
+	local optionName = unitName .. 'help'
+	options[optionName] = {
+		name = unitName,
+		type = 'button',
+		desc = "Description For " .. unitName,
+		OnChange = function(self)
+			MakeStatsWindow(ud)
+		end,
+		path = options_path ..'/' .. path,
+	}
+	options_order[#options_order + 1] = optionName
+	
+	if (buildable) then
+		optionName = unitName .. 'build'
+		options[unitName .. 'build'] = {
+			name=unitName,
+			type='button',
+			desc = "Build " .. unitName,
+			action = 'buildunit_' .. ud.name,
+			path = 'Hotkeys/Construction/' .. path,
+		}
+		options_order[#options_order + 1] = optionName
+	end
+end
+
+local function AddFactoryOfUnits(defName)
+	local ud = UnitDefNames[defName]
+    local name = "Units/" .. string.gsub(ud.humanName, "/", "-")
+	addUnit(ud.id, "Buildings/Factory", true)
+	for i = 1, #ud.buildOptions do
+		addUnit(ud.buildOptions[i], name, true)
+    end
+end
+
+AddFactoryOfUnits("factoryshield")
+AddFactoryOfUnits("factorycloak")
+AddFactoryOfUnits("factoryveh")
+AddFactoryOfUnits("factoryplane")
+AddFactoryOfUnits("factorygunship")
+AddFactoryOfUnits("factoryhover")
+AddFactoryOfUnits("factoryamph")
+AddFactoryOfUnits("factoryspider")
+AddFactoryOfUnits("factoryjump")
+AddFactoryOfUnits("factorytank")
+AddFactoryOfUnits("factoryship")
+AddFactoryOfUnits("striderhub")
+AddFactoryOfUnits("staticmissilesilo")
+
+local buildOpts = VFS.Include("gamedata/buildoptions.lua")
+local factory_commands, econ_commands, defense_commands, special_commands = include("Configs/integral_menu_commands_processed.lua", nil, VFS.RAW_FIRST)
+
+for i = 1, #buildOpts do
+	local udid = UnitDefNames[buildOpts[i]].id
+	if econ_commands[-udid] then
+		addUnit(udid,"Buildings/Economy", true)
+	elseif defense_commands[-udid] then
+		addUnit(udid,"Buildings/Defence", true)
+	elseif special_commands[-udid] then
+		addUnit(udid,"Buildings/Special", true)
+	end
+end
+
+-- Misc stuff without direct buildability
+addUnit(UnitDefNames["energyheavygeo"].id, "Buildings/Economy", true) -- moho geo
+addUnit(UnitDefNames["athena"].id, "Units/Misc", true) -- athena
+addUnit(UnitDefNames["wolverine_mine"].id, "Units/Misc", false) -- maybe should go under LV fac, like wolverine? to consider.
+addUnit(UnitDefNames["tele_beacon"].id, "Units/Misc", false)
+addUnit(UnitDefNames["asteroid"].id, "Units/Misc", false)
+
+
+
+--[[ Mods can add "tier 2", "moho" etc mexes that gather a different
+     amount of metal per spot. In those cases, display the multiplier
+     for all mexes. Avoid it for vanilla tho because it's implying. ]]
+local differentMexTypeExists = false
+
+for i = 1, #UnitDefs do
+	local ud = UnitDefs[i]
+	local cp = ud.customParams
+	local mexMult = tonumber(cp.metal_extractor_mult)
+	if mexMult and mexMult ~= 1 and mexMult > 0 then
+		differentMexTypeExists = true
+	end
+
+	if not alreadyAdded[i] then
+		local ud = UnitDefs[i]
+		if ud.name:lower():find('pw_') and (Spring.GetGameRulesParam("planetwars_structures") == 1) then
+			addUnit(i,"Misc/Planet Wars", false)
+		elseif ud.name:lower():find('chicken') and Spring.GetGameRulesParam("difficulty") then -- fixme: not all of these are actually used
+			addUnit(i,"Misc/Chickens", false)
+		elseif ud.customParams.is_drone then
+			addUnit(i,"Units/Misc", false)
 		end
 	end
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+function comma_value(amount, displayPlusMinus, forceDecimal)
+	local formatted
+
+	-- amount is a string when ToSI is used before calling this function
+	if amount and type(amount) == "number" then
+		if (amount == 0) then
+			formatted = "0"
+		else
+			if (amount < 2 and (amount * 100)%100 ~=0) then
+				if displayPlusMinus then
+					formatted = strFormat("%+.2f", amount)
+				else
+					formatted = strFormat("%.2f", amount)
+				end
+			elseif (amount < 20 and (amount * 10)%10 ~=0) or forceDecimal then
+				if displayPlusMinus then
+					formatted = strFormat("%+.1f", amount)
+				else
+					formatted = strFormat("%.1f", amount)
+				end
+			else
+				if displayPlusMinus then
+					formatted = strFormat("%+d", amount)
+				else
+					formatted = strFormat("%d", amount)
+				end
+			end
+		end
+	elseif amount then
+		formatted = amount .. ""
+	else
+		formatted = "Missing Data"
+	end
+
+	return formatted
+end
+
+local function numformat(num, forceDecimal)
+	return options.shortNotation.value and ToSIPrec(num) or comma_value(num, false, forceDecimal)
+end
+
+local UnitDefByHumanName_cache = {}
+local function GetUnitDefByHumanName(humanName)
+	local cached_udef = UnitDefByHumanName_cache[humanName]
+	if (cached_udef ~= nil) then
+		return cached_udef
+	end
+	-- uncomment the altResult stuff to allow a non-exact match
+	--local altResult
+
+	for _,ud in pairs(UnitDefs) do
+		if (ud.humanName == humanName) then
+			UnitDefByHumanName_cache[humanName] = ud
+			return ud
+		--elseif (ud.humanName:find(humanName)) then
+		--	altResult = altResult or ud
+		end
+	end
+	--if altResult then
+	--	UnitDefByHumanName_cache[humanName] = altResult
+	--	return altResult
+	--end
+	
+	UnitDefByHumanName_cache[humanName] = false
 	return false
 end
 
-function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
-		return
+local function GetShieldRegenDrain(wd)
+	local shieldRegen = wd.shieldPowerRegen
+	if shieldRegen == 0 and wd.customParams and wd.customParams.shield_rate then
+		shieldRegen = wd.customParams.shield_rate
 	end
-	rmlContext = RmlUi.GetContext("shared")
-	if not rmlContext then
-		widgetHandler:RemoveWidget(self)
-		return
+	
+	local shieldDrain = wd.shieldPowerRegenEnergy
+	if shieldDrain == 0 and wd.customParams and wd.customParams.shield_drain then
+		shieldDrain = wd.customParams.shield_drain
 	end
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document = rmlContext:LoadDocument(DOC_PATH, self)
-	if not document then
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	scrW, scrH = Spring.GetViewSizes()
-	document:Show()
+	return shieldRegen, shieldDrain
 end
 
-function widget:Shutdown()
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
+local function weapons2Table(cells, ws, unitID)
+	local cells = cells
+	
+	local wd = WeaponDefs[ws.weaponID]
+	local cp = wd.customParams or emptyTable
+
+	local name = wd.description or "Weapon"
+	if ws.count > 1 then
+		name = name .. " x " .. ws.count
 	end
-	if document then
-		document:Close()
-		document = nil
+
+	if wd.type == "TorpedoLauncher" then
+		name = name .. " (water only)"
 	end
+
+	if wd.manualFire or cp.ui_manual_fire then
+		name = name .. " (manual fire)"
+	end
+	
+	if ws.aa_only then
+		name = name .. " (anti-air only)"
+	end
+
+	cells[#cells+1] = name
+	cells[#cells+1] = ''
+
+	if wd.isShield then
+		local regen, drain = GetShieldRegenDrain(wd)
+		cells[#cells+1] = ' - Strength:'
+		cells[#cells+1] = numformat(wd.shieldPower * (unitID and Spring.GetUnitRulesParam(unitID, "totalShieldMaxMult") or 1)) .. " HP"
+		cells[#cells+1] = ' - Regen:'
+		cells[#cells+1] = regen .. " HP/s"
+		if wd.customParams.shield_rate_charge then
+			cells[#cells+1] = ' - Regen change:'
+			cells[#cells+1] = numformat(wd.customParams.shield_rate_charge * (unitID and Spring.GetUnitRulesParam(unitID, "totalStaticShieldRegen") or 1)) .. " HP/s²"
+		end
+		cells[#cells+1] = ' - Regen cost:'
+		cells[#cells+1] = drain .. " E/s"
+		local rechargeDelay = wd.shieldrechargedelay or tonumber(wd.customParams.shield_recharge_delay)
+		if rechargeDelay and rechargeDelay > 0 then
+			cells[#cells+1] = ' - Regen delay:'
+			cells[#cells+1] = numformat(rechargeDelay) .. " s"
+		end
+		cells[#cells+1] = ' - Radius:'
+		cells[#cells+1] = numformat(wd.shieldRadius) .. " elmo"
+		if wd.customParams.unlinked then
+			cells[#cells+1] = ' - Does not link with other shields'
+			cells[#cells+1] = ''
+		end
+	else
+		-- calculate damages
+
+		local dam  = 0
+		local damw = 0
+		local dams = 0
+		local damd = 0
+		local damc = 0
+
+		local stun_time = 0
+		local overslow = 0
+
+		local comm_mult = (unitID and Spring.GetUnitRulesParam(unitID, "comm_damage_mult")) or 1
+		local baseDamage = tonumber(cp.stats_damage) or wd.customParams.shield_damage or 0
+		local val = baseDamage * comm_mult
+
+		if cp.disarmdamagemult then
+			damd = val * cp.disarmdamagemult
+			if (cp.disarmdamageonly == "1") then
+				val = 0
+			end
+			stun_time = tonumber(cp.disarmtimer)
+		end
+
+		if cp.timeslow_damagefactor or cp.timeslow_onlyslow then
+			dams = val * (cp.timeslow_damagefactor or 1)
+			if (cp.timeslow_onlyslow == "1") then
+				val = 0
+			end
+			if cp.timeslow_overslow_frames then
+				overslow = tonumber(wd.customParams.timeslow_overslow_frames) / 30
+			end
+		end
+
+		if cp.is_capture then
+			damc = val
+			val = 0
+		end
+
+		if cp.extra_damage then
+			damw = tonumber(cp.extra_damage) * comm_mult
+			stun_time = tonumber(wd.customParams.extra_paratime)
+		end
+
+		if wd.paralyzer then
+			damw = val
+			if stun_time == 0 then
+				stun_time = tonumber(wd.customParams.emp_paratime)
+			end
+		else
+			dam = val
+		end
+
+		-- get reloadtime and calculate dps
+		local reloadtime = tonumber(cp.script_reload) or wd.reload
+		
+		local dps  = math.floor(dam /reloadtime + 0.5)
+		local dpsw = math.floor(damw/reloadtime + 0.5)
+		local dpss = math.floor(dams/reloadtime + 0.5)
+		local dpsd = math.floor(damd/reloadtime + 0.5)
+		local dpsc = math.floor(damc/reloadtime + 0.5)
+		if cp.stats_typical_damage then
+			dps  = math.floor(tonumber(cp.stats_typical_damage) * comm_mult /reloadtime + 0.5)
+		end
+		
+		local mult = tonumber(cp.statsprojectiles) or ((tonumber(cp.script_burst) or wd.salvoSize) * wd.projectiles)
+		mult = mult * (unitID and Spring.GetUnitRulesParam(unitID, "projectilesMult") or 1)
+
+		local dps_str, dam_str, shield_dam_str = '', '', ''
+		local damageTypes = 0
+		if dps > 0 then
+			dam_str = dam_str .. numformat(dam)
+			shield_dam_str = shield_dam_str .. numformat(dam)
+			if cp.stats_damage_per_second then
+				dps_str = dps_str .. numformat(tonumber(cp.stats_damage_per_second))
+			else
+				dps_str = dps_str .. numformat(dps*mult)
+			end
+			damageTypes = damageTypes + 1
+		end
+		if dpsw > 0 then
+			if dps_str ~= '' then
+				dps_str = dps_str .. ' + '
+				dam_str = dam_str .. ' + '
+				shield_dam_str = shield_dam_str .. ' + '
+			end
+			dam_str = dam_str .. color2incolor(colorCyan) .. numformat(damw) .. " (P)\008"
+			shield_dam_str = shield_dam_str .. color2incolor(colorCyan) .. numformat(math.floor(damw / 3)) .. " (P)\008"
+			dps_str = dps_str .. color2incolor(colorCyan) .. numformat(dpsw*mult) .. " (P)\008"
+			damageTypes = damageTypes + 1
+		end
+		if dpss > 0 then
+			if dps_str ~= '' then
+				dps_str = dps_str .. ' + '
+				dam_str = dam_str .. ' + '
+				shield_dam_str = shield_dam_str .. ' + '
+			end
+			dam_str = dam_str .. color2incolor(colorPurple) .. numformat(dams) .. " (S)\008"
+			shield_dam_str = shield_dam_str .. color2incolor(colorPurple) .. numformat(math.floor(dams / 3)) .. " (S)\008"
+			dps_str = dps_str .. color2incolor(colorPurple) .. numformat(dpss*mult) .. " (S)\008"
+			damageTypes = damageTypes + 1
+		end
+
+		if dpsd > 0 then
+			if dps_str ~= '' then
+				dps_str = dps_str .. ' + '
+				dam_str = dam_str .. ' + '
+				shield_dam_str = shield_dam_str .. ' + '
+			end
+			dam_str = dam_str .. color2incolor(colorDisarm) .. numformat(damd) .. " (D)\008"
+			shield_dam_str = shield_dam_str .. color2incolor(colorDisarm) .. numformat(math.floor(damd / 3)) .. " (D)\008"
+			dps_str = dps_str .. color2incolor(colorDisarm) .. numformat(dpsd*mult) .. " (D)\008"
+			damageTypes = damageTypes + 1
+		end
+
+		if dpsc > 0 then
+			if dps_str ~= '' then
+				dps_str = dps_str .. ' + '
+				dam_str = dam_str .. ' + '
+				shield_dam_str = shield_dam_str .. ' + '
+			end
+			dam_str = dam_str .. color2incolor(colorCapture) .. numformat(damc) .. " (C)\008"
+			shield_dam_str = shield_dam_str .. color2incolor(colorCapture) .. numformat(damc) .. " (C)\008"
+			dps_str = dps_str .. color2incolor(colorCapture) .. numformat(dpsc*mult) .. " (C)\008"
+			damageTypes = damageTypes + 1
+		end
+
+		if mult > 1 then
+			dam_str = dam_str .. " x " .. mult
+			shield_dam_str = shield_dam_str .. " x " .. mult
+		end
+		if cp.shield_mult then
+			shield_dam_str = shield_dam_str .. " x " .. math.floor(100*cp.shield_mult) .. '%'
+		end
+		
+		local show_damage = not cp.stats_hide_damage
+		local show_dps = not cp.stats_hide_dps
+		local show_reload = not cp.stats_hide_reload
+		local show_range = not cp.stats_hide_range
+		local show_aoe = not cp.stats_hide_aoe
+
+		local hitscan = {
+			BeamLaser = true,
+			LightningCannon = true,
+		}
+		local show_projectile_speed = not cp.stats_hide_projectile_speed and not hitscan[wd.type]
+
+		if ((dps + dpsw + dpss + dpsd + dpsc) < 2) then -- no damage: newtons and such
+			show_damage = false
+			show_dps = false
+		end
+		
+		if cp.damage_vs_shield and cp.spawns_name then -- Badger
+			dam_str = tostring(cp.damage_vs_shield) .. " (" .. dam .. " + " .. (tonumber(cp.damage_vs_shield)-dam) .. " mine)"
+			dps_str = numformat(math.floor(tonumber(cp.damage_vs_shield)/reloadtime))
+		end
+
+		if cp.stats_typical_damage then
+			cells[#cells+1] = ' - Typical Damage:'
+			cells[#cells+1] = numformat(math.floor(tonumber(cp.stats_typical_damage) * comm_mult))
+			if cp.thermite_frames then
+				cells[#cells+1] = ' - Lingers when blocked by obstacles'
+				cells[#cells+1] = ''
+				cells[#cells+1] = ' - Projectile life:'
+				cells[#cells+1] = numformat(tonumber(cp.thermite_frames)/30) .. "s"
+				if cp.thermite_dps_end then
+					cells[#cells+1] = ' - Damage increases over time'
+					cells[#cells+1] = ''
+					cells[#cells+1] = ' - Initial damage:'
+					cells[#cells+1] = numformat(tonumber(cp.thermite_dps_start)) .. " HP/s"
+					cells[#cells+1] = ' - Final damage:'
+					cells[#cells+1] = numformat(tonumber(cp.thermite_dps_end)) .. " HP/s"
+				end
+			elseif wd.noExplode or cp.pretend_no_explode then
+				cells[#cells+1] = ' - Continual damage while piercing'
+				cells[#cells+1] = ''
+			end
+		end
+
+		if cp.noexplode_speed_damage then
+			dam_str = dam_str .. " per touch"
+		end
+		if show_damage then
+			cells[#cells+1] = ' - Damage:'
+			cells[#cells+1] = dam_str
+		end
+
+		-- shield damage
+		if (wd.interceptedByShieldType ~= 0) and show_damage and not cp.stats_hide_shield_damage then
+			if cp.damage_vs_shield then
+				cells[#cells+1] = ' - Shield damage:'
+				cells[#cells+1] = numformat(cp.stats_shield_damage)
+			elseif tonumber(cp.stats_shield_damage) ~= baseDamage then
+				cells[#cells+1] = ' - Shield damage:'
+				if damageTypes > 1 or mult > 1 then
+					cells[#cells+1] = numformat(math.floor(cp.stats_shield_damage * mult * comm_mult)) .. " (" .. shield_dam_str .. ")"
+				else
+					cells[#cells+1] = numformat(math.floor(cp.stats_shield_damage * mult * comm_mult))
+				end
+			end
+		end
+		if cp.post_capture_reload then
+			cells[#cells+1] = ' - Reloadtime:'
+			cells[#cells+1] = numformat (tonumber(cp.post_capture_reload)/30) .. 's'
+		elseif cp.reammoseconds then
+			if cp.shots_per_refuel then
+				cells[#cells+1] = ' - Must rearm after ' .. cp.shots_per_refuel .. ' shots'
+			else
+				cells[#cells+1] = ' - Must rearm after shot'
+				show_dps = false
+			end
+			cells[#cells+1] = ''
+			cells[#cells+1] = ' - Rearm time:'
+			cells[#cells+1] = cp.reammoseconds .. 's'
+		elseif show_reload then
+			cells[#cells+1] = ' - Reloadtime:'
+			cells[#cells+1] = numformat (reloadtime) .. 's'
+		end
+		if show_dps then
+			cells[#cells+1] = ' - DPS:'
+			cells[#cells+1] = dps_str
+		end
+
+		if (wd.interceptedByShieldType == 0) then
+			cells[#cells+1] = ' - Ignores shields'
+			cells[#cells+1] = ''
+		end
+
+		if stun_time > 0 then
+			cells[#cells+1] = ' - Max stun time:'
+			cells[#cells+1] = color2incolor((damw > 0) and colorCyan or colorDisarm) .. numformat(stun_time) .. 's\008'
+		end
+		if overslow > 0 then
+			cells[#cells+1] = ' - Overslow time:'
+			cells[#cells+1] = color2incolor(colorPurple) .. numformat(overslow) .. 's\008'
+		end
+		
+		if tonumber(cp.overstun_time) or 0 > 0 then
+			cells[#cells+1] = ' - Overstun time:'
+			cells[#cells+1] = color2incolor((damw > 0) and colorCyan or colorDisarm) .. numformat(tonumber(cp.overstun_time)) .. 's\008'
+		end
+
+		if cp.setunitsonfire then
+			cells[#cells+1] = ' - Afterburn:'
+			local afterburn_frames = (cp.burntime or (450 * (wd.fireStarter or 0)))
+			cells[#cells+1] = color2incolor(colorFire) .. numformat(afterburn_frames/30) .. 's (15 DPS)\008'
+		end
+
+		if show_range then
+			local range = cp.truerange or wd.range
+			local mult = unitID and Spring.GetUnitRulesParam(unitID, "rangeMult") or 1
+			local boost = unitID and Spring.GetUnitRulesParam(unitID, "comm_range_boost") or 0
+			cells[#cells+1] = ' - Range:'
+			cells[#cells+1] = numformat((range + boost) * mult) .. " elmo"
+		end
+
+		local aoe = wd.impactOnly and 0 or wd.damageAreaOfEffect
+		if (aoe > 15 and show_aoe) or cp.stats_aoe then
+			cells[#cells+1] = ' - AoE radius:'
+			cells[#cells+1] = numformat(cp.stats_aoe or aoe) .. " elmo"
+		end
+
+		if show_projectile_speed then
+			cells[#cells+1] = ' - Projectile speed:'
+			cells[#cells+1] = numformat(wd.projectilespeed * 30 * ((unitID and Spring.GetUnitRulesParam(unitID, "projectileSpeedMult")) or 1)) .. " elmo/s"
+		elseif hitscan[wd.type] then
+			cells[#cells+1] = ' - Instantly hits'
+			cells[#cells+1] = ''
+		end
+
+		--[[ Unimportant stuff, maybe make togglable with some option later
+		if (wd.type == "MissileLauncher") then
+			if ((wd.startvelocity < wd.projectilespeed) and (wd.weaponAcceleration > 0)) then
+				cells[#cells+1] = ' - Missile speed:'
+				cells[#cells+1] = numformat(wd.startvelocity*30) .. " - " .. numformat(wd.projectilespeed*30) .. " elmo/s"
+				cells[#cells+1] = ' - Acceleration:'
+				cells[#cells+1] = numformat(wd.weaponAcceleration*900) .. " elmo/s^2"
+			else
+				cells[#cells+1] = ' - Missile speed:'
+				cells[#cells+1] = numformat(wd.projectilespeed*30) .. " elmo/s"
+			end
+			cells[#cells+1] = ' - Flight time:'
+			if cp.flighttime then
+				cells[#cells+1] = numformat(tonumber(cp.flighttime)) .. "s"
+			else
+				cells[#cells+1] = numformat(((wd.range / wd.projectilespeed) + (wd.selfExplode and 25 or 0))/32) .. "s"
+			end
+			
+			if wd.selfExplode then
+				cells[#cells+1] = " - Explodes on timeout"
+			else
+				cells[#cells+1] = " - Falls down on timeout"
+			end
+			cells[#cells+1] = ''
+		end
+
+		if (wd.type == "StarburstLauncher") then
+			cells[#cells+1] = ' - Vertical rise:'
+			cells[#cells+1] = numformat(wd.uptime) .. "s"
+		end
+		]]
+
+		if wd.tracks and wd.turnRate > 0 then
+			cells[#cells+1] = ' - Homing:'
+			local turnrate = wd.turnRate * 30 * 180 / math.pi
+			cells[#cells+1] = numformat(turnrate) .. " deg/s"
+		end
+
+		if wd.wobble > 0 then
+			cells[#cells+1] = ' - Wobbly:'
+			local wobble = wd.wobble * 30 * 180 / math.pi
+			cells[#cells+1] = "up to " .. numformat(wobble) .. " deg/s"
+		end
+
+		if wd.sprayAngle > 0 then
+			cells[#cells+1] = ' - Inaccuracy:'
+			local accuracy = math.asin(wd.sprayAngle) * 90 / math.pi
+			cells[#cells+1] = numformat(accuracy) .. " deg"
+		end
+
+		if wd.type == "BeamLaser" and wd.beamtime > 0.2 then
+			cells[#cells+1] = ' - Burst time:'
+			cells[#cells+1] = numformat(wd.beamtime) .. "s"
+		end
+
+		if cp.spawns_name then
+			cells[#cells+1] = ' - Spawns: '
+			cells[#cells+1] = Spring.Utilities.GetHumanName(UnitDefNames[cp.spawns_name])
+			if cp.spawns_expire then
+				cells[#cells+1] = ' - Spawn life: '
+				cells[#cells+1] = cp.spawns_expire .. "s"
+			end
+		end
+		
+		if cp.reload_move_mod_time then
+			cells[#cells+1] = ' - Move mult time: '
+			cells[#cells+1] = cp.reload_move_mod_time .. "s"
+		end
+
+		if cp.area_damage then
+			if (cp.area_damage_is_impulse == "1") then
+				cells[#cells+1] = ' - Creates a gravity well:'
+				cells[#cells+1] = ''
+			elseif (cp.area_damage_is_slow == "1") then
+				cells[#cells+1] = ' - Lingering slow damage in an area:'
+				cells[#cells+1] = ''
+				cells[#cells+1] = '   * DPS:'
+				cells[#cells+1] = color2incolor(colorPurple) .. cp.area_damage_dps .. " (S)\008"
+			else
+				cells[#cells+1] = ' - Sets the ground on fire:'
+				cells[#cells+1] = ''
+				cells[#cells+1] = '   * DPS:'
+				cells[#cells+1] = cp.area_damage_dps
+			end
+			cells[#cells+1] = '   * Radius:'
+			cells[#cells+1] = numformat(tonumber(cp.area_damage_radius)) .. " elmo"
+			cells[#cells+1] = '   * Duration:'
+			cells[#cells+1] = numformat(tonumber(cp.area_damage_duration)) .. " s"
+		end
+
+		if wd.trajectoryHeight > 0 then
+			cells[#cells+1] = ' - Arcing shot:'
+			cells[#cells+1] = numformat(math.atan(wd.trajectoryHeight) * 180 / math.pi) .. " deg"
+		end
+
+		if wd.stockpile then
+			cells[#cells+1] = ' - Stockpile time:'
+			cells[#cells+1] = (((tonumber(ws.stockpile_time) or 0) > 0) and tonumber(ws.stockpile_time) or wd.stockpileTime) .. 's'
+			if ((not ws.free_stockpile) and (ws.stockpile_cost or (wd.metalCost > 0))) then
+				cells[#cells+1] = ' - Stockpile cost:'
+				cells[#cells+1] = ws.stockpile_cost or wd.metalCost .. " M"
+			end
+		end
+
+		if ws.firing_arc and (ws.firing_arc > -1) then
+			cells[#cells+1] = ' - Firing arc:'
+			cells[#cells+1] = numformat(360*math.acos(ws.firing_arc)/math.pi) .. ' deg'
+		end
+
+		if cp.needs_link then
+			cells[#cells+1] = ' - Grid needed:'
+			cells[#cells+1] = tonumber(cp.needs_link) .. " E"
+		end
+
+		if cp.smoothradius then
+			cells[#cells+1] = ' - Smooth ground'
+			cells[#cells+1] = numformat((tonumber(cp.smoothmult or 0) or 0)*100) .. '%'
+		end
+
+		if cp.movestructures then
+			cells[#cells+1] = ' - Smooth structures'
+			cells[#cells+1] = numformat((tonumber(cp.movestructures or 0) or 0)*100) .. '%'
+		end
+
+		local highTraj = wd.highTrajectory
+		if highTraj == 2 then
+			highTraj = ws.highTrajectory
+		end
+		if highTraj == 1 then
+			cells[#cells+1] = ' - High trajectory'
+			cells[#cells+1] = ''
+		elseif highTraj == 2 then
+			cells[#cells+1] = ' - Trajectory toggle'
+			cells[#cells+1] = ''
+		end
+
+		if wd.waterWeapon and (wd.type ~= "TorpedoLauncher") then
+			cells[#cells+1] = ' - Water capable'
+			cells[#cells+1] = ''
+		end
+
+		if not wd.avoidFriendly and not wd.noFriendlyCollide and not cp.ui_no_friendly_fire then
+			cells[#cells+1] = ' - Potential friendly fire'
+			cells[#cells+1] = ''
+		end
+
+		if wd.noGroundCollide then
+			cells[#cells+1] = ' - Passes through ground'
+			cells[#cells+1] = ''
+		end
+
+		if (wd.noExplode or cp.pretend_no_explode) and not cp.thermite_frames then
+			cells[#cells+1] = ' - Piercing '
+			cells[#cells+1] = ''
+		end
+
+		if cp.dyndamageexp then
+			cells[#cells+1] = ' - Damage falls off with range'
+			cells[#cells+1] = ''
+		end
+
+		if cp.nofriendlyfire then
+			cells[#cells+1] = ' - No friendly fire'
+			cells[#cells+1] = ''
+		end
+
+		if cp.shield_drain then
+			cells[#cells+1] = ' - Shield drain:'
+			cells[#cells+1] = cp.shield_drain .. " HP/shot"
+		end
+
+		if cp.aim_delay then
+			cells[#cells+1] = ' - Aiming time:'
+			cells[#cells+1] = numformat(tonumber(cp.aim_delay)/1000) .. "s"
+		end
+
+		if wd.targetMoveError > 0 then
+			cells[#cells+1] = ' - Inaccuracy vs moving targets'
+			cells[#cells+1] = '' -- actual value doesn't say much as it's a multiplier for the target speed
+		end
+
+		if wd.targetable and ((wd.targetable == 1) or (wd.targetable == true)) then
+			cells[#cells+1] = ' - Can be shot down by antinukes'
+			cells[#cells+1] = ''
+		end
+	end
+	return cells
+end
+
+local function printAbilities(ud, unitID, isCommander)
+	local cells = {}
+
+	local cp = ud.customParams
+
+	
+	if ud.buildSpeed > 0 and not cp.nobuildpower then
+		local buildSpeed = (unitID and Spring.Utilities.GetUnitBuildSpeed(unitID)) or ud.buildSpeed
+		cells[#cells+1] = 'Construction'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Buildpower: '
+		cells[#cells+1] = numformat(buildSpeed) .. " cost/s"
+		if ud.buildDistance and not ud.isFactory then
+			cells[#cells+1] = ' - Build range:'
+			cells[#cells+1] = numformat(ud.buildDistance) .. " elmo"
+		end
+		if ud.canResurrect then
+			cells[#cells+1] = ' - Can resurrect wreckage'
+			cells[#cells+1] = ''
+		end
+		if (#ud.buildOptions == 0) then
+			cells[#cells+1] = ' - Can only assist'
+			cells[#cells+1] = ''
+		end
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if ud.armoredMultiple < 1 then
+		cells[#cells+1] = 'Armored form'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Reduction: '
+		cells[#cells+1] = numformat((1-ud.armoredMultiple)*100) .. '%'
+		if cp.force_close then
+			cells[#cells+1] = ' - Forced for: '
+			cells[#cells+1] = cp.force_close .. 's on damage'
+		end
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.area_cloak or (unitID and Spring.GetUnitRulesParam(unitID, "comm_area_cloak")) then
+		local areaCloakUpkeep = (unitID and Spring.GetUnitRulesParam(unitID, "comm_area_cloak_upkeep") or cp.area_cloak_upkeep)
+		local areaCloakRadius = ((unitID and Spring.GetUnitRulesParam(unitID, "comm_area_cloak_radius")) or cp.area_cloak_radius)
+		local areaCloakRecloak = ((unitID and Spring.GetUnitRulesParam(unitID, "comm_area_recloak_rate")) or cp.area_cloak_recloak_rate)
+		cells[#cells+1] = 'Area cloak'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Upkeep:'
+		cells[#cells+1] = areaCloakUpkeep .. " E/s"
+		cells[#cells+1] = ' - Radius:'
+		cells[#cells+1] = areaCloakRadius .. " elmo"
+		cells[#cells+1] = ' - Cloak rate:'
+		cells[#cells+1] = areaCloakRecloak .. " mass/s"
+		if cp.area_cloak_shift_range then
+			cells[#cells+1] = ' - Offset range:'
+			cells[#cells+1] = cp.area_cloak_shift_range
+		end
+		if cp.area_cloak_move_mult then
+			cells[#cells+1] = ' - Move speed:'
+			cells[#cells+1] = numformat(tonumber(cp.area_cloak_move_mult)*100) .. "%"
+		end
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if ud.canCloak and (not (unitID and isCommander) or Spring.GetUnitRulesParam(unitID, "comm_personal_cloak")) then
+		local decloakDistance = (unitID and Spring.GetUnitRulesParam(unitID, "comm_decloak_distance")) or ud.decloakDistance
+		cells[#cells+1] = 'Personal cloak'
+		cells[#cells+1] = ''
+		if not ud.isImmobile and ud.cloakCost ~= ud.cloakCostMoving then
+			cells[#cells+1] = ' - Upkeep mobile: '
+			cells[#cells+1] = numformat(ud.cloakCostMoving) .. " E/s"
+			cells[#cells+1] = ' - Upkeep idle: '
+		else
+			cells[#cells+1] = ' - Upkeep: '
+		end
+		cells[#cells+1] = numformat(ud.cloakCost) .. " E/s"
+		cells[#cells+1] = ' - Decloak radius: '
+		cells[#cells+1] = numformat(decloakDistance) .. " elmo"
+		if not ud.decloakOnFire then
+			cells[#cells+1] = ' - No decloak while shooting'
+			cells[#cells+1] = ''
+		end
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.idle_cloak then
+		cells[#cells+1] = 'Personal cloak'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Only when idle'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Free and automated'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Decloak radius: '
+		cells[#cells+1] = numformat(ud.decloakDistance) .. " elmo"
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	local radarRadius = unitID and Spring.GetUnitRulesParam(unitID, "radarRangeOverride") or ud.radarDistance
+	local jammerRadius = unitID and Spring.GetUnitRulesParam(unitID, "jammingRangeOverride") or ud.radarDistanceJam
+	
+	if (radarRadius > 0) or (jammerRadius > 0) or ud.isTargetingUpgrade then
+		cells[#cells+1] = 'Provides intel'
+		cells[#cells+1] = ''
+		if (radarRadius > 0) then
+			cells[#cells+1] = ' - Radar:'
+			cells[#cells+1] = numformat(radarRadius) .. " elmo"
+		end
+		if (jammerRadius > 0) then
+			cells[#cells+1] = ' - Radar jamming:'
+			cells[#cells+1] = numformat(jammerRadius) .. " elmo"
+		end
+		if ud.isTargetingUpgrade then
+			cells[#cells+1] = ' - Improves radar accuracy'
+			cells[#cells+1] = ''
+		end
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.canjump and (not cp.no_jump_handling) then
+		cells[#cells+1] = 'Jumping'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Range:'
+		cells[#cells+1] = (cp.jump_range * ((unitID and Spring.GetUnitRulesParam(unitID, "jumpRangeMult")) or 1)) .. " elmo"
+		cells[#cells+1] = ' - Reload: '
+		cells[#cells+1] = (cp.jump_reload + ((unitID and Spring.GetUnitRulesParam(unitID, "upgradesJumpReloadMod")) or 0)) .. 's'
+		if tonumber(cp.jump_charges) or 1 > 1 then
+			cells[#cells+1] = ' - Max charges: '
+			cells[#cells+1] = tonumber(cp.jump_charges)
+		end
+		cells[#cells+1] = ' - Speed:'
+		cells[#cells+1] = numformat(30*tonumber(cp.jump_speed)) .. " elmo/s"
+		cells[#cells+1] = ' - Midair jump:'
+		cells[#cells+1] = (tonumber(cp.jump_from_midair) == 0) and "No" or "Yes"
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.morphto then
+		cells[#cells+1] = 'Morphing'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - To: '
+		cells[#cells+1] = Spring.Utilities.GetHumanName(UnitDefNames[cp.morphto])
+		cells[#cells+1] = ' - Cost: '
+		cells[#cells+1] = math.max(0, (UnitDefNames[cp.morphto].buildTime - ud.buildTime)) .. " M"
+		if cp.morphrank and (tonumber(cp.morphrank) > 0) then
+			cells[#cells+1] = ' - Rank:'
+			cells[#cells+1] = cp.morphrank
+		end
+		cells[#cells+1] = ' - Time: '
+		cells[#cells+1] = cp.morphtime .. "s"
+		if cp.combatmorph == '1' then
+			cells[#cells+1] = ' - Not disabled during morph'
+		else
+			cells[#cells+1] = ' - Disabled during morph'
+		end
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if (ud.idleTime < 1800) or (cp.amph_regen) or (cp.armored_regen) then
+		cells[#cells+1] = 'Improved regeneration'
+		cells[#cells+1] = ''
+		if ud.idleTime < 1800 then
+			if ud.idleTime > 0 then
+				cells[#cells+1] = ' - Idle regen: '
+				cells[#cells+1] = numformat(cp.idle_regen) .. ' HP/s'
+				cells[#cells+1] = ' - Time to enable: '
+				cells[#cells+1] = numformat(ud.idleTime / 30) .. 's'
+			else
+				cells[#cells+1] = ' - Combat regen: '
+				local dynamic_regen = unitID and Spring.GetUnitRulesParam(unitID, "comm_autorepair_rate") or cp.idle_regen
+				cells[#cells+1] = numformat(dynamic_regen) .. ' HP/s'
+			end
+		end
+		if cp.amph_regen then
+			cells[#cells+1] = ' - Water regen: '
+			cells[#cells+1] = cp.amph_regen .. ' HP/s'
+			cells[#cells+1] = ' - At depth: '
+			cells[#cells+1] = cp.amph_submerged_at .. " elmo"
+		end
+		if cp.armored_regen then
+			cells[#cells+1] = ' - Closed regen: '
+			cells[#cells+1] = numformat(tonumber(cp.armored_regen)) .. ' HP/s'
+		end
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.teleporter then
+		cells[#cells+1] = 'Teleporter'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Spawns a beacon for one-way recall'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Spawn time:'
+		cells[#cells+1] = numformat(tonumber(cp.teleporter_beacon_spawn_time)) .. "s"
+		cells[#cells+1] = ' - Throughput: '
+		cells[#cells+1] = numformat(tonumber(cp.teleporter_throughput)) .. " mass / s"
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.pad_count then
+		cells[#cells+1] = 'Rearms and repairs aircraft'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Pads:'
+		cells[#cells+1] = cp.pad_count
+		cells[#cells+1] = ' - Pad buildpower:'
+		cells[#cells+1] = (cp.pad_bp and numformat(cp.pad_bp) or '2.5') .. " cost/s"
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.is_drone then
+		cells[#cells+1] = 'Bound to owner'
+		cells[#cells+1] = ''
+		cells[#cells+1] = " - Uncontrollable, uses owner's orders"
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Must stay near owner'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Will die if owner does'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.boost_speed_mult then
+		cells[#cells+1] = 'Speed boost'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Boost speed: '
+		cells[#cells+1] = math.floor((tonumber(cp.boost_speed_mult or "1")*100) + 0.5) .. "%"
+		cells[#cells+1] = ' - Boost accel: '
+		cells[#cells+1] = math.floor((tonumber(cp.boost_accel_mult or cp.boost_speed_mult or "1")*100) + 0.5) .. "%"
+		if cp.boost_reload_speed_mult then
+			cells[#cells+1] = ' - Recharge speed: '
+			cells[#cells+1] = math.floor((tonumber(cp.boost_reload_speed_mult or "1")*100) + 0.5) .. "%"
+		end
+		cells[#cells+1] = ' - Duration: '
+		cells[#cells+1] = numformat(tonumber(cp.boost_duration)/30) .. 's'
+		if cp.specialreloadtime then
+			cells[#cells+1] = ' - Reload: '
+			cells[#cells+1] = numformat(tonumber(cp.specialreloadtime)/30) .. 's'
+		end
+		if cp.boost_distance then
+			cells[#cells+1] = ' - Distance: '
+			cells[#cells+1] = numformat(tonumber(cp.boost_distance)) .. ' elmos (approx.)'
+		end
+		if cp.boost_detonate then
+			cells[#cells+1] = ' - Self detonates upon completion'
+			cells[#cells+1] = ''
+		end
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.scan_radius_base then
+		cells[#cells+1] = 'Reveals area on death'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Radius: '
+		cells[#cells+1] = math.floor(tonumber(cp.scan_radius_base or "1")) .. ' elmos'
+		if cp.scan_radius_max then
+			cells[#cells+1] = ' - After full boost: '
+			cells[#cells+1] = math.floor(tonumber(cp.scan_radius_max or "1")) .. ' elmos'
+		end
+		cells[#cells+1] = ' - Duration: '
+		cells[#cells+1] = numformat(tonumber(cp.scan_frames)/30) .. 's'
+		cells[#cells+1] = ' - Reveals cloaked and underwater units'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.windgen then
+		local wind_slope = Spring.GetGameRulesParam("WindSlope") or 0
+		local max_wind = Spring.GetGameRulesParam("WindMax") or 2.5
+		local bonus_100 = numformat(100*wind_slope*max_wind)
+
+		cells[#cells+1] = 'Generates energy from wind'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Variable income'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Max wind:'
+		cells[#cells+1] = max_wind .. " E"
+		cells[#cells+1] = ' - Altitude bonus:'
+		cells[#cells+1] = bonus_100 .. " E / 100 height"
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.grey_goo then
+		cells[#cells+1] = 'Gray Goo'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Eats nearby wreckage to spawn units'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Spawns:'
+		cells[#cells+1] = Spring.Utilities.GetHumanName(UnitDefNames[cp.grey_goo_spawn])
+		cells[#cells+1] = ' - BP:'
+		cells[#cells+1] = cp.grey_goo_drain
+		cells[#cells+1] = ' - Cost:'
+		cells[#cells+1] = cp.grey_goo_cost .. " M"
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.floattoggle then
+		cells[#cells+1] = 'Floating'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Can move from seabed to surface'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Cannot move sideways while afloat'
+		cells[#cells+1] = ''
+		if (cp.sink_on_emp ~= '0') then
+			cells[#cells+1] = ' - Sinks when stunned'
+		else
+			cells[#cells+1] = ' - Stays afloat when stunned'
+		end
+		cells[#cells+1] = ''
+	end
+
+	if ud.transportCapacity and (ud.transportCapacity > 0) then
+		cells[#cells+1] = 'Transport: '
+		cells[#cells+1] = (((ud.customParams.islightonlytransport) and "Light") or ((ud.customParams.islighttransport) and "Medium") or "Heavy")
+		cells[#cells+1] = 'Light Speed: '
+		cells[#cells+1] = math.floor((tonumber(ud.customParams.transport_speed_light or "1")*100) + 0.5) .. "%"
+		if not ud.customParams.islightonlytransport then
+			cells[#cells+1] = 'Medium Speed: '
+			cells[#cells+1] = math.floor((tonumber(ud.customParams.transport_speed_medium or "1")*100) + 0.5) .. "%"
+		end
+		if not ud.customParams.islighttransport then
+			cells[#cells+1] = 'Heavy Speed: '
+			cells[#cells+1] = math.floor((tonumber(ud.customParams.transport_speed_heavy or "1")*100) + 0.5) .. "%"
+		end
+	end
+
+	if ud.customParams.nuke_coverage then
+		cells[#cells+1] = 'Can intercept strategic nukes'
+		cells[#cells+1] = ''
+		cells[#cells+1] = ' - Coverage:'
+		cells[#cells+1] = ud.customParams.nuke_coverage .. " elmo"
+		cells[#cells+1] = ''
+		cells[#cells+1] = ''
+	end
+
+	if cp.combat_slowdown then
+		cells[#cells+1] = 'Combat slowdown: '
+		cells[#cells+1] = numformat(100*tonumber(cp.combat_slowdown)) .. "%"
+	end
+
+	if ud.stealth then
+		cells[#cells+1] = 'Invisible to radar'
+		cells[#cells+1] = ''
+	end
+
+	if ud.selfDestructCountdown <= 1 then
+		cells[#cells+1] = 'Instant self-destruction'
+		cells[#cells+1] = ''
+	end
+
+	if ud.needGeo then
+		cells[#cells+1] = 'Requires thermal vent to build'
+		cells[#cells+1] = ''
+	end
+
+	local mexMult = tonumber(cp.metal_extractor_mult)
+	if mexMult then
+		cells[#cells+1] = 'Extracts metal'
+		if differentMexTypeExists and mexMult > 0 then
+			cells[#cells+1] = numformat(100*mexMult) .. "% extraction"
+		else
+			cells[#cells+1] = ''
+		end
+	end
+
+	if cp.fireproof then
+		cells[#cells+1] = 'Immunity to afterburn'
+		cells[#cells+1] = ''
+	end
+
+	if ud.metalStorage > 0 then
+		cells[#cells+1] = 'Stores metal: '
+		cells[#cells+1] = ud.metalStorage .. " M"
+	end
+	
+	if ud.energyStorage > 0 then
+		cells[#cells+1] = 'Stores energy: '
+		cells[#cells+1] = ud.energyStorage .. " E"
+	end
+	
+	if (#cells > 2 and cells[#cells-1] == '') then
+		cells[#cells] = nil
+		cells[#cells] = nil
+	end
+
+	return cells
+end
+
+local function printWeapons(unitDef, unitID, isCommander)
+	local weaponStats = {}
+
+	local wd = WeaponDefs
+	if not wd then
+		return false
+	end
+	
+	local ucp = unitDef.customParams
+	
+	for i = 1, #unitDef.weapons do
+		if not isCommander or -- filter out commander weapons not in current loadout
+				(  i == Spring.GetUnitRulesParam(unitID, "comm_weapon_num_1")
+				or i == Spring.GetUnitRulesParam(unitID, "comm_weapon_num_2")
+				or i == Spring.GetUnitRulesParam(unitID, "comm_shield_num")) then
+			local weapon = unitDef.weapons[i]
+			local weaponID = weapon.weaponDef
+			local weaponDef = WeaponDefs[weaponID]
+
+			local aa_only = true
+			for cat in pairs(weapon.onlyTargets) do
+				if ((cat ~= "fixedwing") and (cat ~= "gunship")) then
+					aa_only = false
+					break;
+				end
+			end
+
+			local isDuplicate = false
+
+			for i=1,#weaponStats do
+				if weaponStats[i].weaponID == weaponID then
+					weaponStats[i].count = weaponStats[i].count + 1
+					isDuplicate = true
+					break
+				end
+			end
+			
+			if (not isDuplicate) and not weaponDef.customParams.fake_weapon then
+				local wsTemp = {
+					weaponID = weaponID,
+					count = 1,
+					
+					-- stuff that the weapon gets from the owner unit
+					aa_only = aa_only,
+					highTrajectory = unitDef.highTrajectoryType,
+					free_stockpile = ucp.freestockpile,
+					stockpile_time = ucp.stockpiletime,
+					stockpile_cost = ucp.stockpilecost,
+					firing_arc = weapon.maxAngleDif
+				}
+				
+				-- dual wielding comms
+				if (unitID and i == Spring.GetUnitRulesParam(unitID, "comm_weapon_id_1") and i == Spring.GetUnitRulesParam(unitID, "comm_weapon_id_2")) then
+					wsTemp.count = 2
+				end
+				weaponStats[#weaponStats+1] = wsTemp
+			end
+		end
+	end
+
+	local cells = {}
+
+	for index,ws in pairs(weaponStats) do
+		--if not ignoreweapon[unitDef.name] or not ignoreweapon[unitDef.name][index] then
+		if (index ~= 1) then
+			cells[#cells+1] = ''
+			cells[#cells+1] = ''
+		end
+		cells = weapons2Table(cells, ws, unitID)
+		--end
+	end
+	
+	return cells
+end
+
+local function slopeDegrees(slope)
+	return math.floor(math.deg(math.acos(1 - slope)) + 0.5)
+end
+
+local slopeTolerances = {
+	VEHICLE = 27,
+	BOT = 54,
+	SPIDER = 90,
+}
+
+-- returns the string, plus optionally the slope if it makes sense to show
+local function GetMoveType(ud)
+	if ud.isImmobile then
+		return "Immobile"
+	elseif ud.isStrafingAirUnit then
+		return "Plane"
+	elseif ud.isHoveringAirUnit then
+		return "Gunship"
+	end
+
+	local md = ud.moveDef
+	if md.isSubmarine then
+		return "Submarine"
+	end
+
+	local smClass = Game.speedModClasses
+	if md.smClass == smClass.Ship then
+		return "Ship"
+	end
+
+	local slope = slopeDegrees(md.maxSlope)
+	if md.smClass == smClass.Hover then
+		if slope == slopeTolerances.BOT then
+			-- chickens can walk on water!
+			return "Waterwalker", slope
+		else
+			return "Hovercraft", slope
+		end
+	elseif md.depth > 1337 then
+		return "Amphibious", slope
+	elseif slope == slopeTolerances.SPIDER then
+		return "All-terrain", slope
+	elseif md.smClass == smClass.KBot then
+		-- "bot" would sound weird for a chicken, but
+		-- all seem to be either amphs or waterwalkers
+		return "Bot", slope
+	else
+		return "Vehicle", slope
+	end
+end
+
+local function GetWeapon(weaponName)
+	return WeaponDefNames[weaponName]
+end
+
+local function GetUnitMaxHealth(unitID, ud)
+	if unitID then
+		local _, maxHealth = Spring.GetUnitHealth(unitID)
+		if maxHealth then
+			return maxHealth
+		end
+	end
+	return ud.health
+end
+
+-- Returns a flat list: label, value, label, value.
+local function printunitinfo(ud, unitID)
+	local statschildren = {}
+
+	local isCommander = (unitID and Spring.GetUnitRulesParam(unitID, "comm_level"))
+
+	local cost = numformat(Spring.Utilities.GetUnitCost(unitID, ud.id))
+	local health = numformat(GetUnitMaxHealth(unitID, ud))
+	local speed = numformat(ud.speed * (unitID and Spring.GetUnitRulesParam(unitID, "totalStaticMoveSpeedChange") or 1), true) -- Speeds often have 0.5s
+	local mass = numformat(ud.mass)
+	
+	-- stuff for modular commanders
+	local legacyModules, legacyCommCost
+	if ud.customParams.commtype and not isCommander then -- old style pregenerated commander (still used in missions etc.)
+		legacyModules = WG.ModularCommAPI and WG.ModularCommAPI.GetLegacyModulesForComm(ud.id)
+		legacyCommCost = ud.customParams.cost -- or (WG.GetCommUnitInfo and WG.GetCommUnitInfo(ud.id) and WG.GetCommUnitInfo(ud.id).cost)
+	end
+
+	-- dynamic comms get special treatment
+	if isCommander then
+		cost = Spring.GetUnitRulesParam(unitID, "comm_cost") or 1200
+		health = select(2, Spring.GetUnitHealth(unitID))
+		speed = numformat(ud.speed * (Spring.GetUnitRulesParam(unitID, "upgradesSpeedMult") or 1), true) -- Show a decimal place for comms due to fractional speed modules
+		mass = numformat(Spring.GetUnitRulesParam(unitID, "massOverride") or ud.mass)
+
+		statschildren[#statschildren+1] = { caption = "COMMANDER", textColor = color.stats_header, }
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header, }
+		statschildren[#statschildren+1] = { caption = 'Level: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = Spring.GetUnitRulesParam(unitID, "comm_level")+1, textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = 'Chassis: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = chassisDefs[Spring.GetUnitRulesParam(unitID, "comm_chassis")].humanName, textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+
+		statschildren[#statschildren+1] = { caption = 'MODULES', textColor = color.stats_header, }
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header, }
+
+		local modules = Spring.GetUnitRulesParam(unitID, "comm_module_count")
+
+		if modules > 0 then
+			local module_instances = {}
+			for i = 1, modules do
+				local moduleID = Spring.GetUnitRulesParam(unitID, "comm_module_" .. i)
+				module_instances[moduleID] = (module_instances[moduleID] or 0) + 1
+			end
+			for moduleID, moduleCount in pairs(module_instances) do
+				local moduleStr = moduleDefs[moduleID].humanName
+				if moduleCount > 1 then moduleStr = moduleStr .. "  x" .. moduleCount end
+				statschildren[#statschildren+1] = { caption = moduleStr, textColor = color.stats_fg, }
+				statschildren[#statschildren+1] = { caption = '', textColor = color.stats_fg, }
+			end
+		end
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+	end
+
+	local costStr = cost .. " M"
+	if (legacyCommCost) then
+		costStr = costStr .. "(" .. legacyCommCost .. " M)"
+	end
+	
+	statschildren[#statschildren+1] = { caption = 'STATS', textColor = color.stats_header, }
+	statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header, }
+
+	statschildren[#statschildren+1] = { caption = 'Cost: ', textColor = color.stats_fg, }
+	statschildren[#statschildren+1] = { caption = costStr, textColor = color.stats_fg, }
+	
+	statschildren[#statschildren+1] = { caption = 'Health: ', textColor = color.stats_fg, }
+	statschildren[#statschildren+1] = { caption = health, textColor = color.stats_fg, }
+
+	statschildren[#statschildren+1] = { caption = 'Mass: ', textColor = color.stats_fg, }
+	statschildren[#statschildren+1] = { caption = mass, textColor = color.stats_fg, }
+
+	if not ud.isImmobile then
+		statschildren[#statschildren+1] = { caption = 'Speed: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = speed .. " elmo/s", textColor = color.stats_fg, }
+
+		local mt, slope = GetMoveType(ud)
+		statschildren[#statschildren+1] = { caption = 'Movement: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = mt, textColor = color.stats_fg, }
+		if slope then
+			statschildren[#statschildren+1] = { caption = 'Climbs: ', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = slope .. " deg", textColor = color.stats_fg, }
+		end
+	end
+
+	--[[ Enable through some option perhaps
+	local gameSpeed2 = Game.gameSpeed * Game.gameSpeed
+
+	if (ud.maxAcc) > 0 then
+		statschildren[#statschildren+1] = { caption = 'Acceleration: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.maxAcc * gameSpeed2) .. " elmo/s^2", textColor = color.stats_fg, }
+	end
+	if (ud.maxDec) > 0 then
+		statschildren[#statschildren+1] = { caption = 'Brake rate: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.maxDec * gameSpeed2) .. " elmo/s^2", textColor = color.stats_fg, }
+	end ]]
+
+	local COB_angle_to_degree = 360 / 65536
+	if ud.turnRate > 0 then
+		statschildren[#statschildren+1] = { caption = 'Turn rate: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.turnRate * Game.gameSpeed * COB_angle_to_degree) .. " deg/s", textColor = color.stats_fg, }
+	end
+
+	local metal = (isCommander and (Spring.GetUnitRulesParam(unitID, "wanted_metalIncome") or 0) or ((ud.metalMake or 0) + (ud.customParams.income_metal or 0)))
+
+	if metal ~= 0 then
+		local mult = (unitID and Spring.GetUnitRulesParam(unitID, "totalStaticMetalMult") or 1)
+		statschildren[#statschildren+1] = { caption = 'Metal: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = (metal > 0 and '+' or '') .. numformat(metal * mult) .. " M/s", textColor = color.stats_fg, }
+	end
+	
+	local energy = (isCommander and (Spring.GetUnitRulesParam(unitID, "wanted_energyIncome") or 0) or ((ud.energyMake or 0) - (ud.customParams.upkeep_energy or 0) + (ud.customParams.income_energy or 0)))
+
+	if energy ~= 0 then
+		local mult = (unitID and Spring.GetUnitRulesParam(unitID, "totalStaticEnergyMult") or 1)
+		statschildren[#statschildren+1] = { caption = 'Energy: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = (energy > 0 and '+' or '') .. numformat(energy * mult) .. " E/s", textColor = color.stats_fg, }
+	end
+	
+	local senseMult = (unitID and Spring.GetUnitRulesParam(unitID, "senseMult") or 1)
+	if ud.sightDistance > 0 then
+		statschildren[#statschildren+1] = { caption = 'Sight: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.sightDistance * senseMult) .. " elmo", textColor = color.stats_fg, }
+	end
+
+	if (ud.sonarDistance > 0) then
+		statschildren[#statschildren+1] = { caption = 'Sonar: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.sonarDistance * senseMult) .. " elmo", textColor = color.stats_fg, }
+	end
+
+	if ud.cruiseAltitude > 0 then
+		statschildren[#statschildren+1] = { caption = 'Altitude: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.cruiseAltitude * 1.5) .. " elmo", textColor = color.stats_fg, }
+	end
+
+	if ud.customParams.pylonrange then
+		statschildren[#statschildren+1] = { caption = 'Grid link range: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.customParams.pylonrange) .. " elmo", textColor = color.stats_fg, }
+	end
+
+	if ud.customParams.heat_per_shot then
+		statschildren[#statschildren+1] = { caption = 'Heat Per Shot: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.customParams.heat_per_shot*100) .. "%", textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = 'Heat Decay: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.customParams.heat_decay*100) .. "%/s", textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = 'Heat Max Slow: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(ud.customParams.heat_max_slow*100) .. "%", textColor = color.stats_fg, }
+	end
+
+	-- transportability by light or heavy airtrans
+	if not (ud.canFly or ud.cantBeTransported) then
+		statschildren[#statschildren+1] = { caption = 'Transportable: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = ((ud.customParams.requireheavytrans and "Heavy") or (ud.customParams.requiremediumtrans and "Medium") or "Light"), textColor = color.stats_fg, }
+	end
+
+	if isCommander then
+		local batDrones = Spring.GetUnitRulesParam(unitID, "carrier_count_droneheavyslow")
+		if batDrones and batDrones > 0 then
+			statschildren[#statschildren+1] = { caption = 'Battle Drones: ', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = batDrones, textColor = color.stats_fg, }
+		end
+		local compDrones = Spring.GetUnitRulesParam(unitID, "carrier_count_drone")
+		if compDrones and compDrones > 0 then
+			statschildren[#statschildren+1] = { caption = 'Companion Drones: ', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = compDrones, textColor = color.stats_fg, }
+		end
+	-- else
+		-- Do something for Reef and other carriers
+	end
+
+	if ud.customParams.reload_move_penalty then
+		statschildren[#statschildren+1] = { caption = 'Reload move mult: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(100*tonumber(ud.customParams.reload_move_penalty)) .. "%", textColor = color.stats_fg, }
+	end
+	
+	if legacyModules then
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = 'MODULES', textColor = color.stats_header, }
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		for i=1, #legacyModules do
+			statschildren[#statschildren+1] = { caption = legacyModules[i], textColor = color.stats_fg,}
+			statschildren[#statschildren+1] = { caption = '', textColor = color.stats_fg,}
+		end
+	end
+
+	local cells = printAbilities(ud, unitID, isCommander)
+	
+	if cells and #cells > 0 then
+
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+
+		statschildren[#statschildren+1] = { caption = 'ABILITIES', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		for i=1, #cells do
+			statschildren[#statschildren+1] = { caption = cells[i], textColor = color.stats_fg, }
+		end
+	end
+
+	cells = printWeapons(ud, unitID, isCommander or (unitID and ud.customParams.dynamic_comm))
+	
+	if cells and #cells > 0 then
+		
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		
+		statschildren[#statschildren+1] = { caption = 'WEAPONS', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		for i=1, #cells do
+			statschildren[#statschildren+1] = { caption = cells[i], textColor = color.stats_fg, }
+		end
+	end
+
+	-- fixme: get a better way to get default buildlist?
+	local default_buildlist = UnitDefNames["shieldcon"].buildOptions
+	local this_buildlist = ud.buildOptions
+	if ((#this_buildlist ~= #default_buildlist) and (#this_buildlist > 0)) then
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+
+		statschildren[#statschildren+1] = { caption = 'BUILDS', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		for i=1, #this_buildlist do
+			statschildren[#statschildren+1] = { caption = Spring.Utilities.GetHumanName(UnitDefs[this_buildlist[i]]), textColor = color.stats_fg, }
+			-- desc. would be nice, but there is horizontal cutoff
+			-- and long names can overlap (eg. Adv Radar)
+			-- statschildren[#statschildren+1] = { caption = UnitDefs[this_buildlist[i]].tooltip, textColor = colorDisarm,}
+			statschildren[#statschildren+1] = { caption = '', textColor = colorDisarm,}
+		end
+	end
+
+	-- death explosion
+	if ud.canKamikaze or ud.customParams.stats_show_death_explosion then
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = 'Death Explosion', textColor = color.stats_header,}
+		statschildren[#statschildren+1] = { caption = '', textColor = color.stats_fg, }
+
+		local expMult = unitID and Spring.GetUnitRulesParam(unitID, "deathExplodeMult") or 1
+		expMult = math.max(1, math.floor(expMult - 0.5) + 1) -- Attributes only supports integer mults at this point.
+
+		local weaponName = ud.customParams.stats_detonate_weapon or ud.deathExplosion:lower()
+		local weaponStats = GetWeapon( weaponName )
+		local wepCp = weaponStats.customParams
+		local damageValue = tonumber(weaponStats.customParams.stats_damage) * expMult
+
+		statschildren[#statschildren+1] = { caption = 'Damage: ', textColor = color.stats_fg, }
+		if (weaponStats.paralyzer) then
+			statschildren[#statschildren+1] = { caption = numformat(damageValue) .. " (P)", textColor = colorCyan, }
+			statschildren[#statschildren+1] = { caption = 'Max stun time: ', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = numformat(wepCp.emp_paratime) .. "s", textColor = colorCyan, }
+		else
+			local damageSlow = (wepCp.timeslow_damagefactor or 0)*damageValue
+			local damageText
+			local slowTimer = 0
+			local disarmTimer = 0
+			if damageSlow > 0 then
+				if wepCp.timeslow_onlyslow == "1" then
+					damageText = color2incolor(colorPurple) .. numformat(damageSlow) .. " (S)\008"
+				else
+					damageText = numformat(damageValue) .. " + " .. color2incolor(colorPurple) .. numformat(damageSlow) .. " (S)\008"
+				end
+				if wepCp.timeslow_overslow_frames then
+					slowTimer = tonumber(wepCp.timeslow_overslow_frames) / 30
+				end
+			else
+				damageText = numformat(damageValue)
+			end
+			if wepCp.disarmdamagemult then
+				local damageDisarm = tonumber(wepCp.disarmdamagemult)*damageValue
+				damageText = (damageText and (damageText .. " + ") or "") .. color2incolor(colorDisarm) .. numformat(damageDisarm) .. " (D)\008"
+				disarmTimer = tonumber(wepCp.disarmtimer)
+			end
+			statschildren[#statschildren+1] = { caption = damageText, textColor = color.stats_fg, }
+			
+			if slowTimer > 0 then
+				statschildren[#statschildren+1] = { caption = 'Overslow time:', textColor = color.stats_fg, }
+				statschildren[#statschildren+1] = { caption = numformat(slowTimer) .. 's\008', textColor = colorPurple, }
+			end
+			if disarmTimer > 0 then
+				statschildren[#statschildren+1] = { caption = 'Max disarm time:', textColor = color.stats_fg, }
+				statschildren[#statschildren+1] = { caption = numformat(disarmTimer) .. 's\008', textColor = colorDisarm, }
+			end
+		end
+		if tonumber(wepCp.overstun_time) or 0 > 0 then
+			cells[#cells+1] = { caption = 'Overstun time:', textColor = color.stats_fg, }
+			cells[#cells+1] = { caption = numformat(tonumber(wepCp.overstun_time)) .. 's\008', textColor = weaponStats.paralyzer and colorCyan or colorDisarm, }
+		end
+
+		
+		local radius = weaponStats.damageAreaOfEffect
+		if expMult > 1 then
+			local maxRadius = radius
+			local expLevel = 1 + math.log(expMult) / math.log(2)
+			local maxRadius = (5 + 15*expLevel)*(50 + math.pow(radius, 0.8))/100 + radius
+			radius = (radius + maxRadius) / 2 -- Just a rule of thumb
+		end
+		statschildren[#statschildren+1] = { caption = 'AoE radius: ', textColor = color.stats_fg, }
+		statschildren[#statschildren+1] = { caption = numformat(radius) .. " elmo", textColor = color.stats_fg, }
+		
+		if (weaponStats.customParams.setunitsonfire) then
+			statschildren[#statschildren+1] = { caption = 'Afterburn: ', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = numformat((weaponStats.customParams.burntime or 450)/30) .. "s (15 DPS)", textColor = colorFire, }
+		end
+
+		if wepCp.area_damage then
+			statschildren[#statschildren+1] = { caption = 'Sets the ground on fire:', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = '', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = ' - DPS: ', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = wepCp.area_damage_dps, textColor = colorFire, }
+			statschildren[#statschildren+1] = { caption = ' - Radius: ', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = numformat(tonumber(wepCp.area_damage_radius)) .. " elmo", textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = ' - Duration: ', textColor = color.stats_fg, }
+			statschildren[#statschildren+1] = { caption = numformat(tonumber(wepCp.area_damage_duration)) .. " s", textColor = color.stats_fg, }
+		end
+
+		-- statschildren[#statschildren+1] = { caption = 'Edge Damage: ', textColor = color.stats_fg, }
+		-- statschildren[#statschildren+1] = { caption = numformat(damageValue * weaponStats.edgeEffectiveness), textColor = color.stats_fg, }
+		-- edge damage is always 0, see http://springrts.com/mediawiki/images/1/1c/EdgeEffectiveness.png
+
+	end
+
+	--adding this because of annoying  cutoff
+	statschildren[#statschildren+1] = { caption = '', textColor = color.stats_fg, }
+	statschildren[#statschildren+1] = { caption = '', textColor = color.stats_fg, }
+	statschildren[#statschildren+1] = { caption = '', textColor = color.stats_fg, }
+	statschildren[#statschildren+1] = { caption = '', textColor = color.stats_fg, }
+
+	return statschildren
+end
+
+local function GetRowsRml(statschildren)
+	local rml = {}
+	for i = 1, #statschildren do
+		local child = statschildren[i]
+		local isLabel = (i%2 == 1)
+		if isLabel then
+			rml[#rml + 1] = '<div class="row">'
+		end
+		if child.caption ~= '' then
+			local style = child.textColor[1] and (' style="color: ' .. RmlWindow.ToColor(child.textColor) .. ';"') or ''
+			rml[#rml + 1] = '<div class="' .. (isLabel and 'label' or 'value') .. '"' .. style .. '>' .. RmlWindow.ToRml(child.caption) .. '</div>'
+		end
+		if not isLabel then
+			rml[#rml + 1] = '</div>'
+		end
+	end
+	return table.concat(rml)
+end
+
+local function tooltipBreakdown(tooltip)
+	local unitname = nil
+
+	if tooltip:find('Build', 1, true) == 1 then
+		local name = string.sub(tooltip, ((tooltip:find('BuildUnit', 1, true) == 1) and 10) or 6)
+		local ud = name and UnitDefNames[name]
+		return ud or false
+	elseif tooltip:find('Morph', 1, true) == 1 then
+		local unitDefID = tooltip:match('(%d+)')
+		local udef = UnitDefs[tonumber(unitDefID)]
+		return udef or false
+	elseif tooltip:find('Selected', 1, true) == 1 then
+		local start,fin = tooltip:find([[ - ]], 1, true)
+		if start and fin then
+			local unitHumanName = tooltip:sub(11,start-1)
+			local udef = GetUnitDefByHumanName(unitHumanName)
+			return udef or false
+		end
+	end
+	
+	return false
+end
+
+----------------------------------------------------------------
+
+MakeStatsWindow = function(ud, x,y, unitID)
+	local x = x
+	local y = y
+	if x then
+		-- x, y are mouse coordinates in real pixels
+		x = x/(WG.uiScale or 1)
+		y = scrH - y/(WG.uiScale or 1)
+	else
+		x = scrH / 3
+		y = scrH / 3
+	end
+	
+	
+	if not options.window_to_cursor.value then
+		x = options.window_pos_x.value
+		y = options.window_pos_y.value
+	end
+
+	local rows = GetRowsRml(printunitinfo(ud, unitID))
+	local window = RmlWindow.New(widget, {
+		name = "unit_stats",
+		document = "LuaUI/Widgets/rmlui/contextmenu.rml",
+		x = x,
+		y = y,
+		width = WINDOW_WIDTH,
+		height = options.window_height.value,
+		minWidth = 250,
+		minHeight = 300,
+		draggable = true,
+		resizable = true,
+		dockable = false,
+	})
+	if not window then
+		return
+	end
+
+	window:SetText("caption", Spring.Utilities.GetHumanName(ud, unitID) ..' - '.. Spring.Utilities.GetDescription(ud, unitID))
+	window:SetText("helptext", Spring.Utilities.GetHelptext(ud), true)
+	window:SetRml("rows", rows)
+	window:SetImage("picture", WG.GetSquareBuildTexture(ud), WG.GetBuildIconFrame and WG.GetBuildIconFrame(ud))
+	window:SetImage("radaricon", ud.iconType ~= 'default' and Spring.Utilities.GetUnitIcon(ud.id))
+
+	if behaviourPath[ud.id] then
+		window:SetStyle("behaviour", "display", "block")
+		window:SetTooltip("behaviour", "Edit the default behaviour of " .. Spring.Utilities.GetHumanName(ud) .. ".")
+		window:OnClick("behaviour", function()
+			WG.crude.OpenPathToLabel(behaviourPath[ud.id], true, Spring.Utilities.GetHumanName(ud))
+		end)
+	end
+	window:OnClick("close", function()
+		window:Dispose()
+	end)
+	newWindows[#newWindows + 1] = window
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+function widget:MousePress(x,y,button)
+	
+	if button ~= 1 then return end
+	
+	local alt, ctrl, meta, shift = spGetModKeyState()
+	
+	if meta then
+		----------
+		local groundTooltip
+		if WG.customToolTip then --find any custom ground tooltip placed on the ground
+			local _, pos = spTraceScreenRay(x,y, true, false, false, true) --return coordinate of the ground
+			for _, data in pairs(WG.customToolTip) do --iterate over WG.customToolTip
+				if data.box and pos and (pos[1]>= data.box.x1 and pos[1]<= data.box.x2) and (pos[3]>= data.box.z1 and pos[3]<= data.box.z2) then --check if within box side x & check if within box side z
+					groundTooltip = data.tooltip --copy tooltip
+					break
+				end
+			end
+		end
+		----------
+		local cur_ttstr = screen0.currentTooltip or groundTooltip or spGetCurrentTooltip()
+		local ud = tooltipBreakdown(cur_ttstr)
+		
+		local _,cmd_id = Spring.GetActiveCommand()
+		
+		if cmd_id then
+			return false
+		end
+
+		if ud then
+			MakeStatsWindow(ud,x,y)
+			return true
+		end
+		
+		local type, data = spTraceScreenRay(x, y, false, false, false, true)
+		if (type == 'unit') then
+			local unitID = data
+			local udid = UnitDefs[Spring.GetUnitDefID(unitID)]
+			
+			if udid then
+				MakeStatsWindow(udid,x,y, unitID)
+			end
+			-- FIXME enable later when does not show useless info
+			return true
+		elseif (type == 'feature') then
+			local fdid = Spring.GetFeatureDefID(data)
+			local fd = fdid and FeatureDefs[fdid]
+			local feature_name = fd and fd.name
+			if feature_name then
+				
+				local live_name
+				if fd and fd.customParams and fd.customParams.unit then
+					live_name = fd.customParams.unit
+				else
+					live_name = feature_name:gsub('([^_]*).*', '%1')
+				end
+				
+				local ud = UnitDefNames[live_name]
+				if ud then
+					MakeStatsWindow(ud,x,y)
+					return true
+				end
+			end
+		end
+	end
+end
+
+-- A window that opens under a pressed mouse button would get the release. The press
+-- would then never end for the game, which loses the next click.
+function widget:Update()
+	if not newWindows[1] then
+		return
+	end
+	local _, _, left, middle, right = Spring.GetMouseState()
+	if left or middle or right then
+		return
+	end
+	for i = 1, #newWindows do
+		newWindows[i]:Show()
+	end
+	newWindows = {}
+end
+
+function widget:ViewResize(vsx, vsy)
+	scrH = vsy/(WG.uiScale or 1)
+end
+
+
+function widget:Initialize()
+
+	if (not WG.Chili) then
+		widgetHandler:RemoveWidget(widget)
+		return
+	end
+	
+	screen0 = WG.Chili.Screen0
+	color2incolor = WG.Chili.color2incolor
+
+	widget:ViewResize(Spring.Orig.GetViewGeometry())
+	
+	WG.MakeStatsWindow = MakeStatsWindow
 end
