@@ -447,6 +447,9 @@ function RmlWindow:_ApplyGeometry()
 end
 
 function RmlWindow:SetPos(x, y, width, height)
+	if not self.document then
+		return
+	end
 	local oldWidth, oldHeight = self.width, self.height
 	local screenWidth, screenHeight = GetScreenSize()
 	self.width = max(self.minWidth, width or oldWidth)
@@ -859,14 +862,18 @@ end
 
 function RmlWindow:GetElement(id)
 	local element = self.elements[id]
-	if not element then
+	if not element and self.document then
 		element = self.document:GetElementById(id)
 		self.elements[id] = element
 	end
 	return element
 end
 
+-- Writing to a closed window does nothing.
 function RmlWindow:_Changed(id, key, value)
+	if not self.document then
+		return false
+	end
 	local written = self.written[id]
 	if not written then
 		written = {}
@@ -941,6 +948,9 @@ end
 -- Replaces everything inside an element. Elements inside it are looked up again.
 -- Ids inside it that have clicks or tooltips should start with "<id>-".
 function RmlWindow:SetRml(id, rml)
+	if not self.document then
+		return
+	end
 	local element = self:GetElement(id)
 	self:_ForgetInside(id)
 	self.elements = {}
@@ -965,6 +975,9 @@ function RmlWindow:AddElement(parentId, id, class, rml)
 end
 
 function RmlWindow:RemoveElement(id)
+	if not self.document then
+		return
+	end
 	local element = self:GetElement(id)
 	self:_ForgetInside(id)
 	self.elements[id], self.written[id], self.tooltips[id], self.clicks[id], self.changes[id] = nil, nil, nil, nil, nil
@@ -973,6 +986,9 @@ end
 
 -- Writes a value of the data model if it changed.
 function RmlWindow:Set(key, value)
+	if not self.document then
+		return
+	end
 	if self.model[key] ~= value then
 		self.dm[key] = value
 		self.staleImages = 2
@@ -999,6 +1015,9 @@ end
 -- Visibility
 
 function RmlWindow:_UpdateVisibility()
+	if not self.document then
+		return
+	end
 	local shown = self.visible and not self.guiHidden
 	if shown == self.shown then
 		return
@@ -1091,29 +1110,46 @@ end
 -- Every widget includes its own copy of this file, so these are its windows.
 local openWindows = {}
 
+local function CallWindows(widget, name, func, ...)
+	-- The widget handler only guards functions which exist when the widget is loaded.
+	for i = #openWindows, 1, -1 do
+		local window = openWindows[i]
+		if window then
+			local ok, err = pcall(func, window, ...)
+			if not ok then
+				Spring.Log(LOG_SECTION, LOG.ERROR, "Error in " .. name .. " of " .. widget.whInfo.name .. ": " .. tostring(err))
+			end
+		end
+	end
+end
+
 local function Hook(widget, name, func)
 	local original = widget[name]
 	widget[name] = function(w, ...)
-		-- The widget handler only guards functions which exist when the widget is loaded.
-		for i = #openWindows, 1, -1 do
-			local window = openWindows[i]
-			if window then
-				local ok, err = pcall(func, window, ...)
-				if not ok then
-					Spring.Log(LOG_SECTION, LOG.ERROR, "Error in " .. name .. " of " .. widget.whInfo.name .. ": " .. tostring(err))
-				end
-			end
-		end
+		CallWindows(widget, name, func, ...)
 		if original then
 			return original(w, ...)
 		end
 	end
-	if name ~= "Shutdown" then
-		local handler = widget.widgetHandler
-		if widget.whInfo.handler then
-			handler:UpdateWidgetCallIn(name, widget)
-		else
-			handler:UpdateCallIn(name)
+	local handler = widget.widgetHandler
+	if widget.whInfo.handler then
+		handler:UpdateWidgetCallIn(name, widget)
+	else
+		handler:UpdateCallIn(name)
+	end
+end
+
+-- The windows are still there in the widget's own Shutdown, and close even if it fails.
+local function HookShutdown(widget)
+	local original = widget.Shutdown
+	widget.Shutdown = function(w, ...)
+		local ok, err = true, nil
+		if original then
+			ok, err = pcall(original, w, ...)
+		end
+		CallWindows(widget, "Shutdown", RmlWindow.Dispose)
+		if not ok then
+			error(err, 0)
 		end
 	end
 end
@@ -1128,7 +1164,7 @@ local function HookWidget(widget)
 	Hook(widget, "Update", RmlWindow._Update)
 	Hook(widget, "DrawGenesis", DrawPendingImages)
 	Hook(widget, "ViewResize", RmlWindow._ScreenChanged)
-	Hook(widget, "Shutdown", RmlWindow.Dispose)
+	HookShutdown(widget)
 end
 
 -- Removes the document and the data model. Called when the widget shuts down.
