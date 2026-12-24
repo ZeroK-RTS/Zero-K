@@ -1,60 +1,27 @@
 <rml>
 <head>
+	<title>Nubtron</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#nubtron {
-			position: absolute;
-			left: 30dp;
-			bottom: 36%;
-			width: 550dp;
-			padding: 8dp;
-			background-color: rgba(10, 14, 20, 224);
-			border-radius: 4dp;
-			display: flex;
-			flex-direction: row;
-		}
-
-		#nubtron img {
-			width: 80dp;
-			height: 80dp;
-		}
-
-		.nubtron-body {
-			flex: 1;
-			display: flex;
-			flex-direction: column;
-			padding-left: 8dp;
-		}
-
-		.nubtron-title {
-			font-size: 15dp;
-			font-weight: bold;
-		}
-
-		.nubtron-blurb {
-			font-size: 12dp;
-			flex: 1;
-		}
-
-		.nubtron-tip {
-			font-size: 11dp;
-			color: rgba(255, 255, 160, 230);
-		}
+		#image { position: absolute; left: 10dp; top: 10dp; width: 80dp; height: 80dp; pointer-events: none; }
+		#texts { position: absolute; left: 96dp; top: 6dp; right: 10dp; bottom: 6dp; overflow: hidden; clip: always; pointer-events: none; }
+		#title, #message, #tip { position: absolute; left: 0; }
+		#title { top: 2dp; font-size: 16dp; }
+		#message { top: 24dp; right: 72dp; line-height: 1em; }
+		#tip { bottom: 2dp; }
+		.zk-button { position: absolute; right: 12dp; padding: 0; }
+		#next { display: none; bottom: 10dp; width: 68dp; height: 50dp; line-height: 49dp; font-size: 16dp; }
+		#close { top: 10dp; width: 18dp; height: 18dp; line-height: 17dp; color: red; }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="nubtron" data-model="zk_nubtron">
-		<img data-attr-src="portrait != '' ? '/' + portrait : ''"/>
-		<div class="nubtron-body">
-			<div class="nubtron-title">{{title_text}}</div>
-			<div class="nubtron-blurb">{{blurb_text}}</div>
-			<div class="nubtron-tip">{{tip_text}}</div>
-			<div style="display: flex; flex-direction: row; justify-content: flex-end;">
-				<button data-visible="want_click" data-event-click="next()">Next</button>
-				<button data-event-click="close()">X</button>
-			</div>
-		</div>
+<body class="zk-window">
+	<texture id="image" src="LuaUI/Images/advisor2.jpg"/>
+	<div id="texts">
+		<div id="title" class="zk-label"/>
+		<div id="message" class="zk-text"/>
+		<div id="tip" class="zk-label"/>
 	</div>
+	<button id="next" class="zk-button">Next</button>
+	<button id="close" class="zk-button zk-low" tooltip="Close the tutorial. It can be re-enabled through the Menu (F10) under Help.">X</button>
 </body>
 </rml>
