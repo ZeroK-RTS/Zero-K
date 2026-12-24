@@ -40,17 +40,12 @@ local RML_ESCAPES = {
 	[">"] = "&gt;",
 	['"'] = "&quot;",
 	["\n"] = "<br/>",
+	["{"] = "&#123;", -- two of them would start a data expression
+	["}"] = "&#125;",
 }
 
-local function SeparateBrackets(brackets)
-	local bracket = brackets:sub(1, 1)
-	return (bracket .. "<span/>"):rep(#brackets - 1) .. bracket
-end
-
 function RmlWindow.Escape(text)
-	text = tostring(text):gsub('[&<>"\n]', RML_ESCAPES)
-	-- Double brackets would start a data expression.
-	return (text:gsub("{+", SeparateBrackets):gsub("}+", SeparateBrackets))
+	return (tostring(text):gsub('[&<>"\n{}]', RML_ESCAPES))
 end
 
 local Escape = RmlWindow.Escape
