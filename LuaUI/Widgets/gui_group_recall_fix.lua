@@ -163,20 +163,22 @@ local function GroupRecallFix(key, modifier, isRepeat)
 				end
 			end
 			
-			if previousKey == key and (spDiffTimers(spGetTimer(),previousTime) < options.timeoutlength.value) then
-				previousTime = spGetTimer()
-				return false
-			end
-			
+			local doubleTap = previousKey == key and (spDiffTimers(spGetTimer(),previousTime) < options.timeoutlength.value)
 			previousKey = key
 			previousTime = spGetTimer()
+			if (doubleTap or not options.enabletimeout.value) then
+				if modifier.shift or WG.COFC_SetCameraTarget then
+					return false
+				end
+				Spring.SendCommands("group focus " .. group .. " 0") -- without the smooth transition of the default action
+			end
 			return true
 		end
 	end
 end
 
 function widget:KeyPress(key, modifier, isRepeat)
-	if options.enabletimeout.value and GroupRecallFix(key, modifier, isRepeat) then
+	if (not isRepeat) and GroupRecallFix(key, modifier, isRepeat) then
 		return true
 	end
 	if options.shift_adds.value and CheckShiftAdd(key, modifier, isRepeat) then
