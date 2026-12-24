@@ -50,6 +50,11 @@ end
 
 local Escape = RmlWindow.Escape
 
+-- RmlUi decodes the text of an element twice, but an attribute only once.
+local function EscapeText(text)
+	return (Escape(text):gsub("&amp;", "&amp;amp;"))
+end
+
 -- For the white-space of an element, the one with which it also breaks lines at "\n".
 local LINE_BREAK_STYLE = {normal = "pre-line", nowrap = "pre", ["pre-line"] = "pre-line", ["pre-wrap"] = "pre-wrap", pre = "pre"}
 
@@ -70,7 +75,7 @@ local function PieceToRml(piece, color, whiteSpace, isFirst)
 		if lineBreakStyle then
 			piece, count = piece:gsub("(%S)\n%f[^%s%z]", "%1\001")
 		end
-		piece = Escape(piece):gsub("\001", "\n")
+		piece = EscapeText(piece):gsub("\001", "\n")
 		if count > 0 then
 			color = (color or "") .. "white-space: " .. lineBreakStyle .. ";"
 			return Escape(leading) .. '<span style="' .. color .. '">' .. piece .. "</span>"
