@@ -1343,6 +1343,11 @@ local function RemOption(path, option)
 end
 
 
+-- A widget that replaces another one keeps its settings and hotkeys.
+local function GetOptionsWidgetName(w)
+	return w.whInfo.replaces or w.whInfo.name
+end
+
 -- sets key and wname for each option so that GetOptionHotkey can work before widget initialization completes
 local function PreIntegrateWidget(w)
 	
@@ -1351,7 +1356,7 @@ local function PreIntegrateWidget(w)
 		return
 	end
 	
-	local wname = w.whInfo.name
+	local wname = GetOptionsWidgetName(w)
 	local defaultpath = w.options_path or ('Settings/Misc/' .. wname)
 	
 	if w.options.order then
@@ -1390,7 +1395,7 @@ local function IntegrateWidget(w, addoptions, index)
 		return
 	end
 	
-	local wname = w.whInfo.name
+	local wname = GetOptionsWidgetName(w)
 	local defaultpath =  w.options_path or ('Settings/Misc/' .. wname)
 	
 	

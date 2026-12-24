@@ -1,0 +1,9 @@
+<rml>
+<head>
+	<title>Tooltip</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+</head>
+<body class="zk-tooltip">
+	<div id="tooltip-text"></div>
+</body>
+</rml>

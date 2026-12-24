@@ -73,6 +73,39 @@ options = {
 ----------------------------------------------------
 ----------------------------------------------------
 
+-- Windows that are not Chili controls add themselves to WG.DockableWindows. They
+-- have the fields and functions of a Chili window that are used in this file.
+local function GetWindowCount()
+	return #screen0.children + (WG.DockableWindows and #WG.DockableWindows or 0)
+end
+
+local function GetWindows()
+	local others = WG.DockableWindows
+	if not others or #others == 0 then
+		return screen0.children
+	end
+	local windows = {}
+	for i = 1, #screen0.children do
+		windows[i] = screen0.children[i]
+	end
+	for i = 1, #others do
+		windows[#windows + 1] = others[i]
+	end
+	return windows
+end
+
+local function GetWindowByName(name)
+	local others = WG.DockableWindows
+	if others then
+		for i = 1, #others do
+			if others[i].name == name then
+				return others[i]
+			end
+		end
+	end
+	return screen0:GetChildByName(name)
+end
+
 local function Docking_GetWindowSettings(name)
 	if name and settings and settings[name] then
 		local settingsPos = settings[name]
@@ -88,7 +121,7 @@ function WG.GetWindowPosAndSize(windowName)
 	if not windowName then
 		return false
 	end
-	local window = screen0:GetChildByName(windowName)
+	local window = GetWindowByName(windowName)
 	if not window then
 		return false
 	end
@@ -281,10 +314,10 @@ end
 
 function widget:Update()
 	frameCounter = frameCounter +1
-	if (not screen0) or (frameCounter % 88 ~= 87 and #screen0.children == lastCount) then
+	if (not screen0) or (frameCounter % 88 ~= 87 and GetWindowCount() == lastCount) then
 		return
 	end
-	lastCount = #screen0.children
+	lastCount = GetWindowCount()
 	
 	local posChanged = false -- has position changed since last check
 
@@ -296,7 +329,7 @@ function widget:Update()
 	
 	local present = {}
 	local names = {}
-	for _, win in ipairs(screen0.children) do  -- NEEDED FOR MINIMIZE BUTTONS: table.shallowcopy(
+	for _, win in ipairs(GetWindows()) do  -- NEEDED FOR MINIMIZE BUTTONS: table.shallowcopy(
 		if WindowWantsDocking(win) then
 			names[win.name] = win
 			present[win.name] = true
@@ -425,7 +458,7 @@ function widget:Update()
 	if forceUpdate or posChanged then
 		forceUpdate = false
 		local dockWindows = {}	 -- make work array of windows
-		for _, win in ipairs(screen0.children) do
+		for _, win in ipairs(GetWindows()) do
 			local dock = win.collide or win.dockable
 			if (dock) then
 				if win.dockableSavePositionOnly or (not options.dockEnabled.value) then
