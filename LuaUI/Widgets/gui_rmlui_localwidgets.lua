@@ -97,6 +97,12 @@ function widget:Initialize()
 
 end
 
+function widget:Shutdown()
+  if window then
+    Close()
+  end
+end
+
 -- Saves under the original's name. Returns nothing, so that there is no second copy.
 function widget:GetConfigData()
   if settings then
