@@ -3,6 +3,7 @@
 local ports = {
 	["Chili Core Selector"] = "RmlUi Core Selector",
 	["Chili Vote Display"] = "RmlUi Vote Display",
+	["Chili Spectator Panels"] = "RmlUi Spectator Panels",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.
