@@ -82,9 +82,13 @@ end
 
 -- Turns text with engine colour codes (\255rgb, \008) and line breaks into RML.
 -- With lineByLine a colour ends at the end of its line, as in Chili's TextBox. In a
--- Label it goes on. whiteSpace is that of the element, if it is known.
+-- Label it goes on. A TextBox also leaves out empty lines. whiteSpace is that of the
+-- element, if it is known.
 function RmlWindow.ToRml(text, lineByLine, whiteSpace)
 	text = tostring(text)
+	if lineByLine then
+		text = text:gsub("\n+", "\n"):gsub("^\n", ""):gsub("\n$", "")
+	end
 	local out, color, pos = {}, nil, 1
 	while true do
 		local code = text:find((lineByLine and color) and "[\255\008\n]" or "[\255\008]", pos)
