@@ -7,4 +7,5 @@
 
 /.git
 /.svn
+/.github
 /tools
