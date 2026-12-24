@@ -1,76 +1,25 @@
 <rml>
 <head>
+	<title>Global commands</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#global-commands {
-			position: absolute;
-			left: 0dp;
-			top: 0dp;
-			padding: 2dp;
-			pointer-events: auto;
-		}
-
-		#gc-content {
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			padding: 2dp;
-		}
-
-		.gc-btn {
-			position: relative;
-			width: 25dp;
-			height: 25dp;
-			margin-right: 2dp;
-			padding: 2dp;
-			border-radius: 3dp;
-		}
-
-		.gc-img {
-			position: absolute;
-			left: 0dp;
-			top: 0dp;
-			width: 100%;
-			height: 100%;
-		}
-
-		#gc-overlay {
-			position: absolute;
-			left: 0dp;
-			top: 29dp;
-			width: 36dp;
-			padding: 6dp 4dp 0dp 6dp;
-			background-color: rgba(12, 16, 20, 210);
-			border: 1dp rgba(100, 160, 200, 80);
-			border-radius: 4dp;
-			display: flex;
-			flex-direction: column;
-		}
-
-		#gc-overlay .gc-btn {
-			margin-bottom: 2dp;
-		}
+		#background { position: absolute; left: 0; top: -1dp; right: 0; bottom: 0; padding: 0; }
+		#buttons { position: absolute; overflow: hidden; }
+		.zk-button { position: absolute; width: 25dp; height: 25dp; padding: 0; }
+		.zk-button texture { position: absolute; }
+		#overlays { display: none; position: absolute; left: 0; width: 36dp; }
+		#colors { display: none; position: absolute; width: 180dp; pointer-events: auto; decorator: ninepatch(combobox-window, combobox-window-inner); image-color: rgba(255, 255, 255, 178); }
+		#buttons > .open { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
+		.color { position: absolute; left: 4dp; width: 173dp; height: 26dp; line-height: 26dp; font-size: 18dp; text-align: center; white-space: nowrap; cursor: pointer; pointer-events: auto; drag: block; decorator: ninepatch(button-item, button-item-inner); }
+		.color.zk-selected { decorator: ninepatch(button-item-selected, button-item-selected-inner); }
+		.color:hover { decorator: ninepatch(button-item-hover, button-item-hover-inner); }
+		.color:active { decorator: ninepatch(button-item-active, button-item-active-inner); }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="global-commands" class="zk-window" data-model="zk_global_commands">
-		<div id="gc-content" data-style-background-color="bg">
-			<button class="gc-btn zk-button" tooltip="Map overlays" data-event-click="toggle_overlay()">
-				<img class="gc-img" data-attr-src="overlay_img != '' ? '/' + overlay_img : ''" />
-			</button>
-			<button class="gc-btn zk-button" data-for="b, i: buttons" data-attr-tooltip="b.tooltip" data-event-click="press(b.id)">
-				<img class="gc-img" data-attr-src="b.img != '' ? '/' + b.img : ''" />
-			</button>
-			<button class="gc-btn zk-button" data-visible="has_teamcolor" tooltip="Simplified Team Colors" data-event-click="cycle_teamcolor()">
-				<img class="gc-img" data-attr-src="teamcolor_img != '' ? '/' + teamcolor_img : ''" />
-			</button>
-		</div>
-		<div id="gc-overlay" data-visible="overlay_open">
-			<button class="gc-btn zk-button" data-for="ob, i: overlay_buttons" data-event-click="press(ob.id)">
-				<img class="gc-img" data-attr-src="ob.img != '' ? '/' + ob.img : ''" />
-			</button>
-		</div>
-	</div>
+<body>
+	<div id="background"></div>
+	<div id="buttons"></div>
+	<div id="overlays" class="zk-panel"></div>
+	<div id="colors"></div>
 </body>
 </rml>

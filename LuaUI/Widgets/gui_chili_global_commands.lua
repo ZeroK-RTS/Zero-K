@@ -11,6 +11,7 @@ function widget:GetInfo()
 end
 
 VFS.Include("LuaRules/Configs/customcmds.h.lua")
+local GlobalCommandButtons = VFS.Include("LuaUI/Headers/global_command_buttons.lua")
 
 local BUTTON_Y = 0
 local BUTTON_SIZE = 25
@@ -424,10 +425,16 @@ local function MakeDropdownButtons(parent, position, overlays)
 	return externalFunctions
 end
 
-local function AddCommand(imageFile, tooltip, onClick)
-	local button = MakeCommandButton(contentHolder, commandButtonOffset, imageFile, {desc = tooltip}, nil, onClick)
-	commandButtonOffset = commandButtonOffset + 1
-	return button
+local addedButtons = {}
+local function UpdateAddedButtons()
+	for i, command in ipairs(GlobalCommandButtons.GetButtons()) do
+		if not addedButtons[i] then
+			addedButtons[i] = MakeCommandButton(contentHolder, commandButtonOffset, command.image, {}, nil, function() command:Click() end)
+			commandButtonOffset = commandButtonOffset + 1
+		end
+		addedButtons[i].tooltip = command.tooltip
+		addedButtons[i]:SetVisibility(command.visible)
+	end
 end
 
 local function InitializeControls()
@@ -528,12 +535,13 @@ end
 
 function widget:Update()
 	mapOverlay.UpdateOverlayImage()
+	UpdateAddedButtons()
 end
 
 local GlobalCommandBar = {}
 
 function GlobalCommandBar.AddCommand(imageFile, tooltip, onClick)
-	return AddCommand(imageFile, tooltip, onClick)
+	return GlobalCommandButtons.AddButton(imageFile, tooltip, onClick)
 end
 
 function widget:Initialize()

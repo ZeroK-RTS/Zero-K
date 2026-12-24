@@ -1,74 +1,59 @@
 function widget:GetInfo()
 	return {
 		name      = "RmlUi Global Commands",
-		desc      = "Holds global commands, map overlays, playerlist display and other stuff. (RmlUi port of Chili Global Commands)",
+		desc      = "Holds global commands, map overlays, playerlist display and other stuff (RmlUi version of Chili Global Commands).",
 		author    = "GoogleFrog",
 		date      = "16 November 2016",
 		license   = "GNU GPL, v2 or later",
 		layer     = -11,
 		enabled   = false,
+		replaces  = "Chili Global Commands",
 	}
 end
 
 VFS.Include("LuaRules/Configs/customcmds.h.lua")
+local GlobalCommandButtons = VFS.Include("LuaUI/Headers/global_command_buttons.lua")
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
-local MODEL_NAME = "zk_global_commands"
+local BUTTON_SIZE = 25
+local BUTTON_PLACE_SPACE = 27
+local IMAGE_SIZE = 21
 
-local rmlContext, document, dm
+local COLOR_WIDGET, COLOR_PATH, COLOR_OPTION = "Local Team Colors", "Settings/Interface/Team Colors", "colorSetting"
+local COLOR_POSITION = 3
+local COLOR_ITEM_HEIGHT = 26
 
-local registry = {} -- id -> {action, command, option, onClick, name, desc}
-local dynCount = 0
-local teamcolorIndex = 0
+local window
+local commandButtonOffset
 
-local model
-model = {
-	bg = "rgba(255, 255, 255, 255)",
-	overlay_open = false,
-	overlay_img = "",
-	overlay_buttons = {},
-	buttons = {},
-	has_teamcolor = false,
-	teamcolor_img = "LuaUI/images/map/minimap_colors_simple.png",
-	toggle_overlay = function()
-		model.overlay_open = not model.overlay_open
-		if dm then dm:__SetDirty("overlay_open") end
-	end,
-	press = function(ev, id)
-		local entry = registry[id]
-		if not entry then
-			return
-		end
-		local _,_, meta,_ = Spring.GetModKeyState()
-		if meta then
-			if WG.crude then
-				if entry.option then
-					WG.crude.OpenPath(options_path)
-				else
-					WG.crude.OpenPath("Hotkeys/Commands/Targeted")
-				end
-				WG.crude.ShowMenu()
-			end
-			return
-		end
-		if entry.command then
-			local left, right = true, false
-			local alt, ctrl, _, shift = Spring.GetModKeyState()
-			local index = Spring.GetCmdDescIndex(entry.command)
-			Spring.SetActiveCommand(index, 1, left, right, alt, ctrl, meta, shift)
-		elseif entry.action then
-			Spring.SendCommands(entry.action)
-		end
-		if entry.onClick then
-			entry.onClick()
-		end
-	end,
-	cycle_teamcolor = function()
-		if not model.has_teamcolor then
-			return
-		end
-		teamcolorIndex = teamcolorIndex + 1
-	end,
+local function toggleTeamColors()
+	if WG.LocalColor and WG.LocalColor.localTeamColorToggle then
+		WG.LocalColor.localTeamColorToggle()
+	else
+		Spring.SendCommands("luaui enablewidget Local Team Colors")
+	end
+end
+
+local mapOverlay
+local colorsOpen = false
+local wasHovered = false
+
+local buttons = {}
+local strings = {
+	toggle_eco_display = {"", ""},
+	place_retreat_zone = {"", ""},
+	place_ferry_route = {"", ""},
+	viewstandard = {"", ""},
+	viewheightmap = {"", ""},
+	viewblockmap = {"", ""},
+	viewfow = {"", ""},
+	clearmapmarks = {"", ""},
+	lastmsgpos = {"", ""},
 }
+
+local function GetInset()
+	return (options.fancySkinning.value == "panel" and 0) or 5
+end
 
 options_path = 'Settings/HUD Panels/Global Commands'
 options = {
@@ -104,13 +89,7 @@ options = {
 		name = 'Simplified Team Colors',
 		desc = 'Toggles simplified team colors.',
 		type = 'button',
-		OnChange = function()
-			if WG.LocalColor and WG.LocalColor.localTeamColorToggle then
-				WG.LocalColor.localTeamColorToggle()
-			else
-				Spring.SendCommands("luaui enablewidget Local Team Colors")
-			end
-		end,
+		OnChange = toggleTeamColors,
 	},
 	showeco = {
 		name = 'Toggle Economy Overlay',
@@ -119,202 +98,361 @@ options = {
 		type ='button',
 		action='showeco',
 		noAutoControlFunc = true,
-		OnChange = function()
+		OnChange = function(self)
 			if (WG.ToggleShoweco) then
 				WG.ToggleShoweco()
 			end
 		end,
+	},
+	fancySkinning = {
+		name = 'Fancy Skinning',
+		type = 'radioButton',
+		value = 'panel',
+		items = {
+			{key = 'panel', name = 'None'},
+			--{key = 'panel_0001', name = 'Flush',},
+			{key = 'panel_0001_small', name = 'Flush Small',},
+			{key = 'panel_1001_small', name = 'Top Left',},
+		},
+		OnChange = function (self)
+			if not window then
+				return
+			end
+			window:SetAttribute("background", "class", "zk-" .. self.value:gsub("_", "-"))
+			-- The fancy panels keep the buttons away from their edges.
+			local inset = GetInset()
+			window:SetStyle("buttons", "left", inset .. "dp")
+			window:SetStyle("buttons", "top", (inset - 1) .. "dp")
+			window:SetStyle("buttons", "right", inset .. "dp")
+			window:SetStyle("buttons", "bottom", inset .. "dp")
+		end,
+		hidden = true,
+		ignoreReset = true,
+		noHotkey = true,
 	},
 	hide = {
 		name = 'Hide GBC',
 		desc = 'Hides the Global Bar of Commands.',
 		type = 'bool',
 		value = false,
-		hidden = true,
+		hidden = true, -- hidden on purpose
 		noHotkey = true,
 		OnChange = function (self)
-			if not document then
-				return
-			end
-			if self.value then
-				document:Hide()
-			else
-				document:Show()
+			if window then
+				window:SetVisibility(not self.value)
 			end
 		end,
 	},
 }
 
-local function ResolveAction(optionKey)
-	local opt = options[optionKey]
-	if not opt then
-		return nil
-	end
-	if WG.crude and WG.crude.GetActionName then
-		local action = WG.crude.GetActionName(options_path, opt)
-		if action then
-			return action
+local function UpdateTooltips()
+	for k, button in pairs(buttons) do
+		local str = strings[button.option or k]
+		local hotkey = WG.crude.GetHotkey(button.action) or ''
+		if hotkey ~= '' then
+			hotkey = ' (\255\0\255\0' .. hotkey:upper() .. '\008)'
 		end
+		window:SetTooltip(button.id, str[1] .. hotkey .. "\n\n" .. str[2])
 	end
-	return opt.action
 end
 
-local function ButtonTooltip(entry)
-	local name = entry.name or ""
-	local desc = entry.desc or ""
-	local hotkey = ''
-	if entry.option then
-		local opt = options[entry.option]
-		name = opt.name or name
-		desc = opt.desc or desc
-		if WG.crude and WG.crude.GetActionName and WG.crude.GetHotkey then
-			local action = WG.crude.GetActionName(options_path, opt)
-			if action then
-				hotkey = WG.crude.GetHotkey(action)
-				if hotkey ~= '' then
-					hotkey = ' (\255\0\255\0' .. hotkey:upper() .. '\008)'
-				end
-			end
-		end
+local function languageChanged ()
+	for k, str in pairs(strings) do
+		str[1] = WG.Translate ("interface", k .. "_name")
+		str[2] = WG.Translate ("interface", k .. "_desc")
 	end
-	if desc ~= "" then
-		desc = "\n\n" .. desc
+
+	options.background_opacity.name = WG.Translate ("interface", "opacity")
+
+	local bulk_translate_options = {"viewstandard", "viewheightmap", "viewfow", "viewblockmap", "clearmapmarks", "lastmsgpos"}
+	for i = 1, #bulk_translate_options do
+		local opt = bulk_translate_options[i]
+		options[opt].name = strings[opt][1]
+		options[opt].desc = strings[opt][2]
 	end
-	return name .. hotkey .. desc
+
+	window:SetTooltip("colorselector", WG.Translate("interface", "teamcolor_selector"))
+	window:SetTooltip("overlayselector", WG.Translate("interface", "overlay_selector"))
+	UpdateTooltips()
 end
 
-local function SyncButtons()
-	if not dm then
+local function OpenSettings(path)
+	WG.crude.OpenPath(path)
+	WG.crude.ShowMenu()
+end
+
+-- Below the bar, or above it where the screen ends.
+local function PlaceList(id, top, bottom, height)
+	local _, screenHeight = Spring.GetViewSizes()
+	if window.y + top + height > screenHeight then
+		top = bottom - height
+	end
+	window:SetStyle(id, "top", top .. "dp")
+	window:SetStyle(id, "height", height .. "dp")
+end
+
+local function SetColorsOpen(open)
+	colorsOpen = open
+	window:SetStyle("colors", "display", open and "block" or "none")
+	window:SetClass("colorselector", "open", open)
+end
+
+local function GetImageRml(id, file)
+	local info = file and gl.TextureInfo(file)
+	local width, height = IMAGE_SIZE, IMAGE_SIZE
+	if info and info.xsize > 0 and info.ysize > 0 then
+		width = IMAGE_SIZE*math.min(1, info.xsize/info.ysize)
+		height = IMAGE_SIZE*math.min(1, info.ysize/info.xsize)
+	end
+	return ('<texture id="%s-image" src="%s" style="left: %.1fdp; top: %.1fdp; width: %.1fdp; height: %.1fdp;%s"/>'):format(
+		id, file or "", (BUTTON_SIZE - width)/2, (BUTTON_SIZE - height)/2, width, height, file and "" or " display: none;")
+end
+
+local function AddButton(parentId, id, x, y, file, settingsPath, onClick)
+	window:AddElement(parentId, id, "zk-button zk-button-tiny", GetImageRml(id, file))
+	window:SetStyle(id, "left", x .. "dp")
+	window:SetStyle(id, "top", y .. "dp")
+	window:OnClick(id, function()
+		if id ~= "colorselector" then
+			SetColorsOpen(false)
+		end
+		local _,_, meta,_ = Spring.GetModKeyState()
+		if meta then
+			OpenSettings(settingsPath)
+		else
+			onClick()
+		end
+	end)
+end
+
+local function MakeCommandButton(parentId, id, x, y, file, params, onClick)
+	local option, command = params.option, params.command
+	local action = params.action or WG.crude.GetActionName(options_path, options[option])
+	
+	AddButton(parentId, id, x, y, file, (command and "Hotkeys/Commands/Targeted") or options_path, function()
+		if command then
+			local left, right = true, false
+			local alt, ctrl, meta, shift = Spring.GetModKeyState()
+			local index = Spring.GetCmdDescIndex(command)
+			Spring.SetActiveCommand(index, 1, left, right, alt, ctrl, meta, shift)
+		else
+			Spring.SendCommands(action)
+		end
+		if onClick then
+			onClick()
+		end
+	end)
+	return {id = id, option = option, action = action}
+end
+
+local function OpenColors()
+	local option = WG.GetWidgetOption(COLOR_WIDGET, COLOR_PATH, COLOR_OPTION)
+	if not (option and option.items) then
+		toggleTeamColors()
 		return
 	end
-	local t = dm:__GetTable()
-	t.buttons = model.buttons
-	dm:__SetDirty("buttons")
+	local rml = {}
+	for i = 1, #option.items do
+		local item = option.items[i]
+		rml[i] = ('<div id="colors-%d" class="color%s" style="top: %ddp;">%s</div>'):format(
+			i, (item.key == option.value and " zk-selected") or "", 3 + (i - 1)*COLOR_ITEM_HEIGHT, RmlWindow.Escape(item.name))
+	end
+	window:SetRml("colors", table.concat(rml))
+	for i = 1, #option.items do
+		window:OnClick("colors-" .. i, function()
+			SetColorsOpen(false)
+			WG.SetWidgetOption(COLOR_WIDGET, COLOR_PATH, COLOR_OPTION, option.items[i].key)
+		end)
+	end
+	
+	local inset = GetInset()
+	local buttonTop = inset - 1
+	window:SetStyle("colors", "left", (inset + (COLOR_POSITION - 1)*BUTTON_PLACE_SPACE - 40) .. "dp")
+	PlaceList("colors", buttonTop + BUTTON_SIZE + 7, buttonTop + 7, #option.items*COLOR_ITEM_HEIGHT + 10)
+	SetColorsOpen(true)
 end
 
-local function RegisterOverlayButtons()
+-- RmlUi keeps clicks on its windows from the engine's mouse state, but they take the focus.
+local function UpdateColors()
+	if not colorsOpen or WG.RmlUiHover == window then
+		return
+	end
+	local _, _, left, middle, right = Spring.GetMouseState()
+	local focus = window.context.focus_element
+	if left or middle or right or (focus and focus.owner_document) then
+		SetColorsOpen(false)
+	end
+end
+
+local function MakeDropdownButtons(x, overlays)
+	local listOpen = false
+	local function SetListOpen(open)
+		listOpen = open
+		if open then
+			PlaceList("overlays", window.height, 0, #overlays*BUTTON_PLACE_SPACE + 8)
+		end
+		window:SetStyle("overlays", "display", open and "block" or "none")
+	end
+	local function HideSelector()
+		SetListOpen(false)
+	end
+	
+	local overlayImageMap = {}
+	for i = 1, #overlays do
+		local image, option, drawMode = overlays[i][1], overlays[i][2], overlays[i][3]
+		buttons["overlay_" .. option] = MakeCommandButton("overlays", option, 6, 4 + (i - 1)*BUTTON_PLACE_SPACE, image, {option = option}, HideSelector)
+		overlayImageMap[drawMode] = image
+	end
+	
+	AddButton("buttons", "overlayselector", x, 0, nil, options_path, function()
+		SetListOpen(not listOpen)
+	end)
+	
+	local externalFunctions = {}
+	
+	local oldDrawMode
+	function externalFunctions.UpdateOverlayImage()
+		local newDrawMode = Spring.GetMapDrawMode()
+		if newDrawMode == oldDrawMode then
+			return
+		end
+		oldDrawMode = newDrawMode
+		window:SetImage("overlayselector-image", overlayImageMap[newDrawMode])
+	end
+	
+	return externalFunctions
+end
+
+local addedCount = 0
+local function UpdateAddedButtons()
+	for i, command in ipairs(GlobalCommandButtons.GetButtons()) do
+		local id = "added" .. i
+		if i > addedCount then
+			addedCount = i
+			AddButton("buttons", id, commandButtonOffset, 0, command.image, options_path, function() command:Click() end)
+			commandButtonOffset = commandButtonOffset + BUTTON_PLACE_SPACE
+		end
+		window:SetTooltip(id, command.tooltip)
+		window:SetStyle(id, "display", command.visible and "block" or "none")
+	end
+end
+
+local function InitializeControls()
 	local overlayConfig = {
 		{nil, 'viewstandard', "normal"},
 		{'LuaUI/images/map/fow.png', 'viewfow', "los"},
 		{'LuaUI/images/map/heightmap.png', 'viewheightmap', "height"},
 		{'LuaUI/images/map/blockmap.png', 'viewblockmap', "pathTraversability"},
 	}
-	local overlayImageMap = {}
-	for i = 1, #overlayConfig do
-		local img, optionKey, drawMode = overlayConfig[i][1], overlayConfig[i][2], overlayConfig[i][3]
-		overlayImageMap[drawMode] = img
-		local id = 'overlay_' .. optionKey
-		local entry = {
-			option = optionKey,
-			action = ResolveAction(optionKey),
-			onClick = function()
-				model.overlay_open = false
-				if dm then dm:__SetDirty("overlay_open") end
-			end,
-		}
-		registry[id] = entry
-		model.overlay_buttons[i] = {id = id, img = img or "", tooltip = ButtonTooltip(entry)}
-	end
-	return overlayImageMap
+	
+	-- Overlay related buttons
+	local offset = 0
+	
+	mapOverlay = MakeDropdownButtons(offset, overlayConfig)
+	mapOverlay.UpdateOverlayImage()
+	offset = offset + BUTTON_PLACE_SPACE
+	
+	-- handled differently because command is registered in another widget
+	buttons.toggle_eco_display = MakeCommandButton("buttons", "eco", offset, 0,
+		'LuaUI/images/map/metalmap.png',
+		{action = 'showeco'}
+	)
+	offset = offset + BUTTON_PLACE_SPACE
+	
+	AddButton("buttons", "colorselector", offset, 0, 'LuaUI/images/map/minimap_colors_simple.png', options_path, function()
+		if colorsOpen then
+			SetColorsOpen(false)
+		else
+			OpenColors()
+		end
+	end)
+	offset = offset + BUTTON_PLACE_SPACE
+	
+	buttons.clearmapmarks = MakeCommandButton("buttons", "clearmapmarks", offset, 0,
+		'LuaUI/images/drawingcursors/eraser.png',
+		{option = 'clearmapmarks'}
+	)
+	offset = offset + BUTTON_PLACE_SPACE
+	
+	buttons.lastmsgpos = MakeCommandButton("buttons", "lastmsgpos", offset, 0,
+		'LuaUI/images/Crystal_Clear_action_flag.png',
+		{option = 'lastmsgpos'}
+	)
+	offset = offset + BUTTON_PLACE_SPACE
+	
+	-- Global commands
+	offset = offset + 0.5*BUTTON_PLACE_SPACE
+	
+	buttons.place_retreat_zone = MakeCommandButton("buttons", "retreat", offset, 0,
+		'LuaUI/images/commands/Bold/retreat.png',
+		{action = 'sethaven', command = CMD_RETREAT_ZONE}
+	)
+	offset = offset + BUTTON_PLACE_SPACE
+	
+	buttons.place_ferry_route = MakeCommandButton("buttons", "ferry", offset, 0,
+		'LuaUI/images/commands/Bold/ferry.png',
+		{action = 'setferry', command = CMD_SET_FERRY}
+	)
+	offset = offset + BUTTON_PLACE_SPACE
+	
+	commandButtonOffset = offset + 0.5*BUTTON_PLACE_SPACE
+	UpdateAddedButtons()
 end
-
-local function RegisterFixedButtons()
-	local fixed = {
-		{img = 'LuaUI/images/map/metalmap.png', action = 'showeco'},
-		{img = 'LuaUI/images/drawingcursors/eraser.png', option = 'clearmapmarks'},
-		{img = 'LuaUI/images/Crystal_Clear_action_flag.png', option = 'lastmsgpos'},
-		{img = 'LuaUI/images/commands/Bold/retreat.png', action = 'sethaven', command = CMD_RETREAT_ZONE},
-		{img = 'LuaUI/images/commands/Bold/ferry.png', action = 'setferry', command = CMD_SET_FERRY},
-	}
-	for i = 1, #fixed do
-		local f = fixed[i]
-		local id = 'fixed_' .. i
-		local entry = {
-			action = f.action or (f.option and ResolveAction(f.option)) or nil,
-			command = f.command,
-			option = f.option,
-		}
-		registry[id] = entry
-		model.buttons[i] = {id = id, img = f.img, tooltip = ButtonTooltip(entry)}
-	end
-end
-
-local overlayImageMap = {}
 
 function options.background_opacity.OnChange(self)
-	model.bg = string.format("rgba(255, 255, 255, %i)", math.floor(self.value * 255))
-	if dm then dm:__SetDirty("bg") end
+	if window then
+		window:SetStyle("background", "image-color", RmlWindow.ToColor({1, 1, 1, self.value}))
+	end
 end
 
 function widget:Update()
-	local newDrawMode = Spring.GetMapDrawMode()
-	if dm and newDrawMode ~= widget._lastDrawMode then
-		widget._lastDrawMode = newDrawMode
-		dm.overlay_img = overlayImageMap[newDrawMode] or ""
+	mapOverlay.UpdateOverlayImage()
+	UpdateColors()
+	UpdateAddedButtons()
+	local hovered = (WG.RmlUiHover == window)
+	if hovered and not wasHovered then
+		UpdateTooltips() -- hotkeys may have changed
 	end
+	wasHovered = hovered
 end
 
 local GlobalCommandBar = {}
 
 function GlobalCommandBar.AddCommand(imageFile, tooltip, onClick)
-	dynCount = dynCount + 1
-	local id = 'dyn_' .. dynCount
-	registry[id] = {onClick = onClick}
-	model.buttons[#model.buttons + 1] = {id = id, img = imageFile or "", tooltip = tooltip or ""}
-	SyncButtons()
-	return model.buttons[#model.buttons]
+	return GlobalCommandButtons.AddButton(imageFile, tooltip, onClick)
 end
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
+	window = RmlWindow.New(widget, {
+		name = "globalCommandsWindow",
+		document = "LuaUI/Widgets/rmlui/global_commands.rml",
+		x = 0,
+		y = 0,
+		width = 370,
+		height = 50,
+		minWidth = 200,
+		minHeight = 32,
+		dockable = true,
+		tweakDraggable = true,
+		tweakResizable = true,
+	})
+	if not window then
+		widgetHandler:RemoveWidget()
 		return
 	end
+	
+	InitializeControls()
+	options.fancySkinning:OnChange()
+	options.background_opacity:OnChange()
+	options.hide:OnChange()
+	
+	WG.InitializeTranslation (languageChanged, GetInfo().name)
 	WG.GlobalCommandBar = GlobalCommandBar
-	rmlContext = RmlUi.GetContext("shared")
-
-	overlayImageMap = RegisterOverlayButtons()
-	RegisterFixedButtons()
-
-	model.bg = string.format("rgba(255, 255, 255, %i)", math.floor(options.background_opacity.value * 255))
-	if dm then dm:__SetDirty("bg") end
-
-	local teamcolorOption = WG.GetWidgetOption("Local Team Colors", "Settings/Interface/Team Colors", "colorSetting")
-	if teamcolorOption and teamcolorOption.items then
-		model.has_teamcolor = true
-		if dm then dm:__SetDirty("has_teamcolor") end
-		model.teamcolor_items = teamcolorOption.items
-		if dm then dm:__SetDirty("teamcolor_items") end
-	end
-
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document = rmlContext:LoadDocument("LuaUI/Widgets/rmlui/global_commands.rml", widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	if options.hide.value then
-		document:Hide()
-	else
-		document:Show()
-	end
-	widget._lastDrawMode = Spring.GetMapDrawMode()
-	dm.overlay_img = overlayImageMap[widget._lastDrawMode] or ""
 end
 
 function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
+	if window then
+		WG.ShutdownTranslation(GetInfo().name)
+		WG.GlobalCommandBar = nil
 	end
 end
