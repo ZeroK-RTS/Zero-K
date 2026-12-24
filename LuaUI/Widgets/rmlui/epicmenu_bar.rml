@@ -9,7 +9,7 @@
 			width: 100%;
 			height: 20dp;
 			pointer-events: auto;
-			drag: block;
+			drag: drag;
 			decorator: ninepatch(trackbar, trackbar-inner);
 		}
 		.track { position: absolute; left: 4dp; right: 5dp; top: 0; bottom: 0; }

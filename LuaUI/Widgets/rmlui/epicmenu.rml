@@ -9,7 +9,7 @@
 			width: 100%;
 			height: 20dp;
 			pointer-events: auto;
-			drag: block;
+			drag: drag;
 			decorator: ninepatch(trackbar, trackbar-inner);
 		}
 		.track { position: absolute; left: 4dp; right: 5dp; top: 0; bottom: 0; }
@@ -71,7 +71,7 @@
 		.choice .zk-tint-bk { display: none; image-color: rgba(250, 122, 66, 217); }
 		.choice.zk-tint .zk-tint-bk { display: block; }
 
-		.colors { position: relative; height: 52dp; margin: 2dp; pointer-events: auto; drag: block; }
+		.colors { position: relative; height: 52dp; margin: 2dp; pointer-events: auto; drag: drag; }
 		.bars { position: absolute; left: 0; right: 56dp; top: 0; bottom: 0; }
 		.bar { position: absolute; left: 0; height: 14.28%; }
 		.r { top: 0; background-color: rgb(255, 0, 0); }

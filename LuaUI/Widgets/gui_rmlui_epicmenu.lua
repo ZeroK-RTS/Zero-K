@@ -22,7 +22,6 @@ local languages = VFS.Include("LuaUI/Headers/languages.lua")
 
 local ToRml, ToColor = RmlWindow.ToRml, RmlWindow.ToColor
 local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
-local spGetMouseState = Spring.GetMouseState
 
 local IMAGE_DIR = "LuaUI/Images/"
 local STEP_IMAGE = "LuaUI/Widgets/chili/Skins/Evolved/trackbar_step.png"
@@ -40,6 +39,9 @@ local bar, subWindow, flagWindow, keybindWindow, confirmWindow
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Sliders and colour bars. They follow the mouse while its button is down.
+
+local MOUSE_EVENTS = 'onmousedown="widget:PressControl(element.id, event)" ondrag="widget:DragControl(event)" '
+	.. 'ondragend="widget:ReleaseControl(event)" onmouseup="widget:ReleaseControl(event)"'
 
 local controls = {} -- by element id
 local pressed
@@ -82,7 +84,7 @@ local function ReleaseSlider(slider)
 end
 
 local function SliderRml(id, slider)
-	local rml = {'<div class="slider" id="', id, '" onmousedown="widget:PressControl(element.id, event.parameters.button)"><div class="track">'}
+	local rml = {'<div class="slider" id="', id, '" ' .. MOUSE_EVENTS .. '><div class="track">'}
 	-- Marks for the steps when there are few of them.
 	local steps = (slider.max - slider.min)/slider.step
 	if steps < 20 then
@@ -134,26 +136,32 @@ local function ReleaseColorBars(bars, x, width, y, height)
 	end
 end
 
-local function UpdatePressed()
-	local x, y, left = spGetMouseState()
-	local element = pressed.window:GetElement(pressed.id)
-	x = x - element.absolute_left
-	y = select(2, Spring.Orig.GetViewSizes()) - y - element.absolute_top
-	local width, height = element.offset_width, element.offset_height
-	if left then
-		pressed:Move(x, width, y, height)
-	end
-	if not left then
-		local control = pressed
-		pressed = nil
-		control:Release(x, width, y, height)
+-- The documents call these three.
+
+function widget:PressControl(id, event)
+	if event.parameters.button == 0 then
+		pressed = controls[id]
+		widget:DragControl(event)
 	end
 end
 
--- Called by the documents.
-function widget:PressControl(id, button)
-	if button == 0 then
-		pressed = controls[id]
+local function CallControl(control, name, event)
+	local element = control.window:GetElement(control.id)
+	control[name](control, event.parameters.mouse_x - element.absolute_left, element.offset_width,
+		event.parameters.mouse_y - element.absolute_top, element.offset_height)
+end
+
+function widget:DragControl(event)
+	if pressed then
+		CallControl(pressed, "Move", event)
+	end
+end
+
+function widget:ReleaseControl(event)
+	if pressed then
+		local control = pressed
+		pressed = nil
+		CallControl(control, "Release", event)
 	end
 end
 
@@ -482,7 +490,7 @@ end
 
 function AddOption.colors(_, option)
 	local id = NewId()
-	Add(LabelRml(option.name, ""), '<div class="colors" id="', id, '" onmousedown="widget:PressControl(element.id, event.parameters.button)"><div class="bars">')
+	Add(LabelRml(option.name, ""), '<div class="colors" id="', id, '" ' .. MOUSE_EVENTS .. '><div class="bars">')
 	for i = 1, 4 do
 		Add('<div class="bar ', COLOR_BAR[i], '" id="', id, '-', COLOR_BAR[i], '"/>')
 	end
@@ -750,12 +758,6 @@ function widget:Initialize()
 			bar:GetElement("background").class_name = "zk-" .. class:gsub("_", "-")
 		end,
 	})
-end
-
-function widget:Update()
-	if pressed then
-		UpdatePressed()
-	end
 end
 
 function widget:Shutdown()
