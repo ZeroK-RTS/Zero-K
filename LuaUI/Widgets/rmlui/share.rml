@@ -1,39 +1,65 @@
 <rml>
-	<head>
-		<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
-		<style>
-			#share-panel {
-				position: absolute;
-				right: 4dp;
-				top: 60dp;
-				width: 280dp;
-				background-color: rgba(0, 0, 0, 140);
-				border-radius: 4dp;
-				padding: 4dp;
-			}
-			.share-row {
-				display: flex;
-				flex-direction: row;
-				height: 18dp;
-				line-height: 18dp;
-				font-size: 12dp;
-			}
-			.share-name { flex: 1; overflow: hidden; }
-			.share-btn {
-				width: 40dp;
-				text-align: center;
-				background-color: rgba(255, 255, 255, 64);
-				cursor: pointer;
-			}
-		</style>
-	</head>
-	<body class="zk-screen">
-		<div id="share-panel" data-model="zk_rmlui_share">
-			<div class="share-row" data-for="e: entries">
-				<div class="share-name">{{e.name}}</div>
-				<div class="share-btn" data-event-click="shareMetal(e.index)">+M</div>
-				<div class="share-btn" data-event-click="shareEnergy(e.index)">+E</div>
-			</div>
-		</div>
-	</body>
+<head>
+	<title>Player List (hold)</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#title { position: absolute; left: 1.4dp; top: 11dp; right: 0; padding-left: 43%; font-size: 17dp; line-height: 1.2em; }
+		#scroll { position: absolute; left: 10dp; top: 36dp; right: 10dp; bottom: 16dp; padding: 5dp 5dp 0 5dp; pointer-events: none; }
+		#scroll.scrolls, .scrolls .zk-pass-clicks { pointer-events: auto; }
+		#list { position: relative; }
+
+		.section, .section-title, .section > .zk-line { position: absolute; }
+		.section-title { left: 0; top: 8dp; width: 100%; text-align: center; font-size: 21dp; line-height: 1.2em; white-space: nowrap; }
+		.section > .zk-line { top: 15.5dp; }
+
+		.player { position: absolute; left: 10dp; right: 10dp; height: 64dp; }
+		.player div, .player texture, .player button { position: absolute; }
+		.player div { line-height: 1.2em; white-space: nowrap; }
+		.player button { width: 22dp; height: 22dp; padding: 0; }
+		.no-eco .eco { display: none; }
+		.avatar { left: 0; top: 0; width: 64dp; height: 64dp; }
+		.badge { left: 1dp; width: 35.4dp; height: 14.4dp; }
+		.badge1 { bottom: 1dp; }
+		.badge2 { bottom: 15.4dp; }
+		.badge-image { left: 0; top: 0; width: 100%; height: 100%; image-color: rgba(255, 255, 255, 219); }
+		.clan { left: 70dp; top: 12dp; width: 16dp; height: 16dp; }
+		.rank { left: 91dp; top: 12dp; width: 16dp; height: 16dp; }
+		.name { left: 113dp; }
+		.rating { left: 261dp; width: 31dp; font-size: 13dp; }
+
+		.unit, .leave { left: 67dp; top: 37dp; }
+		.metal { left: 89dp; top: 37dp; }
+		.energy { left: 111dp; top: 37dp; }
+		.squad { left: 133dp; top: 37dp; }
+		.pad1 { left: 1dp; top: 1dp; width: 20dp; height: 20dp; }
+		.pad2 { left: 2dp; top: 2dp; width: 18dp; height: 18dp; }
+		.pad5 { left: 5dp; top: 5dp; width: 12dp; height: 12dp; }
+
+		.off, .def { top: 38dp; width: 50dp; height: 20dp; }
+		.off { left: 161dp; }
+		.def { left: 209dp; }
+		.off texture, .def texture { left: 1dp; top: 2dp; width: 16dp; height: 16dp; }
+		.off div, .def div { left: 19dp; top: 1dp; font-size: 13dp; }
+
+		.right { left: 259dp; top: 0; }
+		.ratings .right { left: 294dp; }
+		.report { left: 0; top: 7dp; }
+		.ping { left: 25dp; top: 11dp; width: 60dp; height: 22dp; }
+		.ping texture { left: 0; top: 0; width: 10dp; height: 15dp; image-color: rgba(255, 255, 255, 204); }
+		.ping div { left: 12dp; top: -1dp; font-size: 13dp; }
+		.player .zk-progressbar { left: 0; width: 35dp; height: 9dp; }
+		.player .zk-progressbar-fill { position: relative; width: 100%; }
+		.player .metalbar { top: 36dp; }
+		.player .energybar { top: 48dp; }
+		.metalbar .zk-progressbar-fill { image-color: rgb(136, 214, 251); }
+		.energybar .zk-progressbar-fill { image-color: rgb(237, 237, 0); }
+		.metalin, .energyin { left: 37dp; font-size: 11dp; }
+		.metalin { top: 33.5dp; }
+		.energyin { top: 45.5dp; }
+	</style>
+</head>
+<body class="zk-main-window">
+	<div id="title">P L A Y E R S</div>
+	<div id="scroll" class="zk-scroll"><div id="list"></div></div>
+</body>
 </rml>
