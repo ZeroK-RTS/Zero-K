@@ -23,7 +23,7 @@ local givemebuttons = {}
 local givemepanel = {}
 local buildframe = -2
 local built = false
-local sharemode = false
+local sharemode = (Spring.GetModOptions().sharemode or "invite") == "invite"
 local deadinvites = {}
 local playerlist, chili, window, screen0,updateme
 local showing = false
@@ -1439,13 +1439,6 @@ function widget:Update(dt)
 	end
 	if buildframe < -1 and mySubjectID >= 0 then
 		mycurrentteamid = Spring.GetMyTeamID()
-		local modOptions = {}
-		modOptions = Spring.GetModOptions()
-		--Spring.Echo("Share mode is " .. tostring(modOptions["sharemode"]))
-		if modOptions["sharemode"] == "invite" or modOptions["sharemode"] == nil then
-			sharemode = true
-		end
-		modOptions = nil
 		UpdateSubjects()
 		SetWantRebuild()
 		UpdatePlayers()
