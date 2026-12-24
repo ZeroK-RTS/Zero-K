@@ -5,7 +5,7 @@ end
 function gadget:GetInfo()
 	return {
 		name      = "AI Avoid Player Base",
-		desc      = "Experimental option to prevent allied AIs from building near human players' bases or structures",
+		desc      = "Prevents allied AIs from constructing buildings near human players' bases or structures",
 		author    = "FabianSinn",
 		date      = "2026",
 		license   = "GNU GPL, v2 or later",
@@ -15,12 +15,26 @@ function gadget:GetInfo()
 end
 
 local modOptions = Spring.GetModOptions()
-local mode = modOptions.ai_avoid_player_base or "off"
+local rawMode = modOptions.ai_avoid_player_base or "auto"
+local isAutoMode = (rawMode == "auto")
+
+local function IsMissionOrCampaign()
+	if VFS.FileExists("mission.lua") or GG.MOD_MISSION or GG.load_galaxy_mission_handler then
+		return true
+	end
+	local battleID = modOptions.singleplayercampaignbattleid
+	if battleID and battleID ~= "" and battleID ~= "-1" then
+		return true
+	end
+	return false
+end
+
+local mode = isAutoMode and (IsMissionOrCampaign() and "off" or "factories") or rawMode
 
 local MODE_CONFIG = {
-	factories = { factoryRadius = 600, structureRadius = 0,   commRadius = 600, ownFactoryRadius = 256 },
-	territory = { factoryRadius = 600, structureRadius = 400, commRadius = 500, ownFactoryRadius = 256 },
-	wide      = { factoryRadius = 768, structureRadius = 576, commRadius = 600, ownFactoryRadius = 256 },
+	factories = { factoryRadius = 600, structureRadius = 0,   commRadius = 600, ownFactoryRadius = 256, hardBlockSkirmishAI = false },
+	territory = { factoryRadius = 600, structureRadius = 400, commRadius = 500, ownFactoryRadius = 256, hardBlockSkirmishAI = true  },
+	wide      = { factoryRadius = 768, structureRadius = 576, commRadius = 600, ownFactoryRadius = 256, hardBlockSkirmishAI = true  },
 }
 
 local cfg = MODE_CONFIG[mode]
@@ -28,6 +42,7 @@ if not cfg then
 	return false
 end
 
+local spGetGameFrame        = Spring.GetGameFrame
 local spGetTeamList         = Spring.GetTeamList
 local spGetTeamInfo         = Spring.GetTeamInfo
 local spGetTeamLuaAI        = Spring.GetTeamLuaAI
@@ -59,11 +74,12 @@ local OPENING_FACTORY_CLEARANCE_SQ = OPENING_FACTORY_CLEARANCE * OPENING_FACTORY
 -- Team classification
 --------------------------------------------------------------------------------
 local gaiaTeamID = Spring.GetGaiaTeamID()
-local aiTeams = {}        -- [teamID] = allyTeamID
+local aiTeams = {}         -- [teamID] = allyTeamID
 local skirmishAITeams = {} -- [teamID] = true (non-LuaAI skirmish AIs such as CircuitAI)
-local humanTeams = {}     -- [teamID] = allyTeamID
-local allyHasHuman = {}   -- [allyTeamID] = true
-local allyHasAI = {}      -- [allyTeamID] = true
+local humanTeams = {}      -- [teamID] = allyTeamID
+local allyHasHuman = {}    -- [allyTeamID] = true
+local allyHasAI = {}       -- [allyTeamID] = true
+local allyHasLuaAI = {}    -- [allyTeamID] = true
 
 for _, teamID in ipairs(spGetTeamList()) do
 	if teamID ~= gaiaTeamID then
@@ -74,6 +90,8 @@ for _, teamID in ipairs(spGetTeamList()) do
 			local luaAI = spGetTeamLuaAI(teamID)
 			if not luaAI or luaAI == "" then
 				skirmishAITeams[teamID] = true
+			else
+				allyHasLuaAI[allyTeamID] = true
 			end
 		else
 			humanTeams[teamID] = allyTeamID
@@ -82,22 +100,26 @@ for _, teamID in ipairs(spGetTeamList()) do
 	end
 end
 
--- Zero runtime overhead if no allyTeam mixes human and AI teams
+-- Zero runtime overhead if no allyTeam mixes human and AI teams, or if
+-- factories mode only has SkirmishAIs (handled natively via CircuitAI ally_base)
 local anyMixedAllyTeam = false
+local anyMixedLuaAI = false
 for allyTeamID in pairs(allyHasHuman) do
 	if allyHasAI[allyTeamID] then
 		anyMixedAllyTeam = true
-		break
+		if allyHasLuaAI[allyTeamID] then
+			anyMixedLuaAI = true
+		end
 	end
 end
-if not anyMixedAllyTeam then
+if not anyMixedAllyTeam or (not cfg.hardBlockSkirmishAI and not anyMixedLuaAI) then
 	return false
 end
 
 --------------------------------------------------------------------------------
 -- UnitDef classification
 --------------------------------------------------------------------------------
-local factoryDefs = {}      -- [unitDefID] = true (factories, plates, Strider Hub)
+local factoryDefs = {}      -- [unitDefID] = true (main factories and Strider Hub; excludes plates and Missile Silo)
 local structureDefs = {}    -- [unitDefID] = true (all static player structures)
 local blockedBuildDefs = {} -- [unitDefID] = true (static builds AI may not place in player zones)
 local builderUnitDefs = {}  -- [unitDefID] = true (units capable of building structures)
@@ -109,7 +131,9 @@ for unitDefID, ud in pairs(UnitDefs) do
 	if ud.isImmobile and not isIgnored then
 		structureDefs[unitDefID] = true
 		blockedBuildDefs[unitDefID] = true
-		if ud.isFactory or (ud.buildOptions and #ud.buildOptions > 0) then
+		local isPlate = cp and cp.child_of_factory
+		local isMissileSilo = cp and cp.missile_silo_capacity
+		if not isPlate and not isMissileSilo and ((cp and cp.factorytab) or ud.isFactory or (ud.buildOptions and #ud.buildOptions > 0)) then
 			factoryDefs[unitDefID] = true
 		end
 	end
@@ -362,6 +386,49 @@ local function IsAIBuildBlocked(teamID, x, z, isFactoryBuild)
 end
 
 --------------------------------------------------------------------------------
+-- Fail-open loop breaker for SkirmishAIs (e.g. CircuitAI) in strict modes.
+-- CircuitAI retries a failed build task TASK_RETRIES (10) times before aborting
+-- (11 attempts total), and IBuilderTask::OnUnitIdle wipes buildPos before
+-- AddBlocker runs, so deterministic tasks (like Fusion) can loop indefinitely
+-- if Lua keeps rejecting them. If the same (teamID, buildDefID) is rejected
+-- repeatedly in a rolling window, grant a brief fail-open grace period so the
+-- AI places the building instead of locking up.
+--------------------------------------------------------------------------------
+local SKIRMISH_FAIL_OPEN_LIMIT = 14        -- > 1 full CircuitAI retry cycle (11 attempts)
+local SKIRMISH_FAIL_WINDOW     = 30 * 60   -- 60 seconds
+local SKIRMISH_FAIL_GRACE      = 30 * 20   -- 20 seconds (covers build command + AllowUnitCreation)
+
+local skirmishBlockState = {} -- [teamID] = { [buildDefID] = { count, windowStart, exemptUntil } }
+
+local function ShouldFailOpenSkirmishAI(teamID, buildDefID)
+	if not skirmishAITeams[teamID] then
+		return false
+	end
+	local frame = spGetGameFrame()
+	local teamState = skirmishBlockState[teamID]
+	if not teamState then
+		teamState = {}
+		skirmishBlockState[teamID] = teamState
+	end
+	local entry = teamState[buildDefID]
+	if entry and frame <= entry.exemptUntil then
+		return true
+	end
+	if not entry or (frame - entry.windowStart) > SKIRMISH_FAIL_WINDOW then
+		teamState[buildDefID] = { count = 1, windowStart = frame, exemptUntil = -1 }
+		return false
+	end
+	entry.count = entry.count + 1
+	if entry.count >= SKIRMISH_FAIL_OPEN_LIMIT then
+		entry.count = 0
+		entry.windowStart = frame
+		entry.exemptUntil = frame + SKIRMISH_FAIL_GRACE
+		return true
+	end
+	return false
+end
+
+--------------------------------------------------------------------------------
 -- Deferred CMD.STOP nudge for SkirmishAIs (e.g. CircuitAI)
 -- Returning false from AllowCommand does not re-fire UnitIdle, which otherwise
 -- leaves CircuitAI builders idle until task timeout. A deferred STOP triggers
@@ -399,6 +466,10 @@ end
 -- Callins
 --------------------------------------------------------------------------------
 function gadget:Initialize()
+	if isAutoMode and IsMissionOrCampaign() then
+		gadgetHandler:RemoveGadget()
+		return
+	end
 	GG.IsAIBuildBlocked = IsAIBuildBlocked
 
 	for _, unitID in ipairs(spGetAllUnits()) do
@@ -407,6 +478,20 @@ function gadget:Initialize()
 		if unitDefID and teamID then
 			TrackUnit(unitID, unitDefID, teamID)
 		end
+	end
+end
+
+function gadget:GamePreload()
+	if isAutoMode and IsMissionOrCampaign() then
+		gadgetHandler:RemoveGadget()
+		return
+	end
+end
+
+function gadget:GameStart()
+	if isAutoMode and IsMissionOrCampaign() then
+		gadgetHandler:RemoveGadget()
+		return
 	end
 end
 
@@ -446,6 +531,9 @@ function gadget:AllowCommand(unitID, unitDefID, teamID, cmdID, cmdParams, cmdOpt
 	if not aiTeams[teamID] then
 		return true
 	end
+	if not cfg.hardBlockSkirmishAI and skirmishAITeams[teamID] then
+		return true
+	end
 
 	local buildDefID, x, z
 	if cmdID < 0 then
@@ -465,6 +553,9 @@ function gadget:AllowCommand(unitID, unitDefID, teamID, cmdID, cmdParams, cmdOpt
 	end
 
 	if IsAIBuildBlocked(teamID, x, z, factoryDefs[buildDefID]) then
+		if ShouldFailOpenSkirmishAI(teamID, buildDefID) then
+			return true
+		end
 		if cmdID < 0 or cmdParams[1] == 0 then
 			QueueStopNudge(unitID, teamID, cmdOptions)
 		end
@@ -478,7 +569,13 @@ function gadget:AllowUnitCreation(unitDefID, builderID, builderTeam, x, y, z)
 	if not (aiTeams[builderTeam] and blockedBuildDefs[unitDefID] and x and z) then
 		return true
 	end
+	if not cfg.hardBlockSkirmishAI and skirmishAITeams[builderTeam] then
+		return true
+	end
 	if IsAIBuildBlocked(builderTeam, x, z, factoryDefs[unitDefID]) then
+		if ShouldFailOpenSkirmishAI(builderTeam, unitDefID) then
+			return true
+		end
 		if builderID then
 			QueueStopNudge(builderID, builderTeam, nil)
 		end

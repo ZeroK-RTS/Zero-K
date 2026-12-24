@@ -541,15 +541,16 @@ local options = {
   {
     key    = 'ai_avoid_player_base',
     name   = 'Prevent AI Building Near Players',
-    desc   = 'Experimental: Prevents allied AIs from constructing buildings near human players\' bases or structures.',
+    desc   = 'Prevents allied AIs from constructing buildings near human players\' bases or structures.',
     type   = 'list',
     section= 'experimental',
-    def    = 'off',
+    def    = 'auto',
     items = {
-      {key = 'off',       name = 'Off',             desc = 'Default AI building behaviour.'},
-      {key = 'factories', name = 'Near Factories',  desc = 'Keep allied AIs away from human factories, plates, and Strider Hubs (600 elmos, similar to BAR).'},
-      {key = 'territory', name = 'Near Structures', desc = 'Keep allied AIs away from human factories (600 elmos) and other human structures such as mexes, turrets, and radars (400 elmos).'},
-      {key = 'wide',      name = 'Wide Territory',  desc = 'Larger avoidance zones around human factories (768 elmos) and other human structures (576 elmos).'},
+      {key = 'auto',      name = 'Auto',            desc = 'Near Factories in skirmish games, Off in missions and campaign battles.'},
+      {key = 'off',       name = 'Off',             desc = 'Disable player base avoidance.'},
+      {key = 'factories', name = 'Near Factories',  desc = 'Keep allied AIs away from human main factories and Strider Hubs (excluding plates).'},
+      {key = 'territory', name = 'Near Structures', desc = 'Experimental: Keep allied AIs away from human factories (600 elmos) and other human structures such as mexes, turrets, and radars (400 elmos).'},
+      {key = 'wide',      name = 'Wide Territory',  desc = 'Experimental: Larger avoidance zones around human factories (768 elmos) and other human structures (576 elmos).'},
     },
   },
   {
