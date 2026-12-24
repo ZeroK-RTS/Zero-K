@@ -689,6 +689,7 @@ local function OnMouseDown(self, ev)
 	local button = ev.parameters.button
 	local target = ev.target_element
 	WG.RmlMouseButton = MOUSE_BUTTON[button] -- widgets don't get these clicks otherwise
+	self.heldButton = button
 	self.swallowClick = IsInCutscene()
 	if self.swallowClick then
 		ev:StopPropagation()
@@ -727,6 +728,7 @@ local function OnMouseUp(self, ev)
 	local pressedId = self.pressedId
 	self.pressedId = nil
 	WG.RmlMouseButton = nil
+	self.heldButton = nil
 	self.wantUnfocus = true
 	if self.swallowClick then
 		ev:StopPropagation()
@@ -1098,7 +1100,26 @@ local function IsListOpen(element)
 	return element and element.tag_name == "select" and element:GetChild(0):IsPseudoClassSet("checked")
 end
 
+-- There is no event for a button released outside of the window. RmlUi tells only for the
+-- left one that it is up; another one counts as released when the mouse leaves.
+function RmlWindow:_UpdateHeldButton()
+	if not self.heldButton then
+		return
+	end
+	local held
+	if self.heldButton == 0 and not self.swallowClick then
+		held = self.document:IsPseudoClassSet("active")
+	else
+		held = self:_IsOwnElement(self.context.hover_element)
+	end
+	if not (held and self.shown) then
+		self.heldButton = nil
+		WG.RmlMouseButton = nil
+	end
+end
+
 function RmlWindow:_Update(dt)
+	self:_UpdateHeldButton()
 	local guiHidden = spIsGUIHidden()
 	if guiHidden ~= self.guiHidden then
 		self.guiHidden = guiHidden
@@ -1190,6 +1211,9 @@ function RmlWindow:Dispose()
 	end
 	self:Hide()
 	self:_HideTooltip()
+	if self.heldButton then
+		WG.RmlMouseButton = nil
+	end
 	if self.tooltipDocument then
 		KeepGameFocus(self.context, CloseDocument, self.tooltipDocument)
 		self.tooltipDocument = nil
