@@ -1,93 +1,32 @@
 <rml>
 <head>
+	<title>Mission message</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#mission-msgs {
-			width: 100%;
-			height: 100%;
-			position: absolute;
-			pointer-events: none;
-		}
-
-		.mm-persistent {
-			position: absolute;
-			left: 30%;
-			top: 30%;
-			width: 40%;
-			padding: 8dp;
-			background-color: rgba(10, 14, 20, 235);
-			border-radius: 4dp;
-			display: flex;
-			flex-direction: row;
-		}
-
-		.mm-persistent img {
-			width: 96dp;
-			height: 96dp;
-		}
-
-		.mm-persistent-text {
-			flex: 1;
-			font-size: 13dp;
-			padding: 4dp 8dp;
-		}
-
-		.mm-nav {
-			display: flex;
-			flex-direction: row;
-			justify-content: flex-end;
-			gap: 4dp;
-			margin-top: 4dp;
-		}
-
-		.mm-nav button {
-			font-size: 11dp;
-			padding: 2dp 8dp;
-		}
-
-		.mm-convo {
-			position: absolute;
-			left: 30%;
-			bottom: 20%;
-			width: 40%;
-			height: 96dp;
-			padding: 4dp;
-			background-color: rgba(0, 0, 0, 153);
-			border-radius: 4dp;
-			display: flex;
-			flex-direction: row;
-		}
-
-		.mm-convo img {
-			width: 96dp;
-			height: 96dp;
-		}
-
-		.mm-convo-text {
-			flex: 1;
-			font-size: 14dp;
-			padding: 4dp 8dp;
-		}
+		#background { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+		#background.flash { image-color: black; }
+		#image-box { position: absolute; left: 11dp; top: 10dp; width: 96dp; height: 96dp; display: flex; align-items: center; justify-content: center; }
+		#image { display: none; }
+		#scroll { position: absolute; left: 7dp; top: 8dp; right: 10dp; bottom: 32dp; padding: 0; overflow-x: hidden; overflow-y: auto; pointer-events: none; }
+		#scroll.with-image { left: 108dp; }
+		#scroll scrollbarvertical, #scroll sliderbar { width: 6dp; }
+		#text { padding: 8dp 10dp 7dp 10dp; font-size: 12dp; line-height: 1em; word-break: break-word; }
+		#bar { position: absolute; left: 6dp; right: 6dp; bottom: 10dp; height: 20dp; display: flex; justify-content: space-around; }
+		#bar.with-next { right: 78dp; }
+		#bar button { width: 32dp; height: 20dp; padding: 0; line-height: 19dp; }
+		#count { line-height: 20dp; white-space: nowrap; }
+		#next { display: none; position: absolute; right: 10dp; bottom: 8dp; width: 64dp; height: 24dp; padding: 0; font-size: 14dp; }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="mission-msgs" data-model="zk_mission_msgs">
-		<div class="mm-persistent" data-visible="persistent_visible">
-			<img data-attr-src="persistent_image != '' ? '/' + persistent_image : ''"/>
-			<div class="mm-persistent-text">{{persistent_text}}</div>
-			<div class="mm-nav">
-				<button class="zk-button" data-visible="has_prev" data-event-click="show_prev()">&lt;</button>
-				<span>{{msg_count}}</span>
-				<button class="zk-button" data-visible="has_next" data-event-click="show_next()">&gt;</button>
-				<button class="zk-button" data-event-click="dismiss()">X</button>
-			</div>
-		</div>
-		<div class="mm-convo" data-visible="convo_visible">
-			<img data-attr-src="convo_image != '' ? '/' + convo_image : ''"/>
-			<div class="mm-convo-text">{{convo_text}}</div>
-			<button class="zk-button" data-event-click="convo_continue()">OK</button>
-		</div>
+<body>
+	<div class="zk-window" id="background"></div>
+	<div id="image-box"><texture id="image"/></div>
+	<div class="zk-scrollpanel" id="scroll"><div id="text"></div></div>
+	<div id="bar">
+		<button class="zk-button zk-low" id="prev">&lt;</button>
+		<div id="count"></div>
+		<button class="zk-button zk-low" id="following">&gt;</button>
 	</div>
+	<button class="zk-button zk-low" id="next">Next</button>
 </body>
 </rml>
