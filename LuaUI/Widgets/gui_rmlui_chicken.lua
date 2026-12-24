@@ -187,7 +187,7 @@ end
 
 -- gets the synced config setting for current difficulty
 local function GetDifficultyValue(value)
-	return difficulty[value] or _G[value]
+	return difficulty[value] or widget[value]
 end
 
 --------------------------------------------------------------------------------

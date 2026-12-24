@@ -8,8 +8,8 @@
 --
 -- CRITICAL STEP STONE: requires separate in-game verification before enabling.
 --
--- Deferred from the original: right-click queue removal (data-click cannot
--- receive the mouse button), queue drag-and-drop repositioning, custom grid
+-- Deferred from the original: right-click queue removal (the click event
+-- only fires for the left button), queue drag-and-drop repositioning, custom grid
 -- hotkey override editor, allowclickthrough, chili skin variants
 -- (fancySkinning), radar icon overlays, epicmenu enable/disable-all buttons.
 --------------------------------------------------------------------------------
@@ -46,14 +46,14 @@ local spGiveOrderToUnit = Spring.GiveOrderToUnit
 local spSetActiveCommand = Spring.SetActiveCommand
 
 -- Configuration
-VFS.Include("colors.lua")
-VFS.Include("keysym.lua")
-local specialKeyCodes = VFS.Include("Configs/integral_menu_special_keys.lua")
-local custom_cmd_actions = VFS.Include("Configs/customCmdTypes.lua")
-local cullingSettingsList, commandCulling = VFS.Include("Configs/integral_menu_culling.lua")
-local transkey = VFS.Include("Configs/transkey.lua")
-local keyboardLayouts = VFS.Include("Configs/keyboard_layout.lua")
-local commandPanels, commandPanelMap, commandDisplayConfig, hiddenCommands, instantCommands, cmdPosDef = VFS.Include("Configs/integral_menu_config.lua")
+include("colors.lua")
+include("keysym.lua")
+local specialKeyCodes = include("Configs/integral_menu_special_keys.lua")
+local custom_cmd_actions = include("Configs/customCmdTypes.lua")
+local cullingSettingsList, commandCulling = include("Configs/integral_menu_culling.lua")
+local transkey = include("Configs/transkey.lua")
+local keyboardLayouts = include("Configs/keyboard_layout.lua")
+local commandPanels, commandPanelMap, commandDisplayConfig, hiddenCommands, textConfig, buttonLayoutConfig, instantCommands, cmdPosDef = include("Configs/integral_menu_config.lua")
 local CreateIntegralMenuCore = VFS.Include("LuaUI/Headers/rmlui/integral_menu_core.lua")
 
 -- customcmds.h.lua populates the environment with CMD_* constants and the
@@ -490,15 +490,15 @@ local function BuildButtonEntry(command, displayConfig, x, y, data)
 		cmd_id = command.id,
 		x = x,
 		y = y,
-		icon = (displayConfig and displayConfig.texture) or command.texture,
+		icon = (displayConfig and displayConfig.texture) or command.texture or '',
 		tooltip = GetButtonTooltip(displayConfig, command),
-		hotkey = data.optionName and GetActionHotkey(EPIC_NAME .. data.optionName) or nil,
+		hotkey = data.optionName and GetActionHotkey(EPIC_NAME .. data.optionName) or '',
+		queue_count = queueDefIDCounts and queueDefIDCounts[-command.id] or '',
 		selected = (command.id == lastCmdID),
 	}
 end
 
--- Position pass: state commands and non-build panel slots.
-local function ProcessCommandPosition(command, unitMobilePanelSize)
+local function ProcessStateCommand(command)
 	if HiddenCommand(command) then
 		return
 	end
@@ -507,17 +507,6 @@ local function ProcessCommandPosition(command, unitMobilePanelSize)
 	if isStateCommand then
 		stateCommandCount = stateCommandCount + 1
 		stateCommands[stateCommandCount] = command
-		return
-	end
-
-	for i = 1, #commandPanels do
-		local data = commandPanels[i]
-		if not data.isBuild then
-			local found = data.inclusionFunction(command.id, factoryUnitDefID, false, unitMobilePanelSize)
-			if found then
-				panelCounts[i] = panelCounts[i] + 1
-			end
-		end
 	end
 end
 
@@ -627,21 +616,21 @@ local function RebuildModel(commands, customCommands)
 		panelEntries[i] = {}
 	end
 
-	for i = 1, #commands do
-		ProcessCommandPosition(commands[i], unitMobilePanelSize)
-	end
-	for i = 1, #customCommands do
-		ProcessCommandPosition(customCommands[i], unitMobilePanelSize)
-	end
-
-	for i = 1, #commands do
-		ProcessCommand(commands[i], factoryUnitID, factoryUnitDefID, fakeFactory, selectionIndex, false, unitMobilePanelSize)
-	end
-	for i = 1, #customCommands do
-		ProcessCommand(customCommands[i], factoryUnitID, factoryUnitDefID, fakeFactory, selectionIndex, false, unitMobilePanelSize)
-	end
-
 	local queueButtons = RebuildQueueButtons(factoryUnitID)
+
+	for i = 1, #commands do
+		ProcessStateCommand(commands[i])
+	end
+	for i = 1, #customCommands do
+		ProcessStateCommand(customCommands[i])
+	end
+
+	for i = 1, #commands do
+		ProcessCommand(commands[i], factoryUnitID, factoryUnitDefID, fakeFactory, false, unitMobilePanelSize)
+	end
+	for i = 1, #customCommands do
+		ProcessCommand(customCommands[i], factoryUnitID, factoryUnitDefID, fakeFactory, false, unitMobilePanelSize)
+	end
 
 	-- Determine which tabs to display and which to select
 	local tabsToShow = {}
@@ -680,8 +669,8 @@ local function RebuildModel(commands, customCommands)
 		end
 		stateButtons[#stateButtons + 1] = {
 			cmd_id = command.id,
-			icon = displayConfig and type(displayConfig.texture) == 'table' and displayConfig.texture[state],
-			tooltip = stateTooltip,
+			icon = displayConfig and type(displayConfig.texture) == 'table' and displayConfig.texture[state] or '',
+			tooltip = stateTooltip or '',
 			selected = (command.id == lastCmdID),
 		}
 	end
@@ -710,7 +699,7 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
--- Model functions (data-click handlers)
+-- Model functions (data-event-click handlers)
 
 model_set_page = function(name)
 	if not document then
@@ -789,7 +778,7 @@ model_key_press = function(key, modifier, isRepeat)
 	local pos = currentKeyMap[key]
 	if pos then
 		local x, y = pos[2], pos[1]
-		local buttons = dm.buttons
+		local buttons = dm:__GetTable().buttons
 		for i = 1, #buttons do
 			local b = buttons[i]
 			if b.x == x and b.y == y then
@@ -798,7 +787,7 @@ model_key_press = function(key, modifier, isRepeat)
 		end
 	end
 
-	if (key == KEYSYMS.ESCAPE or currentKeyMap[key]) and commandPanel.onClick then
+	if (key == KEYSYMS.ESCAPE or currentKeyMap[key]) and commandPanel.returnOnClick then
 		model_set_page("orders")
 		return true
 	end
@@ -833,11 +822,10 @@ local model = {
 	state_visible = false,
 	queue_visible = false,
 
-	set_page = function(name) return model_set_page(name) end,
-	click_button = function(cmdID, mouse) return model_click_button(cmdID, mouse) end,
-	click_state = function(cmdID) return model_click_state(cmdID) end,
-	click_queue_button = function(cmdID, queueBlock) return model_click_queue_button(cmdID, queueBlock) end,
-	key_press = function(key, modifier, isRepeat) return model_key_press(key, modifier, isRepeat) end,
+	set_page = function(ev, name) return model_set_page(name) end,
+	click_button = function(ev, cmdID) return model_click_button(cmdID) end,
+	click_state = function(ev, cmdID) return model_click_state(cmdID) end,
+	click_queue_button = function(ev, cmdID, queueBlock) return model_click_queue_button(cmdID, queueBlock) end,
 }
 
 --------------------------------------------------------------------------------
@@ -904,7 +892,7 @@ options = {
 		value = 0.8, min = 0, max = 1, step = 0.01,
 		OnChange = function(self)
 			if document then
-				document:SetProperty("opacity", self.value)
+				document.style.opacity = tostring(self.value)
 			end
 		end,
 	},
@@ -1093,7 +1081,7 @@ local function UpdateButtonSelection(cmdID)
 		return
 	end
 	lastCmdID = cmdID
-	local buttons = dm.buttons
+	local buttons = dm:__GetTable().buttons
 	for i = 1, #buttons do
 		buttons[i].selected = (buttons[i].cmd_id == cmdID)
 	end
@@ -1140,7 +1128,7 @@ function widget:GameFrame(n)
 	end
 	local unitBuildID = spGetUnitIsBuilding(currentFactoryUnitID)
 	local progress = unitBuildID and select(5, spGetUnitHealth(unitBuildID))
-	local queue = dm and dm:__GetTable("queue_buttons")
+	local queue = dm and dm:__GetTable().queue_buttons
 	if queue and queue[1] then
 		queue[1].progress = progress or 0
 		dm:__SetDirty("queue_buttons")
@@ -1177,34 +1165,35 @@ function widget:Initialize()
 	local viewX, viewY = Spring.GetViewGeometry()
 	local width = math.max(350, math.min(450, viewX * viewY * 0.0004))
 	local height = math.min(viewY / 4.5, 200 * width / 450) + 8
-	document:SetProperty("width", width .. "dp")
-	document:SetProperty("height", height .. "dp")
-	document:SetProperty("bottom", "0dp")
-	document:SetProperty("left", "0dp")
+	local windowX, windowY = 0, 0
+	document.style.width = width .. "dp"
+	document.style.height = height .. "dp"
+	document.style.bottom = "0dp"
+	document.style.left = "0dp"
 
-	WG.RmlUiDocking.Register("integralwindow", {
-		GetPosition = function()
-			if not document then
-				return 0, 0, width, height, true
-			end
-			return document:GetProperty("left"), document:GetProperty("bottom"), width, height, true
-		end,
-		SetPosition = function(x, y)
-			if document then
-				document:SetProperty("left", x .. "dp")
-				document:SetProperty("bottom", y .. "dp")
-			end
-		end,
-		GetSize = function()
-			return width, height, true
-		end,
-		snap = true,
-		persist = true,
-	})
+	if WG.RmlUiDocking then
+		WG.RmlUiDocking.Register("integralwindow", {
+			GetPosition = function()
+				return windowX, windowY, width, height, true
+			end,
+			SetPosition = function(x, y)
+				if document then
+					windowX, windowY = x, y
+					document.style.left = x .. "dp"
+					document.style.bottom = y .. "dp"
+				end
+			end,
+			GetSize = function()
+				return width, height, true
+			end,
+			snap = true,
+			persist = true,
+		})
+	end
 
 	WG.IntegralMenu = {
 		GetCommandButtonPosition = function(cmdID)
-			local buttons = dm.buttons
+			local buttons = dm:__GetTable().buttons
 			for i = 1, #buttons do
 				if buttons[i].cmd_id == cmdID then
 					return buttons[i].x, buttons[i].y, 1, 1
@@ -1213,7 +1202,7 @@ function widget:Initialize()
 			return false
 		end,
 		GetTabPosition = function(tabName)
-			local tabs = dm.tabs
+			local tabs = dm:__GetTable().tabs
 			for i = 1, #tabs do
 				if tabs[i].name == tabName then
 					return i, 1, 1, 1
