@@ -28,12 +28,14 @@ local ports = {
 	["Chili Selections & CursorTip v2"] = "RmlUi Selections & CursorTip",
 	["Chili Share menu v1.24"] = "RmlUi Share menu",
 	["Chili Vote Display"] = "RmlUi Vote Display",
+	["Chili Widget Selector"] = "RmlUi Widget Selector",
 	["Clippy Comments"] = "RmlUi Clippy Comments",
 	["Context Menu"] = "RmlUi Context Menu",
 	["Display Keys 2"] = "RmlUi Display Keys 2",
 	["Field Factory Selector"] = "RmlUi Field Factory Selector",
 	["Galaxy Battle Handler"] = "RmlUi Galaxy Battle Handler",
 	["Loading failure pop-up"] = "RmlUi Loading failure pop-up",
+	["Local Widgets Config"] = "RmlUi Local Widgets Config",
 	["Map Draw Blocker"] = "RmlUi Map Draw Blocker",
 	["MessageBoxes ZK"] = "RmlUi MessageBoxes ZK",
 	["News Ticker"] = "RmlUi News Ticker",
@@ -44,8 +46,6 @@ local ports = {
 	["RoI Tracker"] = "RmlUi RoI Tracker",
 	["Save Game Menu"] = "RmlUi Save Game Menu",
 	["Startup Info and Selector"] = "RmlUi Startup Info and Selector",
-	["Chili Widget Selector"] = "RmlUi Widget Selector",
-	["Local Widgets Config"] = "RmlUi Local Widgets Config",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.

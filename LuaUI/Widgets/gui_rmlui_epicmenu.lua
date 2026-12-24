@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name    = "RmlUi EPIC Menu",
 		desc    = "Draws the windows of EPIC Menu with RmlUi. EPIC Menu has to be on, it keeps the options and hotkeys.",
-		author  = "Sparkezel, moss-orbit",
+		author  = "CarRepairer, Sparkezel",
 		date    = "2025",
 		license = "GNU GPL, v2 or later",
 		layer   = 0,

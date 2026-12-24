@@ -2,7 +2,7 @@ function widget:GetInfo()
   return {
     name     = "RmlUi Local Widgets Config",
     desc     = "GUI to enable/disable local widgets (RmlUi version of Local Widgets Config)",
-    author   = "SirMaverick",
+    author   = "SirMaverick, moss-orbit-9f339e",
     date     = "2009",
     license  = "GNU GPL, v2 or later",
     layer    = 0,

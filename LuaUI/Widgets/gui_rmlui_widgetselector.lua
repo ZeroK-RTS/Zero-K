@@ -2,7 +2,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Widget Selector", --needs epic menu to dynamically update widget checkbox colors.
     desc      = "v1.013 Widget Selector (RmlUi version of Chili Widget Selector)",
-    author    = "CarRepairer",
+    author    = "CarRepairer, moss-orbit-9f339e",
     date      = "2012-01-11", --2013-06-11 (add crude filter/search capability)
     license   = "GNU GPL, v2 or later",
     layer     = -100000,
