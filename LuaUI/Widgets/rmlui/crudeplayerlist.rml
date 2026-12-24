@@ -1,47 +1,23 @@
 <rml>
 <head>
+	<title>Player List</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#crude-playerlist {
-			position: absolute;
-			right: 4dp;
-			top: 60dp;
-			width: 240dp;
-			padding: 4dp;
-			background-color: rgba(0, 0, 0, 140);
-			border-radius: 4dp;
-		}
-
-		.pl-row {
-			display: flex;
-			flex-direction: row;
-			height: 18dp;
-			line-height: 18dp;
-			font-size: 12dp;
-			white-space: nowrap;
-			overflow: hidden;
-		}
-
-		.pl-ally {
-			width: 20dp;
-			text-align: center;
-		}
-
-		.pl-name {
-			flex: 1;
-			overflow: hidden;
-		}
+		#background, #list { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+		#background { decorator: ninepatch(window, window-inner); image-color: rgba(255, 255, 255, 0); }
+		#list { overflow: hidden; }
+		.player { position: absolute; left: 0; right: 0; }
+		.player > * { position: absolute; }
+		.player > div { top: 1dp; margin-top: -0.15em; line-height: 1.2em; white-space: nowrap; }
+		.name { width: 150dp; height: 1.5em; overflow: hidden; text-overflow: ".."; }
+		.player > .icon { top: 0; margin-top: 0; }
+		.icon texture { position: absolute; }
+		.share { top: 2dp; padding: 0; }
+		.share texture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="crude-playerlist" data-model="zk_crude_playerlist">
-		<div class="pl-row" data-for="e: entries">
-			<div class="pl-ally" data-style-color="e.color">{{e.allyteam_num}}</div>
-			<div class="pl-name" data-style-color="e.color">{{e.name}}</div>
-			<div class="pl-ping" data-style-background-color="e.ping_color"></div>
-			<div class="pl-cpu" data-style-background-color="e.cpu_color"></div>
-		</div>
-	</div>
+<body>
+	<div id="background"></div>
+	<div id="list"></div>
 </body>
 </rml>

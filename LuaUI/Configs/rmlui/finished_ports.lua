@@ -2,6 +2,7 @@
 -- [name of the original widget] = name of the RmlUi widget
 local ports = {
 	["Chili Core Selector"] = "RmlUi Core Selector",
+	["Chili Crude Player List"] = "RmlUi Crude Player List",
 	["Chili Share menu v1.24"] = "RmlUi Share menu",
 	["Chili Vote Display"] = "RmlUi Vote Display",
 }
