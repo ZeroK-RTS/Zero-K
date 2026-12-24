@@ -186,8 +186,10 @@ local function UpdateRevealedUnit(unitID, allyTeamID)
 		if not x then
 			return false
 		end
+		local state = Spring.GetUnitLosState(unitID, allyTeamID)
 		local aLos = Spring.IsPosInAirLos(x, 0, z, allyTeamID)
-		if aLos then
+		-- only freeze the radar bit when it is on, never lock a structure out of radar
+		if aLos and state and state.radar then
 			Spring.SetUnitLosMask(unitID, allyTeamID, 10) -- Show as a radar dot
 			revealedUnits[allyTeamID][unitID] = 1 -- Update next slow update
 			return
