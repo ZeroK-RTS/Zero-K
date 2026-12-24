@@ -22,7 +22,7 @@ local ID_ATTRIBUTE = "zk-window-id"
 
 -- RmlUi button number to the number Chili and the engine call-ins use.
 local MOUSE_BUTTON = {[0] = 1, [1] = 3, [2] = 2}
-local TEXT_INPUT = {input = true, textarea = true}
+local TEXT_INPUT_TYPE = {text = true, password = true}
 
 local spGetModKeyState = Spring.GetModKeyState
 local spGetMouseState  = Spring.GetMouseState
@@ -40,12 +40,12 @@ local RML_ESCAPES = {
 	[">"] = "&gt;",
 	['"'] = "&quot;",
 	["\n"] = "<br/>",
+	["{"] = "&#123;", -- two of them would start a data expression
+	["}"] = "&#125;",
 }
 
 function RmlWindow.Escape(text)
-	text = tostring(text):gsub('[&<>"\n]', RML_ESCAPES)
-	-- Double brackets would start a data expression.
-	return (text:gsub("{{", "{<span/>{"):gsub("}}", "}<span/>}"))
+	return (tostring(text):gsub('[&<>"\n{}]', RML_ESCAPES))
 end
 
 local Escape = RmlWindow.Escape
@@ -58,18 +58,29 @@ end
 -- For the white-space of an element, the one with which it also breaks lines at "\n".
 local LINE_BREAK_STYLE = {normal = "pre-line", nowrap = "pre", ["pre-line"] = "pre-line", ["pre-wrap"] = "pre-wrap", pre = "pre"}
 
+local NO_BREAK_SPACE = "\194\160"
+
+-- RmlUi gives a line in a <span> no height if nothing is in it.
+local function FillEmptyLines(lineBreaks)
+	return "\n" .. (NO_BREAK_SPACE .. "\n"):rep(#lineBreaks - 1)
+end
+
 -- RmlUi draws every line after a <br/> on its own, which costs as much as another text, but
 -- all lines of one piece of text at once.
-local function PieceToRml(piece, color, whiteSpace, isFirst)
+local function PieceToRml(piece, color, whiteSpace, atLineStart)
 	if piece:find("^ +$") then -- RmlUi drops a piece that is only spaces
 		piece = ("&nbsp;"):rep(#piece)
 	else
 		local lineBreakStyle = LINE_BREAK_STYLE[whiteSpace]
-		if whiteSpace == "nowrap" and (piece:find("  ") or (isFirst and piece:find("^ "))) then
+		if whiteSpace == "nowrap" and (piece:find("  ") or (atLineStart and piece:find("^ "))) then
 			lineBreakStyle = nil -- "pre" would show these spaces
 		end
+		piece = piece:gsub("\n+", FillEmptyLines)
+		if atLineStart and piece:find("^\n") then
+			piece = NO_BREAK_SPACE .. piece
+		end
 		local count, leading = 0, ""
-		if lineBreakStyle and not color then -- RmlUi drops a <br/> at the start of a <span>
+		if lineBreakStyle and not color then
 			leading, piece = piece:match("^(\n*)(.*)$")
 		end
 		if lineBreakStyle then
@@ -85,18 +96,16 @@ local function PieceToRml(piece, color, whiteSpace, isFirst)
 	return color and ('<span style="' .. color .. '">' .. piece .. "</span>") or piece
 end
 
-local NO_BREAK_SPACE = "\194\160"
-
 local function KeepSpaces(spaces)
 	return NO_BREAK_SPACE:rep(#spaces - 1) .. " "
 end
 
-local function SpacesOfTextBox(piece, isFirst)
+local function SpacesOfTextBox(piece, atLineStart)
 	if piece:find("^ +$") then
 		return piece
 	end
 	piece = piece:gsub("  +", KeepSpaces):gsub("\n ", "\n" .. NO_BREAK_SPACE)
-	if isFirst then
+	if atLineStart then
 		piece = piece:gsub("^ ", NO_BREAK_SPACE)
 	end
 	return piece
@@ -134,15 +143,16 @@ function RmlWindow.ToRml(text, lineByLine, whiteSpace)
 	if lineByLine then
 		text = RemoveEmptyLines(text)
 	end
-	local out, color, pos = {}, nil, 1
+	local out, color, pos, atLineStart = {}, nil, 1, true
 	while true do
 		local code = text:find((lineByLine and color) and "[\255\008\n]" or "[\255\008]", pos)
 		local piece = text:sub(pos, (code or 0) - 1)
 		if lineByLine then
-			piece = SpacesOfTextBox(piece, pos == 1)
+			piece = SpacesOfTextBox(piece, atLineStart)
 		end
 		if piece ~= "" then
-			out[#out + 1] = PieceToRml(piece, color, whiteSpace, #out == 0)
+			out[#out + 1] = PieceToRml(piece, color, whiteSpace, atLineStart)
+			atLineStart = piece:find("\n$") ~= nil
 		end
 		if not code then
 			break
@@ -731,12 +741,14 @@ end
 
 -- RmlUi replaces the environment of the function it is given, so the widget's
 -- own functions are only ever called through this closure. The engine never frees
--- it, so it must not hold on to the window.
+-- it, so it must not hold on to the window or a function.
 function RmlWindow:_Listen(event, func, capture)
 	local ref = self.ref
+	local index = #ref + 1
+	ref[index] = func
 	self.document:AddEventListener(event, function(ev)
 		if ref.window then
-			func(ref.window, ev)
+			ref[index](ref.window, ev)
 		end
 	end, capture or false)
 end
@@ -769,17 +781,32 @@ function RmlWindow:_OpenUnitStats()
 	return true
 end
 
+-- A press that went to the game also ends there. RmlUi doesn't hear of the mouse until it is
+-- released, and would take the release if a window or an element appeared below the place
+-- where it was pressed. Returns whether such a button is down.
+function RmlWindow:_LeaveMouseToGame()
+	local mx, my, left, middle, right = spGetMouseState()
+	if left or middle or right then
+		self.mouseLeft = true
+		self.context:ProcessMouseLeave()
+		return true
+	end
+	if self.mouseLeft then
+		self.mouseLeft = false
+		local _, vsy = Spring.Orig.GetViewSizes()
+		self.context:ProcessMouseMove(mx, vsy - my - 1, 0)
+	end
+	return false
+end
+
 -- Windows stay visible in a cutscene, but take no clicks.
 local function IsInCutscene()
 	return WG.Cutscene and WG.Cutscene.IsInCutscene()
 end
 
--- The press does nothing else. RmlUi doesn't mark the document as pressed then.
+-- The press does nothing else.
 local function SwallowPress(self, ev)
 	self.swallowClick = true
-	if ev.parameters.button == 0 then
-		self.document:SetPseudoClass("active", true)
-	end
 	ev:StopPropagation()
 end
 
@@ -789,6 +816,11 @@ local function OnMouseDown(self, ev)
 	WG.RmlMouseButton = MOUSE_BUTTON[button] -- widgets don't get these clicks otherwise
 	self.heldButton = button
 	self.swallowClick = false
+	if button == 0 then
+		-- Tells _UpdateHeldButton that the button is down. RmlUi takes it away at the release, but
+		-- only sets it itself when the mouse is inside the window and not on a part that sticks out.
+		self.document:SetPseudoClass("active", true)
+	end
 	if IsInCutscene() then
 		self.wantBlur = true
 		SwallowPress(self, ev)
@@ -874,15 +906,22 @@ local function OnMouseOut(self)
 	self.checkHover = true
 end
 
+local function IsTextField(element)
+	if element.tag_name == "input" then
+		return TEXT_INPUT_TYPE[element:GetAttribute("type") or "text"]
+	end
+	return element.tag_name == "textarea"
+end
+
 local function OnFocus(self, ev)
-	if TEXT_INPUT[ev.target_element.tag_name] then
+	if IsTextField(ev.target_element) then
 		self.textFocus = true
 		Spring.SDLStartTextInput()
 	end
 end
 
 local function OnBlur(self, ev)
-	if TEXT_INPUT[ev.target_element.tag_name] then
+	if IsTextField(ev.target_element) then
 		self.textFocus = false
 		Spring.SDLStopTextInput()
 	end
@@ -1001,19 +1040,37 @@ end
 
 -- text may contain colour codes and line breaks.
 function RmlWindow:SetText(id, text, lineByLine)
+	local written = self.written[id]
+	local isFirst = not (written and written["#text"])
 	if self:_Changed(id, "#text", text) then
+		if isFirst then -- there may be elements inside
+			self:_ForgetInside(id)
+			self.elements = {}
+			self.passedElement = nil
+		end
 		local element = self:GetElement(id)
-		element.inner_rml = RmlWindow.ToRml(text, lineByLine, element.style["white-space"])
+		element.inner_rml = RmlWindow.ToRml(text, lineByLine, not self.unstyled and element.style["white-space"] or nil)
 	end
 end
 
 function RmlWindow:SetStyle(id, property, value)
 	if self:_Changed(id, property, value) then
 		local style = self:GetElement(id).style
+		local transparent = self.transparent[id]
+		if property == "decorator" and transparent then
+			transparent.decorator = tostring(value)
+			return
+		end
 		style[property] = tostring(value)
 		if property == "image-color" then
 			-- RmlUi also draws what is fully transparent.
-			style.decorator = IsTransparent(value) and "none" or nil
+			if IsTransparent(value) then
+				self.transparent[id] = transparent or {decorator = self.written[id].decorator}
+				style.decorator = "none"
+			elseif transparent then
+				self.transparent[id] = nil
+				style.decorator = transparent.decorator
+			end
 		end
 	end
 end
@@ -1055,7 +1112,7 @@ end
 -- Forgets the clicks and tooltips of elements whose id starts with "<id>-".
 function RmlWindow:_ForgetInside(id)
 	local prefix = id .. "-"
-	for _, list in ipairs({self.elements, self.written, self.tooltips, self.clicks, self.changes}) do
+	for _, list in ipairs({self.elements, self.written, self.transparent, self.tooltips, self.clicks, self.changes}) do
 		for key in pairs(list) do
 			if key:sub(1, #prefix) == prefix then
 				list[key] = nil
@@ -1076,6 +1133,7 @@ function RmlWindow:SetRml(id, rml)
 	self.written = {}
 	self.passedElement = nil
 	self.staleImages = 2
+	self.unstyled = 2
 	element.inner_rml = rml
 	CorrectImages(element)
 end
@@ -1085,12 +1143,16 @@ end
 function RmlWindow:AddElement(parentId, id, class, rml)
 	local element = self.document:CreateElement("div")
 	element = self:GetElement(parentId):AppendChild(element)
+	if self.written[parentId] then
+		self.written[parentId]["#text"] = nil
+	end
 	element.id = id
 	element.class_name = class
 	element.inner_rml = rml or ""
 	CorrectImages(element)
 	self.elements[id] = element
 	self.staleImages = 2
+	self.unstyled = 2
 	return element
 end
 
@@ -1100,7 +1162,7 @@ function RmlWindow:RemoveElement(id)
 	end
 	local element = self:GetElement(id)
 	self:_ForgetInside(id)
-	self.written[id], self.tooltips[id], self.clicks[id], self.changes[id] = nil, nil, nil, nil
+	self.written[id], self.transparent[id], self.tooltips[id], self.clicks[id], self.changes[id] = nil, nil, nil, nil, nil
 	self.elements = {}
 	self.passedElement = nil
 	self.staleImages = 2
@@ -1148,6 +1210,7 @@ function RmlWindow:_UpdateVisibility()
 	self.shown = shown
 	if shown then
 		self.staleImages = 2
+		self:_LeaveMouseToGame()
 		self.document:Show(RmlUi.RmlModalFlag.None, RmlUi.RmlFocusFlag.None)
 	else
 		self:ReleaseFocus()
@@ -1248,11 +1311,15 @@ function RmlWindow:_UpdateHeldButton()
 	end
 	if not (held and self.shown) then
 		self.heldButton = nil
+		self.pressedId = nil
+		self.wantUnfocus = true
 		WG.RmlMouseButton = nil
 	end
 end
 
 function RmlWindow:_Update(dt)
+	-- New elements get the style of their class when RmlUi updates, after the widgets.
+	self.unstyled = self.unstyled and self.unstyled > 1 and self.unstyled - 1 or nil
 	if self.heldButton or self.afterRelease then
 		self:_UpdateHeldButton()
 	end
@@ -1261,6 +1328,7 @@ function RmlWindow:_Update(dt)
 		self.guiHidden = guiHidden
 		self:_UpdateVisibility()
 	end
+	local pressedOutside = self:_LeaveMouseToGame()
 	if not self.shown then
 		return
 	end
@@ -1270,7 +1338,9 @@ function RmlWindow:_Update(dt)
 	if self.staleImages or self.checkImages then
 		self:_RefreshImages()
 	end
-	if self.wantBlur or (IsInCutscene() and self:_IsOwnElement(self.context.focus_element)) or (self.wantUnfocus and not self.textFocus and not IsListOpen(self.context.focus_element)) then
+	local listOpen = IsListOpen(self.context.focus_element)
+	if self.wantBlur or (IsInCutscene() and self:_IsOwnElement(self.context.focus_element))
+			or (self.wantUnfocus and not self.textFocus and not listOpen) or (listOpen and pressedOutside) then
 		self:ReleaseFocus()
 	end
 	self:_UpdateHover(dt)
@@ -1279,16 +1349,34 @@ end
 -- Every widget includes its own copy of this file, so these are its windows.
 local openWindows = {}
 
+-- The widget handler only guards functions which exist when the widget is loaded.
 local function CallWindows(widget, name, func, ...)
-	-- The widget handler only guards functions which exist when the widget is loaded.
+	local allOk = true
 	for i = #openWindows, 1, -1 do
 		local window = openWindows[i]
 		if window then
 			local ok, err = pcall(func, window, ...)
 			if not ok then
+				allOk = false
 				Spring.Log(LOG_SECTION, LOG.ERROR, "Error in " .. name .. " of " .. widget.whInfo.name .. ": " .. tostring(err))
 			end
 		end
+	end
+	return allOk
+end
+
+-- For the RmlUi switch, which goes back to the original.
+local function SetFailed(widget)
+	WG.RmlUiFailed = WG.RmlUiFailed or {}
+	WG.RmlUiFailed[widget.whInfo.name] = true
+end
+
+local function StopWidget(widget)
+	SetFailed(widget)
+	if widget.whInfo.handler then
+		widget.widgetHandler:RemoveWidget(widget)
+	else
+		widget.widgetHandler:RemoveWidget()
 	end
 end
 
@@ -1304,7 +1392,10 @@ end
 local function Hook(widget, name, func)
 	local original = widget[name]
 	widget[name] = function(w, ...)
-		CallWindows(widget, name, func, ...)
+		if not CallWindows(widget, name, func, ...) then
+			StopWidget(widget)
+			return
+		end
 		if original then
 			return original(w, ...)
 		end
@@ -1321,6 +1412,9 @@ local function HookShutdown(widget)
 			ok, err = pcall(original, w, ...)
 		end
 		CallWindows(widget, "Shutdown", RmlWindow.Dispose)
+		if WG.RmlUiHover and WG.RmlUiHover.widget == widget then -- Dispose failed
+			WG.RmlUiHover = nil
+		end
 		if not ok then
 			error(err, 0)
 		end
@@ -1369,7 +1463,9 @@ function RmlWindow:Dispose()
 	if WG.RmlWindows[self.name] == self then
 		WG.RmlWindows[self.name] = nil
 	end
-	self.ref.window = nil
+	for key in pairs(self.ref) do
+		self.ref[key] = nil
+	end
 	setmetatable(self.documentWidget, nil)
 	self.elements = {}
 	if self.dm then
@@ -1384,9 +1480,7 @@ local function CreateWindow(widget, params)
 		Spring.Log(LOG_SECTION, LOG.ERROR, "RmlUi is not available for " .. params.name)
 		return
 	end
-	context.dp_ratio = GetScale()
-
-	local self = setmetatable({
+	return setmetatable({
 		widget = widget,
 		params = params,
 		context = context,
@@ -1423,11 +1517,17 @@ local function CreateWindow(widget, params)
 		documentWidget = setmetatable({}, {__index = widget, __newindex = widget}),
 		elements = {},
 		written = {},
+		transparent = {}, -- the decorators of elements that are not drawn
 		tooltips = {},
 		clicks = {},
 		changes = {},
 		imageSizes = {},
 	}, RmlWindow)
+end
+
+local function OpenWindow(self)
+	local widget, params, context = self.widget, self.params, self.context
+	context.dp_ratio = GetScale()
 	self.ref.window = self
 	WG.RmlWindowCount = (WG.RmlWindowCount or 0) + 1
 	self.documentID = tostring(WG.RmlWindowCount)
@@ -1455,10 +1555,7 @@ local function CreateWindow(widget, params)
 	self.document = context:LoadDocument(params.document, self.documentWidget)
 	if not self.document or (self.modelName and not self.dm) then
 		Spring.Log(LOG_SECTION, LOG.ERROR, "Failed to open " .. params.document)
-		if self.dm then
-			context:RemoveDataModel(self.modelName)
-		end
-		return
+		return false
 	end
 
 	self.document:SetAttribute(ID_ATTRIBUTE, self.documentID)
@@ -1496,7 +1593,24 @@ local function CreateWindow(widget, params)
 	WG.RmlWindows[self.name] = self
 	openWindows[#openWindows + 1] = self
 	HookWidget(widget)
-	return self
+	return true
+end
+
+-- What a window that could not open leaves behind would be in the way of the next one.
+local function CloseFailedWindow(self)
+	self.ref.window = nil
+	if self.document then
+		pcall(self.document.Close, self.document)
+	end
+	if self.tooltipDocument then
+		pcall(self.tooltipDocument.Close, self.tooltipDocument)
+	end
+	if self.dm then
+		pcall(self.context.RemoveDataModel, self.context, self.modelName)
+	end
+	if self.translations then
+		pcall(WG.ShutdownTranslation, self.translationName)
+	end
 end
 
 -- params:
@@ -1518,11 +1632,18 @@ end
 function RmlWindow.New(widget, params)
 	local self = CreateWindow(widget, params)
 	if not self then
-		-- For the RmlUi switch, which goes back to the original.
-		WG.RmlUiFailed = WG.RmlUiFailed or {}
-		WG.RmlUiFailed[widget.whInfo.name] = true
+		SetFailed(widget)
+		return
 	end
-	return self
+	local ok, result = pcall(OpenWindow, self)
+	if ok and result then
+		return self
+	end
+	if not ok then
+		Spring.Log(LOG_SECTION, LOG.ERROR, "Error while opening " .. params.name .. ": " .. tostring(result))
+	end
+	CloseFailedWindow(self)
+	SetFailed(widget)
 end
 
 return RmlWindow
