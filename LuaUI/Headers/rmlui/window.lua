@@ -408,6 +408,7 @@ function RmlWindow:_UpdateTweak(tweak)
 	style.drag = canDrag and "drag" or "none"
 	style["pointer-events"] = (tweak or canDrag or self.noClickThrough) and "auto" or "none"
 	self.tweakOverlay.style.display = (tweak and (canDrag or canResize)) and "block" or "none"
+	self.tweakOverlay:SetClass("zk-resizable", canResize or false)
 	self.resizeHandle.style.display = canResize and "block" or "none"
 end
 
@@ -554,7 +555,13 @@ end
 function RmlWindow:ReleaseFocus()
 	self.wantBlur = false
 	self.wantUnfocus = false
-	if self:_IsOwnElement(self.context.focus_element) then
+	local focus = self.context.focus_element
+	if self:_IsOwnElement(focus) then
+		-- RmlUi gives the focus back to the last element of a document when another
+		-- document is hidden, so the element itself has to lose it too.
+		if focus.tag_name ~= "body" then
+			focus:Blur()
+		end
 		self.context.root_element:Focus()
 	end
 end

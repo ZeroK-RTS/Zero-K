@@ -713,7 +713,7 @@ local function GetBackground()
 	
 	function externalFunctions.SetOpacity(newOpacity)
 		opacity = newOpacity
-		window:SetStyle("background", "opacity", opacity)
+		window:SetStyle("background", "image-color", RmlWindow.ToColor({1, 1, 1, opacity}))
 	end
 	
 	function externalFunctions.UpdateSpecShowMode(newSpecShowMode, forceUpdate)

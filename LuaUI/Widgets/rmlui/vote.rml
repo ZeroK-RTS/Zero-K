@@ -32,6 +32,15 @@
 			width: 20%;
 			height: 100%;
 		}
+		.caption {
+			position: absolute;
+			left: 0;
+			top: 50%;
+			width: 100%;
+			margin-top: -8dp;
+			line-height: 16dp;
+			text-align: center;
+		}
 		#row1 .zk-progressbar-fill { image-color: rgb(51, 230, 77); }
 		#row2 .zk-progressbar-fill { image-color: rgb(230, 38, 51); }
 		#hide {
@@ -50,22 +59,22 @@
 		}
 	</style>
 </head>
-<body class="zk-window-clear" data-model="zk_vote">
+<body data-model="zk_vote">
 	<div id="title">{{title}}</div>
 	<div class="vote-row" id="row1">
 		<div class="zk-progressbar">
 			<div class="zk-progressbar-fill" data-style-width="progress1"/>
-			<div class="zk-progressbar-caption">{{votes1}}</div>
+			<div class="caption">{{votes1}}</div>
 		</div>
-		<button class="zk-button overlay" id="vote1" data-visible="canVote">Yes</button>
+		<button class="zk-button zk-button-overlay" id="vote1" data-visible="canVote"><div class="caption">Yes</div></button>
 	</div>
 	<div class="vote-row" id="row2">
 		<div class="zk-progressbar">
 			<div class="zk-progressbar-fill" data-style-width="progress2"/>
-			<div class="zk-progressbar-caption">{{votes2}}</div>
+			<div class="caption">{{votes2}}</div>
 		</div>
-		<button class="zk-button overlay" id="vote2" data-visible="canVote">No</button>
+		<button class="zk-button zk-button-overlay" id="vote2" data-visible="canVote"><div class="caption">No</div></button>
 	</div>
-	<button class="zk-button overlay-tiny" id="hide" tooltip="Hide this vote"><texture src="LuaUI/Images/closex_16.png"/></button>
+	<button class="zk-button zk-button-overlay-tiny" id="hide" tooltip="Hide this vote"><texture src="LuaUI/Images/closex_16.png"/></button>
 </body>
 </rml>

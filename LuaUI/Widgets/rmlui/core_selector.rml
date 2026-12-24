@@ -14,11 +14,11 @@
 		.build-progress div { height: 100%; background-color: rgba(178, 178, 102, 153); }
 		.repeat { display: none; position: absolute; left: 55%; top: 10%; width: 40%; height: 40%; }
 		.health { display: none; position: absolute; left: 0; top: 85%; width: 100%; height: 15%; }
-		.bottom-label { position: absolute; right: 5dp; bottom: 5dp; text-align: right; }
-		.hotkey { position: absolute; left: 2dp; top: 3dp; right: 0; text-align: left; }
+		.bottom-label { line-height: 1.2em; position: absolute; right: 5dp; bottom: 5dp; text-align: right; }
+		.hotkey { line-height: 1.2em; position: absolute; left: 2dp; top: 3dp; right: 0; text-align: left; }
 	</style>
 </head>
-<body class="zk-window-clear">
+<body>
 	<div id="holder">
 		<div id="background"></div>
 		<div id="buttons"></div>
