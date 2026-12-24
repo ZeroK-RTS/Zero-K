@@ -1226,7 +1226,6 @@ end
 -- Everything these can show is in the document from the start and hidden until it is used.
 
 local PICTURE_RML = [[
-<texture class="fill" id="ID-frame"/>
 <texture class="fill" id="ID-image"/>
 <div class="reload" id="ID-reload"><div id="ID-reload-done"></div></div>
 <div class="reload reload-left" id="ID-jump"><div id="ID-jump-done"></div></div>
@@ -1242,8 +1241,7 @@ local function SetVisible(window, id, visible)
 end
 
 local function SetPicture(window, id, ud, unitDefID)
-	window:SetImage(id .. "-image", WG.GetRectangleBuildTexture(ud) or nil)
-	window:SetImage(id .. "-frame", GetUnitBorder(unitDefID))
+	window:SetImage(id .. "-image", WG.GetRectangleBuildTexture(ud) or nil, GetUnitBorder(unitDefID))
 end
 
 local function SetBarValue(window, id, value)
