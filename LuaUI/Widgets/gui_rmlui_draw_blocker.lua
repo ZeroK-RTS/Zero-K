@@ -72,16 +72,20 @@ end
 
 local function AddRow(p)
 	local id = "player" .. p
-	local name, _, _, teamid = GetPlayerInfo(p, false)
 	window:AddElement("rows", id, "row", (ROW_RML:gsub("ID", id)))
-	window:SetText(id .. "-name", name or "")
-	window:SetStyle(id .. "-name", "color", RmlWindow.ToColor({Spring.GetTeamColor(teamid or 0)}))
 	rows[p] = true
+end
+
+local function UpdateName(p)
+	local name, _, _, teamid = GetPlayerInfo(p, false)
+	window:SetText("player" .. p .. "-name", name or "")
+	window:SetStyle("player" .. p .. "-name", "color", RmlWindow.ToColor({Spring.GetTeamColor(teamid or 0)}))
 end
 
 local function SetRate(p, s, text)
 	if not rows[p] then
 		AddRow(p)
+		UpdateName(p)
 	end
 	window:SetText("player" .. p .. "-" .. s, text)
 end
@@ -143,6 +147,7 @@ local function ActionGUI()
 		for _, s in ipairs(drawTypes) do
 			SetRate(p, s, "0")
 		end
+		UpdateName(p)
 		window:SetClass("player" .. p, "blocked", GetDrawCmds(p).blocked)
 	end
 	window:SetPos(500, 300, 500, 100 + 50*(#playerlist))

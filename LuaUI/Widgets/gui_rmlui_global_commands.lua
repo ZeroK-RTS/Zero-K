@@ -453,6 +453,5 @@ end
 function widget:Shutdown()
 	if window then
 		WG.ShutdownTranslation(GetInfo().name)
-		WG.GlobalCommandBar = nil
 	end
 end

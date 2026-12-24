@@ -22,7 +22,14 @@ end
 
 function GlobalCommandButton:Click()
 	for _, listener in ipairs(self.OnClick) do
-		if listener(self) then
+		local ok, result = pcall(listener, self)
+		if not ok then
+			-- The widget that added it is gone. It shows the button again when it starts.
+			Spring.Log("Global Command Bar", LOG.ERROR, "Removed button " .. self.image .. ": " .. tostring(result))
+			self:Hide()
+			return
+		end
+		if result then
 			return
 		end
 	end
@@ -38,7 +45,7 @@ local function AddButton(image, tooltip, onClick)
 	local buttons = GetButtons()
 	local button
 	for i = 1, #buttons do
-		if buttons[i].image == image then
+		if buttons[i].image:lower() == image:lower() then
 			button = buttons[i]
 		end
 	end
