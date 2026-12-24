@@ -324,6 +324,7 @@ local function MakeDropdownButtons(x, overlays)
 end
 
 local addedCount = 0
+local addedTooltip, addedVisible = {}, {}
 local function UpdateAddedButtons()
 	for i, command in ipairs(GlobalCommandButtons.GetButtons()) do
 		local id = "added" .. i
@@ -332,8 +333,14 @@ local function UpdateAddedButtons()
 			AddButton("buttons", id, commandButtonOffset, 0, command.image, options_path, function() command:Click() end)
 			commandButtonOffset = commandButtonOffset + BUTTON_PLACE_SPACE
 		end
-		window:SetTooltip(id, command.tooltip)
-		window:SetStyle(id, "display", command.visible and "block" or "none")
+		if addedTooltip[i] ~= command.tooltip then
+			addedTooltip[i] = command.tooltip
+			window:SetTooltip(id, command.tooltip)
+		end
+		if addedVisible[i] ~= command.visible then
+			addedVisible[i] = command.visible
+			window:SetStyle(id, "display", command.visible and "block" or "none")
+		end
 	end
 end
 
