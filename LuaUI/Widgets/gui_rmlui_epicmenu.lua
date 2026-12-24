@@ -347,16 +347,16 @@ end
 -- WG.crude service API (keybind/hotkey parts deferred)
 --------------------------------------------------------------------------------
 
-WG.crude = {}
+local crude = {}
 
-WG.crude.SetMasterVolume = function (newVolume, viaTrackbar)
+crude.SetMasterVolume = function (newVolume, viaTrackbar)
 	spSendCommands{"set snd_volmaster " .. newVolume}
 	if settings.config then
 		settings.config["epic_Settings/Audio_Master_Volume"] = newVolume
 	end
 end
 
-WG.crude.SetMusicVolume = function (newVolume, viaTrackbar)
+crude.SetMusicVolume = function (newVolume, viaTrackbar)
 	if Spring.Utilities and Spring.Utilities.IsNanOrInf and Spring.Utilities.IsNanOrInf(newVolume) then
 		newVolume = 0
 	end
@@ -371,34 +371,34 @@ WG.crude.SetMusicVolume = function (newVolume, viaTrackbar)
 	WG.music_volume = newVolume
 end
 
-WG.crude.SetSkin = function() end
-WG.crude.ResetSettings = function() end
-WG.crude.ResetKeys = function() end
-WG.crude.GetHotkey = function() return '' end
-WG.crude.GetHotkeys = function() return {} end
-WG.crude.GetHotkeyRaw = function() return '' end
-WG.crude.SetHotkey = function() end
-WG.crude.GetActionOption = function(actionName)
+crude.SetSkin = function() end
+crude.ResetSettings = function() end
+crude.ResetKeys = function() end
+crude.GetHotkey = function() return '' end
+crude.GetHotkeys = function() return {} end
+crude.GetHotkeyRaw = function() return '' end
+crude.SetHotkey = function() end
+crude.GetActionOption = function(actionName)
 	return actionToOption[actionName]
 end
-WG.crude.GetActionName = GetActionName
-WG.crude.GetOptionHotkey = function() return '' end
-WG.crude.OpenPath = function(path) OpenPath(path) end
-WG.crude.OpenPathToLabel = function(path) OpenPath(path) end
-WG.crude.ShowMenu = function() OpenPath(curPath) end
-WG.crude.KillSubWindow = function()
+crude.GetActionName = GetActionName
+crude.GetOptionHotkey = function() return '' end
+crude.OpenPath = function(path) OpenPath(path) end
+crude.OpenPathToLabel = function(path) OpenPath(path) end
+crude.ShowMenu = function() OpenPath(curPath) end
+crude.KillSubWindow = function()
 	if document then
 		document:Hide()
 	end
 	curPath = ''
 end
-WG.crude.MakeExitConfirmWindow = function()
+crude.MakeExitConfirmWindow = function()
 	Spring.Echo("<RmlUi EPIC Menu> exit confirm window deferred")
 end
-WG.crude.ShowWidgetList2 = function()
+crude.ShowWidgetList2 = function()
 	Spring.Echo("<RmlUi EPIC Menu> widget list deferred")
 end
-WG.crude.ShowFlags = function()
+crude.ShowFlags = function()
 	Spring.Echo("<RmlUi EPIC Menu> flags window deferred")
 end
 
@@ -427,7 +427,7 @@ local function AllowPauseOnMenuChange(pause)
 
 	return true
 end
-WG.crude.AllowPauseOnMenuChange = AllowPauseOnMenuChange
+crude.AllowPauseOnMenuChange = AllowPauseOnMenuChange
 
 --------------------------------------------------------------------------------
 -- widget option integration (ported from IntegrateWidget; keybind parts deferred)
@@ -481,7 +481,7 @@ model = {
 	title = '',
 	has_back = false,
 	options = {},
-	click_option = function(id)
+	click_option = function(ev, id)
 		local o = optionById[id]
 		if not o then
 			return
@@ -501,7 +501,7 @@ model = {
 			end
 		end
 	end,
-	option_step = function(id, dir)
+	option_step = function(ev, id, dir)
 		local o = optionById[id]
 		if not o then
 			return
@@ -583,6 +583,8 @@ function widget:Initialize()
 		keybind_file = (confdata.mission_keybinds_file and confdata.mission_keybinds_file) or keybind_file
 	end
 	CheckLUAFileAndBackup(keybind_dir .. keybind_file)
+
+	WG.crude = crude
 
 	for i = 1, #widgetHandler.widgets do
 		IntegrateWidget(widgetHandler.widgets[i], true)

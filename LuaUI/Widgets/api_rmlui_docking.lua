@@ -132,9 +132,6 @@ local function SetWindowPosAndSize(name, x, y, w, h)
 	return true
 end
 
-WG.GetWindowPosAndSize = GetWindowPosAndSize
-WG.SetWindowPosAndSize = SetWindowPosAndSize
-
 --------------------------------------------------------------------------------
 -- persistence
 --------------------------------------------------------------------------------
@@ -161,11 +158,11 @@ local function RestoreLayout()
 	local restored = 0
 	for name, def in pairs(windows) do
 		if def.persist then
-			local x = Spring.GetConfigInt(ConfigKey(name, 'x'), nil)
-			local y = Spring.GetConfigInt(ConfigKey(name, 'y'), nil)
-			local w = Spring.GetConfigInt(ConfigKey(name, 'w'), nil)
-			local h = Spring.GetConfigInt(ConfigKey(name, 'h'), nil)
-			if x and y and w and h then
+			local x = Spring.GetConfigInt(ConfigKey(name, 'x'), -1)
+			local y = Spring.GetConfigInt(ConfigKey(name, 'y'), -1)
+			local w = Spring.GetConfigInt(ConfigKey(name, 'w'), -1)
+			local h = Spring.GetConfigInt(ConfigKey(name, 'h'), -1)
+			if w > 0 and h > 0 then
 				if def.fixedRatio then
 					local limit = (w > h) and w or h
 					w = limit
@@ -287,11 +284,11 @@ local function RestoreWindowLayout(name, def)
 	if not def.persist then
 		return false
 	end
-	local x = Spring.GetConfigInt(ConfigKey(name, 'x'), nil)
-	local y = Spring.GetConfigInt(ConfigKey(name, 'y'), nil)
-	local w = Spring.GetConfigInt(ConfigKey(name, 'w'), nil)
-	local h = Spring.GetConfigInt(ConfigKey(name, 'h'), nil)
-	if not (x and y and w and h) then
+	local x = Spring.GetConfigInt(ConfigKey(name, 'x'), -1)
+	local y = Spring.GetConfigInt(ConfigKey(name, 'y'), -1)
+	local w = Spring.GetConfigInt(ConfigKey(name, 'w'), -1)
+	local h = Spring.GetConfigInt(ConfigKey(name, 'h'), -1)
+	if w <= 0 or h <= 0 then
 		return false
 	end
 	if def.fixedRatio then
@@ -323,7 +320,7 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-WG.RmlUiDocking = {
+local externalFunctions = {
 	Register = Register,
 	Unregister = Unregister,
 	BeginDrag = BeginDrag,
@@ -339,5 +336,10 @@ WG.RmlUiDocking = {
 }
 
 function widget:Initialize()
+	WG.RmlUiDocking = externalFunctions
 	RestoreLayout()
+end
+
+function widget:Shutdown()
+	WG.RmlUiDocking = nil
 end

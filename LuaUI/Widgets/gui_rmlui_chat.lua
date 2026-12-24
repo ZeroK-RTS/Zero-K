@@ -189,9 +189,6 @@ local timeOpened = nil
 local firstEnter = true
 local noAlly = false
 
-WG.enteringText = false
-WG.chat = WG.chat or {}
-
 local model = {
 	messages = {},
 }
@@ -211,9 +208,6 @@ local function HideConsole()
 	end
 	timeOpened = nil
 end
-
-WG.chat.showConsole = ShowConsole
-WG.chat.hideConsole = HideConsole
 
 local function MaxLines()
 	return math.max(1, math.floor(options.max_lines.value or 60))
@@ -441,7 +435,7 @@ end
 -- Model handlers
 --------------------------------------------------------------------------------
 
-function model.lineClick(id)
+function model.lineClick(ev, id)
 	local msg
 	for i = 1, #buffer do
 		if buffer[i].id == id then
@@ -480,6 +474,11 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget(self)
 		return
 	end
+
+	WG.enteringText = false
+	WG.chat = WG.chat or {}
+	WG.chat.showConsole = ShowConsole
+	WG.chat.hideConsole = HideConsole
 
 	SetupAll()
 

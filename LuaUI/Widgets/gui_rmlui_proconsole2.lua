@@ -141,9 +141,6 @@ local nextLineId = 1
 local firstEnter = true
 local noAlly = false
 
-WG.enteringText = false
-WG.chat = WG.chat or {}
-
 local model = {
 	chat_lines = {},
 	backchat_lines = {},
@@ -288,7 +285,7 @@ function model.toggleConsole()
 	dm:__SetDirty("console_enabled")
 end
 
-function model.lineClick(id)
+function model.lineClick(ev, id)
 	if not options.clickable_points.value then
 		return
 	end
@@ -473,6 +470,9 @@ function widget:Initialize()
 		return
 	end
 	document:Show()
+
+	WG.enteringText = false
+	WG.chat = WG.chat or {}
 
 	SetupMyself()
 	SetupPlayers()
