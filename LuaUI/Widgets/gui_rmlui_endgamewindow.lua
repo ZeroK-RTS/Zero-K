@@ -4,373 +4,156 @@
 function widget:GetInfo()
   return {
     name      = "RmlUi EndGame Window",
-    desc      = "v0.005 RmlUi EndGame Window. Creates award control and receives stats control from another widget. (RmlUi port of Chili EndGame Window)",
-    author    = "CarRepairer",
+    desc      = "Awards, statistics and APM after the game (RmlUi version of Chili EndGame Window).",
+    author    = "CarRepairer, Funkencool",
     date      = "2013-09-05",
     license   = "GNU GPL, v2 or later",
     layer     = 0,
     enabled   = false,
+    replaces  = "Chili EndGame Window",
   }
 end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
--- Spring aliases
-local spSendCommands   = Spring.SendCommands
-local echo             = Spring.Echo
-local GetGameSeconds   = Spring.GetGameSeconds
-local spGetTeamInfo    = Spring.GetTeamInfo
-local spGetPlayerInfo  = Spring.GetPlayerInfo
-local floor = math.floor
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
+local StatsGraph = VFS.Include("LuaUI/Headers/rmlui/stats_graph.lua")
 
-local MODEL_NAME = "zk_endgame_window"
-local DOC_PATH = "LuaUI/Widgets/rmlui/endgame_window.rml"
+local window
+local global_command_button
 
-local rmlContext, document, dm
+-- Flags and timers
+local spec
+local showingTab = 'stats'
+local endgame_caption
+local endgame_fontcolor
+local showEndgameWindowTimer
 
--- Data models are dirty-driven: re-evaluate a binding after mutating its field.
-local function MarkDirty(...)
-	if not dm then
-		return
-	end
-	for i = 1, select('#', ...) do
-		dm:__SetDirty((select(i, ...)))
-	end
-end
-
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
 -- Constants and parameters
 local endgameWindowDelay = 2
-local TAB_HEIGHT = 40
-local SELECT_TAB_COLOR = "rgba(250,122,66,255)"
-local TAB_COLOR = "rgba(60,60,60,255)"
+local STATS_TOP = 16
+local STATS_TOP_BELOW_TABS = 56
 
 local awardNames = VFS.Include("LuaRules/Configs/award_names.lua")
 local awardDescs = VFS.Include("LuaRules/Configs/award_descs.lua")
 
-local spec
-local showingTab
-local endgame_caption
-local endgame_fontcolor
-local gameEnded
-local showEndgameWindowTimer
-local myPlayerID = Spring.GetMyPlayerID()
-local updateFlag = true
-
 local teamNames = {}
 local teamColors = {}
+local hasApmRow = {}
 
 --------------------------------------------------------------------------------
--- Data model
+--------------------------------------------------------------------------------
+--options
 
-local UpdateChart
-
-local model
-model = {
-	caption_text = '',
-	caption_color = 'rgba(255,255,255,255)',
-	tab = 'awards',
-	tab_is_awards = false,
-	tab_is_stats = false,
-	tab_is_apm = false,
-	awards_visible = false,
-	stats_visible = false,
-	apm_visible = false,
-	point_is_first = false,
-	awards = {},
-	apm = {},
-	stats = {},
-	stat_options = {
-		{key = 'metal_income',   name = "Metal Income",   desc = "Total metal income.", selected = false},
-		{key = 'energy_income',  name = "Energy Income",  desc = "Total energy income.", selected = false},
-		{key = 'unit_value',     name = "Total Value",    desc = "Total value of units and structures.", selected = false},
-		{key = 'damage_dealt',   name = "Damage Dealt",   desc = "Cumulative damage inflicted.", selected = false},
-		{key = 'attrition_kill', name = "Attrition",      desc = "Value killed divided by value lost (log odds).", selected = false},
+options_path = 'Settings/HUD Panels/Stats Graph'
+options_order = {'togglestatsgraph'}
+options = {
+	togglestatsgraph = { type = 'button',
+		name = 'Toggle stats graph',
+		desc = 'Shows and hides the statistics graph.',
+		action = 'togglestatsgraph',
+		dontRegisterAction = true,
 	},
-	selected_stat = 'metal_income',
-	chart_points = {},
-	show_tab = function(ev, tab)
-		model.tab = tab
-		if dm then dm:__SetDirty("tab") end
-		model.tab_is_awards = (tab == 'awards')
-		if dm then dm:__SetDirty("tab_is_awards") end
-		model.tab_is_stats = (tab == 'stats')
-		if dm then dm:__SetDirty("tab_is_stats") end
-		model.tab_is_apm = (tab == 'apm')
-		if dm then dm:__SetDirty("tab_is_apm") end
-		model.awards_visible = (tab == 'awards')
-		if dm then dm:__SetDirty("awards_visible") end
-		model.stats_visible = (tab == 'stats')
-		if dm then dm:__SetDirty("stats_visible") end
-		model.apm_visible = (tab == 'apm')
-		if dm then dm:__SetDirty("apm_visible") end
-		MarkDirty("tab", "tab_is_awards", "tab_is_stats", "tab_is_apm", "awards_visible", "stats_visible", "apm_visible")
-	end,
-	select_stat = function(ev, key)
-		model.selected_stat = key
-		if dm then dm:__SetDirty("selected_stat") end
-		for i = 1, #model.stat_options do
-			model.stat_options[i].selected = (model.stat_options[i].key == key)
-		end
-		MarkDirty("selected_stat", "stat_options")
-		UpdateChart()
-	end,
-	exit = function()
-		if Spring.GetMenuName and Spring.GetMenuName() ~= "" then
-			Spring.Reload("")
-		else
-			Spring.SendCommands("quit", "quitforce")
-		end
-	end,
 }
-
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 --utilities
 
-local function numFormat(label)
-	if not label then
-		return ''
-	end
-	local number = math.floor(label)
-	if math.abs(number)/1000000000 >= 1 then
-		return string.sub(number/1000000000 .. "", 0, 4) .. "B"
-	elseif math.abs(number)/1000000 >= 1 then
-		return string.sub(number/1000000 .. "", 0, 4) .. "M"
-	elseif math.abs(number)/10000 >= 1 then
-		return string.sub(number/1000 .. "", 0, 4) .. "k"
-	else
-		return math.floor(number) .. ""
-	end
-end
-
-local function formatTime(seconds)
-	local hours = math.floor(seconds/3600)
-	local minutes = math.floor(seconds/60) % 60
-	local secs = seconds % 60
-	if minutes < 10 then
-		minutes = "0" .. minutes
-	end
-	if secs < 10 then
-		secs = "0" .. secs
-	end
-	return hours .. ":" .. minutes .. ":" .. secs
-end
-
 local function SetTeamNamesAndColors()
-	for _, teamID in ipairs(Spring.GetTeamList()) do
-		local _, leader, isDead, isAI, _, allyTeamID = Spring.GetTeamInfo(teamID, false)
+	for _,teamID in ipairs(Spring.GetTeamList()) do
+		local _,leader,_,isAI = Spring.GetTeamInfo(teamID, false)
 		if isAI then
-			local _, name = Spring.GetAIInfo(teamID)
-			teamNames[teamID] = name
+			teamNames[teamID] = select(2, Spring.GetAIInfo(teamID))
 		else
 			teamNames[teamID] = Spring.GetPlayerInfo(leader, false)
 		end
-		local r, g, b = Spring.GetTeamColor(teamID)
-		teamColors[teamID] = string.format("rgba(%d,%d,%d,255)", floor(r*255), floor(g*255), floor(b*255))
+		teamColors[teamID] = RmlWindow.ToColor({Spring.GetTeamColor(teamID)})
 	end
 end
 
 --------------------------------------------------------------------------------
--- Awards
+--------------------------------------------------------------------------------
+--awards
 
-local function AwardRow(awardType, record)
-	return {
-		trophy = 'LuaRules/Images/awards/trophy_' .. awardType .. '.png',
-		name = awardNames[awardType] or awardType,
-		record = record or '',
-		desc = awardDescs[awardType] or '',
-	}
+local AWARD_RML = [[
+<div class="award zk-panel" tooltip="%s">
+	<texture src="LuaRules/Images/awards/trophy_%s.png"/>
+	<div class="award-title" style="font-size: %ddp;">%s</div>
+	<div class="award-record">%s</div>
+</div>
+]]
+
+local function MakeAwardPanel(awardType, record)
+	local name = awardNames[awardType]
+	local fontsize = name:len() > 25 and 12 or 16
+	return AWARD_RML:format(RmlWindow.Escape(awardDescs[awardType]), awardType, fontsize, RmlWindow.ToRml(name), RmlWindow.ToRml(record))
 end
 
-local function SetAwardList(awardList)
+local function SetupAwardsPanel()
+	local rml = {}
+	for teamID, awards in pairs(WG.awardList) do
+		if next(awards) then
+			rml[#rml + 1] = ('<div class="award-team"><div class="award-name" style="color: %s;"><div>%s</div></div>'):format(
+				teamColors[teamID], RmlWindow.ToRml(teamNames[teamID]))
+			for awardType, record in pairs(awards) do
+				rml[#rml + 1] = MakeAwardPanel(awardType, record)
+			end
+			rml[#rml + 1] = '</div><div class="row-line zk-line"></div>'
+		end
+	end
+	window:SetRml("awards", table.concat(rml))
+end
+
+function SetAwardList(awardList)
 	-- Registered as a global
 	-- Called from awards.lua gadget
-	model.awards = {}
-	if dm then dm:__SetDirty("awards") end
-	local order = {}
-	for teamID, awards in pairs(awardList) do
-		local playerHasAward = false
-		local entries = {}
-		for awardType, record in pairs(awards) do
-			playerHasAward = true
-			entries[#entries + 1] = AwardRow(awardType, record)
-		end
-		if playerHasAward then
-			model.awards[#model.awards + 1] = {
-				team_name = teamNames[teamID] or ("AllyTeam " .. teamID),
-				team_color = teamColors[teamID] or 'rgba(255,255,255,255)',
-				awards = entries,
-			}
-		end
-	end
-	MarkDirty("awards")
+	WG.awardList = awardList
+	SetupAwardsPanel()
 end
 
 --------------------------------------------------------------------------------
--- APM
+--------------------------------------------------------------------------------
+--APM Window
 
-local function SetAPMStats(teamID, stats)
-	for i = 1, #model.apm do
-		if model.apm[i].teamID == teamID then
-			model.apm[i].mps = stats.MPS
-			model.apm[i].mcm = stats.MCM
-			model.apm[i].kpm = stats.KPM
-			model.apm[i].apm = stats.APM
-			return
-		end
-	end
-	model.apm[#model.apm + 1] = {
-		teamID = teamID,
-		team_name = teamNames[teamID] or ("AllyTeam " .. teamID),
-		team_color = teamColors[teamID] or 'rgba(255,255,255,255)',
-		mps = stats.MPS,
-		mcm = stats.MCM,
-		kpm = stats.KPM,
-		apm = stats.APM,
-	}
-	MarkDirty("apm")
-end
+local APM_ROW_RML = [[
+<div class="apm-row">
+	<div class="apm-cell" id="ID-name"></div>
+	<div class="apm-cell" id="ID-mps"></div>
+	<div class="apm-cell" id="ID-mcm"></div>
+	<div class="apm-cell" id="ID-kpm"></div>
+	<div class="apm-cell" id="ID-apm"></div>
+</div>
+<div class="row-line zk-line"></div>
+]]
 
-function AddPlayerStatsToPanel(stats)
-	if not (stats and dm) then
+local function AddPlayerStatsToPanel(stats)
+	if not (stats and window) then
 		return
 	end
-	SetAPMStats(stats.teamID, stats)
-end
-
---------------------------------------------------------------------------------
--- Stats graph
-
--- The original widget draws line graphs through chili's DrawControl/gl.BeginEnd.
--- In the RmlUi port each team's series is rendered as a grouped bar chart.
-local function GetTeamStats(teams, statistic, usingAllyteams, graphLength)
-	local graphMax, graphMin = 0, 0
-	local teamScores = {}
-	for i = 1, #teams do
-		local teamID = teams[i]
-		if Spring.GetTeamStatsHistory(teamID, 0, graphLength) then
-			local effectiveTeam = usingAllyteams and select(6, Spring.GetTeamInfo(teamID, false)) or teamID
-			teamScores[effectiveTeam] = teamScores[effectiveTeam] or {}
-			local stats = Spring.GetTeamStatsHistory(teamID, 0, graphLength) or {}
-			for b = 1, graphLength do
-				local sample = stats[b] or {}
-				teamScores[effectiveTeam][b] = (teamScores[effectiveTeam][b] or 0) + (sample[statistic] or 0)
-				if graphMax < teamScores[effectiveTeam][b] then
-					graphMax = teamScores[effectiveTeam][b]
-				end
-				if graphMin > teamScores[effectiveTeam][b] then
-					graphMin = teamScores[effectiveTeam][b]
-				end
-			end
-		end
+	local teamID = stats.teamID
+	if not teamNames[teamID] then
+		return
 	end
-	return teamScores, graphMax, graphMin
-end
-
-local function ToLogOdds(value)
-	return math.log(value)
-end
-
-local function GetAttritionMetric(teams, dealtStat, takenStat, usingAllyteams, graphLength)
-	local dealt = GetTeamStats(teams, dealtStat, usingAllyteams, graphLength)
-	local taken = GetTeamStats(teams, takenStat, usingAllyteams, graphLength)
-	local output = {}
-	for i = 1, #teams do
-		local teamID = teams[i]
-		if teamID then
-			local effectiveTeam = usingAllyteams and select(6, Spring.GetTeamInfo(teamID, false)) or teamID
-			output[effectiveTeam] = output[effectiveTeam] or {}
-			for b = 1, graphLength do
-				local d = dealt[effectiveTeam] and dealt[effectiveTeam][b] or 0
-				local k = taken[effectiveTeam] and taken[effectiveTeam][b] or 0
-				if d <= 0 or k <= 0 then
-					output[effectiveTeam][b] = 0
-				else
-					output[effectiveTeam][b] = ToLogOdds(d / k)
-				end
-			end
-		end
+	local id = "apm-" .. teamID
+	if not hasApmRow[teamID] then
+		hasApmRow[teamID] = true
+		window:AddElement("apm", id, "", (APM_ROW_RML:gsub("ID", id)))
+		window:SetStyle(id, "color", teamColors[teamID])
+		window:SetText(id .. "-name", teamNames[teamID])
 	end
-	return output
-end
-
-local functionStats = {
-	attrition_kill = function(teams, statistic, usingAllyteams, graphLength)
-		return GetAttritionMetric(teams, 'unit_value_killed', 'unit_value_lost', usingAllyteams, graphLength)
-	end,
-	attrition_damage = function(teams, statistic, usingAllyteams, graphLength)
-		return GetAttritionMetric(teams, 'damage_dealt', 'damage_received', usingAllyteams, graphLength)
-	end,
-}
-
-UpdateChart = function()
-	local teams = Spring.GetTeamList()
-	local statistic = model.selected_stat
-	local graphLength = Spring.GetGameRulesParam("gameover_historyframe")
-		or (Spring.GetTeamStatsHistory(Spring.GetMyTeamID(), 0, 1) and 40)
-		or 40
-
-	local statFn = functionStats[statistic]
-	local teamScores, graphMax, graphMin
-	if statFn then
-		teamScores, graphMax, graphMin = statFn(teams, statistic, false, graphLength)
-	else
-		teamScores, graphMax, graphMin = GetTeamStats(teams, statistic, false, graphLength)
-		if graphMax < 5 then
-			graphMax = 5
-		end
-		if graphMin > 0 then
-			graphMin = 0
-		end
-	end
-
-	local points = {}
-	local i = 0
-	for teamID, v in pairs(teamScores) do
-		i = i + 1
-		local entry = {
-			label = teamNames[teamID] or ("Team " .. teamID),
-			color = teamColors[teamID] or 'rgba(255,255,255,255)',
-		}
-		local series = v
-		local bars = {}
-		for b = 1, graphLength do
-			local value = series and series[b] or 0
-			local heightPct = 0
-			local extent = (graphMax - graphMin)
-			if extent > 0 then
-				heightPct = (value - graphMin) / extent * 100
-			end
-			if heightPct < 0 then heightPct = 0 end
-			if heightPct > 100 then heightPct = 100 end
-			bars[b] = {
-				h = string.format("%d%%", math.floor(heightPct + 0.5)),
-			}
-		end
-		entry.bars = bars
-		points[i] = entry
-	end
-	model.chart_points = points
-	if dm then dm:__SetDirty("chart_points") end
-	MarkDirty("chart_points")
+	window:SetText(id .. "-mps", stats.MPS)
+	window:SetText(id .. "-mcm", stats.MCM)
+	window:SetText(id .. "-kpm", stats.KPM)
+	window:SetText(id .. "-apm", stats.APM)
 end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 --show, hide, and toggle
 
-local function ShowTab(tab)
-	model.tab = tab
-	if dm then dm:__SetDirty("tab") end
-end
-
-local documentVisible = false
-
 local function ToggleStatsGraph(wantedState)
-	local currentState = documentVisible
+	local currentState = window.visible
 	if wantedState == nil then
 		wantedState = not currentState
 	end
@@ -380,16 +163,21 @@ local function ToggleStatsGraph(wantedState)
 	end
 
 	if currentState == true then
-		documentVisible = false
-		if document then
-			document:Hide()
-		end
+		window:Hide()
+		widgetHandler:RemoveCallIn("GameFrame")
 	else
-		documentVisible = true
-		if document then
-			document:Show()
-		end
+		StatsGraph.Refresh()
+		window:Show()
+		widgetHandler:UpdateCallIn("GameFrame")
 	end
+end
+
+local function ShowTab(tab)
+	if tab == 'stats' then
+		StatsGraph.Refresh()
+	end
+	showingTab = tab
+	window:Set("tab", tab)
 end
 
 --------------------------------------------------------------------------------
@@ -397,14 +185,54 @@ end
 --setup
 
 local function SetupControls()
-	ToggleStatsGraph(false)
+	window = RmlWindow.New(widget, {
+		name = "GameOver",
+		document = "LuaUI/Widgets/rmlui/endgame_window.rml",
+		modelName = "zk_endgame",
+		model = {
+			gameEnded = false,
+			tab = showingTab,
+			statTitle = "",
+			totalTime = "",
+			noData = false,
+			usingAllyteams = StatsGraph.IsUsingAllyteams(),
+			UpdateProbe = function(event)
+				local scale = WG.uiScale or 1
+				StatsGraph.UpdateProbe(event.parameters.mouse_x/scale - window.x, event.parameters.mouse_y/scale - window.y)
+			end,
+			HideProbe = function()
+				StatsGraph.HideProbe()
+			end,
+		},
+		x = '20%',
+		y = '16%',
+		width  = '60%',
+		height = '62%',
+		dockable = false,
+		draggable = true,
+		resizable = true,
+		minWidth = 500,
+		minHeight = 400,
+		OnResize = StatsGraph.Resize,
+	})
+	if not window then
+		return false
+	end
+	StatsGraph.Initialize(window, STATS_TOP)
 
-	model.caption_text = endgame_caption or ''
-	if dm then dm:__SetDirty("caption_text") end
-	model.caption_color = endgame_fontcolor and
-		string.format("rgba(%d,%d,%d,255)", floor(endgame_fontcolor[1]*255), floor(endgame_fontcolor[2]*255), floor(endgame_fontcolor[3]*255))
-		or 'rgba(255,255,255,255)'
-	MarkDirty("caption_text", "caption_color")
+	for _, tab in ipairs({"awards", "stats", "apm"}) do
+		window:OnClick("tab-" .. tab, function()
+			ShowTab(tab)
+		end)
+	end
+	window:OnClick("exit", function()
+		if Spring.GetMenuName and Spring.GetMenuName() ~= "" then
+			Spring.Reload("")
+		else
+			Spring.SendCommands("quit","quitforce")
+		end
+	end)
+	return true
 end
 
 local function SetEndgameCaption(winners)
@@ -449,7 +277,7 @@ local function SetEndgameCaption(winners)
 			endgame_caption = "Draw!"
 			endgame_fontcolor = {1,1,0,1}
 		else
-			endgame_caption = "Defeat!"
+			endgame_caption = "Defeat!" -- could somehow add info on who won (eg. for FFA) but as-is it won't fit
 			endgame_fontcolor = {1,0,0,1}
 		end
 	end
@@ -459,88 +287,100 @@ end
 --------------------------------------------------------------------------------
 --callins
 
-local function StartEndgameTimer (delay)
+local function StartEndgameTimer()
 	if Spring.GetModOptions().singleplayercampaignbattleid then
 		-- SP has its own endgame thing
 		return
 	end
 
-	gameEnded = true
 	showEndgameWindowTimer = endgameWindowDelay
 end
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-
-	document = rmlContext:LoadDocument(DOC_PATH, widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
+	-- Create the window and configure it to display mid-game stats
+	-- but don't display it yet; wait until toggled on or game over
+	if not SetupControls() then
+		widgetHandler:RemoveWidget()
 		return
 	end
 
 	SetTeamNamesAndColors()
 	spec = Spring.GetSpectatingState()
 	Spring.SendCommands("endgraph 0")
-	WG.AddPlayerStatsToPanel = AddPlayerStatsToPanel
-	widgetHandler:RegisterGlobal("SetAwardList", SetAwardList)
 
-	SetupControls()
-	document:Hide()
+	--apm stats setup
+	WG.AddPlayerStatsToPanel = AddPlayerStatsToPanel
+
+	if WG.awardList then
+		SetupAwardsPanel()
+	end
+
+	widgetHandler:RemoveCallIn("GameFrame")
+	if Spring.IsGameOver() then
+		StartEndgameTimer()
+	end
+
+	widgetHandler:RegisterGlobal("SetAwardList", SetAwardList)
+	widgetHandler:AddAction("togglestatsgraph", ToggleStatsGraph, nil, 'tp')
+
+	if WG.GlobalCommandBar then
+		local toggleKey = WG.crude.GetHotkey("togglestatsgraph") or ""
+		if toggleKey ~= "" then
+			toggleKey = " (\255\0\255\0"..toggleKey.."\255\255\255\255)"
+		end
+		global_command_button = WG.GlobalCommandBar.AddCommand("LuaUI/Images/graphs_icon.png", "Toggle graphs" .. toggleKey, ToggleStatsGraph)
+	end
 end
 
 function widget:GameOver(winners)
 	SetEndgameCaption(winners)
-	StartEndgameTimer(endgameWindowDelay)
+	StartEndgameTimer()
 end
 
 function widget:Update(dt)
-	if not gameEnded then
+	if not showEndgameWindowTimer then
 		return
 	end
 	showEndgameWindowTimer = showEndgameWindowTimer - dt
 	if showEndgameWindowTimer > 0 then
 		return
 	end
+	showEndgameWindowTimer = nil
 
-	model.caption_text = endgame_caption or ''
-	if dm then dm:__SetDirty("caption_text") end
-	model.caption_color = endgame_fontcolor and
-		string.format("rgba(%d,%d,%d,255)", floor(endgame_fontcolor[1]*255), floor(endgame_fontcolor[2]*255), floor(endgame_fontcolor[3]*255))
-		or 'rgba(255,255,255,255)'
-	MarkDirty("caption_text", "caption_color")
+	local screenWidth, screenHeight = Spring.GetViewGeometry()
+	window:SetPos(screenWidth*0.2, screenHeight*0.19, screenWidth*0.6, screenHeight*0.62)
+	StatsGraph.SetPageTop(STATS_TOP_BELOW_TABS)
+	StatsGraph.SelectButton(1)
+	window:Set("gameEnded", true)
+	if endgame_caption then
+		window:SetText("caption", endgame_caption)
+		window:SetStyle("caption", "color", RmlWindow.ToColor(endgame_fontcolor))
+	end
 
 	if WG.awardList then
-		SetAwardList(WG.awardList)
 		ShowTab('awards')
 	else
 		ShowTab('stats')
-		UpdateChart()
 	end
-
 	ToggleStatsGraph(true)
 end
 
+function widget:GameFrame(f)
+	-- Redraw the currently-displayed stats graph every fifteen seconds
+	if f%450 == 1 and showingTab == 'stats' then
+		StatsGraph.Refresh()
+	end
+end
+
+function widget:ViewResize()
+	StatsGraph.Resize()
+end
+
 function widget:Shutdown()
+	window = nil
+	if global_command_button then
+		global_command_button:Hide()
+	end
 	widgetHandler:DeregisterGlobal("SetAwardList")
-	WG.AddPlayerStatsToPanel = nil
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
+	widgetHandler:RemoveAction("togglestatsgraph")
 end
