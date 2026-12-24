@@ -3,6 +3,7 @@
 local ports = {
 	["Chili Core Selector"] = "RmlUi Core Selector",
 	["Chili Vote Display"] = "RmlUi Vote Display",
+	["Galaxy Battle Handler"] = "RmlUi Galaxy Battle Handler",
 	["MessageBoxes ZK"] = "RmlUi MessageBoxes ZK",
 	["Objectives"] = "RmlUi Objectives",
 }
