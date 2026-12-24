@@ -289,7 +289,7 @@ function RmlWindow:_FindTooltip()
 	local element = self.context.hover_element
 	while element do
 		local tooltip = self.tooltips[element.id] or element:GetAttribute("tooltip")
-		if tooltip and tooltip ~= "" then
+		if tooltip then
 			return tooltip
 		end
 		element = element.parent_node
@@ -318,6 +318,16 @@ function RmlWindow:_UpdateHover(dt)
 		self.hoverTime = 0
 	else
 		self.hoverTime = self.hoverTime + dt
+	end
+	if WG.RmlUiCursorTooltip then -- a widget that shows all tooltips
+		SetChiliHover(self, tooltip)
+		self:_HideTooltip()
+		return
+	end
+	if tooltip == "" or tooltip == NO_TOOLTIP then
+		SetChiliHover(self, NO_TOOLTIP)
+		self:_HideTooltip()
+		return
 	end
 	local isUnit = tooltip and IsUnitTooltip(tooltip)
 	SetChiliHover(self, (isUnit and tooltip) or (tooltip and NO_TOOLTIP) or nil)
@@ -349,7 +359,6 @@ end
 -- x, y, width and height are plain fields, read by Chili Docking.
 
 function RmlWindow:_ApplyGeometry()
-	self.staleImages = 2
 	local scale = GetScale()
 	local style = self.document.style
 	local left = floor(self.x*scale + 0.5) .. "px"
@@ -366,10 +375,12 @@ function RmlWindow:_ApplyGeometry()
 	end
 	if width ~= self.styleWidth and not self.autoWidth then
 		self.styleWidth = width
+		self.staleImages = 2
 		style.width = width
 	end
 	if height ~= self.styleHeight and not self.autoHeight then
 		self.styleHeight = height
+		self.staleImages = 2
 		style.height = height
 	end
 end
@@ -450,6 +461,7 @@ end
 -- Keeps the distance to the nearer screen edge, as Chili Docking does when it saves.
 function RmlWindow:_ScreenChanged()
 	self.context.dp_ratio = GetScale()
+	self.staleImages = 2
 	local screenWidth, screenHeight = GetScreenSize()
 	local oldWidth, oldHeight = self.screenWidth, self.screenHeight
 	self.screenWidth, self.screenHeight = screenWidth, screenHeight
@@ -477,7 +489,7 @@ function RmlWindow:_UpdateTweak(tweak)
 	self.canDrag, self.canResize = canDrag, canResize
 	local style = self.document.style
 	style.drag = canDrag and "drag" or "none"
-	style["pointer-events"] = (tweak or canDrag or self.noClickThrough) and "auto" or "none"
+	style["pointer-events"] = (canDrag or canResize or self.noClickThrough) and "auto" or "none"
 	self.tweakOverlay.style.display = (tweak and (canDrag or canResize)) and "block" or "none"
 	self.tweakOverlay:SetClass("zk-resizable", canResize or false)
 	self.resizeHandle.style.display = canResize and "block" or "none"
