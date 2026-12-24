@@ -394,8 +394,9 @@ selectvalue {
 select:hover selectvalue { decorator: ninepatch(combobox-hover, combobox-hover-inner); }
 select:active selectvalue, selectvalue:checked { decorator: ninepatch(combobox-active, combobox-active-inner); }
 
+/* Above selectvalue and below selectbox, whose z-index is always 1. */
 selectarrow {
-	z-index: 1;
+	z-index: 0.5;
 	width: 24dp;
 	height: 100%;
 	decorator: image(combobox-arrow contain);
@@ -406,7 +407,6 @@ selectarrow:checked {
 }
 
 selectbox {
-	z-index: 100;
 	box-sizing: border-box;
 	width: 100%;
 	max-height: 200dp;
@@ -876,7 +876,7 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	scrollpanel: 612px 332px 64px 32px;
 	scrollpanel-inner: 626px 346px 36px 4px;
 	scrollpanel-border: 852px 444px 8px 8px;
-	scrollpanel-border-inner: 854px 446px 4px 4px;
+	scrollpanel-border-inner: 855px 447px 2px 2px;
 	scrollbar: 740px 444px 11px 11px;
 	scrollbar-inner: 745px 449px 1px 1px;
 	scrollbar-knob: 476px 444px 11px 14px;

@@ -189,13 +189,20 @@ end
 -- are drawn with, so they keep the previous one. Setting this property draws them
 -- again. The layout runs after Update, so it takes until the next one.
 function RmlWindow:_RefreshImages()
-	if not self.staleImages then
+	local all = self.staleImages
+	if not (all or self.checkImages) then
 		return
 	end
-	self.staleImages = self.staleImages > 1 and self.staleImages - 1 or nil
+	self.staleImages = all and all > 1 and all - 1 or nil
+	self.checkImages = self.checkImages and self.checkImages > 1 and self.checkImages - 1 or nil
 	local textures = self.document:GetElementsByTagName("texture")
+	local sizes = self.imageSizes
 	for i = 1, #textures do
-		textures[i].style["border-top-left-radius"] = "0px"
+		local size = textures[i].offset_width .. "x" .. textures[i].offset_height
+		if all or sizes[i] ~= size then
+			sizes[i] = size
+			textures[i].style["border-top-left-radius"] = "0px"
+		end
 	end
 end
 
@@ -242,7 +249,7 @@ local function ClearChiliHover(window)
 	end
 end
 
--- When a document is hidden or closed, RmlUi focuses the one that was used last.
+-- When a document is closed, RmlUi focuses the one that was used last.
 -- If the game had the keyboard, it keeps it.
 local function KeepGameFocus(context, func, document)
 	local focus = context.focus_element
@@ -253,8 +260,9 @@ local function KeepGameFocus(context, func, document)
 	end
 end
 
+-- document:Hide() would also bring the window that was used last to the front.
 local function HideDocument(document)
-	document:Hide()
+	document.style.visibility = "hidden"
 end
 
 local function CloseDocument(document)
@@ -264,7 +272,7 @@ end
 function RmlWindow:_HideTooltip()
 	if self.tooltipShown then
 		self.tooltipShown = nil
-		KeepGameFocus(self.context, HideDocument, self.tooltipDocument)
+		HideDocument(self.tooltipDocument)
 	end
 end
 
@@ -481,9 +489,22 @@ local function GetDefaultGeometry(params, contentWidth, contentHeight)
 	return x, y, width, height
 end
 
-function RmlWindow:_HasDefaultPos()
-	local old = self.defaults
-	return not self.moved and self.x == old.x, not self.moved and self.y == old.y
+-- Where the window would be if nobody had moved it. A size that depends on the content
+-- has to be given.
+function RmlWindow:_GetDefaults(contentWidth, contentHeight)
+	local x, y, width, height = GetDefaultGeometry(self.params, contentWidth, contentHeight)
+	local screenWidth, screenHeight = GetScreenSize()
+	width, height = max(self.minWidth, width), max(self.minHeight, height)
+	return {
+		x = max(0, min(x, screenWidth - width)),
+		y = max(0, min(y, screenHeight - height)),
+		width = width,
+		height = height,
+	}
+end
+
+local function IsSame(a, b)
+	return abs(a - b) < 1
 end
 
 -- Without a given width or height the content decides; docking needs to know the result.
@@ -495,15 +516,12 @@ function RmlWindow:_UpdateAutoSize()
 	local scale = GetScale()
 	local width = self.autoWidth and max(self.minWidth, document.offset_width/scale) or self.width
 	local height = self.autoHeight and max(self.minHeight, document.offset_height/scale) or self.height
-	if document.offset_width == 0 or (abs(width - self.width) < 1 and abs(height - self.height) < 1) then
+	if document.offset_width == 0 or (IsSame(width, self.width) and IsSame(height, self.height)) then
 		return
 	end
-	local x, y = GetDefaultGeometry(self.params, width, height)
-	local old = self.defaults
-	local isDefaultX, isDefaultY = self:_HasDefaultPos()
-	self:SetPos(isDefaultX and x or nil, isDefaultY and y or nil, width, height)
-	old.x = isDefaultX and self.x or old.x
-	old.y = isDefaultY and self.y or old.y
+	local old, new = self.defaults, self:_GetDefaults(width, height)
+	self.defaults = new
+	self:SetPos(IsSame(self.x, old.x) and new.x or nil, IsSame(self.y, old.y) and new.y or nil, width, height)
 end
 
 function RmlWindow:_LoadSavedGeometry()
@@ -514,7 +532,7 @@ function RmlWindow:_LoadSavedGeometry()
 	if not x then
 		return
 	end
-	self.moved = true
+	self.moved = true -- for widgets that place their windows themselves
 	if (self.resizable or self.tweakResizable) and not self.dockableNoResize then
 		self:SetPos(x, y, width, height)
 	else
@@ -523,8 +541,9 @@ function RmlWindow:_LoadSavedGeometry()
 end
 
 function RmlWindow:_ApplyDefaultGeometry()
-	self:SetPos(GetDefaultGeometry(self.params))
-	self.defaults = {x = self.x, y = self.y, width = self.width, height = self.height}
+	local new = self:_GetDefaults()
+	self.defaults = new
+	self:SetPos(new.x, new.y, new.width, new.height)
 end
 
 -- What still has its default is worked out again. Otherwise the distance to the
@@ -535,37 +554,24 @@ function RmlWindow:_ScreenChanged()
 	local screenWidth, screenHeight = GetScreenSize()
 	local oldWidth, oldHeight = self.screenWidth, self.screenHeight
 	self.screenWidth, self.screenHeight = screenWidth, screenHeight
-	local old = self.defaults
-	local x, y, width, height = GetDefaultGeometry(self.params, self.width, self.height)
-	local isDefaultX, isDefaultY = self:_HasDefaultPos()
-	if self.moved or self.width ~= old.width then
-		width = self.width
-	else
-		old.width = width
+	local old, new = self.defaults, self:_GetDefaults(self.width, self.height)
+	self.defaults = new
+	local x, y = self.x, self.y
+	if IsSame(x, old.x) then
+		x = new.x
+	elseif oldWidth - (x + self.width) < x then
+		x = x + screenWidth - oldWidth
 	end
-	if self.moved or self.height ~= old.height then
-		height = self.height
-	else
-		old.height = height
+	if IsSame(y, old.y) then
+		y = new.y
+	elseif oldHeight - (y + self.height) < y then
+		y = y + screenHeight - oldHeight
 	end
-	if not isDefaultX then
-		x = self.x
-		if oldWidth - (x + self.width) < x then
-			x = x + screenWidth - oldWidth
-		end
-	end
-	if not isDefaultY then
-		y = self.y
-		if oldHeight - (y + self.height) < y then
-			y = y + screenHeight - oldHeight
-		end
-	end
-	self:SetPos(x, y, width, height)
-	if isDefaultX then
-		old.x = self.x
-	end
-	if isDefaultY then
-		old.y = self.y
+	self:SetPos(x, y, IsSame(self.width, old.width) and new.width or self.width,
+		IsSame(self.height, old.height) and new.height or self.height)
+	-- Docking does not see hidden windows and would put them back.
+	if self.dockable and not self.visible and WG.Docking_GetWindowSettings and WG.Docking_GetWindowSettings(self.name) then
+		WG.SetWindowPosAndSize(self.name, self.x, self.y, self.width, self.height)
 	end
 end
 
@@ -676,7 +682,9 @@ function RmlWindow:_OpenUnitStats()
 		return false
 	end
 	local mx, my = spGetMouseState()
-	WG.MakeStatsWindow(ud, mx, my)
+	self.afterRelease = function()
+		WG.MakeStatsWindow(ud, mx, my)
+	end
 	return true
 end
 
@@ -689,8 +697,10 @@ local function OnMouseDown(self, ev)
 	local button = ev.parameters.button
 	local target = ev.target_element
 	WG.RmlMouseButton = MOUSE_BUTTON[button] -- widgets don't get these clicks otherwise
+	self.heldButton = button
 	self.swallowClick = IsInCutscene()
 	if self.swallowClick then
+		self.wantBlur = true
 		ev:StopPropagation()
 		return
 	end
@@ -698,8 +708,10 @@ local function OnMouseDown(self, ev)
 	if meta and not self.tweak then
 		local handled = button == 0 and self:_OpenUnitStats()
 		if self.optionsPath and not handled then
-			WG.crude.OpenPath(self.optionsPath)
-			WG.crude.ShowMenu()
+			self.afterRelease = function()
+				WG.crude.OpenPath(self.optionsPath)
+				WG.crude.ShowMenu()
+			end
 			handled = true
 		end
 		if handled then
@@ -727,6 +739,7 @@ local function OnMouseUp(self, ev)
 	local pressedId = self.pressedId
 	self.pressedId = nil
 	WG.RmlMouseButton = nil
+	self.heldButton = nil
 	self.wantUnfocus = true
 	if self.swallowClick then
 		ev:StopPropagation()
@@ -789,7 +802,7 @@ end
 -- As far as a Chili scroll panel moves, and at once. A middle click does not start
 -- RmlUi's autoscroll.
 local function OnMouseScroll(self, ev)
-	if ev.parameters.autoscroll then
+	if ev.parameters.autoscroll or IsInCutscene() then
 		ev:StopPropagation()
 		return
 	end
@@ -883,7 +896,7 @@ function RmlWindow:_Changed(id, key, value)
 		return false
 	end
 	written[key] = value
-	self.staleImages = 2
+	self.checkImages = 2
 	return true
 end
 
@@ -955,6 +968,7 @@ function RmlWindow:SetRml(id, rml)
 	self:_ForgetInside(id)
 	self.elements = {}
 	self.written = {}
+	self.passedElement = nil
 	self.staleImages = 2
 	element.inner_rml = rml
 	CorrectImages(element)
@@ -980,7 +994,9 @@ function RmlWindow:RemoveElement(id)
 	end
 	local element = self:GetElement(id)
 	self:_ForgetInside(id)
-	self.elements[id], self.written[id], self.tooltips[id], self.clicks[id], self.changes[id] = nil, nil, nil, nil, nil
+	self.written[id], self.tooltips[id], self.clicks[id], self.changes[id] = nil, nil, nil, nil
+	self.elements = {}
+	self.passedElement = nil
 	element.parent_node:RemoveChild(element)
 end
 
@@ -991,7 +1007,7 @@ function RmlWindow:Set(key, value)
 	end
 	if self.model[key] ~= value then
 		self.dm[key] = value
-		self.staleImages = 2
+		self.checkImages = 2
 	end
 end
 
@@ -1030,7 +1046,7 @@ function RmlWindow:_UpdateVisibility()
 		self:ReleaseFocus()
 		self:_EndHover()
 		self.dragging = false
-		KeepGameFocus(self.context, HideDocument, self.document)
+		HideDocument(self.document)
 	end
 end
 
@@ -1051,6 +1067,9 @@ local function SetDockable(self, dockable)
 end
 
 function RmlWindow:SetVisibility(visible)
+	if not self.document then
+		return
+	end
 	visible = (visible and true) or false
 	if visible == self.visible then
 		return
@@ -1098,7 +1117,32 @@ local function IsListOpen(element)
 	return element and element.tag_name == "select" and element:GetChild(0):IsPseudoClassSet("checked")
 end
 
+-- There is no event for a button released outside of the window. RmlUi tells only for the
+-- left one that it is up; another one counts as released when the mouse leaves.
+function RmlWindow:_UpdateHeldButton()
+	if not self.heldButton then
+		-- A window that opens under the mouse earlier would get the release.
+		local func = self.afterRelease
+		if func then
+			self.afterRelease = nil
+			func()
+		end
+		return
+	end
+	local held
+	if self.heldButton == 0 and not self.swallowClick then
+		held = self.document:IsPseudoClassSet("active")
+	else
+		held = self:_IsOwnElement(self.context.hover_element)
+	end
+	if not (held and self.shown) then
+		self.heldButton = nil
+		WG.RmlMouseButton = nil
+	end
+end
+
 function RmlWindow:_Update(dt)
+	self:_UpdateHeldButton()
 	local guiHidden = spIsGUIHidden()
 	if guiHidden ~= self.guiHidden then
 		self.guiHidden = guiHidden
@@ -1111,7 +1155,7 @@ function RmlWindow:_Update(dt)
 	self:_UpdateMouseCatch()
 	self:_UpdateAutoSize()
 	self:_RefreshImages()
-	if self.wantBlur or (self.wantUnfocus and not self.textFocus and not IsListOpen(self.context.focus_element)) then
+	if self.wantBlur or (self.textFocus and IsInCutscene()) or (self.wantUnfocus and not self.textFocus and not IsListOpen(self.context.focus_element)) then
 		self:ReleaseFocus()
 	end
 	self:_UpdateHover(dt)
@@ -1133,6 +1177,15 @@ local function CallWindows(widget, name, func, ...)
 	end
 end
 
+local function RegisterCallIn(widget, name)
+	local handler = widget.widgetHandler
+	if widget.whInfo.handler then
+		handler:UpdateWidgetCallIn(name, widget)
+	else
+		handler:UpdateCallIn(name)
+	end
+end
+
 local function Hook(widget, name, func)
 	local original = widget[name]
 	widget[name] = function(w, ...)
@@ -1141,12 +1194,7 @@ local function Hook(widget, name, func)
 			return original(w, ...)
 		end
 	end
-	local handler = widget.widgetHandler
-	if widget.whInfo.handler then
-		handler:UpdateWidgetCallIn(name, widget)
-	else
-		handler:UpdateCallIn(name)
-	end
+	RegisterCallIn(widget, name)
 end
 
 -- The windows are still there in the widget's own Shutdown, and close even if it fails.
@@ -1162,6 +1210,7 @@ local function HookShutdown(widget)
 			error(err, 0)
 		end
 	end
+	RegisterCallIn(widget, "Shutdown")
 end
 
 local hooked = false
@@ -1190,6 +1239,9 @@ function RmlWindow:Dispose()
 	end
 	self:Hide()
 	self:_HideTooltip()
+	if self.heldButton then
+		WG.RmlMouseButton = nil
+	end
 	if self.tooltipDocument then
 		KeepGameFocus(self.context, CloseDocument, self.tooltipDocument)
 		self.tooltipDocument = nil
@@ -1259,6 +1311,7 @@ local function CreateWindow(widget, params)
 		tooltips = {},
 		clicks = {},
 		changes = {},
+		imageSizes = {},
 	}, RmlWindow)
 	self.ref.window = self
 	WG.RmlWindowCount = (WG.RmlWindowCount or 0) + 1
