@@ -332,7 +332,7 @@ function RmlWindow:_FindPassedElement()
 			end
 		end
 	end
-	return self.passClicks
+	return self.passClicks and #self.document:GetElementsByClassName("zk-pass-clicks") == 0
 end
 
 function RmlWindow:_IsOwnElement(element)
