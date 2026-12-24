@@ -204,7 +204,7 @@ MakeWidgetList = function()
 		window:OnClick(id, function()
 			checked = not checked
 			SetChecked(id .. "-box", checked)
-			widgetHandler:ToggleWidget(GetActiveName(wdata.name)) -- last, because it can close this window
+			widgetHandler:ToggleWidget(GetActiveName(wdata.name))
 		end)
 		checkWidget(wdata.name) --sets color of label for this widget checkbox
 	end
