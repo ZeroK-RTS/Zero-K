@@ -769,8 +769,8 @@ local BUTTON_RML = [[
 <div class="content"><div class="image" id="ID-content">
 	<texture class="fill" id="ID-frame"/>
 	<texture class="fill" id="ID-image"/>
-	<div class="build-progress" id="ID-progress"><div id="ID-progress-done"></div></div>
 	<texture class="repeat" id="ID-repeat" src="IMAGE_REPEAT"/>
+	<div class="build-progress" id="ID-progress"><div id="ID-progress-done"></div></div>
 	<div class="health zk-progressbar" id="ID-health"><div class="zk-progressbar-fill" id="ID-health-fill"></div></div>
 	<div class="bottom-label" id="ID-bottom"></div>
 </div></div>

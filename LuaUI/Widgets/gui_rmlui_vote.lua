@@ -58,7 +58,7 @@ local function GetVotes(line)
 		voteCount[i] = numVotes
 		voteMax[i] = maxVotes
 		window:Set("votes" .. i, voteCount[i] .. "/" .. voteMax[i])
-		window:Set("progress" .. i, (100*voteCount[i]/voteMax[i]) .. "%")
+		window:Set("progress" .. i, math.min(100, 100*voteCount[i]/voteMax[i]) .. "%")
 	end
 end
 
@@ -162,6 +162,8 @@ function widget:Initialize()
 		y = "45%",
 		width = 300,
 		height = 120,
+		minWidth = 50,
+		minHeight = 50,
 		dockable = true,
 		dockableSavePositionOnly = true,
 		draggable = true,

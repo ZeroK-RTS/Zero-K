@@ -289,6 +289,20 @@ local function GetButtonPos(win)
 		mode = 'B'
 	end
 	
+	if win.drawnAboveChili then
+		-- The button would be hidden behind the window, so it goes next to it.
+		if mode == 'L' then
+			return {x = (win.x >= size and win.x - size) or win.x + win.width, y = win.y, width = size, height = win.height}
+		elseif mode == 'T' then
+			return {x = win.x, y = (win.y >= size and win.y - size) or win.y + win.height, width = win.width, height = size}
+		elseif mode == 'R' then
+			local right = win.x + win.width
+			return {x = (right + size <= screen0.width and right) or win.x - size, y = win.y, width = size, height = win.height}
+		end
+		local bottom = win.y + win.height
+		return {x = win.x, y = (bottom + size <= screen0.height and bottom) or win.y - size, width = win.width, height = size}
+	end
+	
 	if mode == 'L' then
 		return {x=win.x-3, y= win.y, width = size, height = win.height}
 	elseif mode =='T' then

@@ -10,6 +10,9 @@
 			width: 100%;
 			text-align: center;
 			white-space: pre;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			padding-bottom: 3dp;
 		}
 		.vote-row {
 			position: absolute;

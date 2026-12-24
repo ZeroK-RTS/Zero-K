@@ -3361,7 +3361,11 @@ function widget:Initialize()
 		
 		local ret = self:OriginalInsertWidget(widget)
 		
-		if type(widget) == 'table' and type(widget.options) == 'table' then
+		-- A replacement that could not start must not take the options of the original.
+		local info = type(widget) == 'table' and widget.whInfo
+		local failed = info and info.replaces and not self.knownWidgets[info.name].active
+		
+		if type(widget) == 'table' and type(widget.options) == 'table' and not failed then
 			IntegrateWidget(widget, true)
 			if not (init) then
 				RemakeEpicMenu()
