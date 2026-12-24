@@ -246,6 +246,9 @@ def check_widget(lua, files):
 	window_models = dict(lua.models)  # the window helper opens, shows and closes these itself
 	lua.read_model()
 
+	for i in range(len(t)):
+		if 'rmlui' in path and lua.seq(i, 'alwaysStart', '=', 'true'):
+			bad(i, 'load', 'alwaysStart overrides enabled = false, so the port runs next to the original')
 	handler = any(lua.seq(i, 'handler', '=', 'true') for i in range(len(t)))
 	elements, model_tables = set(), set()
 	for i in range(1, len(t) - 2):

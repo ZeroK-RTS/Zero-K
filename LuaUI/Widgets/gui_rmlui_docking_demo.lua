@@ -89,13 +89,15 @@ model = {
 		WG.RmlUiDocking.EndDrag(WINDOW_NAME)
 	end,
 	minimize = function()
-		if document then
+		if document and WG.RmlUiDocking then
 			WG.RmlUiDocking.Minimize(WINDOW_NAME)
 			document:Hide()
 		end
 	end,
 	restore = function()
-		WG.RmlUiDocking.Restore(WINDOW_NAME)
+		if WG.RmlUiDocking then
+			WG.RmlUiDocking.Restore(WINDOW_NAME)
+		end
 		if document then
 			document:Show()
 		end
