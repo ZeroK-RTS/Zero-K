@@ -741,12 +741,14 @@ end
 
 -- RmlUi replaces the environment of the function it is given, so the widget's
 -- own functions are only ever called through this closure. The engine never frees
--- it, so it must not hold on to the window.
+-- it, so it must not hold on to the window or a function.
 function RmlWindow:_Listen(event, func, capture)
 	local ref = self.ref
+	local index = #ref + 1
+	ref[index] = func
 	self.document:AddEventListener(event, function(ev)
 		if ref.window then
-			func(ref.window, ev)
+			ref[index](ref.window, ev)
 		end
 	end, capture or false)
 end
@@ -779,8 +781,6 @@ function RmlWindow:_OpenUnitStats()
 	return true
 end
 
--- Windows stay visible in a cutscene, but take no clicks.
-local function IsInCutscene()
 -- A press that went to the game also ends there. RmlUi doesn't hear of the mouse until it is
 -- released, and would take the release if a window or an element appeared below the place
 -- where it was pressed. Returns whether such a button is down.
@@ -799,6 +799,8 @@ function RmlWindow:_LeaveMouseToGame()
 	return false
 end
 
+-- Windows stay visible in a cutscene, but take no clicks.
+local function IsInCutscene()
 	return WG.Cutscene and WG.Cutscene.IsInCutscene()
 end
 
@@ -902,8 +904,6 @@ local function OnMouseOut(self)
 	self.checkHover = true
 end
 
-local function OnFocus(self, ev)
-	if IsTextField(ev.target_element) then
 local function IsTextField(element)
 	if element.tag_name == "input" then
 		return TEXT_INPUT_TYPE[element:GetAttribute("type") or "text"]
@@ -911,6 +911,8 @@ local function IsTextField(element)
 	return element.tag_name == "textarea"
 end
 
+local function OnFocus(self, ev)
+	if IsTextField(ev.target_element) then
 		self.textFocus = true
 		Spring.SDLStartTextInput()
 	end
@@ -1036,7 +1038,14 @@ end
 
 -- text may contain colour codes and line breaks.
 function RmlWindow:SetText(id, text, lineByLine)
+	local written = self.written[id]
+	local isFirst = not (written and written["#text"])
 	if self:_Changed(id, "#text", text) then
+		if isFirst then -- there may be elements inside
+			self:_ForgetInside(id)
+			self.elements = {}
+			self.passedElement = nil
+		end
 		local element = self:GetElement(id)
 		element.inner_rml = RmlWindow.ToRml(text, lineByLine, not self.unstyled and element.style["white-space"] or nil)
 	end
@@ -1132,6 +1141,9 @@ end
 function RmlWindow:AddElement(parentId, id, class, rml)
 	local element = self.document:CreateElement("div")
 	element = self:GetElement(parentId):AppendChild(element)
+	if self.written[parentId] then
+		self.written[parentId]["#text"] = nil
+	end
 	element.id = id
 	element.class_name = class
 	element.inner_rml = rml or ""
@@ -1196,6 +1208,7 @@ function RmlWindow:_UpdateVisibility()
 	self.shown = shown
 	if shown then
 		self.staleImages = 2
+		self:_LeaveMouseToGame()
 		self.document:Show(RmlUi.RmlModalFlag.None, RmlUi.RmlFocusFlag.None)
 	else
 		self:ReleaseFocus()
@@ -1208,7 +1221,6 @@ end
 local function SetDockable(self, dockable)
 	WG.DockableWindows = WG.DockableWindows or {}
 	local windows = WG.DockableWindows
-		self:_LeaveMouseToGame()
 	if dockable then
 		self:_LoadSavedGeometry()
 		windows[#windows + 1] = self
@@ -1297,6 +1309,8 @@ function RmlWindow:_UpdateHeldButton()
 	end
 	if not (held and self.shown) then
 		self.heldButton = nil
+		self.pressedId = nil
+		self.wantUnfocus = true
 		WG.RmlMouseButton = nil
 	end
 end
@@ -1309,11 +1323,10 @@ function RmlWindow:_Update(dt)
 	end
 	local guiHidden = spIsGUIHidden()
 	if guiHidden ~= self.guiHidden then
-		self.pressedId = nil
-		self.wantUnfocus = true
 		self.guiHidden = guiHidden
 		self:_UpdateVisibility()
 	end
+	local pressedOutside = self:_LeaveMouseToGame()
 	if not self.shown then
 		return
 	end
@@ -1328,23 +1341,40 @@ function RmlWindow:_Update(dt)
 			or (self.wantUnfocus and not self.textFocus and not listOpen) or (listOpen and pressedOutside) then
 		self:ReleaseFocus()
 	end
-	local pressedOutside = self:_LeaveMouseToGame()
 	self:_UpdateHover(dt)
 end
 
 -- Every widget includes its own copy of this file, so these are its windows.
 local openWindows = {}
 
+-- The widget handler only guards functions which exist when the widget is loaded.
 local function CallWindows(widget, name, func, ...)
-	-- The widget handler only guards functions which exist when the widget is loaded.
+	local allOk = true
 	for i = #openWindows, 1, -1 do
 		local window = openWindows[i]
 		if window then
 			local ok, err = pcall(func, window, ...)
 			if not ok then
+				allOk = false
 				Spring.Log(LOG_SECTION, LOG.ERROR, "Error in " .. name .. " of " .. widget.whInfo.name .. ": " .. tostring(err))
 			end
 		end
+	end
+	return allOk
+end
+
+-- For the RmlUi switch, which goes back to the original.
+local function SetFailed(widget)
+	WG.RmlUiFailed = WG.RmlUiFailed or {}
+	WG.RmlUiFailed[widget.whInfo.name] = true
+end
+
+local function StopWidget(widget)
+	SetFailed(widget)
+	if widget.whInfo.handler then
+		widget.widgetHandler:RemoveWidget(widget)
+	else
+		widget.widgetHandler:RemoveWidget()
 	end
 end
 
@@ -1360,7 +1390,10 @@ end
 local function Hook(widget, name, func)
 	local original = widget[name]
 	widget[name] = function(w, ...)
-		CallWindows(widget, name, func, ...)
+		if not CallWindows(widget, name, func, ...) then
+			StopWidget(widget)
+			return
+		end
 		if original then
 			return original(w, ...)
 		end
@@ -1377,6 +1410,9 @@ local function HookShutdown(widget)
 			ok, err = pcall(original, w, ...)
 		end
 		CallWindows(widget, "Shutdown", RmlWindow.Dispose)
+		if WG.RmlUiHover and WG.RmlUiHover.widget == widget then -- Dispose failed
+			WG.RmlUiHover = nil
+		end
 		if not ok then
 			error(err, 0)
 		end
@@ -1425,7 +1461,9 @@ function RmlWindow:Dispose()
 	if WG.RmlWindows[self.name] == self then
 		WG.RmlWindows[self.name] = nil
 	end
-	self.ref.window = nil
+	for key in pairs(self.ref) do
+		self.ref[key] = nil
+	end
 	setmetatable(self.documentWidget, nil)
 	self.elements = {}
 	if self.dm then
@@ -1440,9 +1478,7 @@ local function CreateWindow(widget, params)
 		Spring.Log(LOG_SECTION, LOG.ERROR, "RmlUi is not available for " .. params.name)
 		return
 	end
-	context.dp_ratio = GetScale()
-
-	local self = setmetatable({
+	return setmetatable({
 		widget = widget,
 		params = params,
 		context = context,
@@ -1485,6 +1521,11 @@ local function CreateWindow(widget, params)
 		changes = {},
 		imageSizes = {},
 	}, RmlWindow)
+end
+
+local function OpenWindow(self)
+	local widget, params, context = self.widget, self.params, self.context
+	context.dp_ratio = GetScale()
 	self.ref.window = self
 	WG.RmlWindowCount = (WG.RmlWindowCount or 0) + 1
 	self.documentID = tostring(WG.RmlWindowCount)
@@ -1512,10 +1553,7 @@ local function CreateWindow(widget, params)
 	self.document = context:LoadDocument(params.document, self.documentWidget)
 	if not self.document or (self.modelName and not self.dm) then
 		Spring.Log(LOG_SECTION, LOG.ERROR, "Failed to open " .. params.document)
-		if self.dm then
-			context:RemoveDataModel(self.modelName)
-		end
-		return
+		return false
 	end
 
 	self.document:SetAttribute(ID_ATTRIBUTE, self.documentID)
@@ -1553,7 +1591,24 @@ local function CreateWindow(widget, params)
 	WG.RmlWindows[self.name] = self
 	openWindows[#openWindows + 1] = self
 	HookWidget(widget)
-	return self
+	return true
+end
+
+-- What a window that could not open leaves behind would be in the way of the next one.
+local function CloseFailedWindow(self)
+	self.ref.window = nil
+	if self.document then
+		pcall(self.document.Close, self.document)
+	end
+	if self.tooltipDocument then
+		pcall(self.tooltipDocument.Close, self.tooltipDocument)
+	end
+	if self.dm then
+		pcall(self.context.RemoveDataModel, self.context, self.modelName)
+	end
+	if self.translations then
+		pcall(WG.ShutdownTranslation, self.translationName)
+	end
 end
 
 -- params:
@@ -1575,11 +1630,18 @@ end
 function RmlWindow.New(widget, params)
 	local self = CreateWindow(widget, params)
 	if not self then
-		-- For the RmlUi switch, which goes back to the original.
-		WG.RmlUiFailed = WG.RmlUiFailed or {}
-		WG.RmlUiFailed[widget.whInfo.name] = true
+		SetFailed(widget)
+		return
 	end
-	return self
+	local ok, result = pcall(OpenWindow, self)
+	if ok and result then
+		return self
+	end
+	if not ok then
+		Spring.Log(LOG_SECTION, LOG.ERROR, "Error while opening " .. params.name .. ": " .. tostring(result))
+	end
+	CloseFailedWindow(self)
+	SetFailed(widget)
 end
 
 return RmlWindow
