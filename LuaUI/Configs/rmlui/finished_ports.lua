@@ -4,6 +4,7 @@ local ports = {
 	["Chili Core Selector"] = "RmlUi Core Selector",
 	["Chili Vote Display"] = "RmlUi Vote Display",
 	["Nubtron 2.0"] = "RmlUi Nubtron 2.0",
+	["Clippy Comments"] = "RmlUi Clippy Comments",
 }
 
 -- RmlUi widgets that draw the windows of an original which stays on.

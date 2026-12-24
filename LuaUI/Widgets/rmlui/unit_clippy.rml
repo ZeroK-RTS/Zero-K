@@ -1,45 +1,16 @@
 <rml>
 <head>
+	<title>Clippy Comments</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#clippy-root {
-			position: absolute;
-			left: 0dp;
-			right: 0dp;
-			top: 0dp;
-			bottom: 0dp;
-			background-color: rgba(0, 0, 0, 0);
-			pointer-events: none;
-			overflow: hidden;
-		}
-
-		.clippy-tip {
-			position: absolute;
-			display: none;
-			font-size: 14dp;
-			background-color: rgba(0, 0, 0, 191);
-			color: rgba(255, 255, 255, 255);
-			padding: 4dp 6dp;
-			white-space: pre-wrap;
-			pointer-events: none;
-		}
-
-		.clippy-tip.visible {
-			display: block;
-		}
-
-		.clippy-tip.cartoon {
-			background-color: rgba(255, 255, 255, 0);
-			decorator: image(/LuaUI/Images/speechbubble.png);
-			color: rgba(0, 0, 0, 255);
-			font-size: 12dp;
-		}
+		body { pointer-events: none; z-index: -1; }
+		.tip { position: absolute; padding: 0; overflow: hidden; clip: always; }
+		.tip texture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+		.text { position: absolute; left: 9dp; top: 7dp; font-size: 12dp; line-height: 1em; white-space: nowrap; }
+		.cartoon .text { left: 4dp; top: 2dp; font-family: Komika Text; font-weight: normal; color: black; font-effect: none; }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="clippy-root" data-model="zk_unit_clippy">
-		<div class="clippy-tip" data-for="t, i: tips" data-class-visible="t.visible" data-class-cartoon="t.cartoon" data-style-left="t.x" data-style-top="t.y">{{t.text}}</div>
-	</div>
+<body>
+	<div id="tips"/>
 </body>
 </rml>
