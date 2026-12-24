@@ -4,9 +4,9 @@
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<link type="text/rcss" href="/LuaUI/Widgets/rmlui/selections.rcss"/>
 	<style>
-		body { position: absolute; padding: 4dp 6dp 2dp 6dp; z-index: 10000; line-height: 1em; }
+		body { position: absolute; padding: 4dp 6dp 2dp 6dp; z-index: 10000; }
 		#background { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-		#text { position: relative; padding-top: 4dp; white-space: pre-wrap; }
+		#text { position: relative; box-sizing: border-box; min-height: 44dp; padding: 1.5dp 0 2.5dp 0; white-space: pre-line; }
 		#unit { position: relative; }
 	</style>
 </head>

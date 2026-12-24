@@ -14,7 +14,7 @@
 .unit-name { position: relative; }
 #unit-name-image { position: absolute; left: 1dp; top: 1dp; width: 20dp; height: 20dp; }
 #unit-name-text { padding-top: 4dp; white-space: nowrap; }
-#unit-desc { margin: -4dp 0 0 4dp; }
+#unit-desc { margin: -2.5dp 0 0 4dp; }
 
 .row { position: absolute; left: 0; right: 0; white-space: nowrap; }
 .row texture { position: absolute; left: 0; top: 0; }
@@ -25,7 +25,7 @@
 
 .unit-right .cost-info { left: 2dp; font-size: 14dp; }
 .cost-info texture { width: 20dp; height: 20dp; }
-.cost-info .row-text { left: 4dp; top: 1.5dp; }
+.cost-info .row-text { left: 4dp; top: 3dp; }
 
 /* No height, but the unit block becomes as wide as these texts. */
 .text-row { position: relative; height: 0; margin-left: 4dp; padding-right: 2dp; white-space: nowrap; line-height: 14dp; }

@@ -66,6 +66,8 @@ local screenWidth, screenHeight = Spring.GetViewGeometry()
 local tooltipWindow
 local selectionWindow
 
+local NBSP = "\194\160"
+
 local ICON_SIZE = 20
 local BAR_SIZE = 22
 local BAR_FONT = 13
@@ -1850,12 +1852,12 @@ end
 --------------------------------------------------------------------------------
 -- Unit tooltip window
 
-local function GetRowRml(id, iconSize, fontSize, textY)
+local function GetRowRml(id, iconSize, fontSize)
 	return strFormat([[
 <div class="row" id="%s">
 	<texture id="%s-image" style="width: %ddp; height: %ddp;"/>
 	<div class="row-text" id="%s-text" style="left: %ddp; top: %.1fdp; font-size: %ddp;"></div>
-</div>]], id, id, iconSize, iconSize, id, iconSize + 2, textY, fontSize)
+</div>]], id, id, iconSize, iconSize, id, iconSize + 2, (iconSize - fontSize)/2, fontSize)
 end
 
 local function GetBarRml(id, imageFile, iconSize, barSize, fontSize)
@@ -1915,10 +1917,10 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 			strFormat('<div class="picture" id="unit-pic" style="width: %ddp; height: %ddp;">', leftWidth, picHeight),
 				GetPictureRml("unit-pic", iconSize),
 			'</div>',
-			GetRowRml("unit-cost", iconSize, fontSize, 3.5),
-			GetRowRml("unit-metal", iconSize, fontSize, 3.5),
-			GetRowRml("unit-energy", iconSize, fontSize, 3.5),
-			GetRowRml("unit-wind", iconSize, fontSize, 3.5),
+			GetRowRml("unit-cost", iconSize, fontSize),
+			GetRowRml("unit-metal", iconSize, fontSize),
+			GetRowRml("unit-energy", iconSize, fontSize),
+			GetRowRml("unit-wind", iconSize, fontSize),
 		'</div>',
 		strFormat('<div class="unit-right" style="margin-left: %ddp; min-width: %ddp;">', leftWidth, rightWidth),
 			textRows or "",
@@ -1926,7 +1928,7 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 				'<texture id="unit-name-image"/><div id="unit-name-text"></div>',
 			'</div>',
 			strFormat('<div id="unit-desc" style="width: %ddp; font-size: %ddp;"></div>', rightWidth - 6, descFont),
-			GetRowRml("unit-maxhealth", iconSize, nameFont, 1.5),
+			GetRowRml("unit-maxhealth", iconSize, nameFont),
 			GetBarRml("unit-health", IMAGE.HEALTH, iconSize, barSize, barFont),
 			extraRows,
 		'</div>',
@@ -2374,7 +2376,8 @@ local function GetTooltipWindow()
 		if text == "" then
 			return false
 		end
-		window:SetText("text", text)
+		-- Runs of spaces and those at the start of a line stay, a space where a line is wrapped does not.
+		window:SetText("text", (text:gsub("  ", NBSP .. NBSP):gsub("\n ", "\n" .. NBSP)))
 		SetVisible(window, "text", true)
 		unitDisplay.SetVisible(false)
 		return true
