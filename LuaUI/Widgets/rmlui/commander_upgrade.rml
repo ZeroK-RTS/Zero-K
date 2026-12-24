@@ -81,7 +81,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="comm-upgrade" class="zk-window" data-model="zk_comm_upgrade">
 		<div class="cu-title">Modules</div>
 		<div class="cu-slots">

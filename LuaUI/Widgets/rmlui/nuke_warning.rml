@@ -24,7 +24,7 @@
 
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="nuke-window" class="zk-window" data-model="zk_nuke_warning">
 		<div id="nuke-text"
 			data-style-top="top"

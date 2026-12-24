@@ -87,7 +87,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="obj-root" data-model="zk_mission_objectives">
 		<div id="obj-toggle" data-class-unread="unread" data-event-click="toggle_open()" tooltip="Show objectives">
 			<img src="/LuaUI/Images/Crystal_Clear_action_flag.png" />

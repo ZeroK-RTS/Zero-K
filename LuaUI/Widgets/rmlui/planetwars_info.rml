@@ -4,6 +4,7 @@
 	<style>
 
 		#pw-root {
+			pointer-events: none;
 			position: absolute;
 			left: 0dp;
 			right: 0dp;
@@ -149,7 +150,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="pw-root" data-model="zk_planetwars">
 		<div id="pw-faction" class="zk-window" data-class-visible="faction_visible">
 			<div id="pw-planet">{{planet_text}}</div>

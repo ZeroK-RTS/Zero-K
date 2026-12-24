@@ -94,7 +94,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="selections-tooltip" class="zk-window" data-model="zk_selections" data-visible="tooltip_visible" data-style-left="tooltip_x" data-style-top="tooltip_y">
 		<span class="tt-name">{{single_name}}</span>
 		<span class="tt-row">HP: <span class="tt-health" data-style-color="single_health_color">{{single_health_text}}</span></span>

@@ -128,7 +128,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="economy-panel" class="zk-window" data-style-background-color="panel_bg" data-model="zk_economy_panel">
 		<div class="eco-group">
 			<div class="eco-side">

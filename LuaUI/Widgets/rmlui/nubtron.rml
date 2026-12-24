@@ -43,7 +43,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="nubtron" data-model="zk_nubtron">
 		<texture data-attr-src="portrait"/>
 		<div class="nubtron-body">

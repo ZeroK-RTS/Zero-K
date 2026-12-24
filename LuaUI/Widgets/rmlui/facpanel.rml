@@ -113,7 +113,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="facpanel" class="zk-window" data-model="zk_facpanel">
 		<div data-for="r: rows">
 			<div class="fp-separator" data-if="r.is_separator">{{r.player_name}}</div>

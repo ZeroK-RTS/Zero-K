@@ -31,7 +31,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="load-errors-window" class="zk-window" data-model="zk_load_errors">
 		<div id="load-errors-text">UNIT DEFS FAILED TO LOAD!
 LOOK FOR "UNIT DEFS LOADING ERROR" IN INFOLOG.TXT FOR LOGS</div>

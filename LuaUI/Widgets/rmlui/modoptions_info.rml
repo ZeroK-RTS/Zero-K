@@ -78,7 +78,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div data-model="zk_modoptions_info">
 		<div id="modoptions-window" class="zk-window">
 			<div id="modoptions-caption">Active modoptions:</div>

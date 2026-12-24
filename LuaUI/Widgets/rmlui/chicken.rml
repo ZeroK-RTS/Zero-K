@@ -52,7 +52,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="chicken-window" class="zk-window" data-model="zk_chicken_panel">
 		<div id="chicken-rows">
 			<div class="chicken-row" data-style-color="anger_color">{{anger_text}}</div>

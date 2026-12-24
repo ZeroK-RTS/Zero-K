@@ -120,7 +120,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="epicmenu-window" class="zk-window" data-model="zk_epicmenu">
 		<div id="epicmenu-header">
 			<button id="epicmenu-back" class="zk-button" data-visible="has_back" data-event-click="back()">Back</button>

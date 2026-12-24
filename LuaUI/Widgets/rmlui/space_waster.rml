@@ -14,7 +14,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="space-waster" />
 </body>
 </rml>

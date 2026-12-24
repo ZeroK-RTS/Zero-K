@@ -60,7 +60,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div data-model="zk_display_keys">
 	<div class="zk-window" id="key-panel">
 		<div id="key-text">{{key_text}}</div>

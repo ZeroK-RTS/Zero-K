@@ -28,7 +28,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="rejoin-window" class="zk-window" data-model="zk_rejoin_progress">
 		<div id="rejoin-title">{{title}}</div>
 		<div id="rejoin-progress" class="zk-progressbar">

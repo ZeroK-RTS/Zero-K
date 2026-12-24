@@ -39,7 +39,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="inactivity-window" class="zk-window" data-model="zk_inactivity_win">
 		<div id="inactivity-text">Connection problems detected for opponent</div>
 		<div id="inactivity-text-lower">Wait  or</div>

@@ -47,7 +47,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="tip-window" class="zk-window" data-model="zk_tip_dispenser">
 		<img id="tip-image" src="/LuaUI/Images/advisor2.jpg" />
 		<div id="tip-text">{{tip_text}}</div>

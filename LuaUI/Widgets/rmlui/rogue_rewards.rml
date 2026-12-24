@@ -180,7 +180,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="rogue-overlay" data-model="zk_rogue_rewards">
 		<div id="rogue-window" class="zk-window">
 			<div id="rogue-top">

@@ -31,7 +31,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="news-ticker" data-model="zk_news_ticker">
 		<div id="news-ticker-panel" data-style-background-color="bg_color">
 			<div class="news-event" data-for="e, i: events" data-style-left="e.x" data-style-color="e.color" data-event-click="click_event(i + 1)">{{e.text}}</div>

@@ -55,7 +55,7 @@
 			}
 		</style>
 	</head>
-	<body>
+	<body class="zk-screen">
 		<div id="kbm" data-model="zk_keyboard_menu">
 			<div class="tabs">
 				<div class="tab" data-for="t: tabs" data-class-active="t.id == curTab" data-event-click="setTab(t.id)">{{t.name}}</div>

@@ -77,6 +77,19 @@ body {
 	margin-bottom: 6dp;
 }
 
+/* The body of a document that places its own panels: as large as the screen and open to the mouse
+   between them. Windows made with the window helper do not use it, their body is the window. */
+
+.zk-screen {
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+.zk-screen > * {
+	pointer-events: auto;
+}
+
 /* The window helper adds these two to every document. */
 
 .zk-window-tweak {

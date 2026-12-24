@@ -71,7 +71,7 @@
 		}
 	</style>
 </head>
-<body>
+<body class="zk-screen">
 	<div id="mission-msgs" data-model="zk_mission_msgs">
 		<div class="mm-persistent" data-visible="persistent_visible">
 			<texture data-attr-src="persistent_image"/>

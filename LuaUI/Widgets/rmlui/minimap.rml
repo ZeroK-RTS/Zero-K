@@ -10,7 +10,7 @@
 			}
 		</style>
 	</head>
-	<body>
+	<body class="zk-screen">
 		<div id="minimap-frame" data-model="zk_minimap"
 			data-style-left="x + 'px'"
 			data-style-top="y + 'px'"
