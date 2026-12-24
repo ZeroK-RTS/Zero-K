@@ -1,107 +1,81 @@
 <rml>
 <head>
+	<title>Resource bars</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
+		#background { width: 100%; height: 100%; pointer-events: none; }
+		#rows { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+		.row { position: absolute; height: 50%; }
+		.three .row { height: 33.33%; }
+		#energy { left: 0; right: 0; top: 1dp; }
+		#metal { left: 10dp; right: -10dp; top: 50%; }
+		.three #metal { top: 33.33%; }
+		#workers { display: none; left: 120dp; right: 6dp; top: 66%; }
+		.three #workers { display: block; height: 33%; }
 
-		#resbars-window {
-			position: absolute;
-			top: 0dp;
-			left: 30%;
-			width: 430dp;
-			height: 50dp;
-			padding: 2dp 4dp;
-		}
+		.net { position: absolute; left: 0; top: 50%; width: 57dp; height: 20dp; margin-top: -10dp; line-height: 20dp; font-size: 19dp; text-align: right; white-space: nowrap; }
+		.small { position: absolute; left: 60dp; width: 38dp; height: 12dp; margin-top: -6dp; line-height: 12dp; font-size: 12dp; text-align: center; white-space: nowrap; }
+		.income { top: 25%; color: rgb(0, 255, 0); }
+		.pull { top: 75%; color: rgb(255, 0, 0); }
+		#energy-pull { margin-top: -7dp; }
 
-		.resbar-row {
-			position: relative;
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			height: 18dp;
-			margin-bottom: 2dp;
-		}
+		.bar { position: absolute; left: 100dp; right: 36dp; top: 0; height: 100%; pointer-events: auto; }
+		.zk-progressbar-fill { pointer-events: none; }
+		#metal-fill { image-color: rgb(136, 214, 251); }
+		#energy-fill { image-color: rgb(255, 255, 0); }
+		#workers-bar { left: 0; right: 0; pointer-events: none; }
+		#workers-fill { image-color: rgb(204, 204, 51); }
+		/* The part of the bar inside its frame */
+		.bar-area { position: absolute; left: 4dp; top: 3dp; right: 4dp; bottom: 3dp; pointer-events: none; }
+		.bar-area .zk-progressbar-fill { position: absolute; left: 0; top: 0; }
+		.reserve { display: none; image-color: rgba(128, 128, 128, 128); }
+		#energy-overlay { width: 100%; image-color: transparent; }
+		.caption { position: absolute; left: 0; top: 50%; width: 100%; margin-top: -8dp; line-height: 16dp; text-align: center; white-space: nowrap; }
 
-		.resbar {
-			position: relative;
-			flex: 1;
-			height: 100%;
-			background-color: rgba(0, 0, 0, 140);
-			border: 1dp rgba(120, 120, 120, 178);
-		}
+		.icon { position: absolute; right: 10dp; top: 0; width: 25dp; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+		.icon texture { max-width: 100%; max-height: 100%; }
 
-		.resbar-fill {
-			position: absolute;
-			left: 0dp;
-			top: 0dp;
-			bottom: 0dp;
-			width: 0%;
-		}
-
-		.resbar-overlay {
-			position: absolute;
-			left: 0dp;
-			top: 0dp;
-			bottom: 0dp;
-			width: 0%;
-		}
-
-		.resbar-caption {
-			position: absolute;
-			left: 0dp;
-			right: 0dp;
-			top: 0dp;
-			bottom: 0dp;
-			text-align: center;
-			font-size: 11dp;
-			line-height: 16dp;
-			color: rgba(255, 255, 255, 255);
-		}
-
-		.resbar-net {
-			width: 44dp;
-			text-align: center;
-			font-size: 12dp;
-		}
-
-		.resbar-side {
-			width: 40dp;
-			text-align: center;
-			font-size: 11dp;
-		}
+		/* Covers the screen while a mouse button is held on a bar, so that the bar gets the release. */
+		#mouse-capture { display: none; position: absolute; left: -100vw; top: -100vh; width: 200vw; height: 200vh; pointer-events: auto; }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="resbars-window" data-model="zk_resource_bars">
-		<div class="resbar-row">
-			<span class="resbar-net" data-style-color="m_total_color">{{m_total}}</span>
-			<div class="resbar" data-style-background-color="m_bar_color">
-				<div class="resbar-fill" data-style-width="m_fill" data-style-background-color="m_fill_color" />
-				<div class="resbar-overlay" data-style-width="m_reserve_fill" data-style-background-color="m_reserve_color" />
-				<div class="resbar-caption">{{m_stored_text}}</div>
+<body>
+	<div class="zk-window" id="background"></div>
+	<div id="rows">
+		<div class="row" id="energy">
+			<div class="net zk-outline zk-pass-clicks" id="energy-net">0</div>
+			<div class="small income zk-outline zk-pass-clicks" id="energy-income">10.0</div>
+			<div class="small pull zk-outline zk-pass-clicks" id="energy-pull">10.0</div>
+			<div class="bar zk-progressbar" id="energy-bar">
+				<div class="zk-progressbar-fill" id="energy-fill"></div>
+				<div class="bar-area" id="energy-area">
+					<div class="reserve zk-progressbar-fill" id="energy-reserve"></div>
+					<div class="caption" id="energy-caption"></div>
+					<div class="zk-progressbar-fill" id="energy-overlay"></div>
+				</div>
 			</div>
-			<span class="resbar-side">{{m_expense}}</span>
-			<span class="resbar-side">{{m_income}}</span>
+			<div class="icon"><texture src="LuaUI/Images/energy.png" width="512" height="512"/></div>
 		</div>
-		<div class="resbar-row">
-			<span class="resbar-net" data-style-color="e_total_color">{{e_total}}</span>
-			<div class="resbar" data-style-background-color="e_bar_color">
-				<div class="resbar-fill" data-style-width="e_fill" data-style-background-color="e_fill_color" />
-				<div class="resbar-overlay" data-style-width="e_overlay_width" data-style-background-color="e_overlay_color" />
-				<div class="resbar-overlay" data-style-width="e_reserve_fill" data-style-background-color="e_reserve_color" />
-				<div class="resbar-caption">{{e_stored_text}}</div>
+		<div class="row" id="metal">
+			<div class="net zk-outline zk-pass-clicks" id="metal-net">0</div>
+			<div class="small income zk-outline zk-pass-clicks" id="metal-income">10.0</div>
+			<div class="small pull zk-outline zk-pass-clicks" id="metal-pull">10.0</div>
+			<div class="bar zk-progressbar" id="metal-bar">
+				<div class="zk-progressbar-fill" id="metal-fill"></div>
+				<div class="bar-area" id="metal-area">
+					<div class="reserve zk-progressbar-fill" id="metal-reserve"></div>
+					<div class="caption" id="metal-caption"></div>
+				</div>
 			</div>
-			<span class="resbar-side">{{e_expense}}</span>
-			<span class="resbar-side">{{e_income}}</span>
+			<div class="icon"><texture src="LuaUI/Images/ibeam.png" width="512" height="512"/></div>
 		</div>
-		<div class="resbar-row" data-if="bp_visible">
-			<span class="resbar-net">BP</span>
-			<div class="resbar">
-				<div class="resbar-fill" data-style-width="bp_fill" data-style-background-color="bp_fill_color" />
-				<div class="resbar-caption">{{bp_caption}}</div>
+		<div class="row" id="workers">
+			<div class="bar zk-progressbar" id="workers-bar">
+				<div class="zk-progressbar-fill" id="workers-fill"></div>
+				<div class="bar-area"><div class="caption" id="workers-caption"></div></div>
 			</div>
-			<span class="resbar-side"></span>
-			<span class="resbar-side"></span>
 		</div>
 	</div>
+	<div id="mouse-capture"></div>
 </body>
 </rml>

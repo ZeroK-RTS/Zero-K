@@ -3,6 +3,7 @@
 local ports = {
 	["Chili Core Selector"] = "RmlUi Core Selector",
 	["Chili Economy Panel Default"] = "RmlUi Economy Panel Default",
+	["Chili Resource Bars Classic"] = "RmlUi Resource Bars Classic",
 	["Chili Vote Display"] = "RmlUi Vote Display",
 }
 
