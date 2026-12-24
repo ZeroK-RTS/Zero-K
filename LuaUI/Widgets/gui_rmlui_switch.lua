@@ -25,6 +25,7 @@ local CHECK_PERIOD = 1
 local wantSwitch = true
 local checkTime = 0
 local waitForStart = {}
+local isPrepared = false
 
 options_path = "Settings/Interface/RmlUi"
 options_order = {"useRmlUi"}
@@ -89,9 +90,30 @@ local function ReplaceAtStart(oldName, newName)
 	widgetHandler:SaveOrderList()
 end
 
+local function ForgetSwapAtStart(oldName, newName)
+	for _, name in ipairs({oldName, newName}) do
+		waitForStart[name] = nil
+		widgetHandler.orderAtNextStart[name] = nil
+	end
+end
+
+-- Both versions of a window have the same saved position.
+local function PrepareSwap()
+	if not isPrepared and WG.Docking_PrepareSwap then
+		WG.Docking_PrepareSwap()
+	end
+	isPrepared = true
+end
+
 local function Replace(oldName, newName)
 	local known, oldKnown = widgetHandler.knownWidgets[newName], widgetHandler.knownWidgets[oldName]
 	if not (known and IsTurnedOn(oldName)) then -- a panel the player has turned off stays off
+		return
+	end
+	if not (IsActive(oldName) or HasFailed(oldName)) then -- it had nothing to do in this game
+		ForgetSwapAtStart(oldName, newName)
+		SetOrder(oldName, 0)
+		SetOrder(newName, 1)
 		return
 	end
 	local swapAtStart = known.swapAtStart or (oldKnown and oldKnown.swapAtStart)
@@ -99,7 +121,8 @@ local function Replace(oldName, newName)
 		ReplaceAtStart(oldName, newName)
 		return
 	end
-	widgetHandler.orderAtNextStart[oldName], widgetHandler.orderAtNextStart[newName] = nil, nil
+	ForgetSwapAtStart(oldName, newName)
+	PrepareSwap()
 	TurnOff(oldName)
 	-- They share options and hotkeys, which went with the old one. If both were on, the new one adds them again.
 	TurnOff(newName)
@@ -112,8 +135,12 @@ end
 
 local function RestoreFailedPorts()
 	for chiliName, rmlName in pairs(finishedPorts) do
-		if IsTurnedOn(rmlName) and HasFailed(rmlName) then
+		local shouldRun = (IsTurnedOn(rmlName) and not waitForStart[rmlName]) or waitForStart[chiliName]
+		if shouldRun and HasFailed(rmlName) then
 			Spring.Log(widget:GetInfo().name, LOG.ERROR, rmlName .. " stopped, going back to " .. chiliName)
+			ForgetSwapAtStart(chiliName, rmlName)
+			isPrepared = false
+			PrepareSwap()
 			TurnOff(rmlName)
 			TurnOff(chiliName)
 			TurnOn(chiliName)
@@ -138,6 +165,7 @@ function widget:Update(dt)
 	end
 	wantSwitch = false
 	local useRmlUi = options.useRmlUi.value and RmlUi
+	isPrepared = false
 	for chiliName, rmlName in pairs(finishedPorts) do
 		if useRmlUi then
 			Replace(chiliName, rmlName)
