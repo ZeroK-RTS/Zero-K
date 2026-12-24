@@ -4,172 +4,96 @@
 function widget:GetInfo()
   return {
     name      = "RmlUi Nuke Warning",
-    desc      = "Displays a warning to players whenever a nuke is launched. (RmlUi port of Chili Nuke Warning)",
+    desc      = "Displays a warning to players whenever a nuke is launched.",
     author    = "GoogleFrog",
     date      = "15 August 2015",
     license   = "GNU GPL, v2 or later",
     layer     = 0,
-    enabled   = false
+    enabled   = false,
+    replaces  = "Chili Nuke Warning",
   }
 end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local rmlContext, document, dm
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+local window
 
 local wantedShown = false
 local currentlyShown = false
 local flashState = 1
 local flashTime = 0
 local previewShow = false
+local postInit = false
 
 local FLASH_PERIOD = 0.4
 
-local MODEL_NAME = "zk_nuke_warning"
-
-local flashStateDefs
-
-local model = {
-	caption = "",
-	color = "rgba(255, 51, 0, 153)",
-	font_effect = "none",
-	font_size = "32dp",
-	top = "109dp",
-	translate = "none",
-}
-
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+-- Window
 
-local function RgbaString(color, opacity)
-	return string.format("rgba(%i, %i, %i, %i)",
-		math.floor(color[1] * 255), math.floor(color[2] * 255),
-		math.floor(color[3] * 255), math.floor(color[4] * 255))
+local function UpdateColor(state)
+	window:SetClass("warning", "second-color", state == 2)
 end
 
-local function GlowString(color)
-	return "glow(0dp 3dp 0dp 0dp " .. RgbaString(color) .. ")"
-end
-
-local function UpdateFlashStateDefs()
-	local opacity = options and options.nukeWarningOpacity and (options.nukeWarningOpacity.value / 100.0) or 0.6
-
-	flashStateDefs = {
-		{
-			color = {1,0.2,0,opacity},
-			shadow = {0.3,0.1,0,opacity},
-		},
-		{
-			color = {0.9,0.6,0.1,opacity},
-			shadow = {0.25,0.15,0,opacity},
-		}
-	}
-
-	model.color = RgbaString(flashStateDefs[1].color, flashStateDefs[1].color[4])
-	if dm then dm:__SetDirty("color") end
-	model.font_effect = GlowString(flashStateDefs[1].shadow)
-	if dm then dm:__SetDirty("font_effect") end
-
-	if currentlyShown then
-		UpdateFont(flashState)
-	end
-end
-
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
--- Update Text
-
-function UpdateFont(state)
-	if not dm then
-		return
-	end
-	local c = flashStateDefs[state].color
-	local s = flashStateDefs[state].shadow
-	dm.color = RgbaString(c, c[4])
-	dm.font_effect = GlowString(s)
-end
-
-local function UpdateLayout()
-	if not dm then
-		return
-	end
-	dm.font_size = options.fontSize.value .. "dp"
-	if options.nukeWarningIsHuge.value then
-		dm.top = "50%"
-		dm.translate = "translate(0px, -50%)"
-	else
-		dm.top = (options.yOffset.value + 109) .. "dp"
-		dm.translate = "none"
-	end
+local function UpdateWindow()
+	local screenWidth, screenHeight = Spring.GetViewGeometry()
+	local huge = options.nukeWarningIsHuge.value
+	local y = (huge and 0) or (options.yOffset.value + 109)
+	window:SetPos(5, y, screenWidth - 10, screenHeight - y)
+	window:SetClass("warning", "huge", huge)
+	window:SetStyle("warning", "font-size", options.fontSize.value .. "dp")
+	window:SetStyle("warning", "opacity", options.nukeWarningOpacity.value / 100)
 end
 
 local function ShowWindow()
-	if document then
-		document:Show()
-	end
+	window:Show()
+	UpdateColor(1)
 	currentlyShown = true
 	flashState = 1
 	flashTime = 0
 end
 
 local function HideWindow()
-	if document then
-		document:Hide()
-	end
+	window:Hide()
 	currentlyShown = false
 end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local function languageChanged ()
-	if dm then
-		dm.caption = WG.Translate ("interface", "nuclear_launch_detected")
-	end
-end
-
-function widget:Shutdown()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
-	WG.ShutdownTranslation(GetInfo().name)
+function widget:ViewResize()
+	UpdateWindow()
 end
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
+	window = RmlWindow.New(widget, {
+		name = "NukeLaunchWarningWindow",
+		document = "LuaUI/Widgets/rmlui/nuke_warning.rml",
+		modelName = "zk_nuke_warning",
+		translations = {"nuclear_launch_detected"},
+		width = 100,
+		height = 100,
+		dockable = false,
+		tweakDraggable = true,
+		tweakResizable = true,
+	})
+	if not window then
+		widgetHandler:RemoveWidget()
 		return
 	end
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document = rmlContext:LoadDocument("LuaUI/Widgets/rmlui/nuke_warning.rml", widget)
-	if not document then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to load document")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	document:Hide()
-
-	WG.InitializeTranslation (languageChanged, GetInfo().name)
-	model.caption = WG.Translate ("interface", "nuclear_launch_detected")
-	if dm then dm:__SetDirty("caption") end
-	dm.caption = model.caption
-	UpdateFlashStateDefs()
-	UpdateLayout()
+	UpdateWindow()
 end
 
 function widget:Update(dt)
+	if not postInit then
+		postInit = true
+	end
 	if previewShow then
 		wantedShown = true
 		ShowWindow()
@@ -178,14 +102,14 @@ function widget:Update(dt)
 	if not currentlyShown then
 		return
 	end
-
+	
 	flashTime = flashTime + dt
-
+	
 	if flashTime > FLASH_PERIOD then
 		flashTime = flashTime%FLASH_PERIOD
 		flashState = 3 - flashState
 		if wantedShown then
-			UpdateFont(flashState)
+			UpdateColor(flashState)
 		else
 			HideWindow()
 		end
@@ -206,14 +130,11 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local function RecreateWindow()
-	UpdateFlashStateDefs()
-	UpdateLayout()
-
-	if wantedShown then
-		ShowWindow()
+local function OnOptionChange()
+	if window then
+		UpdateWindow()
 	end
-	if not currentlyShown then
+	if postInit then
 		previewShow = true
 	end
 end
@@ -231,7 +152,7 @@ options = {
 		type = "number",
 		value = 100,
 		min = 1, max = 100, step = 1,
-		OnChange = RecreateWindow,
+		OnChange = OnOptionChange,
 	},
 	yOffset = {
 		name = "Warning offset",
@@ -239,7 +160,7 @@ options = {
 		value = 0,
 		min = 0, max = 1000,
 		step = 5,
-		OnChange = RecreateWindow,
+		OnChange = OnOptionChange,
 	},
 	fontSize = {
 		name = "Warning size",
@@ -247,13 +168,13 @@ options = {
 		value = 32,
 		min = 32, max = 250,
 		step = 1,
-		OnChange = RecreateWindow,
+		OnChange = OnOptionChange,
 	},
 	nukeWarningIsHuge = {
 		name = "Warn in the middle of the screen",
 		type = "bool",
 		value = false,
 		noHotkey = true,
-		OnChange = RecreateWindow,
+		OnChange = OnOptionChange,
 	},
 }
