@@ -1245,6 +1245,7 @@ local function SetPicture(window, id, ud, unitDefID)
 end
 
 local function SetBarValue(window, id, value)
+	window:SetStyle(id .. "-fill", "display", value > 0 and "block" or "none")
 	window:SetStyle(id .. "-fill", "width", strFormat("%.1f%%", 100*math.max(0, math.min(1, value))))
 end
 
@@ -1853,7 +1854,7 @@ local function GetRowRml(id, iconSize, fontSize, textY)
 	return strFormat([[
 <div class="row" id="%s">
 	<texture id="%s-image" style="width: %ddp; height: %ddp;"/>
-	<div class="row-text" id="%s-text" style="left: %ddp; top: %ddp; font-size: %ddp;"></div>
+	<div class="row-text" id="%s-text" style="left: %ddp; top: %.1fdp; font-size: %ddp;"></div>
 </div>]], id, id, iconSize, iconSize, id, iconSize + 2, textY, fontSize)
 end
 
@@ -1914,10 +1915,10 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 			strFormat('<div class="picture" id="unit-pic" style="width: %ddp; height: %ddp;">', leftWidth, picHeight),
 				GetPictureRml("unit-pic", iconSize),
 			'</div>',
-			GetRowRml("unit-cost", iconSize, fontSize, 5),
-			GetRowRml("unit-metal", iconSize, fontSize, 5),
-			GetRowRml("unit-energy", iconSize, fontSize, 5),
-			GetRowRml("unit-wind", iconSize, fontSize, 5),
+			GetRowRml("unit-cost", iconSize, fontSize, 3.5),
+			GetRowRml("unit-metal", iconSize, fontSize, 3.5),
+			GetRowRml("unit-energy", iconSize, fontSize, 3.5),
+			GetRowRml("unit-wind", iconSize, fontSize, 3.5),
 		'</div>',
 		strFormat('<div class="unit-right" style="margin-left: %ddp; min-width: %ddp;">', leftWidth, rightWidth),
 			textRows or "",
@@ -1925,7 +1926,7 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 				'<texture id="unit-name-image"/><div id="unit-name-text"></div>',
 			'</div>',
 			strFormat('<div id="unit-desc" style="width: %ddp; font-size: %ddp;"></div>', rightWidth - 6, descFont),
-			GetRowRml("unit-maxhealth", iconSize, nameFont, 3),
+			GetRowRml("unit-maxhealth", iconSize, nameFont, 1.5),
 			GetBarRml("unit-health", IMAGE.HEALTH, iconSize, barSize, barFont),
 			extraRows,
 		'</div>',

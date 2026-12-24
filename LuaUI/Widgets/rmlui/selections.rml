@@ -10,7 +10,7 @@
 		#content { position: absolute; }
 		#unit { position: absolute; left: 0; top: 0; }
 		#icons { position: absolute; left: -1dp; top: 1dp; }
-		#stats { position: absolute; top: 4dp; right: 0; width: 150dp; white-space: nowrap; }
+		#stats { position: absolute; top: 3dp; right: 0; width: 150dp; white-space: nowrap; }
 		.icon { position: absolute; }
 		.picture { pointer-events: auto; drag: block; }
 		.icon > .picture { left: 1dp; top: 1dp; }
