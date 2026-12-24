@@ -13,7 +13,8 @@
 		.build-progress { display: none; position: absolute; left: 8%; top: 8%; width: 85%; height: 85%; background-color: rgba(255, 255, 255, 3); }
 		.build-progress div { height: 100%; background-color: rgba(178, 178, 102, 153); }
 		.repeat { display: none; position: absolute; left: 55%; top: 10%; width: auto; max-width: 40%; height: 40%; }
-		.health { display: none; position: absolute; left: 0; top: 85%; width: 100%; height: 15%; min-height: 10dp; padding: 1dp 3dp; }
+		.health { display: none; position: absolute; left: 0; top: 85%; width: 100%; height: 15%; overflow: hidden; }
+		.health > .zk-progressbar { height: 10dp; padding: 3dp; }
 		.bottom-label { line-height: 1em; position: absolute; right: 5dp; bottom: 1dp; text-align: right; }
 		.hotkey { line-height: 1em; position: absolute; left: 2dp; top: 4dp; right: 0; text-align: left; white-space: pre-line; word-break: break-word; }
 	</style>
