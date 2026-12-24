@@ -263,6 +263,7 @@ def sprites():
 		if name == "scrollpanel-border":  # Chili draws only the edge of this image.
 			left, top, right, bottom = tiles
 			pixels[top:-bottom, left:-right] = 0
+			tiles = tuple(size + 1 for size in tiles)  # So that the stretched part is fully clear.
 		if name == "trackbar-thumb":
 			width, height = THUMB_SIZE
 			pixels = resize(pixels, (0, pixels.shape[0], 0, 0), (0, height, 0, 0), WINDOW_CENTRE)

@@ -676,7 +676,9 @@ function RmlWindow:_OpenUnitStats()
 		return false
 	end
 	local mx, my = spGetMouseState()
-	WG.MakeStatsWindow(ud, mx, my)
+	self.afterRelease = function()
+		WG.MakeStatsWindow(ud, mx, my)
+	end
 	return true
 end
 
@@ -699,8 +701,10 @@ local function OnMouseDown(self, ev)
 	if meta and not self.tweak then
 		local handled = button == 0 and self:_OpenUnitStats()
 		if self.optionsPath and not handled then
-			WG.crude.OpenPath(self.optionsPath)
-			WG.crude.ShowMenu()
+			self.afterRelease = function()
+				WG.crude.OpenPath(self.optionsPath)
+				WG.crude.ShowMenu()
+			end
 			handled = true
 		end
 		if handled then
@@ -1104,6 +1108,12 @@ end
 -- left one that it is up; another one counts as released when the mouse leaves.
 function RmlWindow:_UpdateHeldButton()
 	if not self.heldButton then
+		-- A window that opens under the mouse earlier would get the release.
+		local func = self.afterRelease
+		if func then
+			self.afterRelease = nil
+			func()
+		end
 		return
 	end
 	local held
