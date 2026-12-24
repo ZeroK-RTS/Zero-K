@@ -93,7 +93,8 @@ local function Replace(oldName, newName)
 	if not (known and IsTurnedOn(oldName)) then -- a panel the player has turned off stays off
 		return
 	end
-	if known.swapAtStart or widgetHandler.knownWidgets[oldName].swapAtStart then
+	local swapAtStart = known.swapAtStart or widgetHandler.knownWidgets[oldName].swapAtStart
+	if swapAtStart and RmlUi and not HasFailed(oldName) then
 		ReplaceAtStart(oldName, newName)
 		return
 	end
