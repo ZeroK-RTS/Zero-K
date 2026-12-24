@@ -15,6 +15,7 @@ RmlWindow.__index = RmlWindow
 local CONTEXT_NAME = "shared"
 local TOOLTIP_DOCUMENT = "LuaUI/Widgets/rmlui/tooltip.rml"
 local TOOLTIP_OFFSET = 20
+local WHEEL_STEP = 30
 local NO_TOOLTIP = "NONE"
 local LOG_SECTION = "RmlWindow"
 local ID_ATTRIBUTE = "zk-window-id"
@@ -294,7 +295,7 @@ function RmlWindow:_FindTooltip()
 		end
 		element = element.parent_node
 	end
-	return self.tooltip
+	return self.tooltip or self.tooltips[self.document.id]
 end
 
 -- Over a part of the window that lets clicks through, and not over another document.
@@ -581,14 +582,27 @@ function RmlWindow:_FindClickId(element)
 	end
 end
 
--- Space and click on something with a unit tooltip, which the context menu can't see.
+local function GetTooltipUnitDef(tooltip)
+	if tooltip:find("^BuildUnit") then
+		return UnitDefNames[tooltip:sub(10)]
+	elseif tooltip:find("^Build") then
+		return UnitDefNames[tooltip:sub(6)]
+	elseif tooltip:find("^Morph") then
+		return UnitDefs[tonumber(tooltip:match("%d+"))]
+	end
+end
+
+-- As in the context menu widget, which does not get clicks on RmlUi windows.
 function RmlWindow:_OpenUnitStats()
 	local tooltip = self:_FindTooltip()
-	if not (tooltip and WG.OpenStatsWindowForTooltip) then
+	local ud = tooltip and GetTooltipUnitDef(tooltip)
+	local _, activeCommand = Spring.GetActiveCommand()
+	if not (ud and WG.MakeStatsWindow) or activeCommand then
 		return false
 	end
 	local mx, my = spGetMouseState()
-	return WG.OpenStatsWindowForTooltip(tooltip, mx, my)
+	WG.MakeStatsWindow(ud, mx, my)
+	return true
 end
 
 local function OnMouseDown(self, ev)
@@ -685,6 +699,21 @@ local function OnBlur(self, ev)
 	if TEXT_INPUT[ev.target_element.tag_name] then
 		self.textFocus = false
 		Spring.SDLStopTextInput()
+	end
+end
+
+-- As far as a Chili scroll panel moves, and at once.
+local function OnMouseScroll(self, ev)
+	local delta = ev.parameters.wheel_delta_y
+	local element = ev.target_element
+	while element and delta ~= 0 do
+		local overflow = element.style["overflow-y"]
+		if (overflow == "auto" or overflow == "scroll") and element.scroll_height > element.client_height then
+			element.scroll_top = element.scroll_top + WHEEL_STEP*GetScale()*delta
+			ev:StopPropagation()
+			return
+		end
+		element = element.parent_node
 	end
 end
 
@@ -1150,6 +1179,7 @@ local function CreateWindow(widget, params)
 	self:_Listen("blur", OnBlur, true)
 	self:_Listen("keydown", OnKeyDown, true)
 	self:_Listen("change", OnChange, true)
+	self:_Listen("mousescroll", OnMouseScroll)
 
 	self:SetPos(GetDefaultGeometry(params))
 	self:_LoadSavedGeometry()
