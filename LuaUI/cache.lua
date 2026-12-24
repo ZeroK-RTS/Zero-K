@@ -27,6 +27,7 @@ local ShareResources = Spring.ShareResources
 
 -- Cutscenes apply F5
 local IsGUIHidden = Spring.IsGUIHidden
+Spring.IsInterfaceHidden = IsGUIHidden -- without cutscenes
 function Spring.IsGUIHidden()
 	return IsGUIHidden() or (WG.Cutscene and WG.Cutscene.IsInCutscene())
 end

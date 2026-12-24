@@ -26,7 +26,7 @@ local TEXT_INPUT = {input = true, textarea = true}
 
 local spGetModKeyState = Spring.GetModKeyState
 local spGetMouseState  = Spring.GetMouseState
-local spIsGUIHidden    = Spring.IsGUIHidden
+local spIsGUIHidden    = Spring.IsInterfaceHidden or Spring.IsGUIHidden
 local abs, floor       = math.abs, math.floor
 local max, min         = math.max, math.min
 
@@ -51,12 +51,23 @@ end
 local Escape = RmlWindow.Escape
 
 -- Turns text with engine colour codes (\255rgb, \008) and line breaks into RML.
-function RmlWindow.ToRml(text)
+-- With lineByLine a colour ends at the end of its line, as in Chili's TextBox. In a
+-- Label it goes on.
+function RmlWindow.ToRml(text, lineByLine)
 	text = tostring(text)
+	if lineByLine and text:find("\n") then
+		local lines = {}
+		for line in (text .. "\n"):gmatch("(.-)\n") do
+			lines[#lines + 1] = RmlWindow.ToRml(line)
+		end
+		return table.concat(lines, "<br/>")
+	end
 	local out, open, pos = {}, false, 1
 	while true do
 		local code = text:find("[\255\008]", pos)
-		out[#out + 1] = Escape(text:sub(pos, (code or 0) - 1))
+		local piece = text:sub(pos, (code or 0) - 1)
+		-- RmlUi drops a piece that is only spaces.
+		out[#out + 1] = piece:find("^ +$") and ("&nbsp;"):rep(#piece) or Escape(piece)
 		if not code then
 			break
 		end
@@ -267,7 +278,7 @@ function RmlWindow:_ShowTooltip(text)
 		self.tooltipDocument = document
 	end
 	if self.tooltipShown ~= text then
-		document:GetElementById("tooltip-text").inner_rml = RmlWindow.ToRml(text)
+		document:GetElementById("tooltip-text").inner_rml = RmlWindow.ToRml(text, true)
 		document:Show(RmlUi.RmlModalFlag.None, RmlUi.RmlFocusFlag.None)
 		document:PullToFront()
 		self.tooltipShown = text
@@ -452,10 +463,10 @@ function RmlWindow:Resize(width, height)
 	self:SetPos(nil, nil, width, height)
 end
 
-local function GetDefaultGeometry(params)
+local function GetDefaultGeometry(params, contentWidth, contentHeight)
 	local screenWidth, screenHeight = GetScreenSize()
-	local width = Resolve(params.width, screenWidth) or params.minWidth or 10
-	local height = Resolve(params.height, screenHeight) or params.minHeight or 10
+	local width = Resolve(params.width, screenWidth) or contentWidth or params.minWidth or 10
+	local height = Resolve(params.height, screenHeight) or contentHeight or params.minHeight or 10
 	local x = Resolve(params.x, screenWidth)
 	local y = Resolve(params.y, screenHeight)
 	if not x then
@@ -465,6 +476,11 @@ local function GetDefaultGeometry(params)
 		y = params.bottom and (screenHeight - Resolve(params.bottom, screenHeight) - height) or 0
 	end
 	return x, y, width, height
+end
+
+function RmlWindow:_HasDefaultPos()
+	local old = self.defaults
+	return not self.moved and self.x == old.x, not self.moved and self.y == old.y
 end
 
 -- Without a given width or height the content decides; docking needs to know the result.
@@ -479,17 +495,12 @@ function RmlWindow:_UpdateAutoSize()
 	if document.offset_width == 0 or (abs(width - self.width) < 1 and abs(height - self.height) < 1) then
 		return
 	end
-	local x, y
-	if not self.moved then
-		local params = self.params
-		if not params.x and params.right then
-			x = self.screenWidth - Resolve(params.right, self.screenWidth) - width
-		end
-		if not params.y and params.bottom then
-			y = self.screenHeight - Resolve(params.bottom, self.screenHeight) - height
-		end
-	end
-	self:SetPos(x, y, width, height)
+	local x, y = GetDefaultGeometry(self.params, width, height)
+	local old = self.defaults
+	local isDefaultX, isDefaultY = self:_HasDefaultPos()
+	self:SetPos(isDefaultX and x or nil, isDefaultY and y or nil, width, height)
+	old.x = isDefaultX and self.x or old.x
+	old.y = isDefaultY and self.y or old.y
 end
 
 function RmlWindow:_LoadSavedGeometry()
@@ -508,21 +519,51 @@ function RmlWindow:_LoadSavedGeometry()
 	end
 end
 
--- Keeps the distance to the nearer screen edge, as Chili Docking does when it saves.
+function RmlWindow:_ApplyDefaultGeometry()
+	self:SetPos(GetDefaultGeometry(self.params))
+	self.defaults = {x = self.x, y = self.y, width = self.width, height = self.height}
+end
+
+-- What still has its default is worked out again. Otherwise the distance to the
+-- nearer screen edge stays, as Chili Docking does when it saves.
 function RmlWindow:_ScreenChanged()
 	self.context.dp_ratio = GetScale()
 	self.staleImages = 2
 	local screenWidth, screenHeight = GetScreenSize()
 	local oldWidth, oldHeight = self.screenWidth, self.screenHeight
 	self.screenWidth, self.screenHeight = screenWidth, screenHeight
-	local x, y = self.x, self.y
-	if oldWidth - (x + self.width) < x then
-		x = x + screenWidth - oldWidth
+	local old = self.defaults
+	local x, y, width, height = GetDefaultGeometry(self.params, self.width, self.height)
+	local isDefaultX, isDefaultY = self:_HasDefaultPos()
+	if self.moved or self.width ~= old.width then
+		width = self.width
+	else
+		old.width = width
 	end
-	if oldHeight - (y + self.height) < y then
-		y = y + screenHeight - oldHeight
+	if self.moved or self.height ~= old.height then
+		height = self.height
+	else
+		old.height = height
 	end
-	self:SetPos(x, y)
+	if not isDefaultX then
+		x = self.x
+		if oldWidth - (x + self.width) < x then
+			x = x + screenWidth - oldWidth
+		end
+	end
+	if not isDefaultY then
+		y = self.y
+		if oldHeight - (y + self.height) < y then
+			y = y + screenHeight - oldHeight
+		end
+	end
+	self:SetPos(x, y, width, height)
+	if isDefaultX then
+		old.x = self.x
+	end
+	if isDefaultY then
+		old.y = self.y
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -636,11 +677,20 @@ function RmlWindow:_OpenUnitStats()
 	return true
 end
 
+-- Windows stay visible in a cutscene, but take no clicks.
+local function IsInCutscene()
+	return WG.Cutscene and WG.Cutscene.IsInCutscene()
+end
+
 local function OnMouseDown(self, ev)
 	local button = ev.parameters.button
 	local target = ev.target_element
 	WG.RmlMouseButton = MOUSE_BUTTON[button] -- widgets don't get these clicks otherwise
-	self.swallowClick = false
+	self.swallowClick = IsInCutscene()
+	if self.swallowClick then
+		ev:StopPropagation()
+		return
+	end
 	local _, _, meta = spGetModKeyState()
 	if meta and not self.tweak then
 		local handled = button == 0 and self:_OpenUnitStats()
@@ -826,9 +876,9 @@ function RmlWindow:_Changed(id, key, value)
 end
 
 -- text may contain colour codes and line breaks.
-function RmlWindow:SetText(id, text)
+function RmlWindow:SetText(id, text, lineByLine)
 	if self:_Changed(id, "#text", text) then
-		self:GetElement(id).inner_rml = RmlWindow.ToRml(text)
+		self:GetElement(id).inner_rml = RmlWindow.ToRml(text, lineByLine)
 	end
 end
 
@@ -1212,7 +1262,7 @@ local function CreateWindow(widget, params)
 	self:_Listen("change", OnChange, true)
 	self:_Listen("mousescroll", OnMouseScroll)
 
-	self:SetPos(GetDefaultGeometry(params))
+	self:_ApplyDefaultGeometry()
 	self:_LoadSavedGeometry()
 	self:_UpdateTweak(false)
 	self.OnResize = params.OnResize
