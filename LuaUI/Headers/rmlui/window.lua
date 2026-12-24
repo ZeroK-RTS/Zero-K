@@ -602,7 +602,7 @@ end
 
 function RmlWindow:SetStyle(id, property, value)
 	if self:_Changed(id, property, value) then
-		self:GetElement(id).style[property] = value
+		self:GetElement(id).style[property] = tostring(value)
 	end
 end
 
