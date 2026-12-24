@@ -2030,7 +2030,7 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 		end
 		
 		if dynamicTooltipDefs[unitDefID] then
-			window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
+			window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID), true)
 		end
 		
 		UpdateUnitPicBars(window, "unit-pic", unitID, unitDefID)
@@ -2061,9 +2061,9 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 			extraTooltip, healthOverride, minWind, isTidal = GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mousePlaceY)
 		end
 		if extraTooltip then
-			window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID) .. extraTooltip)
+			window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID) .. extraTooltip, true)
 		else
-			window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
+			window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID), true)
 		end
 		if econStructureDefs[unitDefID].isWind then
 			local health = Spring.Utilities.GetUnitMaxHealth and Spring.Utilities.GetUnitMaxHealth(unitID, unitDefID, healthOverride) or healthOverride or ud.health
@@ -2180,9 +2180,9 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 				extraTooltip, healthOverride, _, _ = GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mousePlaceY, true)
 			end
 			if extraTooltip then
-				window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID) .. extraTooltip)
+				window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID) .. extraTooltip, true)
 			else
-				window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID))
+				window:SetText("unit-desc", (featureID and GetDescriptionForWreck or GetDescription)(ud, unitID), true)
 			end
 			
 			local unitName = (featureID and GetHumanNameForWreck or GetHumanName)(ud, unitID)
@@ -2268,7 +2268,7 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 	function externalFunctions.LanguageChange()
 		if prevUnitDefID then
 			local ud = UnitDefs[prevUnitDefID]
-			window:SetText("unit-desc", GetDescription(ud, prevUnitID))
+			window:SetText("unit-desc", GetDescription(ud, prevUnitID), true)
 
 			local unitName = (prevFeatureID and GetHumanNameForWreck or GetHumanName)(ud, prevUnitID)
 			unitNameUpdate(unitName, Spring.Utilities.GetUnitIcon(prevUnitDefID))
@@ -2377,7 +2377,7 @@ local function GetTooltipWindow()
 			return false
 		end
 		-- Runs of spaces and those at the start of a line stay, a space where a line is wrapped does not.
-		window:SetText("text", (text:gsub("  ", NBSP .. NBSP):gsub("\n ", "\n" .. NBSP)))
+		window:SetText("text", (text:gsub("  ", NBSP .. NBSP):gsub("\n ", "\n" .. NBSP)), true)
 		SetVisible(window, "text", true)
 		unitDisplay.SetVisible(false)
 		return true
@@ -2690,6 +2690,7 @@ local function GetSelectionWindow()
 			className = "panel"
 		end
 		window:SetAttribute("background", "class", "zk-" .. className:gsub("_", "-"))
+		paddingTop = 14
 		paddingRight, paddingBottom = SKIN_PADDING[className][1], SKIN_PADDING[className][2]
 		UpdateLayout()
 	end
@@ -2710,6 +2711,9 @@ local function GetSelectionWindow()
 	
 	-- Initialization
 	externalFunctions.SetSkin(options.fancySkinning.value)
+	if options.fancySkinning.value == "panel" then
+		paddingTop = 4 -- until a skin is chosen
+	end
 	externalFunctions.SetLeftPadding(options.leftPadding.value)
 	externalFunctions.SetOpacity(options.selection_opacity.value)
 	externalFunctions.SetAllowClickThrough(options.allowclickthrough.value)
