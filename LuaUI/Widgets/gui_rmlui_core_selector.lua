@@ -767,7 +767,6 @@ end
 local BUTTON_RML = [[
 <div class="zk-tint-bk" id="ID-tint"></div>
 <div class="content"><div class="image" id="ID-content">
-	<texture class="fill" id="ID-frame"/>
 	<texture class="fill" id="ID-image"/>
 	<texture class="repeat" id="ID-repeat" src="IMAGE_REPEAT"/>
 	<div class="build-progress" id="ID-progress"><div id="ID-progress-done"></div></div>
@@ -792,7 +791,7 @@ local function GetNewButton(onClick, category, index, backgroundColor, imageFile
 	
 	-- Update attributes
 	function externalFunctions.SetImage(newImageFile)
-		window:SetImage(id .. "-image", newImageFile)
+		window:SetImage(id .. "-image", newImageFile, imageFile2)
 	end
 	
 	function externalFunctions.SetImageColor(color)
@@ -801,10 +800,12 @@ local function GetNewButton(onClick, category, index, backgroundColor, imageFile
 	
 	function externalFunctions.SetBackgroundColor(newBackgroundColor)
 		window:SetStyle(id .. "-tint", "image-color", RmlWindow.ToColor(newBackgroundColor))
+		window:SetClass(id, "tint-85", newBackgroundColor[4] == 0.85)
 	end
 	
 	function externalFunctions.SetProgress(newProgress)
 		window:SetStyle(id .. "-progress", "display", "block")
+		window:SetStyle(id .. "-progress-done", "display", newProgress > 0 and "block" or "none")
 		window:SetStyle(id .. "-progress-done", "width", (100*newProgress) .. "%")
 	end
 	
@@ -903,7 +904,6 @@ local function GetNewButton(onClick, category, index, backgroundColor, imageFile
 		window:RemoveElement(id)
 	end
 	
-	window:SetImage(id .. "-frame", imageFile2)
 	externalFunctions.SetImage(imageFile)
 	externalFunctions.SetBackgroundColor(backgroundColor)
 	externalFunctions.UpdateFontSize()
