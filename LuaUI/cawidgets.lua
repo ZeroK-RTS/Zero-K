@@ -67,6 +67,8 @@ CheckLUAFileAndBackup(CONFIG_FILENAME)
 local HANDLER_BASENAME = "cawidgets.lua"
 local SELECTOR_BASENAME = 'selector.lua'
 
+local finishedRmlUiPorts = VFS.Include(LUAUI_DIRNAME .. "Configs/rmlui/finished_ports.lua")
+
 local lastTime = PROFILE_INIT and Spring.GetTimer()
 local function TimeLoad(name)
 	if PROFILE_INIT then
@@ -726,12 +728,14 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 		knownInfo.basename = widget.whInfo.basename
 		knownInfo.filename = widget.whInfo.filename
 		knownInfo.alwaysStart = widget.whInfo.alwaysStart
+		knownInfo.swapAtStart = widget.whInfo.swapAtStart
 		knownInfo.fromZip  = fromZip
 		self.knownWidgets[name] = knownInfo
 		self.knownCount = self.knownCount + 1
 		self.knownChanged = true
 	end
 	knownInfo.active = true
+	knownInfo.failed = nil
 
 	if (widget.GetInfo == nil) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Failed to load: ' .. basename .. '  (no GetInfo() call)')
@@ -742,7 +746,7 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	local order = self.orderList[name]
 
 	local enabled = ((order ~= nil) and (order > 0)) or ((order == nil) and  -- unknown widget
-		(info.enabled and ((not knownInfo.fromZip) or self.autoModWidgets))) or info.alwaysStart
+		(info.enabled and ((not knownInfo.fromZip) or self.autoModWidgets))) or (info.alwaysStart and not self:IsReplaced(name))
 	if resetWidgetDetailLevel and info.detailsDefault ~= nil then
 		if type(info.detailsDefault) == "table" then
 			enabled = info.detailsDefault[detailLevel] and true
@@ -778,6 +782,12 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 		Spring.Echo("LoadWidget\t" .. filename .. "\t" .. (gcinfo() - kbytes) .. "\t" .. gcinfo())
 	end
 	return widget
+end
+
+-- Whether the RmlUi version of a widget is turned on in its place.
+function widgetHandler:IsReplaced(name)
+	local port = finishedRmlUiPorts[name]
+	return port and (self.orderList[port] or 0) > 0
 end
 
 function widgetHandler:NewWidget(exposeRestricted)
@@ -930,6 +940,7 @@ local function HandleError(widget, funcName, status, ...)
 	end
 
 	if (funcName ~= 'Shutdown') then
+		widgetHandler.knownWidgets[widget.whInfo.name].failed = true
 		widgetHandler:RemoveWidget(widget)
 	else
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Error in Shutdown()')
@@ -960,6 +971,7 @@ local function SafeWrapFuncGL(func, funcName)
 			return r2, r3
 		else
 			if (funcName ~= 'Shutdown') then
+				widgetHandler.knownWidgets[w.whInfo.name].failed = true
 				widgetHandler:RemoveWidget(w)
 			else
 				Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Error in Shutdown()')
@@ -1432,6 +1444,11 @@ function widgetHandler:Update()
 	tracy.ZoneEnd()
 end
 
+-- The RmlUi version of a widget answers to the name of the original while it is in use.
+local function GetActiveWidgetName(name)
+	return (WG.GetActiveWidgetName and WG.GetActiveWidgetName(name)) or name
+end
+
 function widgetHandler:ConfigureLayout(command)
 	if (command == 'tweakgui') then
 		self.tweakMode = true
@@ -1451,13 +1468,13 @@ function widgetHandler:ConfigureLayout(command)
 		self:RaiseWidget(sw)
 		return true
 	elseif (string.find(command, 'togglewidget') == 1) then
-		self:ToggleWidget(string.sub(command, 14))
+		self:ToggleWidget(GetActiveWidgetName(string.sub(command, 14)))
 		return true
 	elseif (string.find(command, 'enablewidget') == 1) then
-		self:EnableWidget(string.sub(command, 14))
+		self:EnableWidget(GetActiveWidgetName(string.sub(command, 14)))
 		return true
 	elseif (string.find(command, 'disablewidget') == 1) then
-		self:DisableWidget(string.sub(command, 15))
+		self:DisableWidget(GetActiveWidgetName(string.sub(command, 15)))
 		return true
 	end
 

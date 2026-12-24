@@ -24,6 +24,7 @@ local CHECK_PERIOD = 1
 
 local wantSwitch = true
 local checkTime = 0
+local waitForStart = {}
 
 options_path = "Settings/Interface/RmlUi"
 options_order = {"useRmlUi"}
@@ -48,28 +49,52 @@ local function IsActive(name)
 	return known and known.active
 end
 
--- Turned on, but it could not start or was removed because of an error.
+local function IsTurnedOn(name)
+	return (widgetHandler.orderList[name] or 0) > 0
+end
+
+-- Stopped by an error. A widget that removed itself has nothing to do in this game.
 local function HasFailed(name)
-	return widgetHandler.knownWidgets[name] and not IsActive(name) and (widgetHandler.orderList[name] or 0) > 0
+	local known = widgetHandler.knownWidgets[name]
+	return not known or known.failed or (WG.RmlUiFailed and WG.RmlUiFailed[name])
+end
+
+local function SetOrder(name, order)
+	widgetHandler.orderList[name] = order
+	widgetHandler:SaveOrderList()
 end
 
 local function TurnOff(name)
 	widgetHandler:DisableWidget(name)
-	widgetHandler.orderList[name] = 0
-	widgetHandler:SaveOrderList()
+	SetOrder(name, 0)
 end
 
 local function TurnOn(name)
-	local ok, err = pcall(widgetHandler.EnableWidget, widgetHandler, name)
-	if not ok then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "Error while starting " .. name .. ": " .. tostring(err))
+	if WG.RmlUiFailed then
+		WG.RmlUiFailed[name] = nil
 	end
-	return IsActive(name)
+	local ok, result = pcall(widgetHandler.EnableWidget, widgetHandler, name)
+	if not ok then
+		Spring.Log(widget:GetInfo().name, LOG.ERROR, "Error while starting " .. name .. ": " .. tostring(result))
+	end
+	return ok and result and not HasFailed(name)
 end
 
--- A panel the player has turned off stays off.
+-- A widget which can't be stopped during a game is only swapped for the next one.
+local function ReplaceAtStart(oldName, newName)
+	waitForStart[oldName] = not IsActive(oldName) or nil
+	waitForStart[newName] = not IsActive(newName) or nil
+	SetOrder(oldName, 0)
+	SetOrder(newName, 1)
+end
+
 local function Replace(oldName, newName)
-	if not (widgetHandler.knownWidgets[newName] and (IsActive(oldName) or HasFailed(oldName))) then
+	local known = widgetHandler.knownWidgets[newName]
+	if not (known and IsTurnedOn(oldName)) then -- a panel the player has turned off stays off
+		return
+	end
+	if known.swapAtStart or widgetHandler.knownWidgets[oldName].swapAtStart then
+		ReplaceAtStart(oldName, newName)
 		return
 	end
 	TurnOff(oldName)
@@ -84,7 +109,7 @@ end
 
 local function RestoreFailedPorts()
 	for chiliName, rmlName in pairs(finishedPorts) do
-		if HasFailed(rmlName) then
+		if IsTurnedOn(rmlName) and HasFailed(rmlName) then
 			Spring.Log(widget:GetInfo().name, LOG.ERROR, rmlName .. " stopped, going back to " .. chiliName)
 			TurnOff(rmlName)
 			TurnOff(chiliName)
@@ -92,7 +117,7 @@ local function RestoreFailedPorts()
 		end
 	end
 	for i = 1, #views do
-		if HasFailed(views[i]) then
+		if IsTurnedOn(views[i]) and HasFailed(views[i]) then
 			Spring.Log(widget:GetInfo().name, LOG.ERROR, views[i] .. " stopped")
 			TurnOff(views[i])
 		end
@@ -120,7 +145,7 @@ function widget:Update(dt)
 	for i = 1, #views do
 		if not useRmlUi then
 			TurnOff(views[i])
-		elseif not IsActive(views[i]) then
+		elseif widgetHandler.knownWidgets[views[i]] and not IsTurnedOn(views[i]) then
 			TurnOn(views[i])
 		end
 	end
@@ -128,7 +153,8 @@ end
 
 function widget:Initialize()
 	WG.GetActiveWidgetName = function(name)
-		return (options.useRmlUi.value and RmlUi and finishedPorts[name]) or name
+		local port = options.useRmlUi.value and RmlUi and finishedPorts[name]
+		return (port and not waitForStart[port] and port) or name
 	end
 end
 
