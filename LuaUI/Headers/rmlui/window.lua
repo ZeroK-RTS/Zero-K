@@ -630,37 +630,37 @@ function RmlWindow:_ApplyDefaultGeometry()
 	self:SetPos(new.x, new.y, new.width, new.height)
 end
 
--- What still has its default is worked out again. Otherwise the distance to the
--- nearer screen edge stays, as Chili Docking does when it saves.
+-- What still has its default is worked out again. Otherwise the place stays, as in Chili.
+-- A window that would be outside the screen moves in until the screen is large enough again.
 function RmlWindow:_ScreenChanged()
 	self.context.dp_ratio = GetScale()
 	self.staleImages = 2
 	local screenWidth, screenHeight = GetScreenSize()
-	local oldWidth, oldHeight = self.screenWidth, self.screenHeight
 	self.screenWidth, self.screenHeight = screenWidth, screenHeight
 	local old, new = self.defaults, self:_GetDefaults(self.width, self.height)
 	self.defaults = new
 	local x, y = self.x, self.y
 	local width = IsSame(self.width, old.width) and new.width or self.width
 	local height = IsSame(self.height, old.height) and new.height or self.height
-	local toRight, toBottom = oldWidth - (x + self.width), oldHeight - (y + self.height)
 	-- Docking would put the window back to the old place, unless a preset gave it a new one.
 	local savedX, savedY
 	if self.dockable and WG.Docking_GetWindowSettings then
 		savedX, savedY = WG.Docking_GetWindowSettings(self.name)
 	end
 	local isSaved = savedX and IsSame(savedX, x) and IsSame(savedY, y)
+	local kept = self.keptPlace
 	if IsSame(x, old.x) then
 		x = new.x
-	elseif toRight < x then
-		x = screenWidth - toRight - width
+	elseif kept and IsSame(x, kept.shownX) then
+		x = kept.x
 	end
 	if IsSame(y, old.y) then
 		y = new.y
-	elseif toBottom < y then
-		y = screenHeight - toBottom - height
+	elseif kept and IsSame(y, kept.shownY) then
+		y = kept.y
 	end
 	self:SetPos(x, y, width, height)
+	self.keptPlace = {x = x, y = y, shownX = self.x, shownY = self.y}
 	if isSaved then
 		WG.SetWindowPosAndSize(self.name, self.x, self.y, self.width, self.height)
 	end
