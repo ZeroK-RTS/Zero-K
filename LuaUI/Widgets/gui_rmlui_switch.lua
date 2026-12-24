@@ -17,7 +17,8 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local finishedPorts = VFS.Include("LuaUI/Configs/rmlui/finished_ports.lua")
+local finishedPorts, views = VFS.Include("LuaUI/Configs/rmlui/finished_ports.lua")
+views = views or {}
 
 local CHECK_PERIOD = 1
 
@@ -90,6 +91,12 @@ local function RestoreFailedPorts()
 			TurnOn(chiliName)
 		end
 	end
+	for i = 1, #views do
+		if HasFailed(views[i]) then
+			Spring.Log(widget:GetInfo().name, LOG.ERROR, views[i] .. " stopped")
+			TurnOff(views[i])
+		end
+	end
 end
 
 function widget:Update(dt)
@@ -108,6 +115,13 @@ function widget:Update(dt)
 			Replace(chiliName, rmlName)
 		else
 			Replace(rmlName, chiliName)
+		end
+	end
+	for i = 1, #views do
+		if not useRmlUi then
+			TurnOff(views[i])
+		elseif not IsActive(views[i]) then
+			TurnOn(views[i])
 		end
 	end
 end
