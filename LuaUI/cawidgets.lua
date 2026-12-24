@@ -155,6 +155,7 @@ widgetHandler = {
 
 	configData = {},
 	orderList = {},
+	orderAtNextStart = {}, -- [widget name] = order, set by RmlUi Switch
 
 	knownWidgets = {},
 	knownCount = 0,
@@ -444,6 +445,9 @@ function widgetHandler:SaveOrderList()
 	-- update the current order
 	for i, w in ipairs(self.widgets) do
 		self.orderList[w.whInfo.name] = i
+	end
+	for name, order in pairs(self.orderAtNextStart) do
+		self.orderList[name] = order
 	end
 	table.save(self.orderList, ORDER_FILENAME, '-- Widget Order List  (0 disables a widget)')
 end
@@ -736,6 +740,9 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	end
 	knownInfo.active = true
 	knownInfo.failed = nil
+	if self.WG.RmlUiFailed then
+		self.WG.RmlUiFailed[name] = nil
+	end
 
 	if (widget.GetInfo == nil) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Failed to load: ' .. basename .. '  (no GetInfo() call)')
