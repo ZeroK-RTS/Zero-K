@@ -5,7 +5,7 @@
 -- overlay plus a persistent backlog panel; chat lines show a player-name
 -- column, a single message color, and flag buttons for map points.
 -- Classification (highlight/hide/chat-info) comes from
--- api_rmlui_chat_core.lua; line layout differs from the plain chat console.
+-- chat_core.lua; line layout differs from the plain chat console.
 --
 -- Deviations from the chili original:
 -- - chat line opacity fades via data-bound opacity instead of per-control
@@ -123,7 +123,7 @@ options = {
 -- Core
 --------------------------------------------------------------------------------
 
-local CreateChatCore = VFS.Include("LuaUI/Widgets/api_rmlui_chat_core.lua")
+local CreateChatCore = VFS.Include("LuaUI/Headers/rmlui/chat_core.lua")
 local chatCore = CreateChatCore({ options = options })
 
 --------------------------------------------------------------------------------
@@ -140,9 +140,6 @@ local nextLineId = 1
 
 local firstEnter = true
 local noAlly = false
-
-WG.enteringText = false
-WG.chat = WG.chat or {}
 
 local model = {
 	chat_lines = {},
@@ -288,7 +285,7 @@ function model.toggleConsole()
 	dm:__SetDirty("console_enabled")
 end
 
-function model.lineClick(id)
+function model.lineClick(ev, id)
 	if not options.clickable_points.value then
 		return
 	end
@@ -473,6 +470,9 @@ function widget:Initialize()
 		return
 	end
 	document:Show()
+
+	WG.enteringText = false
+	WG.chat = WG.chat or {}
 
 	SetupMyself()
 	SetupPlayers()

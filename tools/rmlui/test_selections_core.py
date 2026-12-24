@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone tests for api_rmlui_selections_core.lua (selection stats + formatting).
+"""Standalone tests for selections_core.lua (selection stats + formatting).
 
 Run from the repository root: python3 tools/rmlui/test_selections_core.py
 """
@@ -7,7 +7,7 @@ import sys
 
 from lupa import LuaRuntime
 
-CORE_PATH = "LuaUI/Widgets/api_rmlui_selections_core.lua"
+CORE_PATH = "LuaUI/Headers/rmlui/selections_core.lua"
 
 failures = []
 

@@ -15,7 +15,7 @@
 		.rc-progress-track {
 			position: relative;
 			height: 20dp;
-			background-color: rgba(255, 255, 255, 0.8);
+			background-color: rgba(255, 255, 255, 204);
 			margin-bottom: 4dp;
 		}
 
@@ -33,7 +33,7 @@
 			top: 0dp;
 			bottom: 0dp;
 			width: 0%;
-			background-color: rgba(200, 200, 200, 0.5);
+			background-color: rgba(200, 200, 200, 128);
 		}
 
 		.rc-buttons {
@@ -48,13 +48,13 @@
 			margin-right: 1dp;
 			font-size: 11dp;
 			text-align: center;
-			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(60, 60, 60, 217);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 		}
 
 		.rc-speed.selected {
-			background-color: rgba(250, 122, 66, 0.85);
+			background-color: rgba(250, 122, 66, 217);
 		}
 
 		.rc-playpause {
@@ -62,8 +62,8 @@
 			height: 20dp;
 			margin-right: 4dp;
 			font-size: 11dp;
-			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(60, 60, 60, 217);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 		}
 
@@ -72,8 +72,8 @@
 			width: 160dp;
 			height: 20dp;
 			font-size: 11dp;
-			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(60, 60, 60, 217);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 		}
 
@@ -89,11 +89,11 @@
 			<div class="rc-progress-speed" data-style-width="speed_fill" data-style-background-color="speed_color" />
 		</div>
 		<div class="rc-buttons">
-			<button class="rc-speed" data-for="b, i: speed_buttons" data-class-selected="b.selected" data-click="click_speed(i)" title="{{b.tooltip}}">{{b.label}}</button>
+			<button class="rc-speed" data-for="b, i: speed_buttons" data-class-selected="b.selected" data-event-click="click_speed(i + 1)" data-attr-tooltip="b.tooltip">{{b.label}}</button>
 		</div>
 		<div class="rc-buttons">
-			<button class="rc-playpause" data-click="click_playpause()" title="{{playpause_tooltip}}">{{play_label}}</button>
-			<button class="rc-skip" data-class-visible="skip_visible" data-click="click_skip()" title="{{skip_tooltip}}">{{skip_label}}</button>
+			<button class="rc-playpause" data-event-click="click_playpause()" data-attr-tooltip="playpause_tooltip">{{play_label}}</button>
+			<button class="rc-skip" data-class-visible="skip_visible" data-event-click="click_skip()" data-attr-tooltip="skip_tooltip">{{skip_label}}</button>
 		</div>
 	</div>
 </body>

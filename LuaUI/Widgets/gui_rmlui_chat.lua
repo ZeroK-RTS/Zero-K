@@ -3,7 +3,7 @@
 --
 -- RmlUi port of Chili Chat (gui_chili_chat2_1). Message classification,
 -- output formats, highlight/hide rules and color-token substitution live in
--- api_rmlui_chat_core.lua; this widget owns display state, dedupe and the
+-- chat_core.lua; this widget owns display state, dedupe and the
 -- engine callins (AddConsoleMessage, MapDrawCmd, KeyPress).
 --
 -- Deviations from the chili original:
@@ -140,7 +140,7 @@ options = {
 --------------------------------------------------------------------------------
 
 local VFSInclude = VFS.Include
-local CreateChatCore = VFSInclude("LuaUI/Widgets/api_rmlui_chat_core.lua")
+local CreateChatCore = VFSInclude("LuaUI/Headers/rmlui/chat_core.lua")
 
 local outputFormats = {}
 local chatCore = CreateChatCore({
@@ -189,9 +189,6 @@ local timeOpened = nil
 local firstEnter = true
 local noAlly = false
 
-WG.enteringText = false
-WG.chat = WG.chat or {}
-
 local model = {
 	messages = {},
 }
@@ -211,9 +208,6 @@ local function HideConsole()
 	end
 	timeOpened = nil
 end
-
-WG.chat.showConsole = ShowConsole
-WG.chat.hideConsole = HideConsole
 
 local function MaxLines()
 	return math.max(1, math.floor(options.max_lines.value or 60))
@@ -441,7 +435,7 @@ end
 -- Model handlers
 --------------------------------------------------------------------------------
 
-function model.lineClick(id)
+function model.lineClick(ev, id)
 	local msg
 	for i = 1, #buffer do
 		if buffer[i].id == id then
@@ -480,6 +474,11 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget(self)
 		return
 	end
+
+	WG.enteringText = false
+	WG.chat = WG.chat or {}
+	WG.chat.showConsole = ShowConsole
+	WG.chat.hideConsole = HideConsole
 
 	SetupAll()
 

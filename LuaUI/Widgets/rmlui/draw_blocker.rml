@@ -9,7 +9,7 @@
 			top: 300dp;
 			width: 420dp;
 			padding: 6dp;
-			background-color: rgba(10, 14, 20, 0.85);
+			background-color: rgba(10, 14, 20, 217);
 			border-radius: 4dp;
 		}
 

@@ -25,8 +25,8 @@
 			position: relative;
 			flex: 1;
 			height: 100%;
-			background-color: rgba(0, 0, 0, 0.55);
-			border: 1dp rgba(120, 120, 120, 0.7);
+			background-color: rgba(0, 0, 0, 140);
+			border: 1dp rgba(120, 120, 120, 178);
 		}
 
 		.resbar-fill {
@@ -93,7 +93,7 @@
 			<span class="resbar-side">{{e_expense}}</span>
 			<span class="resbar-side">{{e_income}}</span>
 		</div>
-		<div class="resbar-row" data-class-visible="bp_visible">
+		<div class="resbar-row" data-if="bp_visible">
 			<span class="resbar-net">BP</span>
 			<div class="resbar">
 				<div class="resbar-fill" data-style-width="bp_fill" data-style-background-color="bp_fill_color" />

@@ -55,9 +55,9 @@ model = {
 	galaxy_visible = false,
 	options_visible = false,
 	loadout_sections = {},
-	click_category = function(i) ClickRewardCategoryButton(i) end,
-	click_planet = function(i) ClickPlanet(i) end,
-	click_option = function(i) ClickOption(i) end,
+	click_category = function(ev, i) ClickRewardCategoryButton(i) end,
+	click_planet = function(ev, i) ClickPlanet(i) end,
+	click_option = function(ev, i) ClickOption(i) end,
 	start_battle = function() StartBattle() end,
 }
 

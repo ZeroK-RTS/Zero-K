@@ -38,13 +38,13 @@
 			text-align: center;
 			font-size: 16dp;
 			line-height: 40dp;
-			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(60, 60, 60, 217);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 		}
 
 		.endgame-tab.selected {
-			background-color: rgba(250, 122, 66, 0.85);
+			background-color: rgba(250, 122, 66, 217);
 		}
 
 		#endgame-content {
@@ -71,7 +71,7 @@
 			margin-bottom: 2dp;
 		}
 
-		.award-panel img {
+		.award-panel texture {
 			width: 30dp;
 			height: 40dp;
 			margin-right: 5dp;
@@ -118,20 +118,20 @@
 			text-align: center;
 			font-size: 14dp;
 			line-height: 28dp;
-			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(60, 60, 60, 217);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 		}
 
 		.stat-tab.selected {
-			background-color: rgba(250, 122, 66, 0.85);
+			background-color: rgba(250, 122, 66, 217);
 		}
 
 		#endgame-chart {
 			position: relative;
 			width: 100%;
 			height: 200dp;
-			background-color: rgba(0, 0, 0, 0.4);
+			background-color: rgba(0, 0, 0, 102);
 			display: flex;
 			flex-direction: row;
 			align-items: flex-end;
@@ -150,11 +150,11 @@
 		.chart-bar {
 			width: 20dp;
 			margin: 0dp 2dp;
-			background-color: rgba(150, 150, 150, 0.85);
+			background-color: rgba(150, 150, 150, 217);
 		}
 
 		.chart-bar.highlight {
-			background-color: rgba(250, 122, 66, 0.9);
+			background-color: rgba(250, 122, 66, 230);
 		}
 	</style>
 </head>
@@ -162,16 +162,16 @@
 	<div id="endgame-window" data-model="zk_endgame_window">
 		<div id="endgame-caption" data-style-color="caption_color">{{caption_text}}</div>
 		<div id="endgame-tabs">
-			<div class="endgame-tab" data-class-selected="tab_is_awards" data-click="show_tab('awards')">Awards</div>
-			<div class="endgame-tab" data-class-selected="tab_is_stats" data-click="show_tab('stats')">Statistics</div>
-			<div class="endgame-tab" data-class-selected="tab_is_apm" data-click="show_tab('apm')">APM</div>
+			<div class="endgame-tab" data-class-selected="tab_is_awards" data-event-click="show_tab('awards')">Awards</div>
+			<div class="endgame-tab" data-class-selected="tab_is_stats" data-event-click="show_tab('stats')">Statistics</div>
+			<div class="endgame-tab" data-class-selected="tab_is_apm" data-event-click="show_tab('apm')">APM</div>
 		</div>
 		<div id="endgame-content">
-			<div data-class-visible="awards_visible">
+			<div data-if="awards_visible">
 				<div class="endgame-team" data-for="t, i: awards">
 					<div class="endgame-team-name" data-style-color="t.team_color">{{t.team_name}}</div>
 					<div class="award-panel" data-for="a, j: t.awards">
-						<img class="award-trophy" src="{{a.trophy}}" title="{{a.desc}}" />
+						<texture class="award-trophy" data-attr-src="a.trophy" data-attr-tooltip="a.desc" />
 						<div class="award-texts">
 							<div class="award-name">{{a.name}}</div>
 							<div class="award-record">{{a.record}}</div>
@@ -179,9 +179,9 @@
 					</div>
 				</div>
 			</div>
-			<div data-class-visible="stats_visible">
+			<div data-if="stats_visible">
 				<div class="stat-tabs">
-					<div class="stat-tab" data-for="o, i: stat_options" data-class-selected="o.selected" data-click="select_stat(o.key)">{{o.name}}</div>
+					<div class="stat-tab" data-for="o, i: stat_options" data-class-selected="o.selected" data-event-click="select_stat(o.key)">{{o.name}}</div>
 				</div>
 				<div id="endgame-chart">
 					<div class="chart-group" data-for="p, i: chart_points">
@@ -189,7 +189,7 @@
 					</div>
 				</div>
 			</div>
-			<div data-class-visible="apm_visible">
+			<div data-if="apm_visible">
 				<div class="apm-row" data-for="t, i: apm">
 					<span data-style-color="t.team_color">{{t.team_name}}</span>
 					<span>{{t.mps}}</span>

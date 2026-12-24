@@ -2,7 +2,7 @@
 -- RmlUi Nubtron
 --
 -- RmlUi port of nubtron.lua (Nubtron 2.0 tutorial robot). Task/step state
--- machine lives in api_rmlui_nubtron_core.lua; this widget drives it from
+-- machine lives in nubtron_core.lua; this widget drives it from
 -- engine callins and renders the current step in the document.
 --
 -- Dropped from the chili original: DrawWorld ground circles (raw GL).
@@ -85,7 +85,7 @@ econ_commands = econ_commands or {}
 defense_commands = defense_commands or {}
 special_commands = special_commands or {}
 
-local CreateCore = VFS.Include("LuaUI/Widgets/api_rmlui_nubtron_core.lua")
+local CreateCore = VFS.Include("LuaUI/Headers/rmlui/nubtron_core.lua")
 local core
 
 local rmlContext, document, dm
@@ -114,6 +114,40 @@ local function addTabText(unitDefID)
 		return " under the <Special> tab."
 	end
 	return " under the <Units> tab."
+end
+
+-- Every unit class gets the same steps for selecting, placing and building it.
+local function AddUnitClassSteps()
+	for unitClass, units in pairs(unitClasses) do
+		if mClasses[unitClass] then
+			steps['selectBuild' .. unitClass] = {
+				image = 'unitpics/' .. units[1] .. '.png',
+				errIfAnyNot = { 'BotLabSelected' },
+				passIfAny = { 'build' .. unitClass, 'have' .. unitClass },
+			}
+			steps['build' .. unitClass] = {
+				errIfAnyNot = { 'BotLabSelected', 'build' .. unitClass },
+			}
+		else
+			steps['finish' .. unitClass] = {
+				errIfAnyNot = { 'commSelected' },
+				passIfAny = { 'build' .. unitClass },
+				passIfAnyNot = { 'unf' .. unitClass },
+			}
+			steps['selectBuild' .. unitClass] = {
+				image = 'LuaUI/Images/nubtron/build' .. unitClass .. '.png',
+				errIfAnyNot = { 'commSelected' },
+				passIfAny = { 'selbuild' .. unitClass, 'build' .. unitClass },
+			}
+			steps['start' .. unitClass] = {
+				errIfAnyNot = { 'commSelected', 'selbuild' .. unitClass },
+				passIfAny = { 'build' .. unitClass },
+			}
+			steps['build' .. unitClass] = {
+				errIfAnyNot = { 'commSelected', 'build' .. unitClass },
+			}
+		end
+	end
 end
 
 local function SetupText(langCode)
@@ -360,6 +394,7 @@ function widget:Initialize()
 		return
 	end
 
+	AddUnitClassSteps()
 	core = CreateCore({
 		unitClasses = unitClasses,
 		mClasses = mClasses,

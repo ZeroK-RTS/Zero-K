@@ -9,7 +9,7 @@
 			top: 40%;
 			width: 210dp;
 			padding: 8dp;
-			background-color: rgba(10, 14, 20, 0.88);
+			background-color: rgba(10, 14, 20, 224);
 			border-radius: 4dp;
 			display: flex;
 			flex-direction: column;
@@ -28,14 +28,14 @@
 			height: 40dp;
 			margin-bottom: 2dp;
 			padding: 2dp 6dp;
-			background-color: rgba(128, 128, 128, 0.35);
+			background-color: rgba(128, 128, 128, 89);
 		}
 
 		.cu-slot.active {
-			background-color: rgba(0, 255, 0, 0.4);
+			background-color: rgba(0, 255, 0, 102);
 		}
 
-		.cu-slot img {
+		.cu-slot texture {
 			width: 32dp;
 			height: 32dp;
 		}
@@ -58,10 +58,10 @@
 			height: 48dp;
 			margin: 2dp;
 			padding: 2dp;
-			background-color: rgba(128, 128, 128, 0.25);
+			background-color: rgba(128, 128, 128, 64);
 		}
 
-		.cu-repl img {
+		.cu-repl texture {
 			width: 44dp;
 			height: 44dp;
 		}
@@ -85,22 +85,22 @@
 	<div id="comm-upgrade" class="zk-window" data-model="zk_comm_upgrade">
 		<div class="cu-title">Modules</div>
 		<div class="cu-slots">
-			<div class="cu-slot" data-for="s: slots" data-class-active="s.active" data-click="select_slot(s.index)">
-				<img src="{{s.image}}"/>
+			<div class="cu-slot" data-for="s: slots" data-class-active="s.active" data-event-click="select_slot(s.index)">
+				<texture data-attr-src="s.image"/>
 				<div class="cu-name">{{s.name}}</div>
 			</div>
 		</div>
 		<div class="cu-replacements">
-			<div class="cu-repl" data-for="m: replacements" data-click="pick_module(m.defID)">
-				<img src="{{m.image}}"/>
+			<div class="cu-repl" data-for="m: replacements" data-event-click="pick_module(m.defID)">
+				<texture data-attr-src="m.image"/>
 			</div>
 		</div>
 		<div class="cu-footer">
 			<span>Cost: {{cost}}</span>
 			<span>Time: {{time}}</span>
 		</div>
-		<button class="cu-btn zk-button" data-click="accept()">Accept</button>
-		<button class="cu-btn zk-button" data-click="cancel()">Cancel</button>
+		<button class="cu-btn zk-button" data-event-click="accept()">Accept</button>
+		<button class="cu-btn zk-button" data-event-click="cancel()">Cancel</button>
 	</div>
 </body>
 </rml>

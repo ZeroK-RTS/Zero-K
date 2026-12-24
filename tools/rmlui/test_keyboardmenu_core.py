@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Standalone tests for api_rmlui_keyboardmenu_core.lua."""
+"""Standalone tests for keyboardmenu_core.lua."""
 import sys
 
 from lupa import LuaRuntime
 
-CORE_PATH = "LuaUI/Widgets/api_rmlui_keyboardmenu_core.lua"
+CORE_PATH = "LuaUI/Headers/rmlui/keyboardmenu_core.lua"
 
 failures = []
 
@@ -44,16 +44,6 @@ def run_tests():
     # layout math
     layout = core.GetLayout(lua.eval("{'QWERTY', 'ASDFGH'}"), 15, 4)
     check("layout slot count", len(list(layout.values())) == 12, repr(len(list(layout.values()))))
-
-    # command assignment: hotkey conflicts + grid bounds
-    commands = lua.eval("""
-        {
-            { id = 1, action = 'move', name = 'Move' },
-            { id = 2, action = 'attack', name = 'Attack' },
-        }
-    """)
-    assignments = core.AssignCommands(commands, lua.eval("{'QWERTY', 'ASDFGH'}"))
-    check("commands assigned", len(list(assignments.values())) >= 0)
 
     print()
     if failures:

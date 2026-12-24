@@ -123,31 +123,31 @@
 <body>
 	<div id="epicmenu-window" class="zk-window" data-model="zk_epicmenu">
 		<div id="epicmenu-header">
-			<button id="epicmenu-back" class="zk-button" data-visible="has_back" data-click="back()">Back</button>
+			<button id="epicmenu-back" class="zk-button" data-visible="has_back" data-event-click="back()">Back</button>
 			<div id="epicmenu-title">{{title}}</div>
-			<button id="epicmenu-close" class="zk-button" data-click="close()">X</button>
+			<button id="epicmenu-close" class="zk-button" data-event-click="close()">X</button>
 		</div>
 		<div id="epicmenu-list">
 			<div class="opt-row" data-for="o, i: options">
 				<div data-if="o.is_directory">
-					<button class="zk-button opt-button" data-click="click_option(o.id)">{{o.name}} <span class="opt-dir-arrow">&#8250;</span></button>
+					<button class="zk-button opt-button" data-event-click="click_option(o.id)">{{o.name}} <span class="opt-dir-arrow">&#8250;</span></button>
 				</div>
 				<div data-if="o.is_button">
-					<button class="zk-button opt-button" data-click="click_option(o.id)">{{o.name}}</button>
+					<button class="zk-button opt-button" data-event-click="click_option(o.id)">{{o.name}}</button>
 				</div>
 				<div data-if="o.is_bool">
 					<div class="opt-name">{{o.name}}</div>
-					<input type="checkbox" class="opt-checkbox" data-checked="o.checked" data-click="click_option(o.id)" />
+					<input type="checkbox" class="opt-checkbox" data-checked="o.checked" data-event-click="click_option(o.id)" />
 				</div>
 				<div data-if="o.is_number">
 					<div class="opt-name">{{o.name}}</div>
-					<button class="zk-button opt-stepper opt-step-down" data-click="option_step(o.id, -1)">-</button>
+					<button class="zk-button opt-stepper opt-step-down" data-event-click="option_step(o.id, -1)">-</button>
 					<div class="opt-value-mid">{{o.value_text}}</div>
-					<button class="zk-button opt-stepper" data-click="option_step(o.id, 1)">+</button>
+					<button class="zk-button opt-stepper" data-event-click="option_step(o.id, 1)">+</button>
 				</div>
 				<div data-if="o.is_list">
 					<div class="opt-name">{{o.name}}</div>
-					<button class="zk-button opt-value" data-click="option_step(o.id, 1)">{{o.value_text}}</button>
+					<button class="zk-button opt-value" data-event-click="option_step(o.id, 1)">{{o.value_text}}</button>
 				</div>
 				<div data-if="o.is_string">
 					<div class="opt-name">{{o.name}}</div>

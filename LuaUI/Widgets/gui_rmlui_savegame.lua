@@ -323,7 +323,7 @@ model = {
 			if dm then dm:__SetDirty("confirm_visible") end
 		end
 	end,
-	click_entry = function(filename)
+	click_entry = function(ev, filename)
 		if not filename then return end
 		MarkDirty("confirm_text", "confirm_action", "confirm_filename", "confirm_visible", "visible")
 		if model.save_mode then
@@ -361,7 +361,7 @@ model = {
 			if dm then dm:__SetDirty("confirm_visible") end
 		end
 	end,
-	click_delete = function(filename)
+	click_delete = function(ev, filename)
 		if not filename then return end
 		model.confirm_text = "Are you sure you want to delete this save?"
 		if dm then dm:__SetDirty("confirm_text") end

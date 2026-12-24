@@ -10,7 +10,7 @@ local MODEL_NAME = "zk_comm_upgrade"
 local DOC_PATH = "LuaUI/Widgets/rmlui/commander_upgrade.rml"
 
 local moduleDefs, chassisDefs, upgradeUtilities, LEVEL_BOUND = VFS.Include("LuaRules/Configs/dynamic_comm_defs.lua")
-local CreateCore = VFS.Include("LuaUI/Widgets/api_rmlui_commander_upgrade_core.lua")
+local CreateCore = VFS.Include("LuaUI/Headers/rmlui/commander_upgrade_core.lua")
 
 local rmlContext, document, dm
 
@@ -159,7 +159,7 @@ local function OpenModuleWindow(unitID)
 	UpdateMorphCost(0)
 end
 
-model.select_slot = function(slotIndex)
+model.select_slot = function(ev, slotIndex)
 	if activeSlotIndex == slotIndex then
 		activeSlotIndex = nil
 		HideMainWindow()
@@ -172,7 +172,7 @@ model.select_slot = function(slotIndex)
 	SyncSlots()
 end
 
-model.pick_module = function(moduleDefID)
+model.pick_module = function(ev, moduleDefID)
 	if not activeSlotIndex then
 		return
 	end

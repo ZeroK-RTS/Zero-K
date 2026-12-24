@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone tests for api_rmlui_commander_upgrade_core.lua.
+"""Standalone tests for commander_upgrade_core.lua.
 
 Loads the logic core into a fresh Lua 5.5 runtime (lupa), injects stub
 module/chassis defs plus upgradeUtilities, and asserts the tracking,
@@ -8,7 +8,7 @@ validity, replacement-set and morph-cost behaviors the RmlUi port relies on.
 import sys
 from lupa import LuaRuntime
 
-CORE_PATH = "LuaUI/Widgets/api_rmlui_commander_upgrade_core.lua"
+CORE_PATH = "LuaUI/Headers/rmlui/commander_upgrade_core.lua"
 
 SETUP = r"""
 function MakeCore()

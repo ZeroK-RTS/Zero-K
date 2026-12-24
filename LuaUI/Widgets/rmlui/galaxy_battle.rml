@@ -1,12 +1,13 @@
 <rml>
 	<head>
+		<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 		<style>
 			#galaxy-battle {
 				position: absolute;
 				left: 50%;
 				top: 40%;
 				width: 300dp;
-				background-color: rgba(0, 0, 0, 0.7);
+				background-color: rgba(0, 0, 0, 178);
 				border-radius: 4dp;
 				padding: 12dp;
 				text-align: center;

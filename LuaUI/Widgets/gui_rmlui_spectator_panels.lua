@@ -24,6 +24,8 @@ local model = {
 	right_bar = "0%",
 }
 
+local SIDES = {"left", "right"}
+
 local function Format(input, override)
 	local leadingString = ""
 	if input < 0 then
@@ -127,14 +129,13 @@ function widget:GameFrame(n)
 	if dm then dm:__SetDirty("right_name") end
 
 	for sideID = 1, 2 do
+		local side = SIDES[sideID]
 		local teams = Spring.GetTeamList(allyTeamData[sideID].allyTeamID)
 		if teams and teams[1] then
-			local mCurr, _, _, mInco = spGetTeamResources(teams[1], "metal")
-			local eCurr, _, _, eInco = spGetTeamResources(teams[1], "energy")
-			model["left_income"] = Format(mInco or 0)
-			model["right_income"] = Format(eInco or 0)
-			model["left_bar"] = (mCurr or 0) .. "%"
-			model["right_bar"] = (eCurr or 0) .. "%"
+			local mCurr, mStor, _, mInco = spGetTeamResources(teams[1], "metal")
+			local fill = mCurr and mStor and mStor > 0 and math.min(100, 100 * mCurr / mStor) or 0
+			dm[side .. "_income"] = Format(mInco or 0)
+			dm[side .. "_bar"] = math.floor(fill) .. "%"
 		end
 	end
 end

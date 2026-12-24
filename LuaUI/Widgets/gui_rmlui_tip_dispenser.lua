@@ -330,7 +330,7 @@ function widget:Initialize()
 		return
 	end
 	if VFS.FileExists("mission.lua") then
-		widgetHandler:RemoveWidget()	-- no need for tips in mission
+		widgetHandler:RemoveWidget(self)	-- no need for tips in mission
 		return
 	end
 

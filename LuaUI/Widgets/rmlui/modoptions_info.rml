@@ -82,7 +82,7 @@
 	<div data-model="zk_modoptions_info">
 		<div id="modoptions-window" class="zk-window">
 			<div id="modoptions-caption">Active modoptions:</div>
-			<button class="zk-button window-close" tooltip="Close window" data-click="close_main()">&#215;</button>
+			<button class="zk-button window-close" tooltip="Close window" data-event-click="close_main()">&#215;</button>
 			<div id="modoptions-list">
 				<div class="modopt-item" data-for="o, i: options">
 					<div>{{o.name}}</div>
@@ -92,7 +92,7 @@
 		</div>
 		<div id="modoptions-notes-window" class="zk-window" data-visible="has_notes">
 			<div id="modoptions-notes-caption">Modoption notes:</div>
-			<button class="zk-button window-close" tooltip="Close window" data-click="close_notes()">&#215;</button>
+			<button class="zk-button window-close" tooltip="Close window" data-event-click="close_notes()">&#215;</button>
 			<div id="modoptions-notes-text">{{notes}}</div>
 		</div>
 	</div>

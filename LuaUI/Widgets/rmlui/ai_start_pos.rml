@@ -59,7 +59,7 @@
 		<div id="ai-start-title">Set AI Start Positions</div>
 		<div id="ai-start-list">
 			<div class="ai-start-item" data-for="t, i: teams">
-				<button class="zk-button ai-start-button" data-click="select(t.teamID)">
+				<button class="zk-button ai-start-button" data-event-click="select(t.teamID)">
 					<div class="ai-start-text" data-style-color="t.color">
 						{{t.name}}
 						<div class="ai-start-sub">AI: {{t.teamID}}, Ally: {{t.allyTeamID}}</div>

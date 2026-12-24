@@ -122,7 +122,7 @@ function widget:Initialize()
 	rmlContext = RmlUi.GetContext("shared")
 	dm = rmlContext:OpenDataModel(MODEL_NAME, {
 		teams = aiTeams,
-		select = function(teamID)
+		select = function(ev, teamID)
 			SelectAiPlacement(teamID)
 		end,
 	})

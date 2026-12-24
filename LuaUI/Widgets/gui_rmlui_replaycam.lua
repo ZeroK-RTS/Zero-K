@@ -69,7 +69,11 @@ local MODEL_NAME = "zk_replaycam"
 local DOC_PATH = "LuaUI/Widgets/rmlui/replaycam.rml"
 local WINDOW_NAME = "replaycam_commentary"
 
-local dragState = nil
+local dragging = false
+
+local function GetPixels(el, property, default)
+	return tonumber(string.match(el.style[property] or "", "^(-?[%d%.]+)px$")) or default
+end
 
 local function GetPosition()
 	if not document then
@@ -79,7 +83,7 @@ local function GetPosition()
 	if not el then
 		return 100, 200
 	end
-	return (tonumber(el:GetProperty("left")) or 100), (tonumber(el:GetProperty("top")) or 200)
+	return GetPixels(el, "left", 100), GetPixels(el, "top", 200)
 end
 
 local function SetPosition(x, y)
@@ -90,8 +94,8 @@ local function SetPosition(x, y)
 	if not el then
 		return
 	end
-	el:SetProperty("left", math.floor(x) .. "px")
-	el:SetProperty("top", math.floor(y) .. "px")
+	el.style.left = math.floor(x) .. "px"
+	el.style.top = math.floor(y) .. "px"
 end
 
 local function GetSize()
@@ -102,7 +106,7 @@ local function GetSize()
 	if not el then
 		return 500, 50
 	end
-	return (tonumber(el:GetProperty("width")) or 500), (tonumber(el:GetProperty("height")) or 50)
+	return GetPixels(el, "width", 500), GetPixels(el, "height", 50)
 end
 
 local function SetSize(w, h)
@@ -113,35 +117,30 @@ local function SetSize(w, h)
 	if not el then
 		return
 	end
-	el:SetProperty("width", math.floor(w) .. "px")
-	el:SetProperty("height", math.floor(h) .. "px")
+	el.style.width = math.floor(w) .. "px"
+	el.style.height = math.floor(h) .. "px"
 end
 
 local model
 model = {
 	commentary = "The quiet before the storm.",
-	begin_drag = function(mx, my)
+	begin_drag = function(ev)
 		if not WG.RmlUiDocking then
 			return
 		end
-		local x, y = GetPosition()
-		WG.RmlUiDocking.BeginDrag(WINDOW_NAME, mx, my)
-		dragState = {
-			offsetX = mx - x,
-			offsetY = my - y,
-		}
+		dragging = WG.RmlUiDocking.BeginDrag(WINDOW_NAME, ev.parameters.mouse_x, ev.parameters.mouse_y)
 	end,
-	mouse_move = function(mx, my)
-		if not (dragState and WG.RmlUiDocking) then
+	mouse_move = function(ev)
+		if not (dragging and WG.RmlUiDocking) then
 			return
 		end
-		WG.RmlUiDocking.DragMove(WINDOW_NAME, mx, my)
+		WG.RmlUiDocking.DragMove(WINDOW_NAME, ev.parameters.mouse_x, ev.parameters.mouse_y)
 	end,
 	end_drag = function()
-		if not (dragState and WG.RmlUiDocking) then
+		if not (dragging and WG.RmlUiDocking) then
 			return
 		end
-		dragState = nil
+		dragging = false
 		WG.RmlUiDocking.EndDrag(WINDOW_NAME)
 	end,
 }

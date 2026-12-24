@@ -1,5 +1,6 @@
 <rml>
 <head>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
 		#cheat-sheet {
 			position: absolute;
@@ -7,7 +8,7 @@
 			top: 150dp;
 			width: 250dp;
 			padding: 8dp;
-			background-color: rgba(10, 14, 20, 0.85);
+			background-color: rgba(10, 14, 20, 217);
 			border-radius: 4dp;
 		}
 		.cheat-row {
@@ -21,19 +22,19 @@
 </head>
 <body>
 	<div id="cheat-sheet" data-model="zk_cheats">
-		<div class="cheat-row" data-click="toggle_cheat">
+		<div class="cheat-row" data-event-click="toggle_cheat()">
 			<span>Cheat: {{cheat_checked}}</span>
 		</div>
-		<div class="cheat-row" data-click="toggle_godmode">
+		<div class="cheat-row" data-event-click="toggle_godmode()">
 			<span>God mode: {{godmode_checked}}</span>
 		</div>
-		<div class="cheat-row" data-click="toggle_nocost">
+		<div class="cheat-row" data-event-click="toggle_nocost()">
 			<span>No cost: {{nocost_checked}}</span>
 		</div>
-		<div class="cheat-row" data-click="toggle_globallos">
+		<div class="cheat-row" data-event-click="toggle_globallos()">
 			<span>Global LOS: {{globallos_checked}}</span>
 		</div>
-		<div class="cheat-row" data-click="toggle_allowfps">
+		<div class="cheat-row" data-event-click="toggle_allowfps()">
 			<span>Allow FPS: {{allowfps_checked}}</span>
 		</div>
 	</div>

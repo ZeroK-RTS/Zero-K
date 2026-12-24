@@ -33,7 +33,7 @@ local flashStateDefs
 local model = {
 	caption = "",
 	color = "rgba(255, 51, 0, 153)",
-	text_shadow = "",
+	font_effect = "none",
 	font_size = "32dp",
 	top = "109dp",
 	translate = "none",
@@ -46,6 +46,10 @@ local function RgbaString(color, opacity)
 	return string.format("rgba(%i, %i, %i, %i)",
 		math.floor(color[1] * 255), math.floor(color[2] * 255),
 		math.floor(color[3] * 255), math.floor(color[4] * 255))
+end
+
+local function GlowString(color)
+	return "glow(0dp 3dp 0dp 0dp " .. RgbaString(color) .. ")"
 end
 
 local function UpdateFlashStateDefs()
@@ -64,8 +68,8 @@ local function UpdateFlashStateDefs()
 
 	model.color = RgbaString(flashStateDefs[1].color, flashStateDefs[1].color[4])
 	if dm then dm:__SetDirty("color") end
-	model.text_shadow = "0dp 0dp 3dp " .. RgbaString(flashStateDefs[1].shadow, flashStateDefs[1].shadow[4])
-	if dm then dm:__SetDirty("text_shadow") end
+	model.font_effect = GlowString(flashStateDefs[1].shadow)
+	if dm then dm:__SetDirty("font_effect") end
 
 	if currentlyShown then
 		UpdateFont(flashState)
@@ -83,9 +87,7 @@ function UpdateFont(state)
 	local c = flashStateDefs[state].color
 	local s = flashStateDefs[state].shadow
 	dm.color = RgbaString(c, c[4])
-	dm.text_shadow = "0dp 0dp 3dp " .. RgbaString(s, s[4])
-	dm.flash_a = (state == 1)
-	dm.flash_b = (state == 2)
+	dm.font_effect = GlowString(s)
 end
 
 local function UpdateLayout()

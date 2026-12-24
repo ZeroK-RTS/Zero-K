@@ -9,13 +9,13 @@
 			bottom: 36%;
 			width: 550dp;
 			padding: 8dp;
-			background-color: rgba(10, 14, 20, 0.88);
+			background-color: rgba(10, 14, 20, 224);
 			border-radius: 4dp;
 			display: flex;
 			flex-direction: row;
 		}
 
-		#nubtron img {
+		#nubtron texture {
 			width: 80dp;
 			height: 80dp;
 		}
@@ -39,20 +39,20 @@
 
 		.nubtron-tip {
 			font-size: 11dp;
-			color: rgba(255, 255, 160, 0.9);
+			color: rgba(255, 255, 160, 230);
 		}
 	</style>
 </head>
 <body>
 	<div id="nubtron" data-model="zk_nubtron">
-		<img src="{{portrait}}"/>
+		<texture data-attr-src="portrait"/>
 		<div class="nubtron-body">
 			<div class="nubtron-title">{{title_text}}</div>
 			<div class="nubtron-blurb">{{blurb_text}}</div>
 			<div class="nubtron-tip">{{tip_text}}</div>
 			<div style="display: flex; flex-direction: row; justify-content: flex-end;">
-				<button data-visible="want_click" data-click="next()">Next</button>
-				<button data-click="close()">X</button>
+				<button data-visible="want_click" data-event-click="next()">Next</button>
+				<button data-event-click="close()">X</button>
 			</div>
 		</div>
 	</div>

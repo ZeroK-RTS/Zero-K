@@ -71,14 +71,14 @@ local function RebuildEntries()
 	dm:__SetDirty("entries")
 end
 
-function model.shareMetal(idx)
+function model.shareMetal(ev, idx)
 	local entry = model.entries[idx]
 	if entry and entry.teamID and Spring.ShareResources then
 		Spring.ShareResources(entry.teamID, "metal", options.shareAmount.value)
 	end
 end
 
-function model.shareEnergy(idx)
+function model.shareEnergy(ev, idx)
 	local entry = model.entries[idx]
 	if entry and entry.teamID and Spring.ShareResources then
 		Spring.ShareResources(entry.teamID, "energy", options.shareAmount.value)

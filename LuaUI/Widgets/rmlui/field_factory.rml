@@ -23,16 +23,16 @@
 			position: absolute;
 			width: 16.7%;
 			height: 50%;
-			background-color: rgba(40, 40, 40, 0.85);
-			border: 1dp rgba(120, 120, 120, 0.85);
+			background-color: rgba(40, 40, 40, 217);
+			border: 1dp rgba(120, 120, 120, 217);
 			cursor: pointer;
 		}
 
 		.ff-button:hover {
-			background-color: rgba(70, 70, 70, 0.85);
+			background-color: rgba(70, 70, 70, 217);
 		}
 
-		.ff-button img {
+		.ff-button img, .ff-button texture {
 			position: absolute;
 			left: 0dp;
 			top: 0dp;
@@ -79,9 +79,9 @@
 </head>
 <body>
 	<div id="ff-window" class="zk-window" data-model="zk_field_factory" data-class-visible="visible" data-class-with-warning="has_warning" data-style-left="x" data-style-top="y">
-		<div class="ff-button" data-for="b, i: buttons" data-style-left="b.x" data-style-top="b.y" data-click="click_button(i)" title="{{b.tooltip}}">
-			<img data-class-visible="b.img_visible" src="{{b.img}}" />
-			<img class="ff-cancel" data-class-visible="b.is_cancel" src="LuaUI/Images/commands/Bold/cancel.png" />
+		<div class="ff-button" data-for="b, i: buttons" data-style-left="b.x" data-style-top="b.y" data-event-click="click_button(i + 1)" data-attr-tooltip="b.tooltip">
+			<texture data-if="b.img_visible" data-attr-src="b.img" />
+			<img class="ff-cancel" data-if="b.is_cancel" src="/LuaUI/Images/commands/Bold/cancel.png" />
 			<div class="ff-cost">{{b.cost}}</div>
 		</div>
 		<div id="ff-warning" data-class-visible="has_warning">{{warning_text}}</div>

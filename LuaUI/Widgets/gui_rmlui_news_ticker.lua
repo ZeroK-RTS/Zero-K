@@ -81,7 +81,7 @@ local model
 model = {
 	events = {},
 	bg_color = "rgba(255,255,255,204)",
-	click_event = function(i)
+	click_event = function(ev, i)
 		local t = dm:__GetTable()
 		local e = t.events[i]
 		if e and e.has_pos then

@@ -52,11 +52,6 @@ local rmlContext, document, dm
 
 local cp = {}
 
-WG.allies = 1
-WG.windEnergy = 0
-WG.highPriorityBP = 0
-WG.lowPriorityBP = 0
-
 --------------------------------------------------------------------------------
 -- options
 --------------------------------------------------------------------------------
@@ -703,8 +698,6 @@ function externalFunctions.SetFlashEnabled(newEnabled)
 	flashModeEnabled = newEnabled
 end
 
-WG.EconomyPanel = externalFunctions
-
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
@@ -742,6 +735,12 @@ function widget:Initialize()
 	dm.extra_visible = options.showExtra.value
 	dm.panel_bg = string.format("rgba(12, 16, 20, %i)", math.floor(options.backgroundOpacity.value * 255))
 	document:Show()
+
+	WG.allies = 1
+	WG.windEnergy = 0
+	WG.highPriorityBP = 0
+	WG.lowPriorityBP = 0
+	WG.EconomyPanel = externalFunctions
 
 	UpdateColors(options.colourBlind and options.colourBlind.value)
 end

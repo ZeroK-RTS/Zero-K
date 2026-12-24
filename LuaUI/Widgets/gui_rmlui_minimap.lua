@@ -42,7 +42,11 @@ options = {
 local glDrawMiniMap = gl.DrawMiniMap
 local glConfigMiniMap = gl.ConfigMiniMap
 
+local MODEL_NAME = "zk_minimap"
+local DOC_PATH = "LuaUI/Widgets/rmlui/minimap.rml"
+
 local rmlContext, document, dm
+local draggingCamera = false
 local vsx, vsy = 0, 0
 
 local model = {
@@ -80,7 +84,7 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget(self)
 		return
 	end
-	dm = rmlContext:OpenDataModel("zk_minimap", model)
+	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
 	if not dm then
 		widgetHandler:RemoveWidget(self)
 		return
@@ -94,6 +98,13 @@ function widget:Initialize()
 		mapW = math.floor(mapH * (Game.mapX / Game.mapY))
 	end
 	SyncMinimapRect()
+
+	document = rmlContext:LoadDocument(DOC_PATH, self)
+	if not document then
+		widgetHandler:RemoveWidget(self)
+		return
+	end
+	document:Show()
 end
 
 function widget:Shutdown()
@@ -120,9 +131,9 @@ end
 
 function widget:MouseMove(x, y, dx, dy, button)
 	if draggingCamera then
-		local coord = Spring.TraceScreenRay(x, y)
+		local _, coord = Spring.TraceScreenRay(x, y, true)
 		if coord then
-			SetCameraTarget(coord[1], coord[2], coord[3], 0, true)
+			Spring.SetCameraTarget(coord[1], coord[2], coord[3], 0)
 		end
 	end
 end

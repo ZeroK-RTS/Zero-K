@@ -15,6 +15,7 @@
 			height: 18px;
 			background-color: rgba(40, 60, 80, 220);
 			cursor: move;
+			drag: drag;
 			display: block;
 			font-size: 12px;
 			padding: 2px 6px;
@@ -40,7 +41,7 @@
 </head>
 <body>
 	<div id="replaycam-window" class="zk-window" data-model="zk_replaycam">
-		<div id="replaycam-title" data-mousedown="begin_drag()" data-mousemove="mouse_move()" data-mouseup="end_drag()">Action Tracking</div>
+		<div id="replaycam-title" data-event-dragstart="begin_drag()" data-event-drag="mouse_move()" data-event-dragend="end_drag()">Action Tracking</div>
 		<div id="replaycam-body">
 			<span id="replaycam-commentary">{{commentary}}</span>
 		</div>

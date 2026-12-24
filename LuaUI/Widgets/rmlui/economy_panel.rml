@@ -163,7 +163,7 @@
 				<div class="eco-nostorage" data-visible="e_nostorage_visible">No energy storage!</div>
 			</div>
 		</div>
-		<button class="zk-button eco-extra-toggle" data-click="toggle_extra()">...</button>
+		<button class="zk-button eco-extra-toggle" data-event-click="toggle_extra()">...</button>
 		<div id="eco-extra" data-visible="extra_visible">
 			<div class="eco-extra-row">Overdrive eff: <span data-style-color="od_color">{{od1_text}}</span>  OD+: <span>{{od2_text}}</span>  E: <span>{{od3_text}}</span></div>
 			<div class="eco-extra-row">Usage: <span data-style-color="usage_color">{{usage_text}}</span>  Efficiency: <span data-style-color="eff_color">{{eff_text}}</span>  Wind: <span data-style-color="wind_color">{{wind_text}}</span></div>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone tests for api_rmlui_chat_core.lua (message classification + formatting).
+"""Standalone tests for chat_core.lua (message classification + formatting).
 
 Run from the repository root: python3 tools/rmlui/test_chat_core.py
 """
@@ -7,7 +7,7 @@ import sys
 
 from lupa import LuaRuntime
 
-CORE_PATH = "LuaUI/Widgets/api_rmlui_chat_core.lua"
+CORE_PATH = "LuaUI/Headers/rmlui/chat_core.lua"
 
 failures = []
 

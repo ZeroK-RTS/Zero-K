@@ -72,20 +72,20 @@
 </head>
 <body>
 	<div id="attrition-window" class="zk-window" data-model="zk_attrition_counter">
-		<div id="attrition-name-self" class="attrition-name" data-style-color="self_name_color" title="{{self_tip}}">{{self_name}}</div>
-		<div id="attrition-name-other" class="attrition-name" data-style-color="other_name_color" title="{{other_tip}}">{{other_name}}</div>
+		<div id="attrition-name-self" class="attrition-name" data-style-color="self_name_color" data-attr-tooltip="self_tip">{{self_name}}</div>
+		<div id="attrition-name-other" class="attrition-name" data-style-color="other_name_color" data-attr-tooltip="other_tip">{{other_name}}</div>
 		<div id="attrition-rate" data-style-color="rate_color">{{rate_text}}</div>
-		<div id="attrition-counts-own" class="attrition-counts" title="Units Destroyed / Metal Value Destroyed">
+		<div id="attrition-counts-own" class="attrition-counts" tooltip="Units Destroyed / Metal Value Destroyed">
 			<span>{{own_units}}</span>
-			<img class="attrition-icon" src="LuaUI/Images/AttritionCounter/Skull.png" />
+			<img class="attrition-icon" src="/LuaUI/Images/AttritionCounter/Skull.png" />
 			<span>{{own_metal}}</span>
-			<img class="attrition-icon" src="LuaUI/Images/costIcon.png" />
+			<img class="attrition-icon" src="/LuaUI/Images/costIcon.png" />
 		</div>
-		<div id="attrition-counts-other" class="attrition-counts" title="Units Destroyed / Metal Value Destroyed">
+		<div id="attrition-counts-other" class="attrition-counts" tooltip="Units Destroyed / Metal Value Destroyed">
 			<span>{{other_units}}</span>
-			<img class="attrition-icon" src="LuaUI/Images/AttritionCounter/Skull.png" />
+			<img class="attrition-icon" src="/LuaUI/Images/AttritionCounter/Skull.png" />
 			<span>{{other_metal}}</span>
-			<img class="attrition-icon" src="LuaUI/Images/costIcon.png" />
+			<img class="attrition-icon" src="/LuaUI/Images/costIcon.png" />
 		</div>
 	</div>
 </body>

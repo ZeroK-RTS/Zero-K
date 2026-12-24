@@ -10,7 +10,7 @@
 			width: 600dp;
 			max-height: 300dp;
 			padding: 4dp;
-			background-color: rgba(10, 14, 20, 0.75);
+			background-color: rgba(10, 14, 20, 191);
 			border-radius: 4dp;
 			overflow-y: auto;
 		}
@@ -19,7 +19,7 @@
 			height: 16dp;
 			line-height: 16dp;
 			font-size: 11dp;
-			color: rgba(255, 255, 255, 0.8);
+			color: rgba(255, 255, 255, 204);
 			padding-left: 4dp;
 		}
 
@@ -36,13 +36,13 @@
 			position: relative;
 		}
 
-		.fp-facicon img {
+		.fp-facicon texture {
 			width: 100%;
 			height: 100%;
 		}
 
 		.fp-facicon.selected {
-			border: 2dp rgba(204, 0, 204, 0.9);
+			border: 2dp rgba(204, 0, 204, 230);
 		}
 
 		.fp-eta {
@@ -63,14 +63,14 @@
 			height: 50dp;
 			margin: 1dp;
 			position: relative;
-			background-color: rgba(0, 0, 0, 0.4);
+			background-color: rgba(0, 0, 0, 102);
 		}
 
 		.fp-btn.queued {
-			background-color: rgba(255, 255, 255, 0.9);
+			background-color: rgba(255, 255, 255, 230);
 		}
 
-		.fp-btn img {
+		.fp-btn texture {
 			width: 100%;
 			height: 80%;
 		}
@@ -100,7 +100,7 @@
 		.fp-prog-fill {
 			width: 0%;
 			height: 100%;
-			background-color: rgba(255, 230, 0, 0.6);
+			background-color: rgba(255, 230, 0, 153);
 		}
 
 		.fp-clear {
@@ -116,24 +116,24 @@
 <body>
 	<div id="facpanel" class="zk-window" data-model="zk_facpanel">
 		<div data-for="r: rows">
-			<div class="fp-separator" data-visible="r.is_separator">{{r.player_name}}</div>
-			<div class="fp-facrow" data-class-hidden="r.is_separator">
-				<div class="fp-facicon" data-class-selected="r.selected" data-attr-tooltip="r.fac_tooltip" data-click="click_fac(r.row_index)">
-					<img src="{{r.icon}}"/>
+			<div class="fp-separator" data-if="r.is_separator">{{r.player_name}}</div>
+			<div class="fp-facrow" data-if="!r.is_separator">
+				<div class="fp-facicon" data-class-selected="r.selected" data-attr-tooltip="r.fac_tooltip" data-event-click="click_fac(r.row_index)">
+					<texture data-attr-src="r.icon"/>
 					<div class="fp-eta">{{r.eta_text}}</div>
 				</div>
-				<div class="fp-row" data-class-hidden="r.show_q">
-					<div class="fp-btn" data-for="b, j: r.buttons" data-class-queued="b.queued" data-attr-tooltip="b.tooltip" data-click="click_build(r.row_index, j)">
-						<img src="{{b.icon}}"/>
+				<div class="fp-row" data-if="!r.show_q">
+					<div class="fp-btn" data-for="b, j: r.buttons" data-class-queued="b.queued" data-attr-tooltip="b.tooltip" data-event-click="click_build(r.row_index, j + 1)">
+						<texture data-attr-src="b.icon"/>
 						<div class="fp-count">{{b.count}}</div>
 						<div class="fp-cost">{{b.cost}}</div>
 						<div class="fp-prog"><div class="fp-prog-fill" data-style-width="b.progress"></div></div>
 					</div>
-					<div class="fp-clear zk-button" data-click="click_clear(r.row_index)">Clear</div>
+					<div class="fp-clear zk-button" data-event-click="click_clear(r.row_index)">Clear</div>
 				</div>
-				<div class="fp-row" data-class-hidden="r.show_bo">
-					<div class="fp-btn" data-for="qb, j: r.qbuttons" data-attr-tooltip="qb.tooltip" data-click="click_qbuild(r.row_index, j)">
-						<img src="{{qb.icon}}"/>
+				<div class="fp-row" data-if="!r.show_bo">
+					<div class="fp-btn" data-for="qb, j: r.qbuttons" data-attr-tooltip="qb.tooltip" data-event-click="click_qbuild(r.row_index, j + 1)">
+						<texture data-attr-src="qb.icon"/>
 						<div class="fp-count">{{qb.count}}</div>
 						<div class="fp-prog"><div class="fp-prog-fill" data-style-width="qb.progress"></div></div>
 					</div>

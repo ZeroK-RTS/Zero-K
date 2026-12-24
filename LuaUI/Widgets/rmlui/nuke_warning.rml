@@ -31,7 +31,7 @@
 			data-style-transform="translate"
 			data-style-font-size="font_size"
 			data-style-color="color"
-			data-style-text-shadow="text_shadow">{{caption}}</div>
+			data-style-font-effect="font_effect">{{caption}}</div>
 	</div>
 </body>
 </rml>

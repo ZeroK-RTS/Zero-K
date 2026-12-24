@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Standalone tests for api_rmlui_nubtron_core.lua (task/step state machine)."""
+"""Standalone tests for nubtron_core.lua (task/step state machine)."""
 import sys
 from lupa import LuaRuntime
 
-CORE_PATH = "LuaUI/Widgets/api_rmlui_nubtron_core.lua"
+CORE_PATH = "LuaUI/Headers/rmlui/nubtron_core.lua"
 
 SETUP = r"""
 function MakeConfig()

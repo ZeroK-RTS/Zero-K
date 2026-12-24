@@ -33,7 +33,7 @@ model = {
 		model.overlay_open = not model.overlay_open
 		if dm then dm:__SetDirty("overlay_open") end
 	end,
-	press = function(id)
+	press = function(ev, id)
 		local entry = registry[id]
 		if not entry then
 			return
