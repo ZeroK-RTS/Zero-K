@@ -257,7 +257,7 @@ local function BuildBar(width, height)
 			Add(62, clockRml)
 		end
 		Add(78, gameRml)
-		Add(18, '<texture class="volume-icon" tooltip="Volume" src="LuaUI/Images/epicmenu/vol.png"/>')
+		Add(17, '<texture class="volume-icon" tooltip="Volume" src="LuaUI/Images/epicmenu/vol.png"/>')
 		Add(sliderWidth, volume .. music)
 	else
 		Add(80, gameRml .. clockRml)
@@ -391,7 +391,8 @@ end
 
 function AddOption.iconlabel(_, option, _, labelId)
 	local margin = option.margin or {0, 0, 0, 0}
-	Add(('<div class="icon-label"%s style="margin: %ddp %ddp %ddp %ddp;">'):format(labelId and ' id="' .. labelId .. '"' or "", margin[2], margin[3], margin[4], margin[1]),
+	local marginTop = #rows > 0 and margin[2] or 0
+	Add(('<div class="icon-label"%s style="margin: %ddp %ddp %ddp %ddp;">'):format(labelId and ' id="' .. labelId .. '"' or "", marginTop, margin[3], margin[4], margin[1]),
 		ImageRml(option.icon, ""), LabelRml(option.value or option.name, "yellow"), '</div>')
 end
 
@@ -461,7 +462,7 @@ function AddOption.list(_, option)
 		local item = option.items[i]
 		item.value = item.key
 		local id = NewId()
-		Add('<button class="zk-button zk-low list-item" id="', id, '">', ToRml(item.name), '</button>')
+		Add('<div class="list-row"><button class="zk-button zk-low list-item" id="', id, '">', ToRml(item.name), '</button></div>')
 		OnClick(id, function() option.OnChange(item) end, item.desc)
 	end
 end
@@ -633,7 +634,7 @@ local function ShowSubWindow(path, parentPath, searchedElement, messages, labelS
 	subWindow:SetPos(settings.sub_pos_x, floor(settings.sub_pos_y), not keepScroll and MENU_WIDTH or nil, floor(settings.subwindow_height))
 	subWindow:SetVisibility(settings.show_crudemenu)
 	subWindow.document:UpdateDocument()
-	list.scroll_top = scrollId and subWindow:GetElement(scrollId).offset_top or scrollTop
+	list.scroll_top = scrollId and subWindow:GetElement(scrollId).offset_top - 10*subWindow.context.dp_ratio or scrollTop
 	return subWindow
 end
 
@@ -708,6 +709,7 @@ local function MakeWindows()
 		name = "epicmenu_language",
 		document = "LuaUI/Widgets/rmlui/epicmenu_language.rml",
 		width = 190, height = 312,
+		minWidth = 50, minHeight = 50,
 		draggable = true, resizable = true, dockable = false,
 	})
 	keybindWindow = flagWindow and RmlWindow.New(widget, {

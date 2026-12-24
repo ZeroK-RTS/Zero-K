@@ -16,8 +16,8 @@
 		.step { position: absolute; top: 0; width: 4dp; height: 100%; margin-left: -2dp; }
 		.thumb { position: absolute; top: 0; width: 5dp; height: 100%; margin-left: -2.5dp; decorator: image(trackbar-thumb fill); }
 		.slider:hover .thumb { image-color: rgb(240, 128, 59); }
-		#caption { position: absolute; left: 0; right: 0; top: 8dp; line-height: 16dp; text-align: center; white-space: nowrap; }
-		#list { position: absolute; left: 15dp; right: 15dp; top: 21dp; bottom: 58dp; }
+		#caption { position: absolute; left: 0; right: 0; top: 5dp; line-height: 16dp; text-align: center; color: rgba(255, 255, 255, 115); white-space: nowrap; }
+		#list { position: absolute; left: 15dp; right: 15dp; top: 21dp; bottom: 58dp; padding: 10dp; }
 		#simple { position: absolute; right: 15dp; bottom: 37dp; width: 125dp; }
 		#buttons { position: absolute; left: 15dp; right: 15dp; bottom: 11dp; height: 26dp; display: flex; }
 		#buttons .zk-button { position: relative; width: 25%; height: 26dp; line-height: 25dp; padding: 0 0 0 26dp; text-align: left; }
@@ -25,20 +25,23 @@
 
 		.yellow { color: rgb(255, 255, 0); }
 		.postit { color: rgb(255, 230, 128); }
-		.label { padding: 2dp; min-height: 19dp; line-height: 19dp; white-space: pre; }
-		.text { padding: 2dp; min-height: 30dp; white-space: pre-wrap; }
+		.label { padding: 2dp; min-height: 13dp; line-height: 13dp; white-space: pre; }
+		.text { padding: 2dp; min-height: 30dp; line-height: 13dp; white-space: pre-wrap; }
+		.label:first-child { padding-top: 0; }
+		.label:first-child + .text, .label:first-child + .list-row { margin-top: -2dp; }
 
-		.row { position: relative; }
+		.row { position: relative; padding-right: 2dp; }
 		.row .hotkey { position: absolute; right: 0; top: 0; height: 30dp; line-height: 29dp; padding: 0; }
 		.big { display: block; position: relative; width: 100%; height: 36dp; margin-top: 1dp; line-height: 35dp; padding: 0 0 0 37dp; text-align: left; }
 		.big ~ .hotkey { top: 0; height: 36dp; line-height: 35dp; }
 		.icon { position: absolute; left: 10dp; top: 10dp; width: 16dp; height: 16dp; }
 		.icon-root { position: absolute; left: 6dp; top: 6dp; width: 24dp; height: 24dp; }
-		.list-item { display: block; width: 100%; height: 20dp; line-height: 19dp; margin: 4dp 0; }
+		.list-row { padding: 2dp; }
+		.list-item { display: block; width: 100%; height: 20dp; line-height: 19dp; }
 		.location { display: block; width: 270dp; height: 20dp; line-height: 19dp; margin: 4dp 0; padding: 0 2dp; font-size: 11dp; color: rgb(255, 230, 128); }
 		.location .zk-tint-bk { image-color: rgba(26, 26, 26, 204); }
 
-		.check { position: relative; height: 18dp; line-height: 18dp; white-space: pre; pointer-events: auto; drag: block; }
+		.check { position: relative; height: 18dp; line-height: 17dp; white-space: pre; pointer-events: auto; drag: block; }
 		.check .box { position: absolute; right: 0; top: 2.5dp; width: 13dp; height: 13dp; decorator: ninepatch(checkbox, checkbox-inner); }
 		.check.checked .box { decorator: ninepatch(checkbox-arrow, checkbox-arrow-inner), ninepatch(checkbox, checkbox-inner); }
 		.check.round { padding-left: 7dp; }
@@ -49,14 +52,15 @@
 		.bool.hotkeyed { min-height: 30dp; }
 		.radio { padding-bottom: 1dp; min-height: 18dp; }
 		.radio.hotkeyed { min-height: 30dp; }
-		.radio-title { padding-top: 5dp; }
+		.radio-title { padding-top: 7dp; }
+		.radio-title:first-child { padding-top: 3dp; }
 		.radio-end { height: 6dp; }
 		.radio.with-icon { padding-left: 20dp; }
 		.radio-icon { position: absolute; left: 0; top: 0; width: 16dp; height: 16dp; }
 
 		.number { position: relative; height: 35dp; }
 		.number .slider { position: absolute; left: 0; top: 14dp; }
-		.number-name { line-height: 17dp; white-space: pre; pointer-events: auto; }
+		.number-name { line-height: 13dp; white-space: pre; pointer-events: auto; }
 		.number-name.with-icon { padding-left: 20dp; }
 		.number-icon { position: absolute; left: 4dp; top: 0; width: 16dp; height: 16dp; }
 
@@ -64,6 +68,7 @@
 		.icon-label texture { position: absolute; left: 0; top: 0; width: 64dp; height: 64dp; }
 		.icon-label .label { position: absolute; left: 72dp; top: 24dp; padding: 0; }
 
+		.icon-row .number-name { position: relative; top: 2dp; }
 		.icon-row { position: relative; height: 53dp; padding-left: 2dp; }
 		.icon-row .choice.zk-button { position: absolute; top: 17dp; height: 36dp; line-height: 35dp; padding: 0; margin-left: 2dp; font-size: 11dp; }
 		.choice texture { position: absolute; left: 2dp; top: 2dp; right: 2dp; bottom: 2dp; width: 32dp; height: 32dp; margin-left: 2dp; image-color: rgba(255, 255, 255, 178); }
