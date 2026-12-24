@@ -1,0 +1,16 @@
+<rml>
+<head>
+	<title>PlanetWars instructions</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#title { position: absolute; left: 10dp; top: 11dp; right: 10dp; font-size: 18dp; line-height: 18dp; text-align: center; }
+		#instructions { position: absolute; left: 16dp; top: 39dp; right: 16dp; bottom: 56dp; font-size: 14dp; line-height: 14dp; overflow-x: hidden; overflow-y: auto; }
+		#close { position: absolute; right: 15dp; bottom: 12dp; width: 80dp; height: 38dp; font-size: 16dp; line-height: 37dp; }
+	</style>
+</head>
+<body class="zk-main-window-small">
+	<div id="title"></div>
+	<div id="instructions"></div>
+	<button class="zk-button" id="close"></button>
+</body>
+</rml>

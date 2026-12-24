@@ -1,0 +1,24 @@
+<rml>
+<head>
+	<title>PlanetWars structures</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#beacon { position: absolute; right: 14dp; top: 8dp; width: 24dp; height: 24dp; }
+		#header { position: absolute; left: 14dp; top: 11dp; font-size: 14dp; line-height: 14dp; white-space: pre; }
+		#progress { position: absolute; left: 14dp; top: 32dp; right: 14dp; height: 20dp; }
+		#progress-fill { image-color: rgb(38, 102, 230); }
+		#progress-caption { line-height: 19dp; }
+		#structures { position: absolute; left: 14dp; top: 58dp; right: 14dp; bottom: 10dp; overflow-x: hidden; pointer-events: none; }
+		.structure { box-sizing: border-box; height: 16dp; padding: 1dp 0 0 2dp; font-size: 14dp; line-height: 14dp; white-space: nowrap; }
+	</style>
+</head>
+<body id="window">
+	<texture id="beacon" src="LuaUI/Images/commands/Bold/drop_beacon.png"/>
+	<div id="header"></div>
+	<div class="zk-progressbar" id="progress">
+		<div class="zk-progressbar-fill" id="progress-fill"></div>
+		<div class="zk-progressbar-caption" id="progress-caption"></div>
+	</div>
+	<div class="zk-scrollpanel" id="structures"></div>
+</body>
+</rml>
