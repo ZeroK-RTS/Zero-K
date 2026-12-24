@@ -126,6 +126,19 @@ function WG.SetWindowPosAndSize(window,x,y,w,h)
 	settings[window] = {x,y,x+w,y+h}
 end
 
+-- Before widgets are swapped for others with the same windows. A new window would be
+-- taken for the old one, moved by the player, and its default place would be saved.
+function WG.Docking_PrepareSwap()
+	for _, win in ipairs(GetWindows()) do
+		if win.name and lastPos[win.name] and win.dockable then
+			settings[win.name] = {win.x, win.y, win.x + win.width, win.y + win.height}
+		end
+	end
+	for name in pairs(lastPos) do
+		lastPos[name] = nil
+	end
+end
+
 function widget:Initialize()
 	if (not WG.Chili) then
 		widgetHandler:RemoveWidget(widget) --"widget" as extra argument because "handler=true"
