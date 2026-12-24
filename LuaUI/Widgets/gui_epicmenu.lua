@@ -3363,7 +3363,7 @@ function widget:Initialize()
 		
 		-- A replacement that could not start must not take the options of the original.
 		local info = type(widget) == 'table' and widget.whInfo
-		local failed = info and info.replaces and not self.knownWidgets[info.name].active
+		local failed = info and info.replaces and (self.knownWidgets[info.name].failed or (WG.RmlUiFailed and WG.RmlUiFailed[info.name]))
 		
 		if type(widget) == 'table' and type(widget.options) == 'table' and not failed then
 			IntegrateWidget(widget, true)
