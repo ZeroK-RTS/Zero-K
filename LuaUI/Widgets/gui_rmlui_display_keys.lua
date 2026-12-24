@@ -4,12 +4,13 @@
 function widget:GetInfo()
 	return {
 		name      = "RmlUi Display Keys 2",
-		desc      = "Displays the current key combination. (RmlUi port of Display Keys 2)",
+		desc      = "Displays the current key combination (RmlUi version of Display Keys 2).",
 		author    = "GoogleFrog",
 		date      = "12 August 2015",
 		license   = "GNU GPL, v2 or later",
 		layer     = -10000,
-		enabled   = false
+		enabled   = false,
+		replaces  = "Display Keys 2",
 	}
 end
 
@@ -18,21 +19,9 @@ end
 
 include("keysym.lua")
 
-local MODEL_NAME = "zk_display_keys"
+local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
-local rmlContext, document, dm
-
-local model = {
-	key_text = "",
-	lmb_text = "",
-	rmb_text = "",
-	lmb = false,
-	mmb = false,
-	rmb = false,
-}
-
-local panelColor = {1,1,1,0.8}
-local highlightColor = {1,0.7, 0, 1}
+local keyData, mouseData
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -43,7 +32,7 @@ options_path = 'Settings/HUD Panels/Extras/Display Keys'
 options_order = {
 	'enable', 'keyReleaseTimeout', 'mouseReleaseTimeout',
 }
-
+ 
 options = {
 	enable = {
 		name = "Show input visualizer",
@@ -63,29 +52,105 @@ options = {
 	},
 }
 
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
+local mouseButton -- held down on an RmlUi window
 
-local keyData, mouseData
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- Window Creation
+
+local function InitializeDisplayLabelControl(name)
+	local window = RmlWindow.New(widget, {
+		name = name,
+		document = "LuaUI/Widgets/rmlui/display_keys.rml",
+		x = 0,
+		y = 740,
+		width = 380,
+		height = 64,
+		minWidth = 50,
+		minHeight = 50,
+		dockable = true,
+		tweakDraggable = true,
+		tweakResizable = true,
+	})
+	if not window then
+		return
+	end
+	window:Show()
+
+	return {
+		UpdateWindow = function(val)
+			window:SetText("label", val)
+		end,
+		Dispose = function()
+			window:Dispose()
+		end,
+	}
+end
+
+local function InitializeMouseButtonControl(name)
+	local window = RmlWindow.New(widget, {
+		name = name,
+		document = "LuaUI/Widgets/rmlui/display_mouse.rml",
+		x = 60,
+		y = 676,
+		width = 260,
+		height = 64,
+		minWidth = 50,
+		minHeight = 50,
+		dockable = true,
+		tweakDraggable = true,
+		tweakResizable = true,
+	})
+	if not window then
+		return
+	end
+	window:Show()
+
+	return {
+		UpdateWindow = function(val)
+			for i = 1, 3 do
+				window:SetClass("button" .. i, "highlight", val == i)
+			end
+		end,
+		Dispose = function()
+			window:Dispose()
+		end,
+	}
+end
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- General Functions
 
 local function DoDelayedUpdate(data, dt)
 	if not data.updateTime then
 		return
 	end
-
+	
 	data.updateTime = data.updateTime - dt
 	if data.updateTime > 0 then
 		return
 	end
-
-	data.apply(data.updateData)
+	
+	data.UpdateWindow(data.updateData)
 	data.updateTime = false
 end
 
 function widget:Update(dt)
+	if not mouseData then
+		return
+	end
+	-- Clicks on RmlUi windows are not given to MousePress.
+	if WG.RmlMouseButton ~= mouseButton then
+		mouseButton = WG.RmlMouseButton
+		if mouseButton then
+			widget:MousePress(0, 0, mouseButton)
+		end
+	end
+
 	if mouseData.pressed then
 		local x, y, lmb, mmb, rmb = Spring.GetMouseState()
-		if not (lmb or mmb or rmb) then
+		if not (lmb or mmb or rmb or mouseButton) then
 			mouseData.pressed = false
 			mouseData.updateData = false
 			mouseData.updateTime = options.mouseReleaseTimeout.value
@@ -97,18 +162,6 @@ function widget:Update(dt)
 end
 
 function widget:Initialize()
-	if not RmlUi then
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-	rmlContext = RmlUi.GetContext("shared")
-	dm = rmlContext:OpenDataModel(MODEL_NAME, model)
-	if not dm then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "failed to open data model")
-		widgetHandler:RemoveWidget(self)
-		return
-	end
-
 	options.enable.OnChange(options.enable)
 end
 
@@ -141,7 +194,7 @@ function widget:KeyPress(key, modifier, isRepeat)
 	keyText = Conc(keyText, "Ctrl", modifier.ctrl)
 	keyText = Conc(keyText, "Alt", modifier.alt)
 	keyText = Conc(keyText, "Shift", modifier.shift)
-
+	
 	if not onlyMods then
 		if not keyData.pressed then
 			keyData.pressedString = string.upper(tostring(string.char(key)))
@@ -149,8 +202,8 @@ function widget:KeyPress(key, modifier, isRepeat)
 		keyData.pressed = true
 		keyText = (keyText or "") .. keyData.pressedString
 	end
-
-	dm.key_text = keyText or ""
+	
+	keyData.UpdateWindow(keyText or "")
 	keyData.updateData = keyText or ""
 	keyData.updateTime = false
 end
@@ -159,18 +212,18 @@ function widget:KeyRelease(key, modifier, isRepeat)
 	if not IsMod(key) then
 		keyData.pressed = false
 	end
-
+	
 	onlyMods = not keyData.pressed
-
+	
 	local keyText = Conc(false, "Space", modifier.meta)
 	keyText = Conc(keyText, "Ctrl", modifier.ctrl)
 	keyText = Conc(keyText, "Alt", modifier.alt)
 	keyText = Conc(keyText, "Shift", modifier.shift)
-
+	
 	if not onlyMods then
 		keyText = (keyText or "") .. keyData.pressedString
 	end
-
+	
 	keyData.updateData = keyText or ""
 	keyData.updateTime = options.keyReleaseTimeout.value
 end
@@ -181,61 +234,39 @@ end
 
 function widget:MousePress(x, y, button)
 	mouseData.pressed = true
-	dm.lmb = (button == 1)
-	dm.mmb = (button == 2)
-	dm.rmb = (button == 3)
-	dm.lmb_text = (button == 1) and "Left" or ""
-	dm.rmb_text = (button == 3) and "Right" or ""
+	mouseData.UpdateWindow(button)
 	mouseData.updateTime = false
 end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local callins = {"Update", "KeyPress", "KeyRelease", "MousePress"}
+local callins = {"KeyPress", "KeyRelease", "MousePress"}
 
 local function Enable()
-	local ok = true
-	if not document then
-		document = rmlContext:LoadDocument("LuaUI/Widgets/rmlui/display_keys.rml", widget)
-		ok = document ~= nil
-		if ok then
-			document:Show()
-		end
+	if not mouseData then
+		mouseData = InitializeMouseButtonControl("Mouse Display")
 	end
-	if ok then
-		keyData = {
-			pressedString = "",
-			pressed = false,
-			updateData = false,
-			updateTime = false,
-			apply = function(val)
-				dm.key_text = val or ""
-			end,
-		}
-		mouseData = {
-			pressed = false,
-			updateData = false,
-			updateTime = false,
-			apply = function(val)
-				dm.lmb = false
-				dm.mmb = false
-				dm.rmb = false
-				dm.lmb_text = ""
-				dm.rmb_text = ""
-			end,
-		}
-		for _, callin in pairs(callins) do
-			widgetHandler:UpdateCallIn(callin)
-		end
+	if not keyData then
+		keyData = InitializeDisplayLabelControl("Key Display")
+	end
+	if not (mouseData and keyData) then
+		widgetHandler:RemoveWidget()
+		return
+	end
+	for _, callin in pairs(callins) do
+		widgetHandler:UpdateCallIn(callin)
 	end
 end
 
 local function Disable()
-	keyData = nil
-	mouseData = nil
-	if document then
-		document:Hide()
+	if keyData then
+		keyData.Dispose()
+		keyData = nil
+	end
+	if mouseData then
+		mouseData.Dispose()
+		mouseData = nil
 	end
 	for _, callin in pairs(callins) do
 		widgetHandler:RemoveCallIn(callin)
@@ -252,12 +283,4 @@ end
 
 function widget:Shutdown()
 	Disable()
-	if document then
-		document:Close()
-		document = nil
-	end
-	if rmlContext and dm then
-		rmlContext:RemoveDataModel(MODEL_NAME)
-		dm = nil
-	end
 end

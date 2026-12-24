@@ -1,79 +1,13 @@
 <rml>
 <head>
+	<title>Pressed keys</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#key-panel {
-			position: absolute;
-			left: 0dp;
-			bottom: 40dp;
-			width: 380dp;
-			height: 64dp;
-		}
-
-		#key-text {
-			position: absolute;
-			left: 15dp;
-			right: 15dp;
-			top: 10dp;
-			bottom: 12dp;
-			text-align: center;
-			font-size: 28dp;
-			pointer-events: none;
-		}
-
-		#mouse-panel {
-			position: absolute;
-			left: 60dp;
-			bottom: 104dp;
-			width: 260dp;
-			height: 64dp;
-			background-color: rgba(0, 0, 0, 0);
-			border: 0dp;
-			padding: 0dp;
-		}
-
-		.mouse-sub {
-			position: absolute;
-			top: 0dp;
-			bottom: 0dp;
-			background-color: rgba(255, 255, 255, 204);
-			border-radius: 6dp;
-		}
-
-		.mouse-sub.highlight {
-			background-color: rgba(255, 179, 0, 255);
-		}
-
-		.mouse-left   { left: 0dp;    right: 40%; }
-		.mouse-middle { left: 40%;    right: 40%; }
-		.mouse-right  { left: 60%;    right: 0dp; }
-
-		.mouse-label {
-			position: absolute;
-			left: 15dp;
-			right: 15dp;
-			top: 10dp;
-			bottom: 12dp;
-			text-align: center;
-			font-size: 28dp;
-		}
+		#box { position: absolute; left: 15dp; top: 10dp; right: 10dp; bottom: 12dp; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+		#label { position: relative; top: 2dp; overflow: hidden; text-overflow: ellipsis; font-size: 36dp; line-height: 36dp; white-space: pre; font-effect: outline(1dp black); }
 	</style>
 </head>
-<body class="zk-screen">
-	<div data-model="zk_display_keys">
-	<div class="zk-window" id="key-panel">
-		<div id="key-text">{{key_text}}</div>
-	</div>
-	<div class="zk-window" id="mouse-panel">
-		<div class="mouse-sub mouse-left" data-class-highlight="lmb">
-			<div class="mouse-label">{{lmb_text}}</div>
-		</div>
-		<div class="mouse-sub mouse-middle" data-class-highlight="mmb" />
-		<div class="mouse-sub mouse-right" data-class-highlight="rmb">
-			<div class="mouse-label">{{rmb_text}}</div>
-		</div>
-	</div>
-	</div>
+<body class="zk-main-window-small-very-flat">
+	<div id="box"><div id="label"></div></div>
 </body>
 </rml>
