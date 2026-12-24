@@ -11,7 +11,6 @@ function widget:GetInfo()
 		layer     = -100001,
 		handler   = true,
 		enabled   = false,
-		alwaysStart = true,
 	}
 end
 
