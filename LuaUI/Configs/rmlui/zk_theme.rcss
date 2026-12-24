@@ -207,14 +207,16 @@ body {
 	decorator: none;
 }
 
-/* A button whose colour changes at run time: the child zk-tint-bk takes the image-color. */
+/* A button whose colour changes at run time: the child zk-tint-bk takes the image-color. It
+   also colours the glow of the border. Where that shows, put a zk-tint-border directly before
+   it: the glow then keeps its own colour, as in Chili. */
 
 .zk-button.zk-tint {
 	position: relative;
 	z-index: 0;
 }
 
-.zk-tint-bk {
+.zk-tint-bk, .zk-tint-border {
 	position: absolute;
 	top: 0dp;
 	left: 0dp;
@@ -224,12 +226,19 @@ body {
 	pointer-events: none;
 }
 
-.zk-tint:hover > .zk-tint-bk, .zk-tint:active > .zk-tint-bk {
+.zk-tint-border + .zk-tint-bk {
+	z-index: -2;
+}
+
+.zk-tint:hover > .zk-tint-bk, .zk-tint:active > .zk-tint-bk,
+.zk-tint:hover > .zk-tint-border, .zk-tint:active > .zk-tint-border {
 	visibility: hidden;
 }
 
 .zk-tint.zk-static:hover > .zk-tint-bk, .zk-tint.zk-static:active > .zk-tint-bk,
-.zk-tint.zk-disabled:hover > .zk-tint-bk, .zk-tint.zk-disabled:active > .zk-tint-bk {
+.zk-tint.zk-disabled:hover > .zk-tint-bk, .zk-tint.zk-disabled:active > .zk-tint-bk,
+.zk-tint.zk-static:hover > .zk-tint-border, .zk-tint.zk-static:active > .zk-tint-border,
+.zk-tint.zk-disabled:hover > .zk-tint-border, .zk-tint.zk-disabled:active > .zk-tint-border {
 	visibility: visible;
 }
 
@@ -594,250 +603,258 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	src: zk_skin.png;
 	button: 916px 332px 44px 30px;
 	button-inner: 936px 346px 4px 2px;
-	button-low: 1004px 412px 34px 22px;
-	button-low-inner: 1019px 422px 4px 2px;
-	button-selected: 1096px 372px 44px 30px;
-	button-selected-inner: 1116px 386px 4px 2px;
-	button-low-selected: 1268px 412px 34px 22px;
-	button-low-selected-inner: 1283px 422px 4px 2px;
-	button-hover: 1904px 332px 44px 30px;
-	button-hover-inner: 1924px 346px 4px 2px;
-	button-low-hover: 1180px 412px 34px 22px;
-	button-low-hover-inner: 1195px 422px 4px 2px;
+	button-low: 1096px 412px 34px 22px;
+	button-low-inner: 1111px 422px 4px 2px;
+	button-selected: 1148px 372px 44px 30px;
+	button-selected-inner: 1168px 386px 4px 2px;
+	button-low-selected: 1404px 412px 34px 22px;
+	button-low-selected-inner: 1419px 422px 4px 2px;
+	button-hover: 1956px 332px 44px 30px;
+	button-hover-inner: 1976px 346px 4px 2px;
+	button-low-hover: 1316px 412px 34px 22px;
+	button-low-hover-inner: 1331px 422px 4px 2px;
 	button-active: 1228px 332px 44px 30px;
 	button-active-inner: 1248px 346px 4px 2px;
-	button-low-active: 1048px 412px 34px 22px;
-	button-low-active-inner: 1063px 422px 4px 2px;
-	button-off: 472px 372px 44px 30px;
-	button-off-inner: 492px 386px 4px 2px;
-	button-low-off: 1224px 412px 34px 22px;
-	button-low-off-inner: 1239px 422px 4px 2px;
-	button-tiny: 1756px 372px 24px 24px;
-	button-tiny-inner: 1768px 384px 0px 0px;
-	button-tiny-selected: 1948px 372px 24px 24px;
-	button-tiny-selected-inner: 1960px 384px 0px 0px;
-	button-tiny-hover: 1884px 372px 24px 24px;
-	button-tiny-hover-inner: 1896px 384px 0px 0px;
-	button-tiny-active: 1788px 372px 24px 24px;
-	button-tiny-active-inner: 1800px 384px 0px 0px;
-	button-tiny-off: 1916px 372px 24px 24px;
-	button-tiny-off-inner: 1928px 384px 0px 0px;
-	button-overlay: 784px 372px 44px 30px;
-	button-overlay-inner: 804px 386px 4px 2px;
-	button-overlay-low: 1752px 412px 34px 22px;
-	button-overlay-low-inner: 1767px 422px 4px 2px;
-	button-overlay-selected: 1044px 372px 44px 30px;
-	button-overlay-selected-inner: 1064px 386px 4px 2px;
-	button-overlay-low-selected: 1972px 412px 34px 22px;
-	button-overlay-low-selected-inner: 1987px 422px 4px 2px;
-	button-overlay-hover: 940px 372px 44px 30px;
-	button-overlay-hover-inner: 960px 386px 4px 2px;
-	button-overlay-low-hover: 1884px 412px 34px 22px;
-	button-overlay-low-hover-inner: 1899px 422px 4px 2px;
-	button-overlay-active: 836px 372px 44px 30px;
-	button-overlay-active-inner: 856px 386px 4px 2px;
-	button-overlay-low-active: 1796px 412px 34px 22px;
-	button-overlay-low-active-inner: 1811px 422px 4px 2px;
-	button-overlay-off: 992px 372px 44px 30px;
-	button-overlay-off-inner: 1012px 386px 4px 2px;
-	button-overlay-low-off: 1928px 412px 34px 22px;
-	button-overlay-low-off-inner: 1943px 422px 4px 2px;
-	button-overlay-tiny: 1564px 372px 24px 24px;
-	button-overlay-tiny-inner: 1576px 384px 0px 0px;
-	button-overlay-tiny-selected: 1724px 372px 24px 24px;
-	button-overlay-tiny-selected-inner: 1736px 384px 0px 0px;
-	button-overlay-tiny-hover: 1660px 372px 24px 24px;
-	button-overlay-tiny-hover-inner: 1672px 384px 0px 0px;
-	button-overlay-tiny-active: 1596px 372px 24px 24px;
-	button-overlay-tiny-active-inner: 1608px 384px 0px 0px;
-	button-overlay-tiny-off: 1692px 372px 24px 24px;
-	button-overlay-tiny-off-inner: 1704px 384px 0px 0px;
-	button-square: 1148px 372px 44px 30px;
-	button-square-inner: 1168px 386px 4px 2px;
-	button-square-low: 4px 444px 34px 22px;
-	button-square-low-inner: 19px 454px 4px 2px;
-	button-square-selected: 1408px 372px 44px 30px;
-	button-square-selected-inner: 1428px 386px 4px 2px;
-	button-square-low-selected: 224px 444px 34px 22px;
-	button-square-low-selected-inner: 239px 454px 4px 2px;
-	button-square-hover: 1304px 372px 44px 30px;
-	button-square-hover-inner: 1324px 386px 4px 2px;
-	button-square-low-hover: 136px 444px 34px 22px;
-	button-square-low-hover-inner: 151px 454px 4px 2px;
-	button-square-active: 1200px 372px 44px 30px;
-	button-square-active-inner: 1220px 386px 4px 2px;
-	button-square-low-active: 48px 444px 34px 22px;
-	button-square-low-active-inner: 63px 454px 4px 2px;
-	button-square-off: 1356px 372px 44px 30px;
-	button-square-off-inner: 1376px 386px 4px 2px;
-	button-square-low-off: 180px 444px 34px 22px;
-	button-square-low-off-inner: 195px 454px 4px 2px;
-	button-tab: 584px 444px 24px 12px;
-	button-tab-inner: 594px 454px 4px 2px;
-	button-tab-selected: 776px 444px 24px 12px;
-	button-tab-selected-inner: 786px 454px 4px 2px;
-	button-tab-hover: 712px 444px 24px 12px;
-	button-tab-hover-inner: 722px 454px 4px 2px;
-	button-tab-active: 616px 444px 24px 12px;
-	button-tab-active-inner: 626px 454px 4px 2px;
-	button-tab-off: 744px 444px 24px 12px;
-	button-tab-off-inner: 754px 454px 4px 2px;
-	button-highlight: 1644px 332px 44px 30px;
-	button-highlight-inner: 1664px 346px 4px 2px;
-	button-highlight-low: 564px 412px 34px 22px;
-	button-highlight-low-inner: 579px 422px 4px 2px;
-	button-highlight-selected: 1852px 332px 44px 30px;
-	button-highlight-selected-inner: 1872px 346px 4px 2px;
-	button-highlight-low-selected: 740px 412px 34px 22px;
-	button-highlight-low-selected-inner: 755px 422px 4px 2px;
-	button-highlight-hover: 1748px 332px 44px 30px;
-	button-highlight-hover-inner: 1768px 346px 4px 2px;
-	button-highlight-low-hover: 652px 412px 34px 22px;
-	button-highlight-low-hover-inner: 667px 422px 4px 2px;
-	button-highlight-active: 1696px 332px 44px 30px;
-	button-highlight-active-inner: 1716px 346px 4px 2px;
-	button-highlight-low-active: 608px 412px 34px 22px;
-	button-highlight-low-active-inner: 623px 422px 4px 2px;
-	button-highlight-off: 1800px 332px 44px 30px;
-	button-highlight-off-inner: 1820px 346px 4px 2px;
-	button-highlight-low-off: 696px 412px 34px 22px;
-	button-highlight-low-off-inner: 711px 422px 4px 2px;
+	button-low-active: 1140px 412px 34px 22px;
+	button-low-active-inner: 1155px 422px 4px 2px;
+	button-off: 524px 372px 44px 30px;
+	button-off-inner: 544px 386px 4px 2px;
+	button-low-off: 1360px 412px 34px 22px;
+	button-low-off-inner: 1375px 422px 4px 2px;
+	button-tiny: 1808px 372px 24px 24px;
+	button-tiny-inner: 1820px 384px 0px 0px;
+	button-tiny-selected: 4px 412px 24px 24px;
+	button-tiny-selected-inner: 16px 424px 0px 0px;
+	button-tiny-hover: 1968px 372px 24px 24px;
+	button-tiny-hover-inner: 1980px 384px 0px 0px;
+	button-tiny-active: 1840px 372px 24px 24px;
+	button-tiny-active-inner: 1852px 384px 0px 0px;
+	button-tiny-off: 2000px 372px 24px 24px;
+	button-tiny-off-inner: 2012px 384px 0px 0px;
+	button-overlay: 836px 372px 44px 30px;
+	button-overlay-inner: 856px 386px 4px 2px;
+	button-overlay-low: 1888px 412px 34px 22px;
+	button-overlay-low-inner: 1903px 422px 4px 2px;
+	button-overlay-selected: 1096px 372px 44px 30px;
+	button-overlay-selected-inner: 1116px 386px 4px 2px;
+	button-overlay-low-selected: 92px 444px 34px 22px;
+	button-overlay-low-selected-inner: 107px 454px 4px 2px;
+	button-overlay-hover: 992px 372px 44px 30px;
+	button-overlay-hover-inner: 1012px 386px 4px 2px;
+	button-overlay-low-hover: 4px 444px 34px 22px;
+	button-overlay-low-hover-inner: 19px 454px 4px 2px;
+	button-overlay-active: 888px 372px 44px 30px;
+	button-overlay-active-inner: 908px 386px 4px 2px;
+	button-overlay-low-active: 1932px 412px 34px 22px;
+	button-overlay-low-active-inner: 1947px 422px 4px 2px;
+	button-overlay-off: 1044px 372px 44px 30px;
+	button-overlay-off-inner: 1064px 386px 4px 2px;
+	button-overlay-low-off: 48px 444px 34px 22px;
+	button-overlay-low-off-inner: 63px 454px 4px 2px;
+	button-overlay-tiny: 1616px 372px 24px 24px;
+	button-overlay-tiny-inner: 1628px 384px 0px 0px;
+	button-overlay-tiny-selected: 1776px 372px 24px 24px;
+	button-overlay-tiny-selected-inner: 1788px 384px 0px 0px;
+	button-overlay-tiny-hover: 1712px 372px 24px 24px;
+	button-overlay-tiny-hover-inner: 1724px 384px 0px 0px;
+	button-overlay-tiny-active: 1648px 372px 24px 24px;
+	button-overlay-tiny-active-inner: 1660px 384px 0px 0px;
+	button-overlay-tiny-off: 1744px 372px 24px 24px;
+	button-overlay-tiny-off-inner: 1756px 384px 0px 0px;
+	button-square: 1200px 372px 44px 30px;
+	button-square-inner: 1220px 386px 4px 2px;
+	button-square-low: 136px 444px 34px 22px;
+	button-square-low-inner: 151px 454px 4px 2px;
+	button-square-selected: 1460px 372px 44px 30px;
+	button-square-selected-inner: 1480px 386px 4px 2px;
+	button-square-low-selected: 356px 444px 34px 22px;
+	button-square-low-selected-inner: 371px 454px 4px 2px;
+	button-square-hover: 1356px 372px 44px 30px;
+	button-square-hover-inner: 1376px 386px 4px 2px;
+	button-square-low-hover: 268px 444px 34px 22px;
+	button-square-low-hover-inner: 283px 454px 4px 2px;
+	button-square-active: 1252px 372px 44px 30px;
+	button-square-active-inner: 1272px 386px 4px 2px;
+	button-square-low-active: 180px 444px 34px 22px;
+	button-square-low-active-inner: 195px 454px 4px 2px;
+	button-square-off: 1408px 372px 44px 30px;
+	button-square-off-inner: 1428px 386px 4px 2px;
+	button-square-low-off: 312px 444px 34px 22px;
+	button-square-low-off-inner: 327px 454px 4px 2px;
+	button-tab: 716px 444px 24px 12px;
+	button-tab-inner: 726px 454px 4px 2px;
+	button-tab-selected: 940px 444px 24px 12px;
+	button-tab-selected-inner: 950px 454px 4px 2px;
+	button-tab-hover: 876px 444px 24px 12px;
+	button-tab-hover-inner: 886px 454px 4px 2px;
+	button-tab-active: 748px 444px 24px 12px;
+	button-tab-active-inner: 758px 454px 4px 2px;
+	button-tab-off: 908px 444px 24px 12px;
+	button-tab-off-inner: 918px 454px 4px 2px;
+	button-highlight: 1696px 332px 44px 30px;
+	button-highlight-inner: 1716px 346px 4px 2px;
+	button-highlight-low: 656px 412px 34px 22px;
+	button-highlight-low-inner: 671px 422px 4px 2px;
+	button-highlight-selected: 1904px 332px 44px 30px;
+	button-highlight-selected-inner: 1924px 346px 4px 2px;
+	button-highlight-low-selected: 832px 412px 34px 22px;
+	button-highlight-low-selected-inner: 847px 422px 4px 2px;
+	button-highlight-hover: 1800px 332px 44px 30px;
+	button-highlight-hover-inner: 1820px 346px 4px 2px;
+	button-highlight-low-hover: 744px 412px 34px 22px;
+	button-highlight-low-hover-inner: 759px 422px 4px 2px;
+	button-highlight-active: 1748px 332px 44px 30px;
+	button-highlight-active-inner: 1768px 346px 4px 2px;
+	button-highlight-low-active: 700px 412px 34px 22px;
+	button-highlight-low-active-inner: 715px 422px 4px 2px;
+	button-highlight-off: 1852px 332px 44px 30px;
+	button-highlight-off-inner: 1872px 346px 4px 2px;
+	button-highlight-low-off: 788px 412px 34px 22px;
+	button-highlight-low-off-inner: 803px 422px 4px 2px;
 	button-action: 968px 332px 44px 30px;
 	button-action-inner: 988px 346px 4px 2px;
-	button-action-low: 124px 412px 34px 22px;
-	button-action-low-inner: 139px 422px 4px 2px;
+	button-action-low: 216px 412px 34px 22px;
+	button-action-low-inner: 231px 422px 4px 2px;
 	button-action-selected: 1176px 332px 44px 30px;
 	button-action-selected-inner: 1196px 346px 4px 2px;
-	button-action-low-selected: 300px 412px 34px 22px;
-	button-action-low-selected-inner: 315px 422px 4px 2px;
+	button-action-low-selected: 392px 412px 34px 22px;
+	button-action-low-selected-inner: 407px 422px 4px 2px;
 	button-action-hover: 1072px 332px 44px 30px;
 	button-action-hover-inner: 1092px 346px 4px 2px;
-	button-action-low-hover: 212px 412px 34px 22px;
-	button-action-low-hover-inner: 227px 422px 4px 2px;
+	button-action-low-hover: 304px 412px 34px 22px;
+	button-action-low-hover-inner: 319px 422px 4px 2px;
 	button-action-active: 1020px 332px 44px 30px;
 	button-action-active-inner: 1040px 346px 4px 2px;
-	button-action-low-active: 168px 412px 34px 22px;
-	button-action-low-active-inner: 183px 422px 4px 2px;
+	button-action-low-active: 260px 412px 34px 22px;
+	button-action-low-active-inner: 275px 422px 4px 2px;
 	button-action-off: 1124px 332px 44px 30px;
 	button-action-off-inner: 1144px 346px 4px 2px;
-	button-action-low-off: 256px 412px 34px 22px;
-	button-action-low-off-inner: 271px 422px 4px 2px;
-	button-option: 524px 372px 44px 30px;
-	button-option-inner: 544px 386px 4px 2px;
-	button-option-low: 1532px 412px 34px 22px;
-	button-option-low-inner: 1547px 422px 4px 2px;
-	button-option-selected: 732px 372px 44px 30px;
-	button-option-selected-inner: 752px 386px 4px 2px;
-	button-option-low-selected: 1708px 412px 34px 22px;
-	button-option-low-selected-inner: 1723px 422px 4px 2px;
-	button-option-hover: 628px 372px 44px 30px;
-	button-option-hover-inner: 648px 386px 4px 2px;
-	button-option-low-hover: 1620px 412px 34px 22px;
-	button-option-low-hover-inner: 1635px 422px 4px 2px;
-	button-option-active: 576px 372px 44px 30px;
-	button-option-active-inner: 596px 386px 4px 2px;
-	button-option-low-active: 1576px 412px 34px 22px;
-	button-option-low-active-inner: 1591px 422px 4px 2px;
-	button-option-off: 680px 372px 44px 30px;
-	button-option-off-inner: 700px 386px 4px 2px;
-	button-option-low-off: 1664px 412px 34px 22px;
-	button-option-low-off-inner: 1679px 422px 4px 2px;
-	button-negative: 212px 372px 44px 30px;
-	button-negative-inner: 232px 386px 4px 2px;
-	button-negative-low: 1312px 412px 34px 22px;
-	button-negative-low-inner: 1327px 422px 4px 2px;
-	button-negative-selected: 420px 372px 44px 30px;
-	button-negative-selected-inner: 440px 386px 4px 2px;
-	button-negative-low-selected: 1488px 412px 34px 22px;
-	button-negative-low-selected-inner: 1503px 422px 4px 2px;
-	button-negative-hover: 316px 372px 44px 30px;
-	button-negative-hover-inner: 336px 386px 4px 2px;
-	button-negative-low-hover: 1400px 412px 34px 22px;
-	button-negative-low-hover-inner: 1415px 422px 4px 2px;
-	button-negative-active: 264px 372px 44px 30px;
-	button-negative-active-inner: 284px 386px 4px 2px;
-	button-negative-low-active: 1356px 412px 34px 22px;
-	button-negative-low-active-inner: 1371px 422px 4px 2px;
-	button-negative-off: 368px 372px 44px 30px;
-	button-negative-off-inner: 388px 386px 4px 2px;
-	button-negative-low-off: 1444px 412px 34px 22px;
-	button-negative-low-off-inner: 1459px 422px 4px 2px;
-	button-disabled: 1332px 332px 44px 30px;
-	button-disabled-inner: 1352px 346px 4px 2px;
-	button-disabled-low: 344px 412px 34px 22px;
-	button-disabled-low-inner: 359px 422px 4px 2px;
-	button-disabled-selected: 1540px 332px 44px 30px;
-	button-disabled-selected-inner: 1560px 346px 4px 2px;
-	button-disabled-low-selected: 520px 412px 34px 22px;
-	button-disabled-low-selected-inner: 535px 422px 4px 2px;
-	button-disabled-hover: 1436px 332px 44px 30px;
-	button-disabled-hover-inner: 1456px 346px 4px 2px;
-	button-disabled-low-hover: 432px 412px 34px 22px;
-	button-disabled-low-hover-inner: 447px 422px 4px 2px;
-	button-disabled-active: 1384px 332px 44px 30px;
-	button-disabled-active-inner: 1404px 346px 4px 2px;
-	button-disabled-low-active: 388px 412px 34px 22px;
-	button-disabled-low-active-inner: 403px 422px 4px 2px;
-	button-disabled-off: 1488px 332px 44px 30px;
-	button-disabled-off-inner: 1508px 346px 4px 2px;
-	button-disabled-low-off: 476px 412px 34px 22px;
-	button-disabled-low-off-inner: 491px 422px 4px 2px;
-	button-item: 1956px 332px 44px 30px;
-	button-item-inner: 1976px 346px 4px 2px;
-	button-item-low: 784px 412px 34px 22px;
-	button-item-low-inner: 799px 422px 4px 2px;
-	button-item-selected: 160px 372px 44px 30px;
-	button-item-selected-inner: 180px 386px 4px 2px;
-	button-item-low-selected: 960px 412px 34px 22px;
-	button-item-low-selected-inner: 975px 422px 4px 2px;
-	button-item-hover: 56px 372px 44px 30px;
-	button-item-hover-inner: 76px 386px 4px 2px;
-	button-item-low-hover: 872px 412px 34px 22px;
-	button-item-low-hover-inner: 887px 422px 4px 2px;
-	button-item-active: 4px 372px 44px 30px;
-	button-item-active-inner: 24px 386px 4px 2px;
-	button-item-low-active: 828px 412px 34px 22px;
-	button-item-low-active-inner: 843px 422px 4px 2px;
-	button-item-off: 108px 372px 44px 30px;
-	button-item-off-inner: 128px 386px 4px 2px;
-	button-item-low-off: 916px 412px 34px 22px;
-	button-item-low-off-inner: 931px 422px 4px 2px;
+	button-action-low-off: 348px 412px 34px 22px;
+	button-action-low-off-inner: 363px 422px 4px 2px;
+	button-option: 576px 372px 44px 30px;
+	button-option-inner: 596px 386px 4px 2px;
+	button-option-low: 1668px 412px 34px 22px;
+	button-option-low-inner: 1683px 422px 4px 2px;
+	button-option-selected: 784px 372px 44px 30px;
+	button-option-selected-inner: 804px 386px 4px 2px;
+	button-option-low-selected: 1844px 412px 34px 22px;
+	button-option-low-selected-inner: 1859px 422px 4px 2px;
+	button-option-hover: 680px 372px 44px 30px;
+	button-option-hover-inner: 700px 386px 4px 2px;
+	button-option-low-hover: 1756px 412px 34px 22px;
+	button-option-low-hover-inner: 1771px 422px 4px 2px;
+	button-option-active: 628px 372px 44px 30px;
+	button-option-active-inner: 648px 386px 4px 2px;
+	button-option-low-active: 1712px 412px 34px 22px;
+	button-option-low-active-inner: 1727px 422px 4px 2px;
+	button-option-off: 732px 372px 44px 30px;
+	button-option-off-inner: 752px 386px 4px 2px;
+	button-option-low-off: 1800px 412px 34px 22px;
+	button-option-low-off-inner: 1815px 422px 4px 2px;
+	button-negative: 264px 372px 44px 30px;
+	button-negative-inner: 284px 386px 4px 2px;
+	button-negative-low: 1448px 412px 34px 22px;
+	button-negative-low-inner: 1463px 422px 4px 2px;
+	button-negative-selected: 472px 372px 44px 30px;
+	button-negative-selected-inner: 492px 386px 4px 2px;
+	button-negative-low-selected: 1624px 412px 34px 22px;
+	button-negative-low-selected-inner: 1639px 422px 4px 2px;
+	button-negative-hover: 368px 372px 44px 30px;
+	button-negative-hover-inner: 388px 386px 4px 2px;
+	button-negative-low-hover: 1536px 412px 34px 22px;
+	button-negative-low-hover-inner: 1551px 422px 4px 2px;
+	button-negative-active: 316px 372px 44px 30px;
+	button-negative-active-inner: 336px 386px 4px 2px;
+	button-negative-low-active: 1492px 412px 34px 22px;
+	button-negative-low-active-inner: 1507px 422px 4px 2px;
+	button-negative-off: 420px 372px 44px 30px;
+	button-negative-off-inner: 440px 386px 4px 2px;
+	button-negative-low-off: 1580px 412px 34px 22px;
+	button-negative-low-off-inner: 1595px 422px 4px 2px;
+	button-disabled: 1384px 332px 44px 30px;
+	button-disabled-inner: 1404px 346px 4px 2px;
+	button-disabled-low: 436px 412px 34px 22px;
+	button-disabled-low-inner: 451px 422px 4px 2px;
+	button-disabled-selected: 1592px 332px 44px 30px;
+	button-disabled-selected-inner: 1612px 346px 4px 2px;
+	button-disabled-low-selected: 612px 412px 34px 22px;
+	button-disabled-low-selected-inner: 627px 422px 4px 2px;
+	button-disabled-hover: 1488px 332px 44px 30px;
+	button-disabled-hover-inner: 1508px 346px 4px 2px;
+	button-disabled-low-hover: 524px 412px 34px 22px;
+	button-disabled-low-hover-inner: 539px 422px 4px 2px;
+	button-disabled-active: 1436px 332px 44px 30px;
+	button-disabled-active-inner: 1456px 346px 4px 2px;
+	button-disabled-low-active: 480px 412px 34px 22px;
+	button-disabled-low-active-inner: 495px 422px 4px 2px;
+	button-disabled-off: 1540px 332px 44px 30px;
+	button-disabled-off-inner: 1560px 346px 4px 2px;
+	button-disabled-low-off: 568px 412px 34px 22px;
+	button-disabled-low-off-inner: 583px 422px 4px 2px;
+	button-item: 4px 372px 44px 30px;
+	button-item-inner: 24px 386px 4px 2px;
+	button-item-low: 876px 412px 34px 22px;
+	button-item-low-inner: 891px 422px 4px 2px;
+	button-item-selected: 212px 372px 44px 30px;
+	button-item-selected-inner: 232px 386px 4px 2px;
+	button-item-low-selected: 1052px 412px 34px 22px;
+	button-item-low-selected-inner: 1067px 422px 4px 2px;
+	button-item-hover: 108px 372px 44px 30px;
+	button-item-hover-inner: 128px 386px 4px 2px;
+	button-item-low-hover: 964px 412px 34px 22px;
+	button-item-low-hover-inner: 979px 422px 4px 2px;
+	button-item-active: 56px 372px 44px 30px;
+	button-item-active-inner: 76px 386px 4px 2px;
+	button-item-low-active: 920px 412px 34px 22px;
+	button-item-low-active-inner: 935px 422px 4px 2px;
+	button-item-off: 160px 372px 44px 30px;
+	button-item-off-inner: 180px 386px 4px 2px;
+	button-item-low-off: 1008px 412px 34px 22px;
+	button-item-low-off-inner: 1023px 422px 4px 2px;
 	button-bk: 1280px 332px 44px 30px;
 	button-bk-inner: 1300px 346px 4px 2px;
-	button-low-bk: 1092px 412px 34px 22px;
-	button-low-bk-inner: 1107px 422px 4px 2px;
-	button-fg: 1592px 332px 44px 30px;
-	button-fg-inner: 1612px 346px 4px 2px;
-	button-low-fg: 1136px 412px 34px 22px;
-	button-low-fg-inner: 1151px 422px 4px 2px;
-	button-tiny-bk: 1820px 372px 24px 24px;
-	button-tiny-bk-inner: 1832px 384px 0px 0px;
-	button-tiny-fg: 1852px 372px 24px 24px;
-	button-tiny-fg-inner: 1864px 384px 0px 0px;
-	button-overlay-bk: 888px 372px 44px 30px;
-	button-overlay-bk-inner: 908px 386px 4px 2px;
-	button-overlay-low-bk: 1840px 412px 34px 22px;
-	button-overlay-low-bk-inner: 1855px 422px 4px 2px;
-	button-overlay-tiny-bk: 1628px 372px 24px 24px;
-	button-overlay-tiny-bk-inner: 1640px 384px 0px 0px;
-	button-square-bk: 1252px 372px 44px 30px;
-	button-square-bk-inner: 1272px 386px 4px 2px;
-	button-square-low-bk: 92px 444px 34px 22px;
-	button-square-low-bk-inner: 107px 454px 4px 2px;
-	button-tab-bk: 648px 444px 24px 12px;
-	button-tab-bk-inner: 658px 454px 4px 2px;
-	button-tab-fg: 680px 444px 24px 12px;
-	button-tab-fg-inner: 690px 454px 4px 2px;
-	button-tint-85: 1460px 372px 44px 30px;
-	button-tint-85-inner: 1480px 386px 4px 2px;
-	menu-tab: 808px 444px 24px 12px;
-	menu-tab-inner: 818px 454px 4px 2px;
-	menu-tab-active: 840px 444px 24px 12px;
-	menu-tab-active-inner: 850px 454px 4px 2px;
-	menu-tab-selected: 872px 444px 24px 12px;
-	menu-tab-selected-inner: 882px 454px 4px 2px;
-	menu-tab-selected-active: 904px 444px 24px 12px;
-	menu-tab-selected-active-inner: 914px 454px 4px 2px;
+	button-low-bk: 1184px 412px 34px 22px;
+	button-low-bk-inner: 1199px 422px 4px 2px;
+	button-fg: 1644px 332px 44px 30px;
+	button-fg-inner: 1664px 346px 4px 2px;
+	button-low-fg: 1272px 412px 34px 22px;
+	button-low-fg-inner: 1287px 422px 4px 2px;
+	button-border: 1332px 332px 44px 30px;
+	button-border-inner: 1352px 346px 4px 2px;
+	button-low-border: 1228px 412px 34px 22px;
+	button-low-border-inner: 1243px 422px 4px 2px;
+	button-tiny-bk: 1872px 372px 24px 24px;
+	button-tiny-bk-inner: 1884px 384px 0px 0px;
+	button-tiny-fg: 1936px 372px 24px 24px;
+	button-tiny-fg-inner: 1948px 384px 0px 0px;
+	button-tiny-border: 1904px 372px 24px 24px;
+	button-tiny-border-inner: 1916px 384px 0px 0px;
+	button-overlay-bk: 940px 372px 44px 30px;
+	button-overlay-bk-inner: 960px 386px 4px 2px;
+	button-overlay-low-bk: 1976px 412px 34px 22px;
+	button-overlay-low-bk-inner: 1991px 422px 4px 2px;
+	button-overlay-tiny-bk: 1680px 372px 24px 24px;
+	button-overlay-tiny-bk-inner: 1692px 384px 0px 0px;
+	button-square-bk: 1304px 372px 44px 30px;
+	button-square-bk-inner: 1324px 386px 4px 2px;
+	button-square-low-bk: 224px 444px 34px 22px;
+	button-square-low-bk-inner: 239px 454px 4px 2px;
+	button-tab-bk: 780px 444px 24px 12px;
+	button-tab-bk-inner: 790px 454px 4px 2px;
+	button-tab-fg: 844px 444px 24px 12px;
+	button-tab-fg-inner: 854px 454px 4px 2px;
+	button-tab-border: 812px 444px 24px 12px;
+	button-tab-border-inner: 822px 454px 4px 2px;
+	button-tint-85: 1512px 372px 44px 30px;
+	button-tint-85-inner: 1532px 386px 4px 2px;
+	menu-tab: 972px 444px 24px 12px;
+	menu-tab-inner: 982px 454px 4px 2px;
+	menu-tab-active: 1004px 444px 24px 12px;
+	menu-tab-active-inner: 1014px 454px 4px 2px;
+	menu-tab-selected: 1036px 444px 24px 12px;
+	menu-tab-selected-inner: 1046px 454px 4px 2px;
+	menu-tab-selected-active: 1068px 444px 24px 12px;
+	menu-tab-selected-active-inner: 1078px 454px 4px 2px;
 	tab: 756px 332px 32px 32px;
 	tab-inner: 766px 342px 12px 22px;
 	tab-selected: 876px 332px 32px 32px;
@@ -846,14 +863,14 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	tab-hover-inner: 846px 342px 12px 22px;
 	tab-active: 796px 332px 32px 32px;
 	tab-active-inner: 806px 342px 12px 22px;
-	combobox: 1980px 372px 51px 22px;
-	combobox-inner: 1991px 382px 16px 2px;
-	combobox-hover: 64px 412px 51px 22px;
-	combobox-hover-inner: 75px 422px 16px 2px;
-	combobox-active: 4px 412px 51px 22px;
-	combobox-active-inner: 15px 422px 16px 2px;
-	window: 1084px 444px 8px 8px;
-	window-inner: 1086px 446px 4px 4px;
+	combobox: 36px 412px 51px 22px;
+	combobox-inner: 47px 422px 16px 2px;
+	combobox-hover: 156px 412px 51px 22px;
+	combobox-hover-inner: 167px 422px 16px 2px;
+	combobox-active: 96px 412px 51px 22px;
+	combobox-active-inner: 107px 422px 16px 2px;
+	window: 1248px 444px 8px 8px;
+	window-inner: 1250px 446px 4px 4px;
 	main-window: 4px 4px 416px 160px;
 	main-window-inner: 180px 68px 64px 32px;
 	main-window-tall: 652px 4px 216px 112px;
@@ -868,52 +885,52 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	main-window-small-very-flat-inner: 1372px 282px 64px 2px;
 	panel-button-rounded: 1080px 252px 64px 64px;
 	panel-button-rounded-inner: 1112px 284px 0px 0px;
-	panel-small: 1052px 444px 8px 8px;
-	panel-small-inner: 1054px 446px 4px 4px;
-	checkbox: 412px 444px 16px 16px;
-	checkbox-inner: 415px 447px 10px 10px;
-	checkbox-arrow: 436px 444px 16px 16px;
-	checkbox-arrow-inner: 439px 447px 10px 10px;
-	radio: 484px 444px 16px 16px;
-	radio-inner: 487px 447px 10px 10px;
-	radio-checked: 508px 444px 16px 16px;
-	radio-checked-inner: 511px 447px 10px 10px;
-	combobox-window: 1020px 444px 8px 8px;
-	combobox-window-inner: 1022px 446px 4px 4px;
-	combobox-arrow: 460px 444px 16px 16px;
-	editbox: 1036px 444px 8px 8px;
-	editbox-inner: 1038px 446px 4px 4px;
+	panel-small: 1216px 444px 8px 8px;
+	panel-small-inner: 1218px 446px 4px 4px;
+	checkbox: 544px 444px 16px 16px;
+	checkbox-inner: 547px 447px 10px 10px;
+	checkbox-arrow: 568px 444px 16px 16px;
+	checkbox-arrow-inner: 571px 447px 10px 10px;
+	radio: 616px 444px 16px 16px;
+	radio-inner: 619px 447px 10px 10px;
+	radio-checked: 640px 444px 16px 16px;
+	radio-checked-inner: 643px 447px 10px 10px;
+	combobox-window: 1184px 444px 8px 8px;
+	combobox-window-inner: 1186px 446px 4px 4px;
+	combobox-arrow: 592px 444px 16px 16px;
+	editbox: 1200px 444px 8px 8px;
+	editbox-inner: 1202px 446px 4px 4px;
 	scrollpanel: 612px 332px 64px 32px;
 	scrollpanel-inner: 626px 346px 36px 4px;
-	scrollpanel-border: 1068px 444px 8px 8px;
-	scrollpanel-border-inner: 1071px 447px 2px 2px;
-	scrollbar: 956px 444px 11px 11px;
-	scrollbar-inner: 961px 449px 1px 1px;
-	scrollbar-knob: 564px 444px 11px 14px;
-	scrollbar-knob-inner: 569px 451px 1px 0px;
-	scrollbar-knob-horizontal: 976px 444px 9px 10px;
-	scrollbar-knob-horizontal-inner: 980px 449px 1px 0px;
-	trackbar: 268px 444px 40px 20px;
-	trackbar-inner: 278px 454px 20px 0px;
-	trackbar-thumb: 316px 444px 5px 20px;
-	progressbar: 332px 444px 32px 18px;
-	progressbar-inner: 346px 452px 4px 2px;
-	progressbar-fill: 372px 444px 32px 18px;
-	progressbar-fill-inner: 386px 452px 4px 2px;
-	progressbar-vertical: 532px 444px 21px 14px;
-	progressbar-vertical-inner: 542px 450px 1px 2px;
-	progressbar-fill-vertical: 1100px 444px 13px 7px;
-	progressbar-fill-vertical-inner: 1106px 447px 1px 1px;
-	progressbar-low: 996px 444px 16px 9px;
-	progressbar-low-inner: 1003px 448px 2px 1px;
-	progressbar-fill-low: 1124px 444px 10px 5px;
-	progressbar-fill-low-inner: 1128px 446px 2px 1px;
-	node-selected: 1524px 372px 29px 29px;
-	node-selected-inner: 1533px 381px 11px 11px;
+	scrollpanel-border: 1232px 444px 8px 8px;
+	scrollpanel-border-inner: 1235px 447px 2px 2px;
+	scrollbar: 1120px 444px 11px 11px;
+	scrollbar-inner: 1125px 449px 1px 1px;
+	scrollbar-knob: 696px 444px 11px 14px;
+	scrollbar-knob-inner: 701px 451px 1px 0px;
+	scrollbar-knob-horizontal: 1140px 444px 9px 10px;
+	scrollbar-knob-horizontal-inner: 1144px 449px 1px 0px;
+	trackbar: 400px 444px 40px 20px;
+	trackbar-inner: 410px 454px 20px 0px;
+	trackbar-thumb: 448px 444px 5px 20px;
+	progressbar: 464px 444px 32px 18px;
+	progressbar-inner: 478px 452px 4px 2px;
+	progressbar-fill: 504px 444px 32px 18px;
+	progressbar-fill-inner: 518px 452px 4px 2px;
+	progressbar-vertical: 664px 444px 21px 14px;
+	progressbar-vertical-inner: 674px 450px 1px 2px;
+	progressbar-fill-vertical: 1264px 444px 13px 7px;
+	progressbar-fill-vertical-inner: 1270px 447px 1px 1px;
+	progressbar-low: 1160px 444px 16px 9px;
+	progressbar-low-inner: 1167px 448px 2px 1px;
+	progressbar-fill-low: 1288px 444px 10px 5px;
+	progressbar-fill-low-inner: 1292px 446px 2px 1px;
+	node-selected: 1576px 372px 29px 29px;
+	node-selected-inner: 1585px 381px 11px 11px;
 	bubble: 1008px 252px 64px 64px;
 	bubble-inner: 1028px 272px 24px 24px;
-	line: 1144px 444px 30px 4px;
-	line-vertical: 1512px 372px 4px 30px;
+	line: 1308px 444px 30px 4px;
+	line-vertical: 1564px 372px 4px 30px;
 	tweak: 1152px 252px 64px 64px;
 	tweak-inner: 1183px 283px 2px 2px;
 	tweak-resizable: 1224px 252px 64px 64px;
@@ -954,7 +971,7 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	panel-1100-large-inner: 1661px 208px 64px 32px;
 	scrollpanel-tinted: 684px 332px 64px 32px;
 	scrollpanel-tinted-inner: 698px 346px 36px 4px;
-	resize-grip: 936px 444px 12px 12px;
+	resize-grip: 1100px 444px 12px 12px;
 }
 
 .zk-button { decorator: ninepatch(button, button-inner); }
@@ -967,6 +984,8 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button.zk-tint:hover { decorator: ninepatch(button-hover, button-hover-inner); }
 .zk-button.zk-tint:active { decorator: ninepatch(button-active, button-active-inner); }
 .zk-button > .zk-tint-bk { decorator: ninepatch(button-fg, button-fg-inner), ninepatch(button-bk, button-bk-inner); }
+.zk-button > .zk-tint-border { decorator: ninepatch(button-border, button-border-inner); }
+.zk-button > .zk-tint-border + .zk-tint-bk { decorator: ninepatch(button-bk, button-bk-inner); }
 .zk-button-tiny { decorator: ninepatch(button-tiny, button-tiny-inner); }
 .zk-button-tiny.zk-selected { decorator: ninepatch(button-tiny-selected, button-tiny-selected-inner); }
 .zk-button-tiny:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); }
@@ -977,6 +996,8 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button-tiny.zk-tint:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); }
 .zk-button-tiny.zk-tint:active { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
 .zk-button-tiny > .zk-tint-bk { decorator: ninepatch(button-tiny-fg, button-tiny-fg-inner), ninepatch(button-tiny-bk, button-tiny-bk-inner); }
+.zk-button-tiny > .zk-tint-border { decorator: ninepatch(button-tiny-border, button-tiny-border-inner); }
+.zk-button-tiny > .zk-tint-border + .zk-tint-bk { decorator: ninepatch(button-tiny-bk, button-tiny-bk-inner); }
 .zk-button-overlay { decorator: ninepatch(button-overlay, button-overlay-inner); }
 .zk-button-overlay.zk-selected { decorator: ninepatch(button-overlay-selected, button-overlay-selected-inner); }
 .zk-button-overlay:hover { decorator: ninepatch(button-overlay-hover, button-overlay-hover-inner); }
@@ -1017,6 +1038,8 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button-tab.zk-tint:hover { decorator: ninepatch(button-tab-hover, button-tab-hover-inner); }
 .zk-button-tab.zk-tint:active { decorator: ninepatch(button-tab-active, button-tab-active-inner); }
 .zk-button-tab > .zk-tint-bk { decorator: ninepatch(button-tab-fg, button-tab-fg-inner), ninepatch(button-tab-bk, button-tab-bk-inner); }
+.zk-button-tab > .zk-tint-border { decorator: ninepatch(button-tab-border, button-tab-border-inner); }
+.zk-button-tab > .zk-tint-border + .zk-tint-bk { decorator: ninepatch(button-tab-bk, button-tab-bk-inner); }
 .zk-button-highlight { decorator: ninepatch(button-highlight, button-highlight-inner); }
 .zk-button-highlight.zk-selected { decorator: ninepatch(button-highlight-selected, button-highlight-selected-inner); }
 .zk-button-highlight:hover { decorator: ninepatch(button-highlight-hover, button-highlight-hover-inner); }
@@ -1057,6 +1080,8 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button.zk-low.zk-tint:hover { decorator: ninepatch(button-low-hover, button-low-hover-inner); }
 .zk-button.zk-low.zk-tint:active { decorator: ninepatch(button-low-active, button-low-active-inner); }
 .zk-button.zk-low > .zk-tint-bk { decorator: ninepatch(button-low-fg, button-low-fg-inner), ninepatch(button-low-bk, button-low-bk-inner); }
+.zk-button.zk-low > .zk-tint-border { decorator: ninepatch(button-low-border, button-low-border-inner); }
+.zk-button.zk-low > .zk-tint-border + .zk-tint-bk { decorator: ninepatch(button-low-bk, button-low-bk-inner); }
 .zk-button-overlay.zk-low { decorator: ninepatch(button-overlay-low, button-overlay-low-inner); }
 .zk-button-overlay.zk-low.zk-selected { decorator: ninepatch(button-overlay-low-selected, button-overlay-low-selected-inner); }
 .zk-button-overlay.zk-low:hover { decorator: ninepatch(button-overlay-low-hover, button-overlay-low-hover-inner); }

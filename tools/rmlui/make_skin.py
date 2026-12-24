@@ -271,6 +271,7 @@ def sprites():
 		yield from button_sizes(name, "-bk", load(back), tiles)
 		if border[3] > 0:
 			yield from button_sizes(name, "-fg", load(front, (1, 1, 1, border[3] / background[3])), tiles)
+			yield from button_sizes(name, "-border", load(front, border), tiles)
 	yield from tint_85()
 	yield from menu_tab_states()
 	yield from tab_states()
@@ -353,6 +354,9 @@ def button_rules(name, css):
 		yield f"{css}.zk-tint:hover {{ {nine(name + '-hover')} }}"
 		yield f"{css}.zk-tint:active {{ {nine(name + '-active')} }}"
 		yield f"{css} > .zk-tint-bk {{ {nine(*layers)} }}"
+		if len(layers) > 1:
+			yield f"{css} > .zk-tint-border {{ {nine(name + '-border')} }}"
+			yield f"{css} > .zk-tint-border + .zk-tint-bk {{ {nine(name + '-bk')} }}"
 
 
 def rules():

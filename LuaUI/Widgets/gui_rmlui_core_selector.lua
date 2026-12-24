@@ -765,6 +765,7 @@ end
 
 -- Everything a button can show is there from the start and hidden until it is used.
 local BUTTON_RML = [[
+<div class="zk-tint-border"></div>
 <div class="zk-tint-bk" id="ID-tint"></div>
 <div class="content"><div class="image" id="ID-content">
 	<texture class="fill" id="ID-image"/>
