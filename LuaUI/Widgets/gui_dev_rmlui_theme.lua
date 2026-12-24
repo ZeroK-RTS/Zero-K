@@ -28,6 +28,15 @@ local function Button(x, y, w, h, caption, class, params, rmlClass)
 	return {x, y, w, h, "Button", params, '<button class="zk-button ' .. (rmlClass or "") .. '" {pos}>' .. caption .. '</button>'}
 end
 
+local function ToRgba(color)
+	return string.format("rgba(%d, %d, %d, %d)", color[1]*255, color[2]*255, color[3]*255, color[4]*255)
+end
+
+local function TintButton(x, y, w, h, caption, class, color, rmlClass)
+	return {x, y, w, h, "Button", {classname = class, caption = caption, backgroundColor = color},
+		'<div class="zk-button zk-tint ' .. rmlClass .. '" {pos}><div class="zk-tint-bk" style="image-color: ' .. ToRgba(color) .. ';"></div>' .. caption .. '</div>'}
+end
+
 local function Panel(x, y, w, h, class, rmlClass, params)
 	params = params or {}
 	params.classname = class
@@ -37,10 +46,9 @@ end
 local function Progress(x, y, w, h, value, color, caption, params, rmlClass, sizeProperty)
 	params = params or {}
 	params.value, params.color, params.caption = value, color, caption
-	local tint = string.format("rgba(%d, %d, %d, %d)", color[1]*255, color[2]*255, color[3]*255, color[4]*255)
 	return {x, y, w, h, "Progressbar", params,
 		'<div class="zk-progressbar ' .. (rmlClass or "") .. '" {pos}>' ..
-		'<div class="zk-progressbar-fill" style="' .. (sizeProperty or "width") .. ': ' .. value .. '%; image-color: ' .. tint .. ';"></div>' ..
+		'<div class="zk-progressbar-fill" style="' .. (sizeProperty or "width") .. ': ' .. value .. '%; image-color: ' .. ToRgba(color) .. ';"></div>' ..
 		'<div class="zk-progressbar-caption" style="line-height: ' .. h .. 'dp;">' .. caption .. '</div></div>'}
 end
 
@@ -65,8 +73,8 @@ pages[1] = {width = 640, height = 560, items = {
 	Button(15, 365, 130, 30, "Disabled kind", "button_disabled", nil, "zk-button-disabled"),
 	Button(15, 400, 130, 30, "Selected", "button", {state = {selected = true, enabled = true}}, "zk-selected"),
 	Button(15, 435, 130, 30, "Disabled", "button", {state = {enabled = false}}, "zk-disabled"),
-	Button(15, 470, 130, 30, "Green tint", "button", {backgroundColor = {0.2, 0.7, 0.2, 0.95}, borderColor = {0.2, 0.7, 0.2, 0.15}}, "zk-tint dev-green"),
-	Button(15, 505, 130, 30, "Dark tint", "overlay_button_tiny", {backgroundColor = {0.05, 0.05, 0.05, 0.7}}, "zk-button-overlay-tiny zk-tint dev-dark"),
+	TintButton(15, 470, 130, 30, "Green tint", "button", {0.2, 0.7, 0.2, 0.95}, ""),
+	TintButton(15, 505, 130, 30, "Dark tint", "overlay_button_tiny", {0.05, 0.05, 0.05, 0.7}, "zk-button-overlay-tiny"),
 
 	Button(160, 15, 60, 18, "18", "button"),
 	Button(160, 38, 60, 20, "20", "button"),
@@ -309,6 +317,7 @@ function widget:Initialize()
 	end
 	WG.RmlUiThemeTest = {
 		Show = Show,
+		Remove = RemoveBoth,
 		pages = pages,
 		GetDocument = function() return document end,
 		GetChiliControls = function() return chiliControls end,

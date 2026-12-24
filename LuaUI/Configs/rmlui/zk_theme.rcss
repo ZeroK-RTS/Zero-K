@@ -184,6 +184,32 @@ body {
 	decorator: none;
 }
 
+/* A button whose colour changes at run time: the child zk-tint-bk takes the image-color. */
+
+.zk-button.zk-tint {
+	position: relative;
+	z-index: 0;
+}
+
+.zk-tint-bk {
+	position: absolute;
+	top: 0dp;
+	left: 0dp;
+	right: 0dp;
+	bottom: 0dp;
+	z-index: -1;
+	pointer-events: none;
+}
+
+.zk-tint:hover > .zk-tint-bk, .zk-tint:active > .zk-tint-bk {
+	visibility: hidden;
+}
+
+.zk-tint.zk-static:hover > .zk-tint-bk, .zk-tint.zk-static:active > .zk-tint-bk,
+.zk-tint.zk-disabled:hover > .zk-tint-bk, .zk-tint.zk-disabled:active > .zk-tint-bk {
+	visibility: visible;
+}
+
 .zk-close {
 	position: absolute;
 	top: 2dp;
@@ -760,76 +786,87 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 .zk-button.zk-selected { decorator: ninepatch(button-selected, button-selected-inner); }
 .zk-button:hover { decorator: ninepatch(button-hover, button-hover-inner); }
 .zk-button:active { decorator: ninepatch(button-active, button-active-inner); }
+.zk-button.zk-static, .zk-button.zk-static:hover, .zk-button.zk-static:active { decorator: ninepatch(button, button-inner); }
 .zk-button.zk-disabled, .zk-button.zk-disabled:hover, .zk-button.zk-disabled:active { decorator: ninepatch(button-disabled, button-disabled-inner); }
-.zk-button.zk-tint { decorator: ninepatch(button-fg, button-fg-inner), ninepatch(button-bk, button-bk-inner); }
-.zk-button.zk-tint:hover { decorator: ninepatch(button-hover, button-hover-inner); image-color: white; }
-.zk-button.zk-tint:active { decorator: ninepatch(button-active, button-active-inner); image-color: white; }
-.zk-button.zk-tint-fixed, .zk-button.zk-tint-fixed:hover, .zk-button.zk-tint-fixed:active { decorator: ninepatch(button-fg, button-fg-inner), ninepatch(button-bk, button-bk-inner); }
+.zk-button.zk-tint, .zk-button.zk-tint.zk-static, .zk-button.zk-tint.zk-static:hover, .zk-button.zk-tint.zk-static:active, .zk-button.zk-tint.zk-disabled, .zk-button.zk-tint.zk-disabled:hover, .zk-button.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button.zk-tint:hover { decorator: ninepatch(button-hover, button-hover-inner); }
+.zk-button.zk-tint:active { decorator: ninepatch(button-active, button-active-inner); }
+.zk-button > .zk-tint-bk { decorator: ninepatch(button-fg, button-fg-inner), ninepatch(button-bk, button-bk-inner); }
 .zk-button-tiny { decorator: ninepatch(button-tiny, button-tiny-inner); }
 .zk-button-tiny.zk-selected { decorator: ninepatch(button-tiny-selected, button-tiny-selected-inner); }
 .zk-button-tiny:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); }
 .zk-button-tiny:active { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
+.zk-button-tiny.zk-static, .zk-button-tiny.zk-static:hover, .zk-button-tiny.zk-static:active { decorator: ninepatch(button-tiny, button-tiny-inner); }
 .zk-button-tiny.zk-disabled, .zk-button-tiny.zk-disabled:hover, .zk-button-tiny.zk-disabled:active { decorator: ninepatch(button-tiny-disabled, button-tiny-disabled-inner); }
-.zk-button-tiny.zk-tint { decorator: ninepatch(button-tiny-fg, button-tiny-fg-inner), ninepatch(button-tiny-bk, button-tiny-bk-inner); }
-.zk-button-tiny.zk-tint:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); image-color: white; }
-.zk-button-tiny.zk-tint:active { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); image-color: white; }
-.zk-button-tiny.zk-tint-fixed, .zk-button-tiny.zk-tint-fixed:hover, .zk-button-tiny.zk-tint-fixed:active { decorator: ninepatch(button-tiny-fg, button-tiny-fg-inner), ninepatch(button-tiny-bk, button-tiny-bk-inner); }
+.zk-button-tiny.zk-tint, .zk-button-tiny.zk-tint.zk-static, .zk-button-tiny.zk-tint.zk-static:hover, .zk-button-tiny.zk-tint.zk-static:active, .zk-button-tiny.zk-tint.zk-disabled, .zk-button-tiny.zk-tint.zk-disabled:hover, .zk-button-tiny.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button-tiny.zk-tint:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); }
+.zk-button-tiny.zk-tint:active { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
+.zk-button-tiny > .zk-tint-bk { decorator: ninepatch(button-tiny-fg, button-tiny-fg-inner), ninepatch(button-tiny-bk, button-tiny-bk-inner); }
 .zk-button-overlay { decorator: ninepatch(button-overlay, button-overlay-inner); }
 .zk-button-overlay.zk-selected { decorator: ninepatch(button-overlay-selected, button-overlay-selected-inner); }
 .zk-button-overlay:hover { decorator: ninepatch(button-overlay-hover, button-overlay-hover-inner); }
 .zk-button-overlay:active { decorator: ninepatch(button-overlay-active, button-overlay-active-inner); }
+.zk-button-overlay.zk-static, .zk-button-overlay.zk-static:hover, .zk-button-overlay.zk-static:active { decorator: ninepatch(button-overlay, button-overlay-inner); }
 .zk-button-overlay.zk-disabled, .zk-button-overlay.zk-disabled:hover, .zk-button-overlay.zk-disabled:active { decorator: ninepatch(button-overlay-disabled, button-overlay-disabled-inner); }
-.zk-button-overlay.zk-tint { decorator: ninepatch(button-overlay-bk, button-overlay-bk-inner); }
-.zk-button-overlay.zk-tint:hover { decorator: ninepatch(button-overlay-hover, button-overlay-hover-inner); image-color: white; }
-.zk-button-overlay.zk-tint:active { decorator: ninepatch(button-overlay-active, button-overlay-active-inner); image-color: white; }
-.zk-button-overlay.zk-tint-fixed, .zk-button-overlay.zk-tint-fixed:hover, .zk-button-overlay.zk-tint-fixed:active { decorator: ninepatch(button-overlay-bk, button-overlay-bk-inner); }
+.zk-button-overlay.zk-tint, .zk-button-overlay.zk-tint.zk-static, .zk-button-overlay.zk-tint.zk-static:hover, .zk-button-overlay.zk-tint.zk-static:active, .zk-button-overlay.zk-tint.zk-disabled, .zk-button-overlay.zk-tint.zk-disabled:hover, .zk-button-overlay.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button-overlay.zk-tint:hover { decorator: ninepatch(button-overlay-hover, button-overlay-hover-inner); }
+.zk-button-overlay.zk-tint:active { decorator: ninepatch(button-overlay-active, button-overlay-active-inner); }
+.zk-button-overlay > .zk-tint-bk { decorator: ninepatch(button-overlay-bk, button-overlay-bk-inner); }
 .zk-button-overlay-tiny { decorator: ninepatch(button-overlay-tiny, button-overlay-tiny-inner); }
 .zk-button-overlay-tiny.zk-selected { decorator: ninepatch(button-overlay-tiny-selected, button-overlay-tiny-selected-inner); }
 .zk-button-overlay-tiny:hover { decorator: ninepatch(button-overlay-tiny-hover, button-overlay-tiny-hover-inner); }
 .zk-button-overlay-tiny:active { decorator: ninepatch(button-overlay-tiny-active, button-overlay-tiny-active-inner); }
+.zk-button-overlay-tiny.zk-static, .zk-button-overlay-tiny.zk-static:hover, .zk-button-overlay-tiny.zk-static:active { decorator: ninepatch(button-overlay-tiny, button-overlay-tiny-inner); }
 .zk-button-overlay-tiny.zk-disabled, .zk-button-overlay-tiny.zk-disabled:hover, .zk-button-overlay-tiny.zk-disabled:active { decorator: ninepatch(button-overlay-tiny-disabled, button-overlay-tiny-disabled-inner); }
-.zk-button-overlay-tiny.zk-tint { decorator: ninepatch(button-overlay-tiny-bk, button-overlay-tiny-bk-inner); }
-.zk-button-overlay-tiny.zk-tint:hover { decorator: ninepatch(button-overlay-tiny-hover, button-overlay-tiny-hover-inner); image-color: white; }
-.zk-button-overlay-tiny.zk-tint:active { decorator: ninepatch(button-overlay-tiny-active, button-overlay-tiny-active-inner); image-color: white; }
-.zk-button-overlay-tiny.zk-tint-fixed, .zk-button-overlay-tiny.zk-tint-fixed:hover, .zk-button-overlay-tiny.zk-tint-fixed:active { decorator: ninepatch(button-overlay-tiny-bk, button-overlay-tiny-bk-inner); }
+.zk-button-overlay-tiny.zk-tint, .zk-button-overlay-tiny.zk-tint.zk-static, .zk-button-overlay-tiny.zk-tint.zk-static:hover, .zk-button-overlay-tiny.zk-tint.zk-static:active, .zk-button-overlay-tiny.zk-tint.zk-disabled, .zk-button-overlay-tiny.zk-tint.zk-disabled:hover, .zk-button-overlay-tiny.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button-overlay-tiny.zk-tint:hover { decorator: ninepatch(button-overlay-tiny-hover, button-overlay-tiny-hover-inner); }
+.zk-button-overlay-tiny.zk-tint:active { decorator: ninepatch(button-overlay-tiny-active, button-overlay-tiny-active-inner); }
+.zk-button-overlay-tiny > .zk-tint-bk { decorator: ninepatch(button-overlay-tiny-bk, button-overlay-tiny-bk-inner); }
 .zk-button-square { decorator: ninepatch(button-square, button-square-inner); }
 .zk-button-square.zk-selected { decorator: ninepatch(button-square-selected, button-square-selected-inner); }
 .zk-button-square:hover { decorator: ninepatch(button-square-hover, button-square-hover-inner); }
 .zk-button-square:active { decorator: ninepatch(button-square-active, button-square-active-inner); }
+.zk-button-square.zk-static, .zk-button-square.zk-static:hover, .zk-button-square.zk-static:active { decorator: ninepatch(button-square, button-square-inner); }
 .zk-button-square.zk-disabled, .zk-button-square.zk-disabled:hover, .zk-button-square.zk-disabled:active { decorator: ninepatch(button-square-disabled, button-square-disabled-inner); }
-.zk-button-square.zk-tint { decorator: ninepatch(button-square-bk, button-square-bk-inner); }
-.zk-button-square.zk-tint:hover { decorator: ninepatch(button-square-hover, button-square-hover-inner); image-color: white; }
-.zk-button-square.zk-tint:active { decorator: ninepatch(button-square-active, button-square-active-inner); image-color: white; }
-.zk-button-square.zk-tint-fixed, .zk-button-square.zk-tint-fixed:hover, .zk-button-square.zk-tint-fixed:active { decorator: ninepatch(button-square-bk, button-square-bk-inner); }
+.zk-button-square.zk-tint, .zk-button-square.zk-tint.zk-static, .zk-button-square.zk-tint.zk-static:hover, .zk-button-square.zk-tint.zk-static:active, .zk-button-square.zk-tint.zk-disabled, .zk-button-square.zk-tint.zk-disabled:hover, .zk-button-square.zk-tint.zk-disabled:active { decorator: none; }
+.zk-button-square.zk-tint:hover { decorator: ninepatch(button-square-hover, button-square-hover-inner); }
+.zk-button-square.zk-tint:active { decorator: ninepatch(button-square-active, button-square-active-inner); }
+.zk-button-square > .zk-tint-bk { decorator: ninepatch(button-square-bk, button-square-bk-inner); }
 .zk-button-tab { decorator: ninepatch(button-tab, button-tab-inner); }
 .zk-button-tab.zk-selected { decorator: ninepatch(button-tab-selected, button-tab-selected-inner); }
 .zk-button-tab:hover { decorator: ninepatch(button-tab-hover, button-tab-hover-inner); }
 .zk-button-tab:active { decorator: ninepatch(button-tab-active, button-tab-active-inner); }
+.zk-button-tab.zk-static, .zk-button-tab.zk-static:hover, .zk-button-tab.zk-static:active { decorator: ninepatch(button-tab, button-tab-inner); }
 .zk-button-tab.zk-disabled, .zk-button-tab.zk-disabled:hover, .zk-button-tab.zk-disabled:active { decorator: ninepatch(button-tab-disabled, button-tab-disabled-inner); }
 .zk-button-highlight { decorator: ninepatch(button-highlight, button-highlight-inner); }
 .zk-button-highlight.zk-selected { decorator: ninepatch(button-highlight-selected, button-highlight-selected-inner); }
 .zk-button-highlight:hover { decorator: ninepatch(button-highlight-hover, button-highlight-hover-inner); }
 .zk-button-highlight:active { decorator: ninepatch(button-highlight-active, button-highlight-active-inner); }
+.zk-button-highlight.zk-static, .zk-button-highlight.zk-static:hover, .zk-button-highlight.zk-static:active { decorator: ninepatch(button-highlight, button-highlight-inner); }
 .zk-button-highlight.zk-disabled, .zk-button-highlight.zk-disabled:hover, .zk-button-highlight.zk-disabled:active { decorator: ninepatch(button-highlight-disabled, button-highlight-disabled-inner); }
 .zk-button-action { decorator: ninepatch(button-action, button-action-inner); }
 .zk-button-action.zk-selected { decorator: ninepatch(button-action-selected, button-action-selected-inner); }
 .zk-button-action:hover { decorator: ninepatch(button-action-hover, button-action-hover-inner); }
 .zk-button-action:active { decorator: ninepatch(button-action-active, button-action-active-inner); }
+.zk-button-action.zk-static, .zk-button-action.zk-static:hover, .zk-button-action.zk-static:active { decorator: ninepatch(button-action, button-action-inner); }
 .zk-button-action.zk-disabled, .zk-button-action.zk-disabled:hover, .zk-button-action.zk-disabled:active { decorator: ninepatch(button-action-disabled, button-action-disabled-inner); }
 .zk-button-option { decorator: ninepatch(button-option, button-option-inner); }
 .zk-button-option.zk-selected { decorator: ninepatch(button-option-selected, button-option-selected-inner); }
 .zk-button-option:hover { decorator: ninepatch(button-option-hover, button-option-hover-inner); }
 .zk-button-option:active { decorator: ninepatch(button-option-active, button-option-active-inner); }
+.zk-button-option.zk-static, .zk-button-option.zk-static:hover, .zk-button-option.zk-static:active { decorator: ninepatch(button-option, button-option-inner); }
 .zk-button-option.zk-disabled, .zk-button-option.zk-disabled:hover, .zk-button-option.zk-disabled:active { decorator: ninepatch(button-option-disabled, button-option-disabled-inner); }
 .zk-button-negative { decorator: ninepatch(button-negative, button-negative-inner); }
 .zk-button-negative.zk-selected { decorator: ninepatch(button-negative-selected, button-negative-selected-inner); }
 .zk-button-negative:hover { decorator: ninepatch(button-negative-hover, button-negative-hover-inner); }
 .zk-button-negative:active { decorator: ninepatch(button-negative-active, button-negative-active-inner); }
+.zk-button-negative.zk-static, .zk-button-negative.zk-static:hover, .zk-button-negative.zk-static:active { decorator: ninepatch(button-negative, button-negative-inner); }
 .zk-button-negative.zk-disabled, .zk-button-negative.zk-disabled:hover, .zk-button-negative.zk-disabled:active { decorator: ninepatch(button-negative-disabled, button-negative-disabled-inner); }
 .zk-button-disabled { decorator: ninepatch(button-disabled, button-disabled-inner); }
 .zk-button-disabled.zk-selected { decorator: ninepatch(button-disabled-selected, button-disabled-selected-inner); }
 .zk-button-disabled:hover { decorator: ninepatch(button-disabled-hover, button-disabled-hover-inner); }
 .zk-button-disabled:active { decorator: ninepatch(button-disabled-active, button-disabled-active-inner); }
+.zk-button-disabled.zk-static, .zk-button-disabled.zk-static:hover, .zk-button-disabled.zk-static:active { decorator: ninepatch(button-disabled, button-disabled-inner); }
 .zk-button-disabled.zk-disabled, .zk-button-disabled.zk-disabled:hover, .zk-button-disabled.zk-disabled:active { decorator: ninepatch(button-disabled-disabled, button-disabled-disabled-inner); }
 .zk-panel-0100 { decorator: ninepatch(panel-0100, panel-0100-inner); padding: 4dp 0dp 0dp 0dp; }
 .zk-panel-0110 { decorator: ninepatch(panel-0110, panel-0110-inner); padding: 10dp 0dp 0dp 0dp; }

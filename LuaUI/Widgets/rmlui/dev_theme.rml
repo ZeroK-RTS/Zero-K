@@ -10,9 +10,6 @@
 		#items > * {
 			position: absolute;
 		}
-
-		.dev-green { image-color: rgba(51, 178, 51, 242); }
-		.dev-dark { image-color: rgba(13, 13, 13, 178); }
 	</style>
 </head>
 <body class="zk-window">

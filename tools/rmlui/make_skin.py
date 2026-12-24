@@ -54,7 +54,7 @@ BUTTONS = {
 	"button-item":         (BRIGHT,      (0.20, 0.38, 0.46, 0.95), (0.20, 0.42, 0.50, 0.9),    (1, 1, 1, 0),             (0.14, 0.365, 0.42, 0.85)),
 }
 
-# Kinds that can be recoloured at run time: sprite of the untinted background, and of the border if it is drawn.
+# Kinds that can be recoloured at run time with an untinted background (-bk) and glow (-fg, if the kind has one).
 TINTABLE = ("button", "button-tiny", "button-overlay", "button-overlay-tiny", "button-square")
 
 SCROLLPANEL_BACKGROUND = (0.8, 0.8, 1, 0.4)  # default/skin.lua, skin.general
@@ -234,6 +234,10 @@ def nine(*names):
 	return "decorator: " + ", ".join(f"ninepatch({name}, {name}-inner)" for name in names) + ";"
 
 
+def states(css):
+	return f"{css}, {css}:hover, {css}:active"
+
+
 def rules():
 	for name in BUTTONS:
 		if name == "button-item":
@@ -243,13 +247,14 @@ def rules():
 		yield f"{css}.zk-selected {{ {nine(name + '-selected')} }}"
 		yield f"{css}:hover {{ {nine(name + '-hover')} }}"
 		yield f"{css}:active {{ {nine(name + '-active')} }}"
-		yield f"{css}.zk-disabled, {css}.zk-disabled:hover, {css}.zk-disabled:active {{ {nine(name + '-disabled')} }}"
+		for modifier, sprite in ("zk-static", name), ("zk-disabled", name + "-disabled"):
+			yield f"{states(css + '.' + modifier)} {{ {nine(sprite)} }}"
 		if name in TINTABLE:
 			layers = ([name + "-fg"] if BUTTONS[name][3][3] > 0 else []) + [name + "-bk"]
-			yield f"{css}.zk-tint {{ {nine(*layers)} }}"
-			yield f"{css}.zk-tint:hover {{ {nine(name + '-hover')} image-color: white; }}"
-			yield f"{css}.zk-tint:active {{ {nine(name + '-active')} image-color: white; }}"
-			yield f"{css}.zk-tint-fixed, {css}.zk-tint-fixed:hover, {css}.zk-tint-fixed:active {{ {nine(*layers)} }}"
+			yield f"{css}.zk-tint, {states(css + '.zk-tint.zk-static')}, {states(css + '.zk-tint.zk-disabled')} {{ decorator: none; }}"
+			yield f"{css}.zk-tint:hover {{ {nine(name + '-hover')} }}"
+			yield f"{css}.zk-tint:active {{ {nine(name + '-active')} }}"
+			yield f"{css} > .zk-tint-bk {{ {nine(*layers)} }}"
 	for name, (_, padding) in FANCY_PANELS.items():
 		sprite = "panel-" + name.replace("_", "-")
 		left, top, right, bottom = padding
