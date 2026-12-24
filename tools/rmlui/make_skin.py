@@ -25,7 +25,7 @@ PAD = 4  # Edge pixels repeated around each sprite, for linear filtering and the
 # The engine gives every PNG mipmaps, which Chili's skin images do not have. A part that is drawn smaller
 # than its pixels would look blurred, so the sprites are stored at the size at which they are mostly drawn.
 WINDOW_CENTRE = (64, 32)  # Largest stretched middle part (width, height) of windows and panels.
-BUTTON_CENTRE = (16, 4)   # The same for buttons and bars.
+BUTTON_CENTRE = (4, 2)   # The same for buttons and bars.
 LOW_TILES = (15, 10, 15, 10)  # Chili shrinks the 20 by 14 corners of buttons lower than 28 units.
 
 # ---------------------------------------------------------------------------
@@ -92,6 +92,8 @@ IMAGES = {
 	"trackbar-thumb":         ("trackbar_thumb", None),
 	"progressbar":            ("tech_progressbar_empty", (14, 8, 14, 8)),
 	"progressbar-fill":       ("tech_progressbar_full", (14, 8, 14, 8)),
+	"progressbar-low":        ("tech_progressbar_empty", (14, 8, 14, 8)),
+	"progressbar-fill-low":   ("tech_progressbar_full", (14, 8, 14, 8)),
 	"line":                   ("tech_line", None),
 	"line-vertical":          ("tech_line_vert", None),
 	"tweak":                  ("../default/tweak_overlay", (31, 31, 31, 31)),
@@ -104,6 +106,8 @@ SMALLER = {
 	"scrollbar":                 ((5, 5, 5, 5), (1, 1)),        # Scroll bar 11 wide.
 	"scrollbar-knob":            ((5, 7, 5, 7), (1, 1)),
 	"scrollbar-knob-horizontal": ((4, 5, 4, 5), (1, 1)),
+	"progressbar-low":           ((7, 4, 7, 4), (2, 1)),        # Progress bar 7 or 8 high.
+	"progressbar-fill-low":      ((4, 2, 4, 2), (2, 1)),
 	"combobox":                  ((11, 10, 24, 10), (16, 2)),   # Combo box 22 high.
 }
 THUMB_SIZE = (5, 20)  # Slider thumb at slider height 20.

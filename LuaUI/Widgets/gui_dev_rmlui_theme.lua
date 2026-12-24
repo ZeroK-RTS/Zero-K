@@ -126,6 +126,10 @@ pages[1] = {width = 640, height = 560, items = {
 	Progress(240, 381, 180, 24, 8, {1, 0.1, 0.1, 1}, "Low"),
 	Progress(240, 410, 180, 20, 50, {0.3, 0.5, 1, 0.6}, "Half transparent"),
 	Progress(240, 435, 180, 10, 70, {0.2, 0.9, 0.3, 1}, "", {noSkin = true, fillPadding = {0, 0, 0, 0}}, "zk-progressbar-plain"),
+	Progress(160, 310, 60, 7, 80, {0, 0.8, 0, 1}, "", {minHeight = 7}, "zk-low"),
+	Progress(160, 325, 60, 10, 60, {0, 0.8, 0, 1}, "", nil, "zk-low"),
+	Progress(160, 340, 45, 20, 20, {1, 0.1, 0.1, 1}, ""),
+	Button(160, 365, 44, 30, "44", "button"),
 	Progress(435, 335, 20, 95, 60, {0.2, 0.9, 0.3, 1}, "", {orientation = "vertical"}, "zk-progressbar-vertical", "height"),
 
 	{240, 452, 180, 10, "Line", {}, '<div class="zk-line" {pos}></div>'},
