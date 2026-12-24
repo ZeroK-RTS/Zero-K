@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Objectives",
     desc      = "Displays mission objectives (RmlUi version of Objectives).",
-    author    = "KingRaptor (L.J. Lim)",
+    author    = "KingRaptor (L.J. Lim), Sparkezel",
     date      = "Dec 2011",
     license   = "GNU GPL, v2 or later",
     layer     = -1, -- make sure it draws before point tracker

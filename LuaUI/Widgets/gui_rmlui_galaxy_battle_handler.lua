@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Galaxy Battle Handler",
 		desc      = "Reports outcome of galaxy battle (RmlUi version of Galaxy Battle Handler).",
-		author    = "GoogleFrog",
+		author    = "GoogleFrog, Sparkezel",
 		date      = "7 February 2016",
 		license   = "GNU GPL, v2 or later",
 		layer     = 1500, -- Put the end screen below chili

@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi PlanetWars Info",
     desc      = "Writes some PW stuff (RmlUi version of PlanetWars Info)",
-    author    = "KingRaptor (L.J. Lim)",
+    author    = "KingRaptor (L.J. Lim), Sparkezel",
     date      = "Nov 2010",
     license   = "GNU GPL, v2 or later",
     layer     = 1,

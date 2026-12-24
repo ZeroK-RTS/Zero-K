@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Keyboard Menu",
     desc      = "v0.035 Keyboard menu (RmlUi version of Chili Keyboard Menu).",
-    author    = "CarRepairer",
+    author    = "CarRepairer, Sparkezel",
     date      = "2012-03-27",
     license   = "GNU GPL, v2 or later",
     layer     = 9991,

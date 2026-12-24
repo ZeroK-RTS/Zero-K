@@ -4,7 +4,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi FactoryPanel",
     desc      = "Factories, their queues and build options (RmlUi version of Chili FactoryPanel).",
-    author    = "CarRepairer",
+    author    = "CarRepairer, Sparkezel",
     date      = "2013-07-06",
     license   = "GNU GPL, v2 or later",
     layer     = 1001,

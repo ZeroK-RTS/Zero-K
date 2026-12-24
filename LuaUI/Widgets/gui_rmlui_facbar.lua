@@ -4,7 +4,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi FactoryBar",
     desc      = "Factories with their queues or build options (RmlUi version of Chili FactoryBar).",
-    author    = "CarRepairer (converted from jK's Buildbar)",
+    author    = "CarRepairer (converted from jK's Buildbar), Sparkezel",
     date      = "2010-11-10",
     license   = "GNU GPL, v2 or later",
     layer     = 1001,

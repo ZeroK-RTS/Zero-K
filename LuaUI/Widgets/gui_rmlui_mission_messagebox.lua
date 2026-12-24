@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi MessageBoxes ZK",
     desc      = "Displays messages from missions (RmlUi version of MessageBoxes ZK).",
-    author    = "quantum",
+    author    = "quantum, Sparkezel",
     date      = "Nov 2010",
     license   = "GNU GPL, v2 or later",
     layer     = 2,
