@@ -610,6 +610,9 @@ function RmlWindow:_Listen(event, func, capture)
 	end, capture or false)
 end
 
+-- For events without a function of their own here, like dragstart. Calls func(window, event).
+RmlWindow.Listen = RmlWindow._Listen
+
 function RmlWindow:_FindClickId(element)
 	while element do
 		local id = element.id
