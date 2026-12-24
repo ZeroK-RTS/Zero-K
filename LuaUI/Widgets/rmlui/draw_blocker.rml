@@ -1,55 +1,20 @@
 <rml>
 <head>
+	<title>Map draw activity</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-
-		#draw-blocker {
-			position: absolute;
-			left: 500dp;
-			top: 300dp;
-			width: 420dp;
-			padding: 6dp;
-			background-color: rgba(10, 14, 20, 217);
-			border-radius: 4dp;
-		}
-
-		.db-header {
-			font-size: 13dp;
-			margin-bottom: 4dp;
-		}
-
-		.db-row {
-			display: flex;
-			flex-direction: row;
-			height: 18dp;
-			line-height: 18dp;
-			font-size: 12dp;
-		}
-
-		.db-name {
-			width: 150dp;
-			overflow: hidden;
-		}
-
-		.db-rate {
-			width: 60dp;
-			text-align: right;
-		}
-
-		.db-row.blocked {
-			color: rgb(255, 64, 64);
-		}
+		#title { position: absolute; left: 0; top: 9dp; width: 100%; line-height: 16dp; text-align: center; }
+		#rows { position: absolute; left: 18dp; top: 18dp; right: 18dp; bottom: 18dp; display: flex; flex-direction: column; }
+		.row { display: flex; flex: 1 1 0; box-sizing: border-box; padding: 15dp 10dp 0dp 10dp; font-size: 12dp; line-height: 20dp; white-space: nowrap; }
+		.cell { display: block; flex: 1 1 70dp; }
+		.name-cell { flex: 1 1 220dp; }
+		.name { display: block; width: 200dp; margin: 0 auto; overflow: hidden; }
+		.rate { display: block; width: 50dp; margin: 0 auto; }
+		.blocked .rate { color: rgb(255, 64, 64); }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="draw-blocker" class="zk-window" data-model="zk_draw_blocker">
-		<div class="db-header">Map draw activity (point / line / erase per second)</div>
-		<div class="db-row" data-for="r: rows" data-class-blocked="r.blocked">
-			<div class="db-name">{{r.name}}</div>
-			<div class="db-rate">{{r.point}}</div>
-			<div class="db-rate">{{r.line}}</div>
-			<div class="db-rate">{{r.erase}}</div>
-		</div>
-	</div>
+<body class="zk-window">
+	<div id="title">user map draw activity</div>
+	<div id="rows"></div>
 </body>
 </rml>
