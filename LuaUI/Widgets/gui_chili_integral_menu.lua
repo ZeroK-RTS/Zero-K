@@ -164,6 +164,8 @@ local commandPanelPath = 'Hotkeys/Grid Hotkeys'
 local customGridPath = 'Hotkeys/Grid Hotkeys/Custom'
 local commandOptPath = 'Settings/Interface/Commands'
 
+local missileSiloDefID = UnitDefNames.staticmissilesilo and UnitDefNames.staticmissilesilo.id
+
 local function UpdateHolderSizes()
 	if statePanel.buttons then
 		if simpleModeEnabled then
@@ -2812,6 +2814,13 @@ function widget:KeyPress(key, modifier, isRepeat)
 		local button = commandPanel.buttons.GetButton(x, y)
 		if button and not button.IsDisabled() then
 			return button.DoClick()
+		end
+		-- The first slot of the second row is left empty to allow Attack orders via hotkey.
+		if commandPanel.factoryQueue and x <= 6 and y <= 2 and not (x == 1 and y == 2) then
+			local _, factoryUnitDefID = GetSelectionValues()
+			if factoryUnitDefID ~= missileSiloDefID then -- needs its order hotkeys
+				return true
+			end
 		end
 	end
 
