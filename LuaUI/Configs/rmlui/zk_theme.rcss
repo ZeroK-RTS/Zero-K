@@ -521,6 +521,12 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	pointer-events: none;
 }
 
+/* The selected row of a tree view. */
+
+.zk-node-selected {
+	decorator: ninepatch(node-selected, node-selected-inner);
+}
+
 /* Lines and text */
 
 .zk-line {
@@ -582,16 +588,16 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	button-off-inner: 492px 386px 4px 2px;
 	button-low-off: 1164px 412px 34px 22px;
 	button-low-off-inner: 1179px 422px 4px 2px;
-	button-tiny: 1664px 372px 24px 24px;
-	button-tiny-inner: 1676px 384px 0px 0px;
-	button-tiny-selected: 1856px 372px 24px 24px;
-	button-tiny-selected-inner: 1868px 384px 0px 0px;
-	button-tiny-hover: 1792px 372px 24px 24px;
-	button-tiny-hover-inner: 1804px 384px 0px 0px;
-	button-tiny-active: 1696px 372px 24px 24px;
-	button-tiny-active-inner: 1708px 384px 0px 0px;
-	button-tiny-off: 1824px 372px 24px 24px;
-	button-tiny-off-inner: 1836px 384px 0px 0px;
+	button-tiny: 1704px 372px 24px 24px;
+	button-tiny-inner: 1716px 384px 0px 0px;
+	button-tiny-selected: 1896px 372px 24px 24px;
+	button-tiny-selected-inner: 1908px 384px 0px 0px;
+	button-tiny-hover: 1832px 372px 24px 24px;
+	button-tiny-hover-inner: 1844px 384px 0px 0px;
+	button-tiny-active: 1736px 372px 24px 24px;
+	button-tiny-active-inner: 1748px 384px 0px 0px;
+	button-tiny-off: 1864px 372px 24px 24px;
+	button-tiny-off-inner: 1876px 384px 0px 0px;
 	button-overlay: 784px 372px 44px 30px;
 	button-overlay-inner: 804px 386px 4px 2px;
 	button-overlay-low: 1692px 412px 34px 22px;
@@ -612,16 +618,16 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	button-overlay-off-inner: 1012px 386px 4px 2px;
 	button-overlay-low-off: 1868px 412px 34px 22px;
 	button-overlay-low-off-inner: 1883px 422px 4px 2px;
-	button-overlay-tiny: 1472px 372px 24px 24px;
-	button-overlay-tiny-inner: 1484px 384px 0px 0px;
-	button-overlay-tiny-selected: 1632px 372px 24px 24px;
-	button-overlay-tiny-selected-inner: 1644px 384px 0px 0px;
-	button-overlay-tiny-hover: 1568px 372px 24px 24px;
-	button-overlay-tiny-hover-inner: 1580px 384px 0px 0px;
-	button-overlay-tiny-active: 1504px 372px 24px 24px;
-	button-overlay-tiny-active-inner: 1516px 384px 0px 0px;
-	button-overlay-tiny-off: 1600px 372px 24px 24px;
-	button-overlay-tiny-off-inner: 1612px 384px 0px 0px;
+	button-overlay-tiny: 1512px 372px 24px 24px;
+	button-overlay-tiny-inner: 1524px 384px 0px 0px;
+	button-overlay-tiny-selected: 1672px 372px 24px 24px;
+	button-overlay-tiny-selected-inner: 1684px 384px 0px 0px;
+	button-overlay-tiny-hover: 1608px 372px 24px 24px;
+	button-overlay-tiny-hover-inner: 1620px 384px 0px 0px;
+	button-overlay-tiny-active: 1544px 372px 24px 24px;
+	button-overlay-tiny-active-inner: 1556px 384px 0px 0px;
+	button-overlay-tiny-off: 1640px 372px 24px 24px;
+	button-overlay-tiny-off-inner: 1652px 384px 0px 0px;
 	button-square: 1148px 372px 44px 30px;
 	button-square-inner: 1168px 386px 4px 2px;
 	button-square-low: 1956px 412px 34px 22px;
@@ -780,16 +786,16 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	button-fg-inner: 1612px 346px 4px 2px;
 	button-low-fg: 1076px 412px 34px 22px;
 	button-low-fg-inner: 1091px 422px 4px 2px;
-	button-tiny-bk: 1728px 372px 24px 24px;
-	button-tiny-bk-inner: 1740px 384px 0px 0px;
-	button-tiny-fg: 1760px 372px 24px 24px;
-	button-tiny-fg-inner: 1772px 384px 0px 0px;
+	button-tiny-bk: 1768px 372px 24px 24px;
+	button-tiny-bk-inner: 1780px 384px 0px 0px;
+	button-tiny-fg: 1800px 372px 24px 24px;
+	button-tiny-fg-inner: 1812px 384px 0px 0px;
 	button-overlay-bk: 888px 372px 44px 30px;
 	button-overlay-bk-inner: 908px 386px 4px 2px;
 	button-overlay-low-bk: 1780px 412px 34px 22px;
 	button-overlay-low-bk-inner: 1795px 422px 4px 2px;
-	button-overlay-tiny-bk: 1536px 372px 24px 24px;
-	button-overlay-tiny-bk-inner: 1548px 384px 0px 0px;
+	button-overlay-tiny-bk: 1576px 372px 24px 24px;
+	button-overlay-tiny-bk-inner: 1588px 384px 0px 0px;
 	button-square-bk: 1252px 372px 44px 30px;
 	button-square-bk-inner: 1272px 386px 4px 2px;
 	button-square-low-bk: 4px 444px 34px 22px;
@@ -802,12 +808,12 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	tab-hover-inner: 846px 342px 12px 22px;
 	tab-active: 796px 332px 32px 32px;
 	tab-active-inner: 806px 342px 12px 22px;
-	combobox: 1888px 372px 51px 22px;
-	combobox-inner: 1899px 382px 16px 2px;
+	combobox: 1928px 372px 51px 22px;
+	combobox-inner: 1939px 382px 16px 2px;
 	combobox-hover: 4px 412px 51px 22px;
 	combobox-hover-inner: 15px 422px 16px 2px;
-	combobox-active: 1948px 372px 51px 22px;
-	combobox-active-inner: 1959px 382px 16px 2px;
+	combobox-active: 1988px 372px 51px 22px;
+	combobox-active-inner: 1999px 382px 16px 2px;
 	window: 772px 444px 8px 8px;
 	window-inner: 774px 446px 4px 4px;
 	main-window: 4px 4px 416px 160px;
@@ -860,6 +866,8 @@ scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
 	progressbar-low-inner: 691px 448px 2px 1px;
 	progressbar-fill-low: 788px 444px 10px 5px;
 	progressbar-fill-low-inner: 792px 446px 2px 1px;
+	node-selected: 1472px 372px 29px 29px;
+	node-selected-inner: 1481px 381px 11px 11px;
 	line: 808px 444px 30px 4px;
 	line-vertical: 1460px 372px 4px 30px;
 	tweak: 1080px 252px 64px 64px;
