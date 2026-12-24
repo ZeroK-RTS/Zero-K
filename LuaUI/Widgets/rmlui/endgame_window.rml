@@ -1,7 +1,7 @@
 <rml>
 <head>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
 
 		#endgame-window {
 			display: none;
@@ -39,7 +39,7 @@
 			font-size: 16dp;
 			line-height: 40dp;
 			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp solid rgba(120, 120, 120, 0.85);
+			border: 1dp rgba(120, 120, 120, 0.85);
 			cursor: pointer;
 		}
 
@@ -119,7 +119,7 @@
 			font-size: 14dp;
 			line-height: 28dp;
 			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp solid rgba(120, 120, 120, 0.85);
+			border: 1dp rgba(120, 120, 120, 0.85);
 			cursor: pointer;
 		}
 

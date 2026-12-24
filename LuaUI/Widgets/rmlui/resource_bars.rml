@@ -1,7 +1,7 @@
 <rml>
 <head>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
 
 		#resbars-window {
 			position: absolute;
@@ -26,7 +26,7 @@
 			flex: 1;
 			height: 100%;
 			background-color: rgba(0, 0, 0, 0.55);
-			border: 1dp solid rgba(120, 120, 120, 0.7);
+			border: 1dp rgba(120, 120, 120, 0.7);
 		}
 
 		.resbar-fill {

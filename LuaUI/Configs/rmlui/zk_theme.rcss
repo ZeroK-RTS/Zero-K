@@ -1,7 +1,8 @@
 /* Base Zero-K theme for RmlUi documents. Alpha values are 0-255. */
 
 body {
-	font-family: "FreeSansBold";
+	font-family: FreeSans;
+	font-weight: bold;
 	font-size: 14dp;
 	color: rgba(235, 240, 245, 255);
 	background-color: rgba(0, 0, 0, 0);

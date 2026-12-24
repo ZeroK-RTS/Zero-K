@@ -1,7 +1,7 @@
 <rml>
 <head>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
 
 		#rogue-overlay {
 			position: absolute;
@@ -56,7 +56,7 @@
 			line-height: 46dp;
 			font-size: 14dp;
 			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp solid rgba(120, 120, 120, 0.85);
+			border: 1dp rgba(120, 120, 120, 0.85);
 			cursor: pointer;
 		}
 
@@ -100,7 +100,7 @@
 			line-height: 70dp;
 			font-size: 14dp;
 			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp solid rgba(120, 120, 120, 0.85);
+			border: 1dp rgba(120, 120, 120, 0.85);
 			cursor: pointer;
 		}
 
@@ -136,7 +136,7 @@
 			line-height: 45dp;
 			font-size: 14dp;
 			background-color: rgba(60, 60, 60, 0.85);
-			border: 1dp solid rgba(120, 120, 120, 0.85);
+			border: 1dp rgba(120, 120, 120, 0.85);
 			cursor: pointer;
 		}
 

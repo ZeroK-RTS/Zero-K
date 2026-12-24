@@ -1,7 +1,7 @@
 <rml>
 <head>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
 
 		#mission-msgs {
 			width: 100%;

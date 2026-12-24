@@ -1,7 +1,7 @@
 <rml>
 <head>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
-		@import url("LuaUI/Configs/rmlui/zk_theme.rcss");
 
 		#ff-window {
 			display: none;
@@ -24,7 +24,7 @@
 			width: 16.7%;
 			height: 50%;
 			background-color: rgba(40, 40, 40, 0.85);
-			border: 1dp solid rgba(120, 120, 120, 0.85);
+			border: 1dp rgba(120, 120, 120, 0.85);
 			cursor: pointer;
 		}
 
