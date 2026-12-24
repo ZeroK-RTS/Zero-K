@@ -66,8 +66,6 @@ local screenWidth, screenHeight = Spring.GetViewGeometry()
 local tooltipWindow
 local selectionWindow
 
-local NBSP = "\194\160"
-
 local ICON_SIZE = 20
 local BAR_SIZE = 22
 local BAR_FONT = 13
@@ -2374,8 +2372,7 @@ local function GetTooltipWindow()
 		if text == "" then
 			return false
 		end
-		-- Runs of spaces and those at the start of a line stay, a space where a line is wrapped does not.
-		window:SetText("text", (text:gsub("  ", NBSP .. NBSP):gsub("\n ", "\n" .. NBSP)), true)
+		window:SetText("text", text, true)
 		SetVisible(window, "text", true)
 		unitDisplay.SetVisible(false)
 		return true
