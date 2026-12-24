@@ -11,6 +11,7 @@ function widget:GetInfo()
 		layer   = 50, -- before HUD Presets
 		enabled = true,
 		handler = true,
+		alwaysStart = true,
 	}
 end
 
@@ -34,13 +35,21 @@ options = {
 		name = "Use the RmlUi panels",
 		type = "bool",
 		value = false,
-		desc = "Replaces the panels that have a finished RmlUi version. Settings, hotkeys and positions are shared.",
+		desc = "Replaces the panels that have a finished RmlUi version. Settings, hotkeys and positions are shared. "
+			.. "Chinese and Japanese characters are missing in these panels.",
 		noHotkey = true,
 		OnChange = function()
 			wantSwitch = true
 		end,
 	},
 }
+if not RmlUi then -- the engine can't show them
+	options, options_order = nil, nil
+end
+
+local function WantsRmlUi()
+	return options and options.useRmlUi.value
+end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -85,8 +94,8 @@ end
 local function ReplaceAtStart(oldName, newName)
 	waitForStart[oldName] = nil
 	waitForStart[newName] = not IsActive(newName) or nil
-	widgetHandler.orderAtNextStart[oldName] = 0
-	widgetHandler.orderAtNextStart[newName] = 1
+	local toPort = finishedPorts[oldName] == newName
+	widgetHandler.orderAtNextStart[toPort and newName or oldName] = toPort and 1 or 0
 	widgetHandler:SaveOrderList()
 end
 
@@ -105,15 +114,15 @@ local function PrepareSwap()
 	isPrepared = true
 end
 
-local function Replace(oldName, newName)
+local function Replace(chiliName, rmlName, toPort)
+	local oldName, newName = toPort and chiliName or rmlName, toPort and rmlName or chiliName
 	local known, oldKnown = widgetHandler.knownWidgets[newName], widgetHandler.knownWidgets[oldName]
-	if not (known and IsTurnedOn(oldName)) then -- a panel the player has turned off stays off
+	if not known or not IsTurnedOn(chiliName) or IsTurnedOn(rmlName) == toPort then -- a panel the player has turned off stays off
 		return
 	end
 	if not (IsActive(oldName) or HasFailed(oldName)) then -- it had nothing to do in this game
 		ForgetSwapAtStart(oldName, newName)
-		SetOrder(oldName, 0)
-		SetOrder(newName, 1)
+		SetOrder(rmlName, toPort and 1 or 0)
 		return
 	end
 	local swapAtStart = known.swapAtStart or (oldKnown and oldKnown.swapAtStart)
@@ -123,6 +132,7 @@ local function Replace(oldName, newName)
 	end
 	ForgetSwapAtStart(oldName, newName)
 	PrepareSwap()
+	local order = widgetHandler.orderList[chiliName]
 	TurnOff(oldName)
 	-- They share options and hotkeys, which went with the old one. If both were on, the new one adds them again.
 	TurnOff(newName)
@@ -130,6 +140,9 @@ local function Replace(oldName, newName)
 		Spring.Log(widget:GetInfo().name, LOG.ERROR, "Could not start " .. newName .. ", keeping " .. oldName)
 		TurnOff(newName)
 		TurnOn(oldName)
+	end
+	if not IsActive(chiliName) then
+		SetOrder(chiliName, order)
 	end
 end
 
@@ -164,14 +177,10 @@ function widget:Update(dt)
 		return
 	end
 	wantSwitch = false
-	local useRmlUi = options.useRmlUi.value and RmlUi
+	local useRmlUi = WantsRmlUi() or false
 	isPrepared = false
 	for chiliName, rmlName in pairs(finishedPorts) do
-		if useRmlUi then
-			Replace(chiliName, rmlName)
-		else
-			Replace(rmlName, chiliName)
-		end
+		Replace(chiliName, rmlName, useRmlUi)
 	end
 	for i = 1, #views do
 		if not useRmlUi then
@@ -188,7 +197,7 @@ function widget:Initialize()
 		if not port or IsActive(name) then
 			return name
 		end
-		local usePort = options.useRmlUi.value and RmlUi and not HasFailed(port) and not waitForStart[port]
+		local usePort = WantsRmlUi() and not HasFailed(port) and not waitForStart[port]
 		return (IsActive(port) or usePort or waitForStart[name]) and port or name
 	end
 end

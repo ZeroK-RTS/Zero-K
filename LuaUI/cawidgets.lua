@@ -67,7 +67,11 @@ CheckLUAFileAndBackup(CONFIG_FILENAME)
 local HANDLER_BASENAME = "cawidgets.lua"
 local SELECTOR_BASENAME = 'selector.lua'
 
-local finishedRmlUiPorts = VFS.Include(LUAUI_DIRNAME .. "Configs/rmlui/finished_ports.lua")
+local finishedRmlUiPorts, rmlUiViews = VFS.Include(LUAUI_DIRNAME .. "Configs/rmlui/finished_ports.lua")
+local originalOfPort = {}
+for original, port in pairs(finishedRmlUiPorts) do
+	originalOfPort[port] = original
+end
 
 local lastTime = PROFILE_INIT and Spring.GetTimer()
 local function TimeLoad(name)
@@ -733,6 +737,7 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 		knownInfo.filename = widget.whInfo.filename
 		knownInfo.alwaysStart = widget.whInfo.alwaysStart
 		knownInfo.swapAtStart = widget.whInfo.swapAtStart
+		knownInfo.replaces = widget.whInfo.replaces
 		knownInfo.fromZip  = fromZip
 		self.knownWidgets[name] = knownInfo
 		self.knownCount = self.knownCount + 1
@@ -753,7 +758,7 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	local order = self.orderList[name]
 
 	local enabled = ((order ~= nil) and (order > 0)) or ((order == nil) and  -- unknown widget
-		(info.enabled and ((not knownInfo.fromZip) or self.autoModWidgets))) or (info.alwaysStart and not self:IsReplaced(name))
+		(info.enabled and ((not knownInfo.fromZip) or self.autoModWidgets))) or info.alwaysStart
 	if resetWidgetDetailLevel and info.detailsDefault ~= nil then
 		if type(info.detailsDefault) == "table" then
 			enabled = info.detailsDefault[detailLevel] and true
@@ -771,7 +776,12 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 		else
 			self.orderList[name] = order
 		end
-	else
+		if self:IsReplaced(name) then
+			self.knownWidgets[name].active = false
+			return nil
+		end
+	end
+	if not enabled or self:IsUnwantedPort(name) then
 		self.orderList[name] = 0
 		self.knownWidgets[name].active = false
 		return nil
@@ -791,10 +801,36 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	return widget
 end
 
+-- Of a panel and its RmlUi version only one runs. The order of the original tells whether the
+-- player wants the panel at all. So it stays while the other one runs, and game versions
+-- without RmlUi panels, which use the same file, still start the original.
+
 -- Whether the RmlUi version of a widget is turned on in its place.
 function widgetHandler:IsReplaced(name)
 	local port = finishedRmlUiPorts[name]
-	return port and (self.orderList[port] or 0) > 0
+	return port and RmlUi and (self.orderList[port] or 0) > 0
+end
+
+-- Whether this is the RmlUi version of a panel that is turned off or runs as the original.
+function widgetHandler:IsUnwantedPort(name)
+	local original = originalOfPort[name]
+	return original and (not RmlUi or self.orderList[original] == 0 or self:IsWidgetActive(original))
+end
+
+function widgetHandler:IsWidgetActive(name)
+	local known = self.knownWidgets[name]
+	return known and known.active
+end
+
+-- These widgets are turned on by the option of RmlUi Switch, not one by one.
+function widgetHandler:IsRmlUiVersion(name)
+	for i = 1, #rmlUiViews do
+		if rmlUiViews[i] == name then
+			return true
+		end
+	end
+	local known = self.knownWidgets[name]
+	return known and known.replaces
 end
 
 function widgetHandler:NewWidget(exposeRestricted)
@@ -1203,6 +1239,12 @@ function widgetHandler:EnableWidget(name)
 		return false
 	end
 	if (not ki.active) then
+		local original, port = originalOfPort[name], finishedRmlUiPorts[name]
+		if original and (self.orderList[original] or 0) <= 0 then
+			self.orderList[original] = 1
+		elseif port and not self:IsWidgetActive(port) then
+			self.orderList[port] = 0
+		end
 		Spring.Echo('Loading:  '..ki.filename)
 		local order = widgetHandler.orderList[name]
 		if (not order or (order <= 0)) then
@@ -1217,19 +1259,11 @@ function widgetHandler:EnableWidget(name)
 end
 
 
--- A widget that the player turns off is not started by a waiting swap with its RmlUi version.
-function widgetHandler:CancelStartOfPair(name)
-	for original, port in pairs(finishedRmlUiPorts) do
-		if (name == original or name == port) and self.orderAtNextStart[port] then
-			self.orderAtNextStart[original] = 0
-			self.orderAtNextStart[port] = 0
-		end
-	end
-end
-
-
 function widgetHandler:DisableWidget(name)
-	self:CancelStartOfPair(name)
+	local port = finishedRmlUiPorts[name]
+	if port and self:IsWidgetActive(port) then
+		name = port
+	end
 	local ki = self.knownWidgets[name]
 	if (not ki) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, "DisableWidget(), could not find widget: " .. tostring(name))
@@ -1241,6 +1275,9 @@ function widgetHandler:DisableWidget(name)
 		Spring.Echo('Removed:  '..ki.filename)
 		self:RemoveWidget(w)     -- deactivate
 		self.orderList[name] = 0 -- disable
+		if originalOfPort[name] then
+			self.orderList[originalOfPort[name]] = 0
+		end
 		self:SaveOrderList()
 	end
 	return true
@@ -1259,8 +1296,10 @@ function widgetHandler:ToggleWidget(name)
 		return self:EnableWidget(name)
 	else
 		-- the widget is not active, but enabled; disable it
-		self:CancelStartOfPair(name)
 		self.orderList[name] = 0
+		if originalOfPort[name] then
+			self.orderList[originalOfPort[name]] = 0
+		end
 		self:SaveOrderList()
 	end
 	return true
@@ -1464,8 +1503,10 @@ function widgetHandler:Update()
 	tracy.ZoneEnd()
 end
 
--- The RmlUi version of a widget answers to the name of the original while it is in use.
+-- The RmlUi version of a widget answers to the name of the original while it is in use, and
+-- the original to the name of the RmlUi version otherwise.
 local function GetActiveWidgetName(name)
+	name = originalOfPort[name] or name
 	return (WG.GetActiveWidgetName and WG.GetActiveWidgetName(name)) or name
 end
 

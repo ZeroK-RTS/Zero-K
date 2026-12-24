@@ -247,7 +247,7 @@ def check_widget(lua, files):
 	lua.read_model()
 
 	for i in range(len(t)):
-		if 'rmlui' in path and lua.seq(i, 'alwaysStart', '=', 'true'):
+		if 'rmlui' in path and not path.endswith('gui_rmlui_switch.lua') and lua.seq(i, 'alwaysStart', '=', 'true'):
 			bad(i, 'load', 'alwaysStart overrides enabled = false, so the port runs next to the original')
 	declared = any(lua.name(i, 'options') and lua.op(i + 1, '=') for i in range(len(t)))
 	for i in range(1, len(t)):

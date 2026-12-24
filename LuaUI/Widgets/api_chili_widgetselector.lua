@@ -158,13 +158,19 @@ function WG.WidgetEnabledAndActive(wname)
 	return wdata and wdata.active
 end
 
+-- The RmlUi version of a panel has no entry of its own while it is used in place of the original.
+local function GetActiveName(name)
+	return (WG.GetActiveWidgetName and WG.GetActiveWidgetName(name)) or name
+end
+
 -- Update colors for labels of widget checkboxes in widgetlist window
 local function checkWidget(widget)
 	local name = (type(widget) == 'string') and widget or widget.whInfo.name
+	name = widgetHandler.knownWidgets[name].replaces or name
 	
 	local wcheck = widget_checks[name]
 	if wcheck then
-		local wdata = widgetHandler.knownWidgets[name]
+		local wdata = widgetHandler.knownWidgets[GetActiveName(name)]
 		local hilite_color = (wdata.active and green) or (WidgetEnabled(name) and orange) or gray
 		wcheck.font:SetColor(hilite_color)
 	end
@@ -204,7 +210,7 @@ MakeWidgetList = function()
 	local buttonWidth = window_w - 20
 	
 	for name,data in pairs(widgetHandler.knownWidgets) do
-		if not data.alwaysStart then
+		if not data.alwaysStart and not widgetHandler:IsRmlUiVersion(name) then
 			data.basename = data.basename or ''
 			data.desc = data.desc or '' --become NIL if zipfile/archive corrupted
 			local _, _, category = string.find(data.basename, "([^_]*)")
@@ -270,7 +276,7 @@ MakeWidgetList = function()
 					tooltip = tostring(wdata.desc),
 					OnChange = {
 						function(self)
-							widgetHandler:ToggleWidget(wdata.name)
+							widgetHandler:ToggleWidget(GetActiveName(wdata.name))
 						end,
 					},
 				}
