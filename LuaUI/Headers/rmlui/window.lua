@@ -15,6 +15,7 @@ RmlWindow.__index = RmlWindow
 local CONTEXT_NAME = "shared"
 local TOOLTIP_DOCUMENT = "LuaUI/Widgets/rmlui/tooltip.rml"
 local TOOLTIP_OFFSET = 20
+local WHEEL_STEP = 30
 local NO_TOOLTIP = "NONE"
 local LOG_SECTION = "RmlWindow"
 local ID_ATTRIBUTE = "zk-window-id"
@@ -280,13 +281,19 @@ function RmlWindow:_ShowTooltip(text)
 	document.style.top = floor(max(0, y)) .. "px"
 end
 
--- Unit tooltips ("BuildUnit...", "Morph ...") are drawn by the cursor tooltip widget.
-local function IsUnitTooltip(text)
-	return text:find("^Build") or text:find("^Morph")
+-- The unit of "BuildUnit<name>", "Build<name>" and "Morph <unitDefID>...". The cursor tooltip widget draws these.
+local function GetTooltipUnitDef(tooltip)
+	if tooltip:find("^BuildUnit") then
+		return UnitDefNames[tooltip:sub(10)]
+	elseif tooltip:find("^Build") then
+		return UnitDefNames[tooltip:sub(6)]
+	elseif tooltip:find("^Morph") then
+		return UnitDefs[tonumber(tooltip:match("%d+"))]
+	end
 end
 
 function RmlWindow:_FindTooltip()
-	local element = self.context.hover_element
+	local element = self.passedElement or self.context.hover_element
 	while element do
 		local tooltip = self.tooltips[element.id] or element:GetAttribute("tooltip")
 		if tooltip then
@@ -294,6 +301,44 @@ function RmlWindow:_FindTooltip()
 		end
 		element = element.parent_node
 	end
+	return self.tooltip or self.tooltips[self.document.id]
+end
+
+function RmlWindow:_IsMouseInside()
+	local scale = GetScale()
+	local _, vsy = Spring.Orig.GetViewSizes()
+	local mx, my, _, _, _, outside = spGetMouseState()
+	local x, y = mx/scale, (vsy - my)/scale
+	return not outside and x >= self.x and x < self.x + self.width and y >= self.y and y < self.y + self.height
+end
+
+-- Whether the mouse is over a part that lets clicks through, and not over another document.
+function RmlWindow:_FindPassedElement()
+	self.passedElement = nil
+	local element = self.context.hover_element
+	if (element and element.owner_document) or not self:_IsMouseInside() then
+		return false
+	end
+	local mx, my = spGetMouseState()
+	local _, vsy = Spring.Orig.GetViewSizes()
+	local point
+	for id in pairs(self.tooltips) do
+		element = self:GetElement(id)
+		if element and element:IsClassSet("zk-pass-clicks") and element.visible then
+			point = point or RmlUi.Vector2f.new(mx, vsy - my)
+			if element:IsPointWithinElement(point) then
+				self.passedElement = element
+				return true
+			end
+		end
+	end
+	return self.passClicks and (self.optionsPath or self.tooltip or self.tooltips[self.document.id])
+		and #self.document:GetElementsByClassName("zk-pass-clicks") == 0
+end
+
+function RmlWindow:_HasSpaceClick()
+	local tooltip = self.tooltip or self.tooltips[self.document.id]
+	return self.optionsPath or self.clicks[self.document.id] or (tooltip and GetTooltipUnitDef(tooltip))
 end
 
 function RmlWindow:_IsOwnElement(element)
@@ -302,7 +347,12 @@ function RmlWindow:_IsOwnElement(element)
 end
 
 function RmlWindow:_UpdateHover(dt)
-	if self.checkHover then
+	local wasPassed = self.hoverPassed
+	self.hoverPassed = self:_FindPassedElement()
+	if self.hoverPassed then
+		self.checkHover = false
+		self.hovered = true
+	elseif self.checkHover or wasPassed then
 		self.checkHover = false
 		if not self:_IsOwnElement(self.context.hover_element) then
 			self:_EndHover()
@@ -329,7 +379,7 @@ function RmlWindow:_UpdateHover(dt)
 		self:_HideTooltip()
 		return
 	end
-	local isUnit = tooltip and IsUnitTooltip(tooltip)
+	local isUnit = tooltip and GetTooltipUnitDef(tooltip)
 	SetChiliHover(self, (isUnit and tooltip) or (tooltip and NO_TOOLTIP) or nil)
 	local _, _, meta = spGetModKeyState()
 	if tooltip and not isUnit and (meta or self.hoverTime >= RmlWindow.GetTooltipDelay()) then
@@ -479,6 +529,28 @@ end
 --------------------------------------------------------------------------------
 -- Dragging, resizing and tweak mode
 
+-- With passClicks the window only takes the mouse while space is held and does something.
+function RmlWindow:_UpdateMouseCatch()
+	local catch = self.tweak and (self.canDrag or self.canResize)
+	local _, _, meta = spGetModKeyState()
+	if meta ~= self.meta then
+		self.meta = meta
+		if #self.document:GetElementsByClassName("zk-pass-clicks") > 0 then
+			self.document:SetClass("zk-space", meta)
+		end
+	end
+	if self.passClicks then
+		catch = catch or (meta and self:_HasSpaceClick())
+	else
+		catch = catch or self.canDrag or self.noClickThrough
+	end
+	catch = (catch and true) or false
+	if catch ~= self.catchesMouse then
+		self.catchesMouse = catch
+		self.document.style["pointer-events"] = catch and "auto" or "none"
+	end
+end
+
 function RmlWindow:_UpdateTweak(tweak)
 	if tweak == self.tweak then
 		return
@@ -489,10 +561,17 @@ function RmlWindow:_UpdateTweak(tweak)
 	self.canDrag, self.canResize = canDrag, canResize
 	local style = self.document.style
 	style.drag = canDrag and "drag" or "none"
-	style["pointer-events"] = (canDrag or canResize or self.noClickThrough) and "auto" or "none"
+	self:_UpdateMouseCatch()
 	self.tweakOverlay.style.display = (tweak and (canDrag or canResize)) and "block" or "none"
 	self.tweakOverlay:SetClass("zk-resizable", canResize or false)
 	self.resizeHandle.style.display = canResize and "block" or "none"
+end
+
+function RmlWindow:SetResizable(resizable)
+	self.resizable = resizable
+	local tweak = self.tweak
+	self.tweak = nil
+	self:_UpdateTweak(tweak)
 end
 
 function RmlWindow:_AddDecoration(class)
@@ -541,19 +620,23 @@ function RmlWindow:_FindClickId(element)
 	end
 end
 
--- Space and click on something with a unit tooltip, which the context menu can't see.
+-- As in the context menu widget, which does not get clicks on RmlUi windows.
 function RmlWindow:_OpenUnitStats()
 	local tooltip = self:_FindTooltip()
-	if not (tooltip and WG.OpenStatsWindowForTooltip) then
+	local ud = tooltip and GetTooltipUnitDef(tooltip)
+	local _, activeCommand = Spring.GetActiveCommand()
+	if not (ud and WG.MakeStatsWindow) or activeCommand then
 		return false
 	end
 	local mx, my = spGetMouseState()
-	return WG.OpenStatsWindowForTooltip(tooltip, mx, my)
+	WG.MakeStatsWindow(ud, mx, my)
+	return true
 end
 
 local function OnMouseDown(self, ev)
 	local button = ev.parameters.button
 	local target = ev.target_element
+	WG.RmlMouseButton = MOUSE_BUTTON[button] -- widgets don't get these clicks otherwise
 	self.swallowClick = false
 	local _, _, meta = spGetModKeyState()
 	if meta and not self.tweak then
@@ -587,6 +670,7 @@ end
 local function OnMouseUp(self, ev)
 	local pressedId = self.pressedId
 	self.pressedId = nil
+	WG.RmlMouseButton = nil
 	self.wantUnfocus = true
 	if self.swallowClick then
 		ev:StopPropagation()
@@ -620,6 +704,7 @@ local function OnDrag(self, ev)
 end
 
 local function OnDragEnd(self)
+	WG.RmlMouseButton = nil
 	self.dragging = false
 end
 
@@ -642,6 +727,28 @@ local function OnBlur(self, ev)
 	if TEXT_INPUT[ev.target_element.tag_name] then
 		self.textFocus = false
 		Spring.SDLStopTextInput()
+	end
+end
+
+-- As far as a Chili scroll panel moves, and at once.
+local function OnMouseScroll(self, ev)
+	local delta = ev.parameters.wheel_delta_y
+	local element = ev.target_element
+	while element and delta ~= 0 do
+		local overflow = element.style["overflow-y"]
+		if (overflow == "auto" or overflow == "scroll") and element.scroll_height > element.client_height then
+			element.scroll_top = element.scroll_top + WHEEL_STEP*GetScale()*delta
+			ev:StopPropagation()
+			return
+		end
+		element = element.parent_node
+	end
+end
+
+local function OnChange(self, ev)
+	local func = self.changes[ev.target_element.id]
+	if func then
+		func(ev.parameters.value)
 	end
 end
 
@@ -678,6 +785,12 @@ end
 -- id is clicked. Any mouse button counts, as with Chili's OnClick.
 function RmlWindow:OnClick(id, func)
 	self.clicks[id] = func
+end
+
+-- Calls func(value) when a select, input or textarea with this id has a new value, also
+-- when it was set by code. A checkbox that is not ticked has the value "".
+function RmlWindow:OnChange(id, func)
+	self.changes[id] = func
 end
 
 --------------------------------------------------------------------------------
@@ -746,14 +859,19 @@ function RmlWindow:SetImage(id, file)
 	end
 end
 
+-- An empty id sets the tooltip of the whole window.
 function RmlWindow:SetTooltip(id, tooltip)
+	if id == "" then
+		self.tooltip = tooltip
+		return
+	end
 	self.tooltips[id] = tooltip
 end
 
 -- Forgets the clicks and tooltips of elements whose id starts with "<id>-".
 function RmlWindow:_ForgetInside(id)
 	local prefix = id .. "-"
-	for _, list in ipairs({self.elements, self.written, self.tooltips, self.clicks}) do
+	for _, list in ipairs({self.elements, self.written, self.tooltips, self.clicks, self.changes}) do
 		for key in pairs(list) do
 			if key:sub(1, #prefix) == prefix then
 				list[key] = nil
@@ -791,7 +909,7 @@ end
 function RmlWindow:RemoveElement(id)
 	local element = self:GetElement(id)
 	self:_ForgetInside(id)
-	self.elements[id], self.written[id], self.tooltips[id], self.clicks[id] = nil, nil, nil, nil
+	self.elements[id], self.written[id], self.tooltips[id], self.clicks[id], self.changes[id] = nil, nil, nil, nil, nil
 	element.parent_node:RemoveChild(element)
 end
 
@@ -888,6 +1006,11 @@ local function IsTweakMode(widget)
 	return handler:InTweakMode()
 end
 
+-- The list of a drop-down closes when it loses the focus. Its first child is the arrow.
+local function IsListOpen(element)
+	return element and element.tag_name == "select" and element:GetChild(0):IsPseudoClassSet("checked")
+end
+
 function RmlWindow:_Update(dt)
 	local guiHidden = spIsGUIHidden()
 	if guiHidden ~= self.guiHidden then
@@ -898,9 +1021,10 @@ function RmlWindow:_Update(dt)
 		return
 	end
 	self:_UpdateTweak(IsTweakMode(self.widget))
+	self:_UpdateMouseCatch()
 	self:_UpdateAutoSize()
 	self:_RefreshImages()
-	if self.wantBlur or (self.wantUnfocus and not self.textFocus) then
+	if self.wantBlur or (self.wantUnfocus and not self.textFocus and not IsListOpen(self.context.focus_element)) then
 		self:ReleaseFocus()
 	end
 	self:_UpdateHover(dt)
@@ -983,20 +1107,7 @@ function RmlWindow:Dispose()
 	end
 end
 
--- params:
---   name             name of the Chili window this replaces; saved positions and HUD presets use it
---   document         path of the .rml file
---   model, modelName data model; the body has data-model="<modelName>"
---   x, y, right, bottom, width, height   numbers or "50%", used until a position was saved;
---                    without width or height the content decides
---   minWidth, minHeight, draggable, resizable, tweakDraggable, tweakResizable, noClickThrough,
---   dockable, dockableSavePositionOnly, dockableNoResize, fixedRatio, minimizable   as in Chili
---   optionsPath      opened by clicking the window while space is held
---   translations, translationDatabase    keys to put into the model as t.<key>
---   OnResize(width, height)
---   OnTranslate()    the language changed; not called for the first language
--- The window starts hidden. Returns nil and logs an error if RmlUi can't show it.
-function RmlWindow.New(widget, params)
+local function CreateWindow(widget, params)
 	local context = RmlUi and RmlUi.GetContext(CONTEXT_NAME)
 	if not context then
 		Spring.Log(LOG_SECTION, LOG.ERROR, "RmlUi is not available for " .. params.name)
@@ -1029,6 +1140,8 @@ function RmlWindow.New(widget, params)
 		dockableNoResize = params.dockableNoResize,
 		fixedRatio = params.fixedRatio,
 		optionsPath = params.optionsPath,
+		passClicks = params.passClicks,
+		tooltip = params.tooltip,
 		visible = false,
 		shown = false,
 		hoverTime = 0,
@@ -1041,6 +1154,7 @@ function RmlWindow.New(widget, params)
 		written = {},
 		tooltips = {},
 		clicks = {},
+		changes = {},
 	}, RmlWindow)
 	self.ref.window = self
 	WG.RmlWindowCount = (WG.RmlWindowCount or 0) + 1
@@ -1092,6 +1206,8 @@ function RmlWindow.New(widget, params)
 	self:_Listen("focus", OnFocus, true)
 	self:_Listen("blur", OnBlur, true)
 	self:_Listen("keydown", OnKeyDown, true)
+	self:_Listen("change", OnChange, true)
+	self:_Listen("mousescroll", OnMouseScroll)
 
 	self:SetPos(GetDefaultGeometry(params))
 	self:_LoadSavedGeometry()
@@ -1108,6 +1224,32 @@ function RmlWindow.New(widget, params)
 	WG.RmlWindows[self.name] = self
 	openWindows[#openWindows + 1] = self
 	HookWidget(widget)
+	return self
+end
+
+-- params:
+--   name             name of the Chili window this replaces; saved positions and HUD presets use it
+--   document         path of the .rml file
+--   model, modelName data model; the body has data-model="<modelName>"
+--   x, y, right, bottom, width, height   numbers or "50%", used until a position was saved;
+--                    without width or height the content decides
+--   minWidth, minHeight, draggable, resizable, tweakDraggable, tweakResizable, noClickThrough,
+--   dockable, dockableSavePositionOnly, dockableNoResize, fixedRatio, minimizable   as in Chili
+--   passClicks       has a tooltip and space + click, but other clicks go to the game;
+--                    may be changed later as window.passClicks
+--   tooltip          of the whole window
+--   optionsPath      opened by clicking the window while space is held
+--   translations, translationDatabase    keys to put into the model as t.<key>
+--   OnResize(width, height)
+--   OnTranslate()    the language changed; not called for the first language
+-- The window starts hidden. Returns nil and logs an error if RmlUi can't show it.
+function RmlWindow.New(widget, params)
+	local self = CreateWindow(widget, params)
+	if not self then
+		-- For the RmlUi switch, which goes back to the original.
+		WG.RmlUiFailed = WG.RmlUiFailed or {}
+		WG.RmlUiFailed[widget.whInfo.name] = true
+	end
 	return self
 end
 

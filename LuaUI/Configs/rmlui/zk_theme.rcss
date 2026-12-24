@@ -90,6 +90,15 @@ body {
 	pointer-events: auto;
 }
 
+/* Has a tooltip and space + click, but other clicks go to the game. */
+.zk-pass-clicks {
+	pointer-events: none;
+}
+
+.zk-space .zk-pass-clicks {
+	pointer-events: auto;
+}
+
 /* The window helper adds these two to every document. */
 
 .zk-window-tweak {
@@ -138,7 +147,7 @@ body {
 	z-index: 10000;
 	pointer-events: none;
 	drag: none;
-	white-space: pre-line;
+	white-space: pre-wrap;
 	decorator: ninepatch(window, window-inner);
 	image-color: rgba(255, 255, 255, 235);
 }
