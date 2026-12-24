@@ -1,204 +1,106 @@
 <rml>
 <head>
+	<title>End of the game</title>
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
+		body { line-height: 16dp; }
+		.zk-button { position: absolute; padding: 0dp; }
+		.zk-button.endgame-selected { decorator: ninepatch(button-bk, button-bk-inner); image-color: rgba(250, 122, 66, 217); }
+		.zk-button.endgame-selected:hover { decorator: ninepatch(button-fg, button-fg-inner), ninepatch(button-bk, button-bk-inner); }
+		.zk-button.endgame-selected:active { decorator: ninepatch(button-active, button-active-inner); image-color: white; }
+		.zk-line { position: absolute; }
 
-		#endgame-window {
-			display: none;
-			position: absolute;
-			left: 20%;
-			right: 20%;
-			top: 16%;
-			bottom: 16%;
-			flex-direction: column;
-			padding: 0dp;
-		}
+		#caption { position: absolute; left: 0dp; top: 0dp; width: 100%; font-size: 50dp; line-height: 55dp; text-align: center; pointer-events: none; }
+		.tab { top: 13dp; width: 70dp; height: 40dp; line-height: 39dp; }
+		#tab-awards { left: 19dp; }
+		#tab-stats { left: 96dp; }
+		#tab-apm { left: 173dp; }
+		#exit { top: 13dp; right: 19dp; width: 160dp; height: 40dp; line-height: 39dp; font-size: 18dp; }
+		.page { position: absolute; left: 20dp; top: 56dp; right: 20dp; bottom: 16dp; }
+		.list { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 15dp 25dp 10dp 15dp; }
+		.list scrollbarvertical, .list sliderbar { width: 6dp; }
+		.list .row-line { position: relative; margin: 1dp; }
 
-		#endgame-window.visible {
-			display: flex;
-		}
+		.award-team { display: flex; flex-wrap: wrap; }
+		.award-name { display: flex; align-items: center; width: 120dp; height: 50dp; margin: 1dp; }
+		.award-name div { width: 100%; word-break: break-word; }
+		.award { position: relative; width: 230dp; height: 50dp; margin: 1dp; }
+		.award texture { position: absolute; left: 5dp; top: 5dp; width: 30dp; height: 40dp; }
+		.award-title { position: absolute; left: 40dp; top: 5dp; line-height: 1.2em; white-space: nowrap; }
+		.award-record { position: absolute; left: 40dp; top: 25dp; white-space: nowrap; }
 
-		#endgame-caption {
-			text-align: center;
-			font-size: 50dp;
-			margin-bottom: 8dp;
-		}
+		.apm-row { display: flex; height: 32dp; align-items: center; }
+		.apm-header { height: 52dp; line-height: 13dp; }
+		.apm-cell { flex: 0 1 202dp; word-break: break-word; }
 
-		#endgame-tabs {
-			display: flex;
-			flex-direction: row;
-			justify-content: center;
-			margin-bottom: 8dp;
-		}
+		#stats { decorator: ninepatch(scrollpanel-border, scrollpanel-border-inner), ninepatch(scrollpanel, scrollpanel-inner); }
+		#stats-button { position: absolute; left: 5dp; top: 5dp; width: 140dp; bottom: 4dp; display: flex; flex-direction: column; }
+		.stats-group { position: relative; padding: 0dp; }
+		.stats-group-title { position: absolute; left: 6dp; top: 4dp; font-size: 16dp; line-height: 19dp; color: rgb(255, 255, 0); }
+		.stats-group-buttons { position: absolute; left: 6dp; top: 22dp; right: 6dp; bottom: 6dp; display: flex; flex-direction: column; }
+		.stats-group-buttons .zk-button { position: relative; display: block; flex: 1 1 0dp; margin: 1dp 1dp 2dp 1dp; }
+		.stats-caption { position: absolute; left: 0dp; top: 50%; width: 100%; margin-top: -8.5dp; line-height: 16dp; }
 
-		.endgame-tab {
-			width: 120dp;
-			height: 40dp;
-			margin: 0dp 4dp;
-			text-align: center;
-			font-size: 16dp;
-			line-height: 40dp;
-			background-color: rgba(60, 60, 60, 217);
-			border: 1dp rgba(120, 120, 120, 217);
-			cursor: pointer;
-		}
+		#plot-panel { position: absolute; left: 149dp; top: 5dp; right: 45dp; bottom: 44dp; padding: 0dp; }
+		#plot { position: absolute; left: 2dp; top: 2dp; right: 2dp; bottom: 2dp; overflow: hidden; }
+		#intervals, #plot-lines, #legend, #interval-labels { position: absolute; left: 0dp; top: 0dp; width: 100%; height: 100%; }
+		#intervals, #plot-lines, #interval-labels { pointer-events: none; }
+		.interval { position: absolute; left: 0dp; width: 100%; height: 2px; margin-bottom: 4dp; background-color: rgba(220, 245, 255, 105); }
+		.zero { background-color: rgba(220, 245, 255, 42); }
+		.interval-label { position: absolute; left: 5dp; margin-bottom: -3dp; line-height: 18dp; }
+		.legend-name { width: 230dp; height: 20dp; line-height: 19dp; padding-left: 18.4dp; text-align: left; }
+		.zk-button.legend-name { decorator: none; }
+		.zk-button.legend-name:hover { decorator: ninepatch(button-low-hover, button-low-hover-inner); }
+		.zk-button.legend-name:active { decorator: ninepatch(button-low-active, button-low-active-inner); }
+		#no-data { position: absolute; left: 10%; top: 30%; width: 80%; text-align: center; }
+		#probe-line { display: none; position: absolute; top: 0dp; width: 2px; height: 100%; margin-left: -0.5dp; background-color: rgba(255, 255, 255, 65); pointer-events: none; }
+		#probe { display: none; position: absolute; padding: 0dp; image-color: rgba(0, 0, 0, 230); pointer-events: none; }
+		.probe-column { position: absolute; white-space: nowrap; }
 
-		.endgame-tab.selected {
-			background-color: rgba(250, 122, 66, 217);
-		}
-
-		#endgame-content {
-			position: relative;
-			flex: 1;
-			overflow-y: scroll;
-			padding: 0dp 10dp;
-		}
-
-		.endgame-team {
-			margin-bottom: 16dp;
-		}
-
-		.endgame-team-name {
-			font-size: 16dp;
-			margin-bottom: 4dp;
-		}
-
-		.award-panel {
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			height: 50dp;
-			margin-bottom: 2dp;
-		}
-
-		.award-panel img {
-			width: 30dp;
-			height: 40dp;
-			margin-right: 5dp;
-		}
-
-		.award-panel .award-texts {
-			display: flex;
-			flex-direction: column;
-		}
-
-		.award-name {
-			font-size: 16dp;
-			color: rgba(255, 255, 0, 255);
-		}
-
-		.award-record {
-			font-size: 14dp;
-		}
-
-		.apm-row {
-			display: flex;
-			flex-direction: row;
-			align-items: center;
-			height: 30dp;
-			margin-bottom: 2dp;
-		}
-
-		.apm-row span {
-			width: 200dp;
-			font-size: 14dp;
-		}
-
-		.stat-tabs {
-			display: flex;
-			flex-direction: row;
-			flex-wrap: wrap;
-			margin-bottom: 8dp;
-		}
-
-		.stat-tab {
-			width: 130dp;
-			height: 28dp;
-			margin: 0dp 4dp 4dp 0dp;
-			text-align: center;
-			font-size: 14dp;
-			line-height: 28dp;
-			background-color: rgba(60, 60, 60, 217);
-			border: 1dp rgba(120, 120, 120, 217);
-			cursor: pointer;
-		}
-
-		.stat-tab.selected {
-			background-color: rgba(250, 122, 66, 217);
-		}
-
-		#endgame-chart {
-			position: relative;
-			width: 100%;
-			height: 200dp;
-			background-color: rgba(0, 0, 0, 102);
-			display: flex;
-			flex-direction: row;
-			align-items: flex-end;
-			padding: 0dp 10dp 10dp 10dp;
-		}
-
-		.chart-group {
-			display: flex;
-			flex-direction: row;
-			align-items: flex-end;
-			flex: 1;
-			height: 100%;
-			padding: 0dp 4dp;
-		}
-
-		.chart-bar {
-			width: 20dp;
-			margin: 0dp 2dp;
-			background-color: rgba(150, 150, 150, 217);
-		}
-
-		.chart-bar.highlight {
-			background-color: rgba(250, 122, 66, 230);
-		}
+		#end-values { position: absolute; top: 5dp; right: 5dp; width: 35dp; bottom: 44dp; }
+		.end-value { position: absolute; left: 0dp; margin-top: -2dp; white-space: nowrap; }
+		#stat-title { position: absolute; left: 20%; bottom: 6dp; width: 70%; text-align: center; font-size: 30dp; line-height: 35dp; white-space: nowrap; }
+		#total-time { position: absolute; right: 55dp; bottom: 29dp; white-space: nowrap; }
+		#use-allyteams { position: absolute; right: 37dp; bottom: 6dp; width: 70dp; padding-right: 20dp; text-align: right; }
+		#use-allyteams input { pointer-events: none; }
 	</style>
 </head>
-<body class="zk-screen">
-	<div id="endgame-window" data-model="zk_endgame_window">
-		<div id="endgame-caption" data-style-color="caption_color">{{caption_text}}</div>
-		<div id="endgame-tabs">
-			<div class="endgame-tab" data-class-selected="tab_is_awards" data-event-click="show_tab('awards')">Awards</div>
-			<div class="endgame-tab" data-class-selected="tab_is_stats" data-event-click="show_tab('stats')">Statistics</div>
-			<div class="endgame-tab" data-class-selected="tab_is_apm" data-event-click="show_tab('apm')">APM</div>
-		</div>
-		<div id="endgame-content">
-			<div data-if="awards_visible">
-				<div class="endgame-team" data-for="t, i: awards">
-					<div class="endgame-team-name" data-style-color="t.team_color">{{t.team_name}}</div>
-					<div class="award-panel" data-for="a, j: t.awards">
-						<img class="award-trophy" data-attr-src="a.trophy != '' ? '/' + a.trophy : ''" data-attr-tooltip="a.desc" />
-						<div class="award-texts">
-							<div class="award-name">{{a.name}}</div>
-							<div class="award-record">{{a.record}}</div>
-						</div>
-					</div>
-				</div>
-			</div>
-			<div data-if="stats_visible">
-				<div class="stat-tabs">
-					<div class="stat-tab" data-for="o, i: stat_options" data-class-selected="o.selected" data-event-click="select_stat(o.key)">{{o.name}}</div>
-				</div>
-				<div id="endgame-chart">
-					<div class="chart-group" data-for="p, i: chart_points">
-						<div class="chart-bar" data-for="b, j: p.bars" data-style-height="b.h" data-class-highlight="point_is_first" />
-					</div>
-				</div>
-			</div>
-			<div data-if="apm_visible">
-				<div class="apm-row" data-for="t, i: apm">
-					<span data-style-color="t.team_color">{{t.team_name}}</span>
-					<span>{{t.mps}}</span>
-					<span>{{t.mcm}}</span>
-					<span>{{t.kpm}}</span>
-					<span>{{t.apm}}</span>
-				</div>
+<body class="zk-main-window" data-model="zk_endgame">
+	<div id="stats" class="page" data-if="tab == 'stats'">
+		<div id="stats-button"></div>
+		<div id="plot-panel" class="zk-panel">
+			<div id="plot" data-event-mousemove="UpdateProbe()" data-event-mouseout="HideProbe()">
+				<div id="intervals"></div>
+				<svg id="plot-lines"/>
+				<div id="legend"></div>
+				<div id="interval-labels"></div>
+				<div id="no-data" data-if="noData">No Data</div>
+				<div id="probe-line"></div>
+				<div id="probe" class="zk-panel"></div>
 			</div>
 		</div>
+		<div id="end-values"></div>
+		<div id="stat-title">{{statTitle}}</div>
+		<div id="total-time">{{totalTime}}</div>
+		<div id="use-allyteams" class="zk-checkbox">Teams<input type="checkbox" data-attrif-checked="usingAllyteams"/></div>
+	</div>
+	<div id="awards" class="page list zk-scrollpanel" data-if="tab == 'awards'"></div>
+	<div id="apm" class="page list zk-scrollpanel" data-if="tab == 'apm'">
+		<div class="apm-row apm-header">
+			<div class="apm-cell"></div>
+			<div class="apm-cell">Mouse Speed<br/>(Pixels/s)</div>
+			<div class="apm-cell">Click Rate<br/>(Mouse Clicks/m)</div>
+			<div class="apm-cell">Key Press Rate<br/>(Keys Pressed/m)</div>
+			<div class="apm-cell">APM<br/>(Cmds/m)</div>
+		</div>
+		<div class="row-line zk-line"></div>
+	</div>
+	<div id="caption"></div>
+	<div data-if="gameEnded">
+		<button id="tab-awards" class="zk-button tab" data-class-endgame-selected="tab == 'awards'">Awards</button>
+		<button id="tab-stats" class="zk-button tab" data-class-endgame-selected="tab == 'stats'">Statistics</button>
+		<button id="tab-apm" class="zk-button tab" data-class-endgame-selected="tab == 'apm'">APM</button>
+		<button id="exit" class="zk-button">Exit to Lobby</button>
 	</div>
 </body>
 </rml>
