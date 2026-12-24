@@ -143,7 +143,7 @@ def button_states(name):
 		"-selected": (SELECTED, border),
 		"-hover": (focus, focus),
 		"-active": (press or dim(background), dim(border)),
-		"-disabled": (background, mix(border, DISABLED, 0.8)),
+		"-off": (background, mix(border, DISABLED, 0.8)),
 	}
 	for state, (back_colour, front_colour) in states.items():
 		yield name + state, over(load(front, front_colour), load(back, back_colour)), tiles
@@ -247,7 +247,7 @@ def rules():
 		yield f"{css}.zk-selected {{ {nine(name + '-selected')} }}"
 		yield f"{css}:hover {{ {nine(name + '-hover')} }}"
 		yield f"{css}:active {{ {nine(name + '-active')} }}"
-		for modifier, sprite in ("zk-static", name), ("zk-disabled", name + "-disabled"):
+		for modifier, sprite in ("zk-static", name), ("zk-disabled", name + "-off"):
 			yield f"{states(css + '.' + modifier)} {{ {nine(sprite)} }}"
 		if name in TINTABLE:
 			layers = ([name + "-fg"] if BUTTONS[name][3][3] > 0 else []) + [name + "-bk"]
@@ -263,6 +263,10 @@ def rules():
 
 def main():
 	items = list(sprites())
+	names = [name + suffix for name, _, tiles in items for suffix in (("", "-inner") if tiles else ("",))]
+	duplicates = sorted({name for name in names if names.count(name) > 1})
+	if duplicates:
+		raise SystemExit("Duplicate sprite names: " + ", ".join(duplicates))
 	atlas, positions = pack(items)
 	Image.fromarray(np.clip(np.rint(atlas * 255), 0, 255).astype(np.uint8), "RGBA").save(OUT / "zk_skin.png", optimize=True)
 
