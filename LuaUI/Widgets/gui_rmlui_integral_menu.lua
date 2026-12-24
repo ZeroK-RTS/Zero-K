@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name      = "RmlUi Integral Menu",
 		desc      = "Integral Command Menu (RmlUi version of Chili Integral Menu)",
-		author    = "GoogleFrog",
+		author    = "GoogleFrog, Sparkezel",
 		date      = "8 Novemember 2016",
 		license   = "GNU GPL, v2 or later",
 		layer     = math.huge-10,

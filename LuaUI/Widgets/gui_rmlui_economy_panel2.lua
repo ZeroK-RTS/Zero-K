@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Economy Panel Default",
     desc      = "Implements the default resource bars (RmlUi version of Chili Economy Panel Default)",
-    author    = "jK, Shadowfury333, GoogleFrog",
+    author    = "jK, Shadowfury333, GoogleFrog, Sparkezel",
     date      = "2014",
     license   = "GNU GPL, v2 or later",
     layer     = 0,

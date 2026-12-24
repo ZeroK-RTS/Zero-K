@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Resource Bars Classic",
     desc      = "Classic CA style resource bars (RmlUi version of Chili Resource Bars Classic)",
-    author    = "jK",
+    author    = "jK, Sparkezel",
     date      = "2010",
     license   = "GNU GPL, v2 or later",
     layer     = 0,
