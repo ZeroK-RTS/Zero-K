@@ -3452,6 +3452,11 @@ end
 -- Structure Handling
 --------------------------------------------------------------------------------
 
+local function IsPointInStructureArea(struc, x, z)
+	return x >= struc.minx and x <= struc.maxx and z >= struc.minz and z <= struc.maxz
+		and (x - struc.minx)%8 == 0 and (z - struc.minz)%8 == 0
+end
+
 local function DeregisterStructure(unitID)
 	if not structure[unitID] then
 		return
@@ -3472,19 +3477,17 @@ local function DeregisterStructure(unitID)
 
 						local recalc = false
 						for k = 1, terraformUnit[oid].points do
-							if structure[unitID].area[terraformUnit[oid].point[k].x] then
-								if structure[unitID].area[terraformUnit[oid].point[k].x][terraformUnit[oid].point[k].z] then
-									if terraformUnit[oid].point[k].structure == true then
+							if IsPointInStructureArea(structure[unitID], terraformUnit[oid].point[k].x, terraformUnit[oid].point[k].z) then
+								if terraformUnit[oid].point[k].structure == true then
+									terraformUnit[oid].point[k].structure = false
+								else
+									terraformUnit[oid].point[k].structure = terraformUnit[oid].point[k].structure - 1
+									if terraformUnit[oid].point[k].structure <= 0 then
 										terraformUnit[oid].point[k].structure = false
-									else
-										terraformUnit[oid].point[k].structure = terraformUnit[oid].point[k].structure - 1
-										if terraformUnit[oid].point[k].structure <= 0 then
-											terraformUnit[oid].point[k].structure = false
-										end
 									end
-									terraformUnit[oid].area[terraformUnit[oid].point[k].x][terraformUnit[oid].point[k].z] = true
-									recalc = true
 								end
+								terraformUnit[oid].area[terraformUnit[oid].point[k].x][terraformUnit[oid].point[k].z] = true
+								recalc = true
 							end
 							if terraformUnit[oid].point[k].structure == true then
 								terraformUnit[oid].point[k].structure = false
@@ -3541,10 +3544,10 @@ local function RegisterStructure(unitID, ud)
 	
 	if ((face == 0) or(face == 2)) then
 		structure[unitID] = { x = ux, z = uz , h = spGetGroundHeight(ux, uz), def = ud,
-		minx = ux-xsize, minz = uz-ysize, maxx = ux+xsize, maxz = uz+ysize, area = {}, index = structureCount}
+		minx = ux-xsize, minz = uz-ysize, maxx = ux+xsize, maxz = uz+ysize, index = structureCount}
 	else
 		structure[unitID] = { x = ux, z = uz , h = spGetGroundHeight(ux, uz), def = ud,
-		minx = ux-ysize, minz = uz-xsize, maxx = ux+ysize, maxz = uz+xsize, area = {}, index = structureCount}
+		minx = ux-ysize, minz = uz-xsize, maxx = ux+ysize, maxz = uz+xsize, index = structureCount}
 	end
 	
 	if structure[unitID].minx == 0 then
@@ -3561,9 +3564,7 @@ local function RegisterStructure(unitID, ud)
 	end
 	
 	for i = structure[unitID].minx, structure[unitID].maxx, 8 do
-		structure[unitID].area[i] = {}
 		for j = structure[unitID].minz, structure[unitID].maxz, 8 do
-			structure[unitID].area[i][j] = true
 			AddStructure(unitID, i, j)
 		end
 	end
@@ -3606,7 +3607,7 @@ local function RegisterStructure(unitID, ud)
 					for k = 1, terraformUnit[oid].points do
 						local point = terraformUnit[oid].point[k]
 						local x, z = point.x, point.z
-						if structure[unitID].area[x] and structure[unitID].area[x][z] then
+						if IsPointInStructureArea(structure[unitID], x, z) then
 							terraformUnit[oid].point[k].diffHeight = 0.0001
 							if terraformUnit[oid].point[k].structure ~= true then
 								terraformUnit[oid].point[k].structure = (terraformUnit[oid].point[k].structure or 0) + 1
