@@ -18,6 +18,7 @@ local spGetUnitRadius       = Spring.GetUnitRadius
 local spGetUnitHeading      = Spring.GetUnitHeading
 local spGetUnitIsDead       = Spring.GetUnitIsDead
 local spGetUnitNoMinimap    = Spring.GetUnitNoMinimap
+local spGetUnitNoDraw       = Spring.GetUnitNoDraw
 local spIsPosInLos          = Spring.IsPosInLos
 local spGetMyAllyTeamID     = Spring.GetMyAllyTeamID
 local spGetSpectatingState  = Spring.GetSpectatingState
@@ -96,6 +97,7 @@ local defCache = {}
 local teamCache = {}
 local ghostPos = {}
 local selectedUnits = {} -- the settled selection, read in CommandsChanged
+local hiddenByGame = {} -- units in LOS that the game set to no draw and no minimap; checked every frame
 local originalIcon = {} -- unitDefID -> icon type, while the unitDef has the "_hidden" type (gamedata/icontypes.lua)
 
 options_path = 'Settings/Graphics/Radar Icons'
@@ -521,9 +523,13 @@ local function FillSlot(slot, unitID, kind)
 		tombstones = tombstones + 1
 	end
 	inst[o + 5], inst[o + 6], inst[o + 7], inst[o + 8] = icon.x0, icon.y0, icon.x1, icon.y1
-	inst[o + 9], inst[o + 10], inst[o + 11], inst[o + 12] = iconDistanceScale, team, selectedUnits[unitID] and 1 or 0, kind
+	local noMinimap = spGetUnitNoMinimap(unitID)
+	local hidden = (kind == KIND_LOS and noMinimap and spGetUnitNoDraw(unitID)) or nil
+	hiddenByGame[unitID] = hidden
+	inst[o + 9], inst[o + 10], inst[o + 11] = iconDistanceScale, team, selectedUnits[unitID] and 1 or 0
+	inst[o + 12] = hidden and KIND_HIDDEN or kind
 	inst[o + 13], inst[o + 14], inst[o + 15] = ox, oy, oz
-	inst[o + 16] = spGetUnitNoMinimap(unitID) and -icon.size or icon.size
+	inst[o + 16] = noMinimap and -icon.size or icon.size
 	inst[o + 17], inst[o + 18], inst[o + 19], inst[o + 20] = 0, 0, 0, 0
 	UploadSlot(slot)
 end
@@ -549,6 +555,7 @@ local function SwapRemove(unitID)
 	end
 	SetRadar(unitID, false)
 	ghosts[unitID] = nil
+	hiddenByGame[unitID] = nil
 	slotOf[unitID] = nil
 	if slot ~= count then
 		CopySlot(count, slot)
@@ -624,10 +631,46 @@ local function RefreshAll()
 	end
 end
 
-local function RefreshOffsets() -- the mid offset tilts with the unit; every unit is read once per OFFSET_REFRESH_FRAMES
+-- The game hides units without an event (a launched missile, an exploded mine, a puppy in flight). Like the engine,
+-- draw no minimap icon for a unit set to no minimap, and no icon at all if it is also set to no draw.
+local function UpdateHiddenByGame(slot)
+	local unitID = slotUnit[slot]
+	local noMinimap = spGetUnitNoMinimap(unitID)
+	if noMinimap == nil then -- deleted, or no longer visible to us: keep what we have until the event comes
+		return
+	end
+	local o = (slot - 1) * STEP
+	local hidden = (noMinimap and spGetUnitNoDraw(unitID)) or nil
+	local size = math.abs(inst[o + 16])
+	if noMinimap then
+		size = -size
+	end
+	local kind = hidden and KIND_HIDDEN or KIND_LOS
+	hiddenByGame[unitID] = hidden
+	if inst[o + 12] ~= kind or inst[o + 16] ~= size then
+		inst[o + 12], inst[o + 16] = kind, size
+		instanceVBO:Upload(inst, 3, slot - 1, o + 9, o + 12)
+		instanceVBO:Upload(inst, 4, slot - 1, o + 13, o + 16)
+	end
+end
+
+local function CheckHiddenByGame() -- every frame, so that a unit is drawn again as soon as the game shows it
+	for unitID in pairs(hiddenByGame) do
+		local slot = slotOf[unitID]
+		if slot and kindOf[slot] == KIND_LOS then
+			UpdateHiddenByGame(slot)
+		else
+			hiddenByGame[unitID] = nil
+		end
+	end
+end
+
+-- The mid offset tilts with the unit, and the game can hide the unit; every unit is read once per OFFSET_REFRESH_FRAMES.
+local function RefreshOffsets()
 	for _ = 1, math.ceil(count / OFFSET_REFRESH_FRAMES) do
 		refreshSlot = (refreshSlot % count) + 1
 		if kindOf[refreshSlot] == KIND_LOS then
+			UpdateHiddenByGame(refreshSlot)
 			local o = (refreshSlot - 1) * STEP
 			local ox, oy, oz = MidOffset(slotUnit[refreshSlot])
 			if math.abs(ox - inst[o + 13]) + math.abs(oy - inst[o + 14]) + math.abs(oz - inst[o + 15]) > 0.01 then
@@ -689,6 +732,7 @@ local function UpdatePositions()
 	if count > 0 then
 		RefreshOffsets()
 	end
+	CheckHiddenByGame()
 	CheckGhosts()
 	if tombstones > math.max(64, count / 8) then
 		Compact()
