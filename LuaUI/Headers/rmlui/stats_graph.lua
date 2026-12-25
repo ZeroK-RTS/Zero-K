@@ -2,6 +2,7 @@
 --------------------------------------------------------------------------------
 -- The statistics page of the RmlUi end game window: statistic buttons, line graph,
 -- legend and the values under the mouse. The RmlUi version of gui_chili_endgraph.lua.
+-- Authors: Funkencool (public domain), Sparkezel. License: GNU GPL, v2 or later.
 
 local GetHiddenTeamRulesParam = Spring.Utilities.GetHiddenTeamRulesParam
 

@@ -1,6 +1,7 @@
 -- The buttons that widgets add to the global command bar. They are kept in WG and outlive
 -- the bar, so a bar that starts later, Chili or RmlUi, shows them as their owners left them.
 -- The fields tooltip and OnClick may be changed at any time; the bar reads them every frame.
+-- Author: moss-orbit-9f339e. License: GNU GPL, v2 or later.
 
 local GlobalCommandButton = {}
 GlobalCommandButton.__index = GlobalCommandButton

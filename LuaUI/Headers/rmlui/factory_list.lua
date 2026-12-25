@@ -3,6 +3,7 @@
 -- The rows of factories and queues that RmlUi FactoryPanel and RmlUi FactoryBar
 -- share. Includes the call-ins of the widget that includes it, and reads its
 -- options and options_path.
+-- Authors: CarRepairer (FactoryBar converted from jK's Buildbar), Sparkezel. License: GNU GPL, v2 or later.
 --
 -- local factoryList = VFS.Include("LuaUI/Headers/rmlui/factory_list.lua")
 -- window = factoryList.Open({...}) in Initialize
