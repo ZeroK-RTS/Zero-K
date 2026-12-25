@@ -116,6 +116,8 @@ local commandPanelPath = 'Hotkeys/Grid Hotkeys'
 local customGridPath = 'Hotkeys/Grid Hotkeys/Custom'
 local commandOptPath = 'Settings/Interface/Commands'
 
+local missileSiloDefID = UnitDefNames.staticmissilesilo and UnitDefNames.staticmissilesilo.id
+
 local function UpdateHolderSizes()
 	if statePanel.buttons then
 		if simpleModeEnabled then
@@ -787,6 +789,19 @@ local function GetHotkeyText(actionName)
 	return nil
 end
 
+local function GetStateHotkey(action, action_name, state_idx)
+	local state_action = (action.actionOverride and action.actionOverride[state_idx]) or (action_name .. " " .. (state_idx - 1))
+	local state_data = custom_cmd_actions[state_action]
+	if state_data and state_data.cmdID then
+		-- These are bound to an option of cmd_layout_handler.lua instead of to the action.
+		local hotkey = WG.crude.GetOptionHotkey(nil, {wname = "Layout Handler", key = state_data.name})
+		if hotkey and hotkey ~= '' then
+			return hotkey
+		end
+	end
+	return WG.crude.GetHotkey(state_action)
+end
+
 --- Returns:
 --- - states: Table - See customCmdTypes.lua
 --- - hotkeys: Table[state_idx, value_text], nil if action cannot be found or action has no states; value_text is
@@ -800,7 +815,7 @@ local function GetHotkeysForStatesText(action_name)
 	local hotkeys = {}
 	local n = 0
 	for state_idx = 1, #states do
-		local hotkey = WG.crude.GetHotkey(action_name .. " " .. (state_idx - 1))
+		local hotkey = GetStateHotkey(action, action_name, state_idx)
 		if not hotkey or hotkey == '' then
 			hotkey = "(none)"
 		else
@@ -2460,6 +2475,13 @@ function widget:KeyPress(key, modifier, isRepeat)
 		local button = commandPanel.buttons.GetButton(x, y)
 		if button and not button.IsDisabled() then
 			return button.DoClick()
+		end
+		-- The first slot of the second row is left empty to allow Attack orders via hotkey.
+		if commandPanel.factoryQueue and x <= 6 and y <= 2 and not (x == 1 and y == 2) then
+			local _, factoryUnitDefID = GetSelectionValues()
+			if factoryUnitDefID ~= missileSiloDefID then -- needs its order hotkeys
+				return true
+			end
 		end
 	end
 
