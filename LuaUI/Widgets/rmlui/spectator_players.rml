@@ -4,7 +4,7 @@
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
 		#panel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-		.label { position: absolute; top: 45.5%; margin-top: -0.5em; line-height: 1em; white-space: nowrap; font-effect: outline(1dp black); }
+		.label { position: absolute; top: 45.5%; margin-top: -0.5em; line-height: 1em; white-space: nowrap; }
 		#time { left: 0; right: 3dp; text-align: center; color: rgb(242, 255, 255); }
 		#name-left, #name-right { margin-top: -0.8em; padding: 0.3em 0; overflow: hidden; text-overflow: ellipsis; }
 		#name-left { left: 45dp; right: 51%; }
@@ -15,10 +15,10 @@
 </head>
 <body>
 	<div id="panel" class="zk-panel"></div>
-	<div class="label" id="time"></div>
-	<div class="label" id="name-left"></div>
-	<div class="label" id="name-right"></div>
-	<div class="label" id="wins-left"></div>
-	<div class="label" id="wins-right"></div>
+	<div class="label zk-outline" id="time"></div>
+	<div class="label zk-outline" id="name-left"></div>
+	<div class="label zk-outline" id="name-right"></div>
+	<div class="label zk-outline" id="wins-left"></div>
+	<div class="label zk-outline" id="wins-right"></div>
 </body>
 </rml>

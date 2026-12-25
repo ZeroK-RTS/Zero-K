@@ -34,6 +34,9 @@
 		#content > .zk-button texture { position: absolute; left: 2dp; top: 2dp; width: 51dp; height: 51dp; }
 		.zk-tint-bk { image-color: rgba(128, 128, 128, 128); }
 		#content .zk-outline { font-effect: outline(1px rgba(0, 0, 0, 128)); }
+		@media (min-resolution: 1.5x) {
+			#content .zk-outline { font-effect: outline(2px rgba(0, 0, 0, 128)); }
+		}
 	</style>
 </head>
 <body class="zk-window zk-main-window-small-tall">

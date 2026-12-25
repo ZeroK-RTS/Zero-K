@@ -6,7 +6,7 @@
 		#content { position: absolute; left: 16dp; top: 8dp; right: 16dp; bottom: 8dp; pointer-events: none; }
 		#label-top {
 			position: absolute; left: 0; top: 0; width: 100%; line-height: 38dp;
-			text-align: center; font-size: 20dp; color: rgba(204, 204, 204, 230); font-effect: outline(1dp black);
+			text-align: center; font-size: 20dp; color: rgba(204, 204, 204, 230);
 		}
 		.label { position: absolute; left: 0; width: 100%; line-height: 24dp; text-align: center; font-size: 16dp; }
 		.icon { position: absolute; left: 0; width: 16dp; height: 16dp; }
@@ -22,7 +22,7 @@
 </head>
 <body class="zk-main-window-small-tall">
 	<div id="content">
-		<div id="label-top"></div>
+		<div class="zk-outline" id="label-top"></div>
 		<div class="zk-checkbox" id="cheat" style="left: 0; top: 40dp;"><span id="cheat-caption"></span><input type="checkbox" id="cheat-box"/></div>
 		<texture class="icon" style="top: 72dp;" src="LuaUI/Images/commands/Bold/build.png"/>
 		<div class="zk-checkbox" id="nocost" style="top: 72dp;"><span id="nocost-caption"></span><input type="checkbox" id="nocost-box"/></div>

@@ -4,7 +4,7 @@
 	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
 	<style>
 		#content { position: absolute; left: 10dp; top: 6dp; right: 10dp; bottom: 6dp; }
-		.resource { position: absolute; top: 0; width: 50%; height: 100%; font-effect: outline(1dp black); }
+		.resource { position: absolute; top: 0; width: 50%; height: 100%; }
 		#metal { left: 0; color: rgb(136, 214, 251); }
 		#energy { left: 50%; color: rgb(237, 237, 0); }
 		.resource div { line-height: 1em; white-space: nowrap; }
@@ -21,7 +21,7 @@
 </head>
 <body class="zk-main-window-small-very-flat">
 	<div id="content">
-		<div class="resource" id="metal">
+		<div class="resource zk-outline" id="metal">
 			<div class="income" id="metal-income">0.0</div>
 			<div class="zk-progressbar">
 				<div class="zk-progressbar-fill" id="metal-fill"></div>
@@ -30,7 +30,7 @@
 			<div class="overdrive" id="metal-overdrive">OD: 0</div>
 			<div class="reclaim" id="metal-reclaim">Re: 0</div>
 		</div>
-		<div class="resource" id="energy">
+		<div class="resource zk-outline" id="energy">
 			<div class="income" id="energy-income">0.0</div>
 			<div class="zk-progressbar">
 				<div class="zk-progressbar-fill" id="energy-fill"></div>
