@@ -8,7 +8,7 @@ function widget:GetInfo()
 		author  = "CarRepairer, Sparkezel",
 		date    = "2025",
 		license = "GNU GPL, v2 or later",
-		layer   = 0,
+		layer   = -100000, -- after EPIC Menu, before the panels
 		enabled = false,
 	}
 end
