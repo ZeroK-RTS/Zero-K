@@ -28,6 +28,8 @@ local NoDamageToSelf = {
 -------------------------------------------------------------------------------------
 -------------------------------------------------------------------------------------
 
+local IterableMap = VFS.Include("LuaRules/Gadgets/Include/IterableMap.lua")
+
 local spGetUnitAllyTeam  = Spring.GetUnitAllyTeam
 local spAddUnitDamage = Spring.AddUnitDamage
 
@@ -41,11 +43,14 @@ local TANGENT_DAMAGE = 0.5
 local DEBRIS_SPRING_DAMAGE_MULTIPLIER = 10 --tweaked arbitrarily
 local OFF_MAP_POS_LEEWAY = 7
 local OFF_SEARCH_DIST = 16
+local LANDED_CHECK_RATE = 5
+local LANDED_TIMEOUT = 300
 
 local gameframe = Spring.GetGameFrame()
 local attributes = {}
 local unitWantedVelocity
 local unitAlreadyProcessed
+local landedUnits = IterableMap.New() -- [unitID] = frame, scripts told to stop without the engine knowing
 
 for unitDefID=1,#UnitDefs do
 	local ud = UnitDefs[unitDefID]
@@ -361,7 +366,8 @@ function gadget:UnitPreDamaged(unitID, unitDefID, unitTeam, damage, paralyzer, w
 		end
 		
 		if env and env.script.StopMoving then
-			env.script.StopMoving()
+			Spring.UnitScript.CallAsUnit(unitID, env.script.StopMoving)
+			IterableMap.Add(landedUnits, unitID, gameframe)
 		end
 		
 		return damageTotal
@@ -370,8 +376,35 @@ function gadget:UnitPreDamaged(unitID, unitDefID, unitTeam, damage, paralyzer, w
 	return damage
 end
 
+local function CheckLandedUnit(unitID, landFrame)
+	if landFrame + LANDED_TIMEOUT < gameframe or not Spring.ValidUnitID(unitID) or Spring.GetUnitIsDead(unitID) then
+		return true
+	end
+	if Spring.GetUnitIsStunned(unitID) then
+		return false
+	end
+	local _, _, _, speed = Spring.GetUnitVelocity(unitID)
+	local moveData = Spring.GetUnitMoveTypeData(unitID)
+	if moveData.progressState ~= "active" then
+		return speed < 0.01 -- Standing, the engine announces the next start.
+	end
+	-- Still sliding, bouncing or in the air
+	local x, y, z = Spring.GetUnitPosition(unitID)
+	if speed < 0.1 or speed*Game.gameSpeed > moveData.maxSpeed*1.1 or y > math.max(0, Spring.GetGroundHeight(x, z)) + 3 then
+		return false
+	end
+	local env = Spring.UnitScript.GetScriptEnv(unitID)
+	if env and env.script.StartMoving then
+		Spring.UnitScript.CallAsUnit(unitID, env.script.StartMoving)
+	end
+	return true
+end
+
 function gadget:GameFrame(frame)
 	gameframe = frame
+	if frame%LANDED_CHECK_RATE == 0 then
+		IterableMap.Apply(landedUnits, CheckLandedUnit)
+	end
 	if unitAlreadyProcessed then
 		unitAlreadyProcessed = nil
 	end
