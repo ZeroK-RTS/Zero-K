@@ -1528,15 +1528,20 @@ function widget:Update(dt)
 		if (activeid == -mexDefID) and WG.mouseoverMex then
 			pos = {WG.mouseoverMex.x, WG.mouseoverMex.y, WG.mouseoverMex.z}
 		else
-			-- pos = select(2, spTraceScreenRay(mx, my, true, false, false, true))
-			pos = safeTrace(mx, my, true, false, true, true)
+			-- pos = select(2, spTraceScreenRay(mx, my, true, false, false, not UnitDefs[-activeid].floatOnWater))
+			pos = safeTrace(mx, my, true, false, true, not UnitDefs[-activeid].floatOnWater)
 		end
 		if pos and legalPos(pos) and options.structure_holdMouse.value then
 			if buildingPress then
 				if math.abs(pos[1] - buildingPress.pos[1]) >= 4 or math.abs(pos[3] - buildingPress.pos[3]) >= 4 then
 					local a,c,m,s = spGetModKeyState()
 					if s then
-						buildingPress.frame = false
+						local facing = Spring.GetBuildFacing()
+						local oldX, _, oldZ = Spring.Pos2BuildPos(buildingPress.unitDefID, buildingPress.pos[1], 0, buildingPress.pos[3], facing)
+						local newX, _, newZ = Spring.Pos2BuildPos(buildingPress.unitDefID, pos[1], 0, pos[3], facing)
+						if oldX ~= newX or oldZ ~= newZ then
+							buildingPress.frame = false
+						end
 					else
 						buildingPress.frame = options.staticMouseTime.value
 						buildingPress.pos[1] = pos[1]
