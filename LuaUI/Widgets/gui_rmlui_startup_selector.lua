@@ -214,7 +214,9 @@ local function GetStartZoomBounds()
 	return minX, minZ, maxX, maxZ, maxY
 end
 
+local cameraAlreadyMoved = false
 local function ZoomToStart()
+	cameraAlreadyMoved = true
 	local minX, minZ, maxX, maxZ, maxY, height, smoothness = GetStartZoomBounds()
 	SetCameraTargetBox(minX, minZ, maxX, maxZ, 1000, maxY, smoothness or 0.67, true, height)
 	if WG.DelaySmoothCam then
@@ -230,7 +232,7 @@ local function Close(permanently, wantMoveCamera)
 		mainWindow:Hide()
 	end
 
-	if wantMoveCamera and not Spring.GetSpectatingState() then
+	if wantMoveCamera and not cameraAlreadyMoved and not Spring.GetSpectatingState() then
 		ZoomToStart()
 	end
 
@@ -430,6 +432,7 @@ function widget:Update(dt)
 						end
 						SetCameraTarget(x, y, z, 0.8, nil, options.cameraZoomDistance.value)
 						startPosTimer = false
+						cameraAlreadyMoved = true
 					end
 				end
 			end
