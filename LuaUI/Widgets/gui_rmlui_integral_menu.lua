@@ -256,6 +256,8 @@ options = {
 		update_on_the_fly=true,
 		desc = 'Displays the unit radar icons in the top-right corner of their build button in the command panel.',
 		OnChange = function(self)
+			-- An icon that is added to a button already shown would not appear.
+			DeleteAllButtons()
 			externalFunctions.UpdateCommands()
 		end,
 	},
