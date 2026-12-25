@@ -147,6 +147,13 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+-- The version of this window that takes over in the same frame shows the vote again.
+function widget:Shutdown()
+	if WG.lastPoll then
+		WG.lastPoll.lastFrame = Spring.GetDrawFrame()
+	end
+end
+
 function widget:Initialize()
 	window = RmlWindow.New(widget, {
 		name = "votes",
@@ -188,7 +195,7 @@ function widget:Initialize()
 		hidePoll = true
 		WG.lastPoll = nil
 	end)
-	if WG.lastPoll then
+	if WG.lastPoll and WG.lastPoll.lastFrame == Spring.GetDrawFrame() then
 		widget:AddConsoleMessage(WG.lastPoll)
 	end
 end

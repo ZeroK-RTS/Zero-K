@@ -18,14 +18,14 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local finishedPorts, views = VFS.Include("LuaUI/Configs/rmlui/finished_ports.lua")
-views = views or {}
+local finishedPorts, views, _, swapAtStart = VFS.Include("LuaUI/Configs/rmlui/finished_ports.lua")
 
 local CHECK_PERIOD = 1
 
 local wantSwitch = true
 local checkTime = 0
 local waitForStart = {}
+local stoppedOriginals = {}
 local isPrepared = false
 
 options_path = "Settings/Interface/RmlUi"
@@ -116,22 +116,25 @@ end
 
 local function Replace(chiliName, rmlName, toPort)
 	local oldName, newName = toPort and chiliName or rmlName, toPort and rmlName or chiliName
-	local known, oldKnown = widgetHandler.knownWidgets[newName], widgetHandler.knownWidgets[oldName]
-	if not known or not IsTurnedOn(chiliName) or IsTurnedOn(rmlName) == toPort then -- a panel the player has turned off stays off
+	if not (widgetHandler.knownWidgets[chiliName] and widgetHandler.knownWidgets[rmlName]) then -- not in this kind of game
 		return
 	end
-	if not (IsActive(oldName) or HasFailed(oldName)) then -- it had nothing to do in this game
+	if not IsTurnedOn(chiliName) or IsTurnedOn(rmlName) == toPort then -- a panel the player has turned off stays off
+		return
+	end
+	local wasStopped = not toPort and stoppedOriginals[chiliName] -- its replacement had nothing to do, it may have
+	if not (IsActive(oldName) or HasFailed(oldName) or wasStopped) then -- it had nothing to do in this game
 		ForgetSwapAtStart(oldName, newName)
 		SetOrder(rmlName, toPort and 1 or 0)
 		return
 	end
-	local swapAtStart = known.swapAtStart or (oldKnown and oldKnown.swapAtStart)
-	if swapAtStart and RmlUi and not HasFailed(oldName) then
+	if swapAtStart[rmlName] and RmlUi and not HasFailed(oldName) then
 		ReplaceAtStart(oldName, newName)
 		return
 	end
 	ForgetSwapAtStart(oldName, newName)
 	PrepareSwap()
+	stoppedOriginals[chiliName] = toPort and IsActive(chiliName) or nil
 	local order = widgetHandler.orderList[chiliName]
 	TurnOff(oldName)
 	-- They share options and hotkeys, which went with the old one. If both were on, the new one adds them again.
@@ -175,11 +178,13 @@ local function RestoreFailedPorts()
 		if shouldRun and HasFailed(rmlName) then
 			Spring.Log(widget:GetInfo().name, LOG.ERROR, rmlName .. " stopped, going back to " .. chiliName)
 			ForgetSwapAtStart(chiliName, rmlName)
-			isPrepared = false
-			PrepareSwap()
-			TurnOff(rmlName)
-			TurnOff(chiliName)
-			TurnOn(chiliName)
+			widgetHandler:ChangeWidgets(function()
+				isPrepared = false
+				PrepareSwap()
+				TurnOff(rmlName)
+				TurnOff(chiliName)
+				TurnOn(chiliName)
+			end)
 		end
 	end
 	for i = 1, #views do
@@ -190,16 +195,7 @@ local function RestoreFailedPorts()
 	end
 end
 
-function widget:Update(dt)
-	checkTime = checkTime + dt
-	if checkTime > CHECK_PERIOD then
-		checkTime = 0
-		RestoreFailedPorts()
-	end
-	if not wantSwitch then
-		return
-	end
-	wantSwitch = false
+local function ReplaceAll()
 	local useRmlUi = WantsRmlUi() or false
 	isPrepared = false
 	if useRmlUi then
@@ -215,8 +211,22 @@ function widget:Update(dt)
 	end
 	if not useRmlUi then
 		for i = 1, #views do
-			TurnOff(views[i])
+			if IsTurnedOn(views[i]) then
+				TurnOff(views[i])
+			end
 		end
+	end
+end
+
+function widget:Update(dt)
+	checkTime = checkTime + dt
+	if checkTime > CHECK_PERIOD then
+		checkTime = 0
+		RestoreFailedPorts()
+	end
+	if wantSwitch then
+		wantSwitch = false
+		widgetHandler:ChangeWidgets(ReplaceAll)
 	end
 end
 

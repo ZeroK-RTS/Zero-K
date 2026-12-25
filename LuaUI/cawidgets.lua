@@ -67,10 +67,14 @@ CheckLUAFileAndBackup(CONFIG_FILENAME)
 local HANDLER_BASENAME = "cawidgets.lua"
 local SELECTOR_BASENAME = 'selector.lua'
 
-local finishedRmlUiPorts, rmlUiViews = VFS.Include(LUAUI_DIRNAME .. "Configs/rmlui/finished_ports.lua")
+local finishedRmlUiPorts, rmlUiViews, rmlUiFiles = VFS.Include(LUAUI_DIRNAME .. "Configs/rmlui/finished_ports.lua")
 local originalOfPort = {}
 for original, port in pairs(finishedRmlUiPorts) do
 	originalOfPort[port] = original
+end
+local rmlUiWidgetOfFile = {}
+for name, basename in pairs(rmlUiFiles) do
+	rmlUiWidgetOfFile[basename] = name
 end
 
 local lastTime = PROFILE_INIT and Spring.GetTimer()
@@ -453,7 +457,26 @@ function widgetHandler:SaveOrderList()
 	for name, order in pairs(self.orderAtNextStart) do
 		self.orderList[name] = order
 	end
+	if self.holdOrderFile then
+		self.orderFileOutdated = true
+		return
+	end
 	table.save(self.orderList, ORDER_FILENAME, '-- Widget Order List  (0 disables a widget)')
+end
+
+-- For changes to many widgets. The order file is written once at the end, so a game that dies
+-- in between does not leave widgets turned off.
+function widgetHandler:ChangeWidgets(func)
+	self.holdOrderFile = true
+	self.orderFileOutdated = false
+	local ok, err = pcall(func)
+	self.holdOrderFile = false
+	if self.orderFileOutdated then
+		self:SaveOrderList()
+	end
+	if not ok then
+		error(err, 0)
+	end
 end
 
 
@@ -576,7 +599,7 @@ function widgetHandler:Initialize()
 	end
 	local wantYield = Spring.Yield and Spring.Yield()
 	for k, wf in ipairs(widgetFiles) do
-		local widget = self:LoadWidget(wf)
+		local widget = not self:SkipRmlUiWidget(wf) and self:LoadWidget(wf)
 		TimeLoad("LoadWidget " .. wf)
 		if (widget) then
 			table.insert(unsortedWidgets, widget)
@@ -660,6 +683,51 @@ for i = 1, #restrictedFunctions do
 	Spring[funcName] = nil
 end
 
+local function IsFromZip(filename, mode)
+	if mode == VFS.ZIP then
+		return true
+	elseif mode == VFS.RAW_FIRST then
+		return not VFS.FileExists(filename, VFS.RAW_ONLY)
+	end
+	return VFS.FileExists(filename, VFS.ZIP_ONLY)
+end
+
+-- The files of RmlUi widgets that are off are not read at the start, because that takes long.
+-- They are only made known, EnableWidget loads them. Returns whether the file is one of them.
+function widgetHandler:SkipRmlUiWidget(filename)
+	local basename = Basename(filename)
+	local name = rmlUiWidgetOfFile[basename]
+	if not name then
+		return false
+	end
+	if not self.knownWidgets[name] then
+		self.knownWidgets[name] = {
+			desc = "",
+			author = "",
+			basename = basename,
+			filename = filename,
+			fromZip = IsFromZip(filename, VFSMODE),
+			replaces = originalOfPort[name],
+			active = false,
+		}
+		self.knownCount = self.knownCount + 1
+		self.knownChanged = true
+	end
+	if RmlUi and (self.orderList[name] or 0) > 0 and not self:IsUnwantedPort(name) then
+		return false
+	end
+	self.orderList[name] = 0
+	return true
+end
+
+-- RmlUi Switch starts the original again when its replacement could not be loaded.
+local function SetLoadFailed(basename)
+	local known = widgetHandler.knownWidgets[rmlUiWidgetOfFile[basename]]
+	if known then
+		known.failed = true
+	end
+end
+
 function widgetHandler:LoadWidget(filename, _VFSMODE)
 	local kbytes = 0
 	if MEMORY_DEBUG then
@@ -671,24 +739,19 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	_VFSMODE = _VFSMODE or VFSMODE
 	local basename = Basename(filename)
 
-	local fromZip
-	if _VFSMODE == VFS.ZIP then
-		fromZip = true
-	elseif _VFSMODE == VFS.RAW_FIRST then
-		fromZip = not VFS.FileExists(filename, VFS.RAW_ONLY)
-	else
-		fromZip = VFS.FileExists(filename, VFS.ZIP_ONLY)
-	end
+	local fromZip = IsFromZip(filename, _VFSMODE)
 
 	local text = VFS.LoadFile(filename, _VFSMODE)
 
 	if (text == nil) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Failed to load: ' .. basename .. '  (missing file: ' .. filename ..')')
+		SetLoadFailed(basename)
 		return nil
 	end
 	local chunk, err = loadstring(text, filename)
 	if (chunk == nil) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Failed to load: ' .. basename, err)
+		SetLoadFailed(basename)
 		return nil
 	end
 
@@ -699,6 +762,7 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	local success, err = pcall(chunk)
 	if (not success) then
 		Spring.Echo('Failed to load: ' .. basename, err)
+		SetLoadFailed(basename)
 		return nil
 	end
 	if (err == false) then
@@ -719,6 +783,7 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	err = self:ValidateWidget(widget)
 	if (err) then
 		Spring.Echo('Failed to load: ' .. basename .. '  (' .. err .. ')')
+		SetLoadFailed(basename)
 		return nil
 	end
 
@@ -736,7 +801,6 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 		knownInfo.basename = widget.whInfo.basename
 		knownInfo.filename = widget.whInfo.filename
 		knownInfo.alwaysStart = widget.whInfo.alwaysStart
-		knownInfo.swapAtStart = widget.whInfo.swapAtStart
 		knownInfo.replaces = widget.whInfo.replaces
 		knownInfo.fromZip  = fromZip
 		self.knownWidgets[name] = knownInfo

@@ -57,4 +57,14 @@ local views = {
 	"RmlUi EPIC Menu",
 }
 
-return ports, views
+-- The file of every widget named above. The widget handler reads it when the widget is turned on.
+local files = {
+	["RmlUi Core Selector"] = "gui_rmlui_core_selector.lua",
+	["RmlUi Vote Display"] = "gui_rmlui_vote.lua",
+}
+
+-- Widgets that can't be swapped during a game, only at the next start.
+local swapAtStart = {
+}
+
+return ports, views, files, swapAtStart
