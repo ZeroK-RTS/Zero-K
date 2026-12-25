@@ -111,8 +111,8 @@ local function setupPanels()
 	local function OnInput()
 		userAction()
 	end
-	window.document:AddEventListener("mousedown", OnInput)
-	window.document:AddEventListener("mousescroll", OnInput)
+	window:Listen("mousedown", OnInput)
+	window:Listen("mousescroll", OnInput)
 	window:Show()
 end
 
