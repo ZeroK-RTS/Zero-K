@@ -3,11 +3,28 @@
 -- An RmlUi document that behaves like a Chili window: saved and docked position,
 -- HUD presets, dragging, tweak mode, UI scale, tooltips, translations and
 -- hiding with the interface. The document's body is the window.
+-- Author: moss-orbit-9f339e. License: GNU GPL, v2 or later.
 --
 -- local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 -- window = RmlWindow.New(widget, {name = "votes", document = "...", ...})
 --
 -- All positions and sizes are in Chili units, which equal dp.
+--
+-- Parameters of New:
+--   name             name of the Chili window this replaces; saved positions and HUD presets use it
+--   document         path of the .rml file
+--   model, modelName data model; the body has data-model="<modelName>"
+--   x, y, right, bottom, width, height   numbers or "50%", used until a position was saved;
+--                    without width or height the content decides
+--   minWidth, minHeight, draggable, resizable, tweakDraggable, tweakResizable, noClickThrough,
+--   dockable, dockableSavePositionOnly, dockableNoResize, fixedRatio   as in Chili
+--   passClicks       has a tooltip and space + click, but other clicks go to the game;
+--                    may be changed later as window.passClicks
+--   tooltip          of the whole window
+--   optionsPath      opened by clicking the window while space is held
+--   OnResize(width, height)
+--   OnTranslate()    the language changed; not called for the first language
+-- The window starts hidden. Returns nil and logs an error if RmlUi can't show it.
 
 local RmlWindow = {}
 RmlWindow.__index = RmlWindow
@@ -55,7 +72,7 @@ local function EscapeText(text)
 	return (Escape(text):gsub("&amp;", "&amp;amp;"))
 end
 
--- For the white-space of an element, the one with which it also breaks lines at "\n".
+-- The white-space value that also breaks lines at "\n".
 local LINE_BREAK_STYLE = {normal = "pre-line", nowrap = "pre", ["pre-line"] = "pre-line", ["pre-wrap"] = "pre-wrap", pre = "pre"}
 
 local NO_BREAK_SPACE = "\194\160"
@@ -65,8 +82,7 @@ local function FillEmptyLines(lineBreaks)
 	return "\n" .. (NO_BREAK_SPACE .. "\n"):rep(#lineBreaks - 1)
 end
 
--- RmlUi draws every line after a <br/> on its own, which costs as much as another text, but
--- all lines of one piece of text at once.
+-- Each <br/> costs another draw call, line breaks inside one text do not.
 local function PieceToRml(piece, color, whiteSpace, atLineStart)
 	if piece:find("^ +$") then -- RmlUi drops a piece that is only spaces
 		piece = ("&nbsp;"):rep(#piece)
@@ -94,6 +110,17 @@ local function PieceToRml(piece, color, whiteSpace, atLineStart)
 		piece = Escape(leading) .. piece
 	end
 	return color and ('<span style="' .. color .. '">' .. piece .. "</span>") or piece
+end
+
+-- Whether a word is wider than half a line. RmlUi would split any word after a change of colour,
+-- like Chili the ports only allow it for these.
+function RmlWindow.HasLongWord(text, size, width)
+	for word in text:gsub("\255...", ""):gmatch("[^%s]+") do
+		if 1.2*size*#word > width then
+			return true
+		end
+	end
+	return false
 end
 
 local function KeepSpaces(spaces)
@@ -275,8 +302,8 @@ local function CorrectImages(element)
 end
 
 -- RmlUi tells an element about its new size before it updates the size that images
--- are drawn with, so they keep the previous one. Setting this property draws them
--- again. The layout runs after Update, so it takes until the next one.
+-- are drawn with, so they keep the previous size. Setting a border radius makes it
+-- build the image again. The layout runs after Update, so it takes until the next one.
 function RmlWindow:_RefreshImages()
 	local all = self.staleImages
 	self.staleImages = all and all > 1 and all - 1 or nil
@@ -299,6 +326,16 @@ function RmlWindow:_RefreshImages()
 			texture.style["border-top-left-radius"] = "0px"
 		end
 	end
+end
+
+-- The size of an image in a box if it keeps its proportions. Without the image, the size of the box.
+function RmlWindow.FitImage(file, width, height)
+	local info = file and gl.TextureInfo(file)
+	if not (info and info.xsize > 0 and info.ysize > 0) then
+		return width, height
+	end
+	local scale = min(width/info.xsize, height/info.ysize)
+	return info.xsize*scale, info.ysize*scale
 end
 
 --------------------------------------------------------------------------------
@@ -349,16 +386,26 @@ local function HideDocument(document)
 	document.style.visibility = "hidden"
 end
 
+-- One for all windows of the widget.
+local tooltipDocument, tooltipText, tooltipWindow
+
 function RmlWindow:_HideTooltip()
-	if self.tooltipShown then
-		self.tooltipShown = nil
-		HideDocument(self.tooltipDocument)
+	if tooltipWindow == self then
+		tooltipWindow, tooltipText = nil, nil
+		HideDocument(tooltipDocument)
 	end
 end
 
 function RmlWindow:_GetTooltipDocument()
-	self.tooltipDocument = self.tooltipDocument or self.context:LoadDocument(TOOLTIP_DOCUMENT, self.documentWidget)
-	return self.tooltipDocument
+	tooltipDocument = tooltipDocument or self.context:LoadDocument(TOOLTIP_DOCUMENT, self.documentWidget)
+	return tooltipDocument
+end
+
+local function CloseTooltipDocument()
+	if tooltipDocument then
+		tooltipDocument:Close()
+		tooltipDocument, tooltipWindow, tooltipText = nil, nil, nil
+	end
 end
 
 function RmlWindow:_ShowTooltip(text)
@@ -366,11 +413,12 @@ function RmlWindow:_ShowTooltip(text)
 	if not document then
 		return
 	end
-	if self.tooltipShown ~= text then
+	tooltipWindow = self
+	if tooltipText ~= text then
 		document:GetElementById("tooltip-text").inner_rml = RmlWindow.ToRml(text, true)
 		document:Show(RmlUi.RmlModalFlag.None, RmlUi.RmlFocusFlag.None)
 		document:PullToFront()
-		self.tooltipShown = text
+		tooltipText = text
 	end
 	local scale = GetScale()
 	local vsx, vsy = Spring.Orig.GetViewSizes()
@@ -546,8 +594,11 @@ function RmlWindow:SetPos(x, y, width, height)
 	local screenWidth, screenHeight = GetScreenSize()
 	self.width = max(self.minWidth, width or oldWidth)
 	self.height = max(self.minHeight, height or oldHeight)
-	self.x = max(0, min(x or self.x, screenWidth - self.width))
-	self.y = max(0, min(y or self.y, screenHeight - self.height))
+	-- A window that grows at the edge moves in, and back when it shrinks.
+	self.wantedX = x or self.wantedX or self.x
+	self.wantedY = y or self.wantedY or self.y
+	self.x = max(0, min(self.wantedX, screenWidth - self.width))
+	self.y = max(0, min(self.wantedY, screenHeight - self.height))
 	self:_ApplyGeometry()
 	if self.OnResize and (self.width ~= oldWidth or self.height ~= oldHeight) then
 		self.OnResize(self.width, self.height)
@@ -733,16 +784,18 @@ function RmlWindow:_OnDrag(mx, my)
 	else
 		self:SetPos(start.x + (mx - start.mx)/scale, start.y + (my - start.my)/scale)
 	end
+	self.wantedX, self.wantedY = self.x, self.y
 end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Mouse and keyboard
 
+-- Calls func(window, event) for an event of RmlUi, like dragstart.
 -- RmlUi replaces the environment of the function it is given, so the widget's
 -- own functions are only ever called through this closure. The engine never frees
 -- it, so it must not hold on to the window or a function.
-function RmlWindow:_Listen(event, func, capture)
+function RmlWindow:Listen(event, func, capture)
 	local ref = self.ref
 	local index = #ref + 1
 	ref[index] = func
@@ -752,9 +805,6 @@ function RmlWindow:_Listen(event, func, capture)
 		end
 	end, capture or false)
 end
-
--- For events without a function of their own here, like dragstart. Calls func(window, event).
-RmlWindow.Listen = RmlWindow._Listen
 
 function RmlWindow:_FindClickId(element)
 	while element do
@@ -781,7 +831,7 @@ function RmlWindow:_OpenUnitStats()
 	return true
 end
 
--- A press that went to the game also ends there. RmlUi doesn't hear of the mouse until it is
+-- While a button is held that was pressed on the map, RmlUi must not see the mouse. RmlUi doesn't hear of the mouse until it is
 -- released, and would take the release if a window or an element appeared below the place
 -- where it was pressed. Returns whether such a button is down.
 function RmlWindow:_LeaveMouseToGame()
@@ -971,7 +1021,7 @@ end
 -- Keys go to the game again. Some element always has the focus, and in a window with a text
 -- field that one would take the tab key. So the document of the tooltip gets it, which has no
 -- such field and, as it is hidden, may come to the front.
-function RmlWindow:ReleaseFocus()
+function RmlWindow:_ReleaseFocus()
 	self.wantBlur = false
 	self.wantUnfocus = false
 	local focus = self.context.focus_element
@@ -996,7 +1046,7 @@ function RmlWindow:OnClick(id, func)
 end
 
 -- Calls func(value) when a select, input or textarea with this id has a new value, also
--- when it was set by code. A checkbox that is not ticked has the value "".
+-- when it was set by code. Not for check boxes, use OnClick.
 function RmlWindow:OnChange(id, func)
 	self.changes[id] = func
 end
@@ -1038,16 +1088,9 @@ local function IsTransparent(color)
 	return color == "transparent" or color:find("^rgba%(.*, 0%)$") ~= nil
 end
 
--- text may contain colour codes and line breaks.
+-- text may contain colour codes and line breaks. Not for an element with others inside.
 function RmlWindow:SetText(id, text, lineByLine)
-	local written = self.written[id]
-	local isFirst = not (written and written["#text"])
 	if self:_Changed(id, "#text", text) then
-		if isFirst then -- there may be elements inside
-			self:_ForgetInside(id)
-			self.elements = {}
-			self.passedElement = nil
-		end
 		local element = self:GetElement(id)
 		element.inner_rml = RmlWindow.ToRml(text, lineByLine, not self.unstyled and element.style["white-space"] or nil)
 	end
@@ -1072,6 +1115,35 @@ function RmlWindow:SetStyle(id, property, value)
 				style.decorator = transparent.decorator
 			end
 		end
+	end
+end
+
+-- display is "block" by default.
+function RmlWindow:SetShown(id, shown, display)
+	self:SetStyle(id, "display", shown and (display or "block") or "none")
+end
+
+-- Always writes, because a click changes the check box as well.
+function RmlWindow:SetChecked(id, checked)
+	local box = self:GetElement(id)
+	if checked then
+		box:SetAttribute("checked", "")
+	else
+		box:RemoveAttribute("checked")
+	end
+end
+
+-- For a bar with the full width and "transform-origin: 0 0". Not with SetStyle and "width",
+-- which lays out the document and checks its images again.
+function RmlWindow:SetProgress(id, fraction)
+	if not self.document then
+		return
+	end
+	local written = self.written[id] or {}
+	self.written[id] = written
+	if written["#progress"] ~= fraction then
+		written["#progress"] = fraction
+		self:GetElement(id).style.transform = "scaleX(" .. fraction .. ")"
 	end
 end
 
@@ -1180,21 +1252,6 @@ function RmlWindow:Set(key, value)
 	end
 end
 
-function RmlWindow:_UpdateTranslations()
-	local translations = self.translations
-	for i = 1, #translations do
-		local key = translations[i]
-		self.model.t[key] = WG.Translate(self.translationDatabase, key)
-	end
-	if self.dm then
-		self.dm:__SetDirty("t")
-		self.staleImages = 2
-	end
-	if self.OnTranslate then
-		self.OnTranslate()
-	end
-end
-
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Visibility
@@ -1213,7 +1270,7 @@ function RmlWindow:_UpdateVisibility()
 		self:_LeaveMouseToGame()
 		self.document:Show(RmlUi.RmlModalFlag.None, RmlUi.RmlFocusFlag.None)
 	else
-		self:ReleaseFocus()
+		self:_ReleaseFocus()
 		self:_EndHover()
 		self.dragging = false
 		HideDocument(self.document)
@@ -1341,7 +1398,7 @@ function RmlWindow:_Update(dt)
 	local listOpen = IsListOpen(self.context.focus_element)
 	if self.wantBlur or (IsInCutscene() and self:_IsOwnElement(self.context.focus_element))
 			or (self.wantUnfocus and not self.textFocus and not listOpen) or (listOpen and pressedOutside) then
-		self:ReleaseFocus()
+		self:_ReleaseFocus()
 	end
 	self:_UpdateHover(dt)
 end
@@ -1412,6 +1469,7 @@ local function HookShutdown(widget)
 			ok, err = pcall(original, w, ...)
 		end
 		CallWindows(widget, "Shutdown", RmlWindow.Dispose)
+		CloseTooltipDocument()
 		if WG.RmlUiHover and WG.RmlUiHover.widget == widget then -- Dispose failed
 			WG.RmlUiHover = nil
 		end
@@ -1451,11 +1509,7 @@ function RmlWindow:Dispose()
 	if self.heldButton then
 		WG.RmlMouseButton = nil
 	end
-	if self.tooltipDocument then
-		self.tooltipDocument:Close()
-		self.tooltipDocument = nil
-	end
-	if self.translations then
+	if self.translationName then
 		WG.ShutdownTranslation(self.translationName)
 	end
 	self.document:Close()
@@ -1537,23 +1591,6 @@ local function OpenWindow(self)
 	WG.RmlWindowCount = (WG.RmlWindowCount or 0) + 1
 	self.documentID = tostring(WG.RmlWindowCount)
 	self.screenWidth, self.screenHeight = GetScreenSize()
-	if params.minimizable then
-		self.minimizable = true
-		self.parentWidgetName = widget.whInfo.name
-		self.selfImplementedMinimizable = function(visible)
-			self:SetVisibility(visible)
-		end
-	end
-
-	if params.translations then
-		self.translations = params.translations
-		self.translationDatabase = params.translationDatabase or "interface"
-		self.translationName = widget.whInfo.name .. " " .. self.name
-		self.model.t = {}
-		for i = 1, #params.translations do
-			self.model.t[params.translations[i]] = ""
-		end
-	end
 	if self.modelName then
 		self.dm = context:OpenDataModel(self.modelName, self.model, widget)
 	end
@@ -1569,30 +1606,35 @@ local function OpenWindow(self)
 	self.tweakOverlay = self:_AddDecoration("zk-window-tweak")
 	self.resizeHandle = self:_AddDecoration("zk-window-resize")
 
-	self:_Listen("mousedown", OnMouseDown, true)
-	self:_Listen("mouseup", OnMouseUp, true)
-	self:_Listen("click", OnClickCapture, true)
-	self:_Listen("dragstart", OnDragStart)
-	self:_Listen("drag", OnDrag)
-	self:_Listen("dragend", OnDragEnd)
-	self:_Listen("mouseover", OnMouseOver)
-	self:_Listen("mouseout", OnMouseOut)
-	self:_Listen("focus", OnFocus, true)
-	self:_Listen("blur", OnBlur, true)
-	self:_Listen("keydown", OnKeyDown, true)
-	self:_Listen("change", OnChange, true)
-	self:_Listen("mousescroll", OnMouseScroll)
+	self:Listen("mousedown", OnMouseDown, true)
+	self:Listen("mouseup", OnMouseUp, true)
+	self:Listen("click", OnClickCapture, true)
+	self:Listen("dragstart", OnDragStart)
+	self:Listen("drag", OnDrag)
+	self:Listen("dragend", OnDragEnd)
+	self:Listen("mouseover", OnMouseOver)
+	self:Listen("mouseout", OnMouseOut)
+	self:Listen("focus", OnFocus, true)
+	self:Listen("blur", OnBlur, true)
+	self:Listen("keydown", OnKeyDown, true)
+	self:Listen("change", OnChange, true)
+	self:Listen("mousescroll", OnMouseScroll)
 
 	self:_ApplyDefaultGeometry()
 	self:_LoadSavedGeometry()
 	self:_UpdateTweak(false)
 	self.OnResize = params.OnResize
 
-	if self.translations then
-		WG.InitializeTranslation(function() self:_UpdateTranslations() end, self.translationName)
+	if params.OnTranslate then
+		local isFirst = true -- the first call comes at once
+		self.translationName = widget.whInfo.name .. " " .. self.name
+		WG.InitializeTranslation(function()
+			if not isFirst then
+				params.OnTranslate()
+			end
+		end, self.translationName)
+		isFirst = false
 	end
-
-	self.OnTranslate = params.OnTranslate
 
 	WG.RmlWindows = WG.RmlWindows or {} -- all windows by name, also hidden ones
 	WG.RmlWindows[self.name] = self
@@ -1607,33 +1649,14 @@ local function CloseFailedWindow(self)
 	if self.document then
 		pcall(self.document.Close, self.document)
 	end
-	if self.tooltipDocument then
-		pcall(self.tooltipDocument.Close, self.tooltipDocument)
-	end
 	if self.dm then
 		pcall(self.context.RemoveDataModel, self.context, self.modelName)
 	end
-	if self.translations then
+	if self.translationName then
 		pcall(WG.ShutdownTranslation, self.translationName)
 	end
 end
 
--- params:
---   name             name of the Chili window this replaces; saved positions and HUD presets use it
---   document         path of the .rml file
---   model, modelName data model; the body has data-model="<modelName>"
---   x, y, right, bottom, width, height   numbers or "50%", used until a position was saved;
---                    without width or height the content decides
---   minWidth, minHeight, draggable, resizable, tweakDraggable, tweakResizable, noClickThrough,
---   dockable, dockableSavePositionOnly, dockableNoResize, fixedRatio, minimizable   as in Chili
---   passClicks       has a tooltip and space + click, but other clicks go to the game;
---                    may be changed later as window.passClicks
---   tooltip          of the whole window
---   optionsPath      opened by clicking the window while space is held
---   translations, translationDatabase    keys to put into the model as t.<key>
---   OnResize(width, height)
---   OnTranslate()    the language changed; not called for the first language
--- The window starts hidden. Returns nil and logs an error if RmlUi can't show it.
 function RmlWindow.New(widget, params)
 	local self = CreateWindow(widget, params)
 	if not self then
