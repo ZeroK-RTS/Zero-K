@@ -85,7 +85,7 @@ local function AddNode(parentId, id, texts, level, isLast)
 		local expanded = false
 		window2:OnClick(id .. "-toggle", function()
 			expanded = not expanded
-			window2:SetStyle(id .. "-children", "display", expanded and "block" or "none")
+			window2:SetShown(id .. "-children", expanded)
 			window2:SetImage(id .. "-image", expanded and IMAGE_EXPANDED or IMAGE_COLLAPSED)
 		end)
 		AddNode(id .. "-children", id .. "-node", texts, level + 1, true)

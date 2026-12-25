@@ -585,7 +585,7 @@ SetupKeybuttons = function()
 			window:SetStyle(id, "top", (i-1) * button_height_perc .. '%')
 			window:SetStyle(id, "width", button_width_perc .. '%')
 			window:SetStyle(id, "height", button_height_perc .. '%')
-			window:SetStyle(id, "display", j <= row:len() and "block" or "none")
+			window:SetShown(id, j <= row:len())
 		end
 	end
 end

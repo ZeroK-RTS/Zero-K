@@ -489,7 +489,7 @@ local cp = {}
 
 -- value is a fraction of the storage
 local function SetReserve(resource, value)
-	window:SetStyle(resource .. "-reserve", "display", value > 0 and "block" or "none")
+	window:SetShown(resource .. "-reserve", value > 0)
 	window:SetStyle(resource .. "-reserve", "width", ("%.2f%%"):format(100*math.min(1, value)))
 end
 
@@ -999,7 +999,7 @@ local function GetWarningPanel(resource)
 	local externalFunctions = {}
 	
 	function externalFunctions.ShowWarning(newShow)
-		window:SetStyle(resource .. "-warning", "display", newShow and "block" or "none")
+		window:SetShown(resource .. "-warning", newShow)
 	end
 	function externalFunctions.SetText(newText)
 		window:SetText(resource .. "-warning-text", newText)
@@ -1026,8 +1026,8 @@ local function GetNoStorageWarning(resource)
 	end
 	
 	function externalFunctions.Show(newShow)
-		window:SetStyle(resource .. "-no-storage", "display", newShow and "block" or "none")
-		window:SetStyle(resource .. "-bar", "display", newShow and "none" or "block")
+		window:SetShown(resource .. "-no-storage", newShow)
+		window:SetShown(resource .. "-bar", not newShow)
 	end
 	
 	function externalFunctions.SetFlash(newFlash)
@@ -1151,7 +1151,7 @@ local RESERVE_BAR = {
 
 local function EndPress()
 	pressedBar = nil
-	window:SetStyle("mouse-capture", "display", "none")
+	window:SetShown("mouse-capture", false)
 end
 
 local function OnMouseDown(_, ev)
@@ -1161,7 +1161,7 @@ local function OnMouseDown(_, ev)
 	end
 	pressedBar, pressedButton = bar, ev.parameters.button
 	window:BringToFront()
-	window:SetStyle("mouse-capture", "display", "block")
+	window:SetShown("mouse-capture", true)
 	SetReserveByMouse(ev.parameters.mouse_x)
 	ev:StopPropagation() -- the middle button would start to scroll
 end

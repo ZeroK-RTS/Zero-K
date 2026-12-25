@@ -475,7 +475,7 @@ local function UpdateNubtronWindow()
 	local curStep = steps[curTask.states[curStepNum]]
 
 	local wantClick = curStep.passIfAny and curStep.passIfAny[1] == 'clickedNubtron'
-	window:SetStyle("next", "display", wantClick and "block" or "none")
+	window:SetShown("next", wantClick)
 	window:SetImage("image", curStep.image or NUBTRON_IMAGE)
 	window:SetText("title", curTask.desc)
 	window:SetText("tip", curTask.tip or '')

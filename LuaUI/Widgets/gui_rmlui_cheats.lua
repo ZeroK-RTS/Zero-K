@@ -317,7 +317,7 @@ end
 
 local function UpdateUnitPicker()
 	local category = categories[selectedCategory - 1]
-	window:SetStyle("unit-holder", "display", category and "block" or "none")
+	window:SetShown("unit-holder", category)
 	if not category then
 		spawnParams.unit = nil
 		return

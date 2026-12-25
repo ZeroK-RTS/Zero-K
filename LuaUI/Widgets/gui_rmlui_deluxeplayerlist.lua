@@ -964,7 +964,7 @@ UpdateBackground = function()
 end
 
 ToggleVisibility = function()
-	window:SetStyle("panel", "display", options.visible.value and "block" or "none")
+	window:SetShown("panel", options.visible.value)
 end
 
 SetupPlayerNames = function()

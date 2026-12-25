@@ -133,7 +133,7 @@ function UpdateCustomParamResourceData()
 end
 
 local function SetReserve(resource, value)
-	window:SetStyle(resource .. "-reserve", "display", value > 0 and "block" or "none")
+	window:SetShown(resource .. "-reserve", value > 0)
 	window:SetStyle(resource .. "-reserve", "width", (100*value) .. "%")
 end
 
@@ -483,7 +483,7 @@ local RESERVE_BAR = {
 
 local function EndPress()
 	pressedBar = nil
-	window:SetStyle("mouse-capture", "display", "none")
+	window:SetShown("mouse-capture", false)
 end
 
 local function OnMouseDown(_, ev)
@@ -491,7 +491,7 @@ local function OnMouseDown(_, ev)
 	if bar then
 		pressedBar = bar
 		window:BringToFront()
-		window:SetStyle("mouse-capture", "display", "block")
+		window:SetShown("mouse-capture", true)
 		ev:StopPropagation() -- the middle button would start to scroll
 	end
 end

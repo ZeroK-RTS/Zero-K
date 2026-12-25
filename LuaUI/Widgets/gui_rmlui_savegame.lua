@@ -373,7 +373,7 @@ local function CreateWindow(saveMode)
 	mainWindow:SetText("caption", saveMode and "Save Game" or "Load Game")
 	mainWindow:SetText("save", WG.Translate("interface", "save") or "Save")
 	mainWindow:SetText("close", WG.Translate("interface", "close") or "Close")
-	mainWindow:SetStyle("save-controls", "display", saveMode and "block" or "none")
+	mainWindow:SetShown("save-controls", saveMode)
 	
 	local saves = GetSaves()
 	for i = 1, #saves do
@@ -382,7 +382,7 @@ local function CreateWindow(saveMode)
 	
 	for _, id in ipairs({"filename", "description"}) do
 		mainWindow:OnChange(id, function(value)
-			mainWindow:SetStyle(id .. "-hint", "display", value == "" and "block" or "none")
+			mainWindow:SetShown(id .. "-hint", value == "")
 		end)
 	end
 	

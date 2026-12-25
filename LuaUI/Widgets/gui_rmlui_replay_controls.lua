@@ -171,7 +171,7 @@ function widget:Initialize()
 
 	window:SetText("skip", WG.Translate("interface", "replay_controls_skip_pregame"))
 	window:SetTooltip("skip", WG.Translate("interface", "replay_controls_skip_pregame_tooltip"))
-	window:SetStyle("skip", "display", Spring.GetGameFrame() == 0 and "block" or "none")
+	window:SetShown("skip", Spring.GetGameFrame() == 0)
 	window:OnClick("skip", function()
 		skipPreGameChatter()
 	end)
@@ -276,7 +276,7 @@ function widget:GameFrame (f)
 		end
 	end
 	if (f==1) then
-		window:SetStyle("skip", "display", "none")
+		window:SetShown("skip", false)
 		skipped = nil
 		lastSkippedTime = nil
 	end

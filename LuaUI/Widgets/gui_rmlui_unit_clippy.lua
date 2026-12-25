@@ -308,9 +308,9 @@ function widget:Update(dt)
 			end
 			window:SetStyle(id, "left", math.floor(x) .. "dp")
 			window:SetStyle(id, "top", math.floor(y) .. "dp")
-			window:SetStyle(id, "display", "block")
+			window:SetShown(id, true)
 		else
-			window:SetStyle(id, "display", "none")
+			window:SetShown(id, false)
 		end
 		if tipData.expire < gameframe then
 			DisposeTip(unitID)

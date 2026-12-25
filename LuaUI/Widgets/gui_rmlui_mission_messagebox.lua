@@ -269,7 +269,7 @@ local flashPhase = false
 
 function widget:Update(dt)
 	local showNext = hasNextButton and Spring.GetGameRulesParam("tutorial_show_next_button") == 1
-	msgBoxPersistent:SetStyle("next", "display", showNext and "block" or "none")
+	msgBoxPersistent:SetShown("next", showNext)
 	
 	timer = timer + dt
 	if timer < UPDATE_FREQUENCY then

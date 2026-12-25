@@ -388,7 +388,7 @@ end
 
 local function DrawLines()
 	if not plot then
-		window:SetStyle("plot-lines", "display", "none")
+		window:SetShown("plot-lines", false)
 		return
 	end
 	local scale = WG.uiScale or 1
@@ -408,7 +408,7 @@ local function DrawLines()
 	end
 	svg[#svg + 1] = "</svg>"
 	window:SetAttribute("plot-lines", "src", table.concat(svg))
-	window:SetStyle("plot-lines", "display", "block")
+	window:SetShown("plot-lines", true)
 end
 
 local function GetIntervals()
@@ -458,8 +458,8 @@ end
 
 function StatsGraph.HideProbe()
 	probeIndex = nil
-	window:SetStyle("probe", "display", "none")
-	window:SetStyle("probe-line", "display", "none")
+	window:SetShown("probe", false)
+	window:SetShown("probe-line", false)
 end
 
 -- Reads the statistics again and draws everything.
@@ -578,8 +578,8 @@ function StatsGraph.UpdateProbe(x, y)
 	end
 	window:SetStyle("probe", "left", max(0, probeX) .. "dp")
 	window:SetStyle("probe", "top", max(0, min(y + PROBE_OFFSET, height - probeHeight)) .. "dp")
-	window:SetStyle("probe", "display", "block")
-	window:SetStyle("probe-line", "display", "block")
+	window:SetShown("probe", true)
+	window:SetShown("probe-line", true)
 end
 
 --------------------------------------------------------------------------------

@@ -143,7 +143,7 @@ local function CheckHide(forceUpdate)
 		showButtons = false
 	end
 	
-	window:SetStyle("buttons", "display", showButtons and "block" or "none")
+	window:SetShown("buttons", showButtons)
 	if showBackground == showButtons then
 		mainBackground.SetVisible(showBackground)
 	end
@@ -705,7 +705,7 @@ local function GetBackground()
 			return
 		end
 		visible = newVisible
-		window:SetStyle("background", "display", visible and "block" or "none")
+		window:SetShown("background", visible)
 		if visible then
 			externalFunctions.UpdateSize()
 		end
@@ -805,17 +805,17 @@ local function GetNewButton(onClick, category, index, backgroundColor, imageFile
 	end
 	
 	function externalFunctions.SetProgress(newProgress)
-		window:SetStyle(id .. "-progress", "display", "block")
-		window:SetStyle(id .. "-progress-done", "display", newProgress > 0 and "block" or "none")
-		window:SetStyle(id .. "-progress-done", "width", (100*newProgress) .. "%")
+		window:SetShown(id .. "-progress", true)
+		window:SetShown(id .. "-progress-done", newProgress > 0)
+		window:SetProgress(id .. "-progress-done", newProgress)
 	end
 	
 	function externalFunctions.SetRepeat(newRepeat)
-		window:SetStyle(id .. "-repeat", "display", newRepeat and "block" or "none")
+		window:SetShown(id .. "-repeat", newRepeat)
 	end
 	
 	function externalFunctions.SetHealthbar(newHealth)
-		window:SetStyle(id .. "-health", "display", newHealth and "block" or "none")
+		window:SetShown(id .. "-health", newHealth)
 		if newHealth then
 			window:SetStyle(id .. "-health-fill", "width", (100*newHealth) .. "%")
 			window:SetStyle(id .. "-health-fill", "image-color", RmlWindow.ToColor(GetHealthColor(newHealth)))
@@ -841,10 +841,10 @@ local function GetNewButton(onClick, category, index, backgroundColor, imageFile
 	-- Movement
 	function externalFunctions.UpdatePosition()
 		if position > buttonCountLimit then
-			window:SetStyle(id, "display", "none")
+			window:SetShown(id, false)
 			return
 		end
-		window:SetStyle(id, "display", "block")
+		window:SetShown(id, true)
 		
 		local offset = (position - 1)*(options.buttonSizeLong.value + options.buttonSpacing.value)
 		if options.vertical.value then

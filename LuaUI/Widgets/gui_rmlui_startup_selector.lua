@@ -69,7 +69,7 @@ local function UpdateButtons()
 	local shown = {}
 	for i = 1, #buttonData do
 		local show = not (options.hideTrainers.value and buttonData[i].trainer and #buttonData > 4)
-		mainWindow:SetStyle("comm" .. i, "display", (show and "block") or "none")
+		mainWindow:SetShown("comm" .. i, show)
 		if show then
 			shown[#shown + 1] = i
 		end
@@ -307,7 +307,7 @@ local function CreateMainWindow()
 	end
 	UpdateButtons()
 
-	mainWindow:SetStyle("hide-trainers", "display", (#optionData > 4 and "block") or "none")
+	mainWindow:SetShown("hide-trainers", #optionData > 4)
 	mainWindow:OnClick("hide-trainers", function()
 		ToggleOption(options.hideTrainers)
 		UpdateButtons()

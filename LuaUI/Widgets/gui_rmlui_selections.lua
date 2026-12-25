@@ -1235,7 +1235,7 @@ local function GetPictureRml(id, badgeSize)
 end
 
 local function SetVisible(window, id, visible)
-	window:SetStyle(id, "display", visible and "block" or "none")
+	window:SetShown(id, visible)
 end
 
 local function SetPicture(window, id, ud, unitDefID)
@@ -1243,7 +1243,7 @@ local function SetPicture(window, id, ud, unitDefID)
 end
 
 local function SetBarValue(window, id, value)
-	window:SetStyle(id .. "-fill", "display", value > 0 and "block" or "none")
+	window:SetShown(id .. "-fill", value > 0)
 	window:SetStyle(id .. "-fill", "width", strFormat("%.1f%%", 100*math.max(0, math.min(1, value))))
 end
 

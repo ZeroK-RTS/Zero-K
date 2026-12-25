@@ -228,7 +228,7 @@ local function SetTint(id, color)
 end
 
 local function SetProgress(button, progress)
-	window:SetStyle(button.id .. "-progress", "width", math.floor(100*progress + 0.5) .. "%")
+	window:SetProgress(button.id .. "-progress", progress)
 end
 
 local function AddUnitButton(parentID, fac, unitDefID, editBlock)
@@ -303,7 +303,7 @@ end
 
 local function StopDrag()
 	dragged = nil
-	window:SetStyle("drag-icon", "display", "none")
+	window:SetShown("drag-icon", false)
 end
 
 local function OnDragStart(_, ev)
@@ -313,7 +313,7 @@ local function OnDragStart(_, ev)
 			if button.id == id then
 				dragged = button
 				SetPicture("drag-icon", button.unitDefID)
-				window:SetStyle("drag-icon", "display", "block")
+				window:SetShown("drag-icon", true)
 			end
 		end
 	end
@@ -480,8 +480,8 @@ local function SetBuildFac(newBuildFac)
 	end
 	if buildFac then
 		window:SetRml(GetBuildID(buildFac), "")
-		window:SetStyle(GetBuildID(buildFac), "display", "none")
-		window:SetStyle(buildFac.id .. "-queue", "display", "flex")
+		window:SetShown(GetBuildID(buildFac), false)
+		window:SetShown(buildFac.id .. "-queue", true, "flex")
 	end
 	buildFac = newBuildFac
 	buildButtons = {}
@@ -493,12 +493,12 @@ local function SetBuildFac(newBuildFac)
 	for i, unitDefID in ipairs(UnitDefs[buildFac.unitDefID].buildOptions) do
 		buildButtons[i] = AddUnitButton(id, buildFac, unitDefID)
 	end
-	window:SetStyle(id, "display", "flex")
+	window:SetShown(id, true, "flex")
 	if config.isPanel then
 		AddClearButton(id, buildFac.unitID)
 		window:SetStyle(id, "left", (options.buttonsize.value*1.2 + 3) .. "dp")
 	else
-		window:SetStyle(buildFac.id .. "-queue", "display", "none")
+		window:SetShown(buildFac.id .. "-queue", false)
 	end
 	UpdateBuildOptions()
 	UpdateProgress(buildFac)
@@ -597,7 +597,7 @@ local function RecreateFacbar()
 		window:AddElement(fac.id, fac.id .. "-queue", "strip")
 		if not config.isPanel then
 			window:AddElement(fac.id, fac.id .. "-build", "strip")
-			window:SetStyle(fac.id .. "-build", "display", "none")
+			window:SetShown(fac.id .. "-build", false)
 		end
 		waypointFacExists = waypointFacExists or fac.unitID == waypointFac
 	end
@@ -745,7 +745,6 @@ local function OpenFactoryList(newConfig)
 		tweakDraggable = true,
 		tweakResizable = true,
 		optionsPath = options_path,
-		translations = EMPTY_TABLE,
 		OnTranslate = RecreateFacbar,
 	})
 	if not window then

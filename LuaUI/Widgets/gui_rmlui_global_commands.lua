@@ -193,7 +193,7 @@ end
 
 local function SetColorsOpen(open)
 	colorsOpen = open
-	window:SetStyle("colors", "display", open and "block" or "none")
+	window:SetShown("colors", open)
 	window:SetClass("colorselector", "open", open)
 end
 
@@ -291,7 +291,7 @@ local function MakeDropdownButtons(x, overlays)
 		if open then
 			PlaceList("overlays", window.height, 0, #overlays*BUTTON_PLACE_SPACE + 8)
 		end
-		window:SetStyle("overlays", "display", open and "block" or "none")
+		window:SetShown("overlays", open)
 	end
 	local function HideSelector()
 		SetListOpen(false)
@@ -339,7 +339,7 @@ local function UpdateAddedButtons()
 		end
 		if addedVisible[i] ~= command.visible then
 			addedVisible[i] = command.visible
-			window:SetStyle(id, "display", command.visible and "block" or "none")
+			window:SetShown(id, command.visible)
 		end
 	end
 end

@@ -1089,7 +1089,7 @@ function widget:DrawScreen()
 	
 	local alpha = window.visible and GetMapAlpha() or 0
 	last_alpha = alpha
-	window:SetStyle("buttons", "display", (options.hidebuttons.value or alpha < 0.1) and "none" or "flex")
+	window:SetShown("buttons", not (options.hidebuttons.value or alpha < 0.1), "flex")
 	
 	if alpha < 0.01 then
 		SetMapRectangle(0, 0, 0, 0) --// a phantom map still clickable if this is not present.

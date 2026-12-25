@@ -140,7 +140,7 @@ local function ShowModuleSelection(moduleSet, supressButton)
 	end
 	for i = 1, math.max(moduleCount, #newButtonModules) do
 		local id = "module" .. i
-		selectionWindow:SetStyle(id, "display", (i <= moduleCount and "block") or "none")
+		selectionWindow:SetShown(id, i <= moduleCount)
 		if i <= moduleCount then
 			local moduleData = moduleDefs[moduleSet[i]]
 			newButtonModules[i] = moduleSet[i]
@@ -528,7 +528,7 @@ local function ShowModuleListWindow(unitID, slotDefaults, level, chassis, alread
 		SetCurrentModuleButton(GetSlotModule(i, slotData.empty), i, level, chassis, slotData.slotAllows, slotData.empty)
 	end
 	for i = 1, currentModuleButtonCount do
-		mainWindow:SetStyle("slot" .. i, "display", (i <= #slots and "block") or "none")
+		mainWindow:SetShown("slot" .. i, i <= #slots)
 	end
 end
 

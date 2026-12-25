@@ -222,15 +222,15 @@ local wantHidden = false
 
 local function UpdateArrow()
 	local shown = options.enableSwap.value and (WG.enteringText or not options.backlogHideNotChat.value)
-	window_chat:SetStyle("arrow", "display", shown and "block" or "none")
+	window_chat:SetShown("arrow", shown)
 	window_chat:SetStyle("arrow", "left", options.backlogArrowOnRight.value and "auto" or "0dp")
 	window_chat:SetStyle("arrow", "right", options.backlogArrowOnRight.value and "0dp" or "auto")
 end
 
 local function UpdateView()
-	window_chat:SetStyle("chat-view", "display", (showingBackchat or wantHidden) and "none" or "block")
-	window_chat:SetStyle("backchat-view", "display", showingBackchat and "block" or "none")
-	window_chat:SetStyle("backchat-border", "display", showingBackchat and "block" or "none")
+	window_chat:SetShown("chat-view", not (showingBackchat or wantHidden))
+	window_chat:SetShown("backchat-view", showingBackchat)
+	window_chat:SetShown("backchat-border", showingBackchat)
 	window_chat:SetImage("arrow-image", showingBackchat and "LuaUI/Images/arrowhead_flipped.png" or "LuaUI/Images/arrowhead.png")
 end
 

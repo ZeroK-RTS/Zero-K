@@ -1846,7 +1846,7 @@ MakeStatsWindow = function(ud, x,y, unitID)
 	window:SetImage("radaricon", ud.iconType ~= 'default' and Spring.Utilities.GetUnitIcon(ud.id))
 
 	if behaviourPath[ud.id] then
-		window:SetStyle("behaviour", "display", "block")
+		window:SetShown("behaviour", true)
 		window:SetTooltip("behaviour", "Edit the default behaviour of " .. Spring.Utilities.GetHumanName(ud) .. ".")
 		window:OnClick("behaviour", function()
 			WG.crude.OpenPathToLabel(behaviourPath[ud.id], true, Spring.Utilities.GetHumanName(ud))

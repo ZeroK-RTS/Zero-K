@@ -181,8 +181,8 @@ local function CreateTeleportWindow()
 		end
 		evacuable = false
 		
-		holderWindow:SetStyle("beacon", "display", "none")
-		holderWindow:SetStyle("progress", "display", "none")
+		holderWindow:SetShown("beacon", false)
+		holderWindow:SetShown("progress", false)
 		holderWindow:SetStyle("structures", "top", "26dp")
 		holderWindow:SetPos(nil, nil, nil, holderHeight - 32)
 		

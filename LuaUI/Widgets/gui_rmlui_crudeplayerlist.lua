@@ -229,7 +229,7 @@ local function UpdateControls(entryData)
 	window:SetStyle(id .. "-name", "color", RmlWindow.ToColor(GetPlayerTeamColor(entryData.teamID, entryData.isDead)))
 	
 	local canShare = myAllyTeamID and entryData.isMyAlly and not entryData.isMyTeam and not entryData.isDead
-	window:SetStyle(id .. "-share", "display", canShare and "block" or "none")
+	window:SetShown(id .. "-share", canShare)
 	
 	if entryData.playerID then
 		window:SetStyle(id .. "-cpu-image", "image-color", RmlWindow.ToColor(pingCpuColors[entryData.cpuBucket]))

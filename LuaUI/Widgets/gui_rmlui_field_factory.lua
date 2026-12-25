@@ -178,7 +178,7 @@ local function GenerateOptionsSelector(factoryID)
 	optionsWindow:SetPos(x, y, width, height)
 	optionsWindow:SetRml("options", "")
 	optionsWindow:SetStyle("options", "bottom", 10 + bottomGap .. "dp")
-	optionsWindow:SetStyle("warning", "display", (stunned and "block") or "none")
+	optionsWindow:SetShown("warning", stunned)
 	optionsWindow:SetText("warning", (inbuild and "Warning: Factory must be complete") or "Warning: Factory must be functional")
 	
 	for i = 1, #buildList do

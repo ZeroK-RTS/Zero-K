@@ -23,7 +23,7 @@ local window
 local function UpdateOpacity()
 	local opacity = options.backgroundOpacity.value
 	window.document.style["image-color"] = "rgba(255, 255, 255, " .. math.floor(opacity*255 + 0.5) .. ")"
-	window:SetStyle("caption", "display", opacity == 0 and "none" or "block")
+	window:SetShown("caption", opacity ~= 0)
 end
 
 options_path = 'Settings/HUD Panels/FactoryPanel'

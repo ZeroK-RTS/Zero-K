@@ -261,7 +261,7 @@ local function InitializeBriefingWindow()
 	if bonusObjectiveBlock then
 		bonusObjectiveBlock.AddTo(window)
 	else
-		window:SetStyle("bonus-panel", "display", "none")
+		window:SetShown("bonus-panel", false)
 	end
 	
 	AddTextEntry(window, 0, planetInformation.description)
@@ -471,8 +471,8 @@ local function InitializeObjectivesWindow()
 		bonusObjectiveBlock = GetObjectivesBlock("bonus", bonusObjectiveList, "bonusObjectiveSuccess_")
 		bonusObjectiveBlock.AddTo(window)
 	else
-		window:SetStyle("bonus", "display", "none")
-		window:SetStyle("toggle-bonus", "display", "none")
+		window:SetShown("bonus", false)
+		window:SetShown("toggle-bonus", false)
 	end
 	
 	local externalFunctions = {}
@@ -485,7 +485,7 @@ local function InitializeObjectivesWindow()
 	window:OnClick("toggle-bonus", function()
 		bonusVisible = not bonusVisible
 		bonusToggled = true
-		window:SetStyle("bonus", "display", bonusVisible and "block" or "none")
+		window:SetShown("bonus", bonusVisible)
 	end)
 	
 	function externalFunctions.Show()

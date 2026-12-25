@@ -1163,7 +1163,7 @@ local function GetHolder(parent, id, class)
 	}
 	function holder:SetVisibility(visible)
 		self.visible = visible
-		window:SetStyle(id, "display", visible and "block" or "none")
+		window:SetShown(id, visible)
 	end
 	return holder
 end
@@ -1198,7 +1198,7 @@ local function OnDrag(_, event)
 	local button = event.target_element
 	local x, y = mx - button.absolute_left, my - button.absolute_top
 	local size = button.offset_width
-	window:SetStyle("drag-icon", "display", (x > 0 and x < size and y > 0 and y < button.offset_height) and "none" or "block")
+	window:SetShown("drag-icon", not (x > 0 and x < size and y > 0 and y < button.offset_height))
 	window:SetStyle("drag-icon", "left", (mx - size/2 - window.document.absolute_left) .. "px")
 	window:SetStyle("drag-icon", "top", (my - size/2 - window.document.absolute_top) .. "px")
 	window:SetStyle("drag-icon", "width", size .. "px")
@@ -1209,7 +1209,7 @@ local function OnDragEnd(_, event)
 	if not draggedButton then
 		return
 	end
-	window:SetStyle("drag-icon", "display", "none")
+	window:SetShown("drag-icon", false)
 	local button = event.target_element
 	local y = event.parameters.mouse_y - button.absolute_top
 	if y >= 0 and y <= button.offset_height and button.offset_width > 0 then
@@ -1321,7 +1321,7 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 			local textElement = window:AddElement(name, id, "text text-" .. textPosition)
 			textElement:SetAttribute("style", GetBoundsStyle(config) .. "height: auto; font-size: " .. fontSize .. "dp;")
 		end
-		window:SetStyle(id, "display", text and "block" or "none")
+		window:SetShown(id, text)
 		if text then
 			window:SetText(id, text)
 		end
@@ -1348,11 +1348,7 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 			window:AddElement(name .. "-picture", id, "progress", '<div id="' .. id .. '-done"></div>')
 		end
 		proportion = proportion or 0
-		if proportion ~= progress then
-			progress = proportion
-			-- Not with SetStyle, which would draw all images of the document again.
-			window:GetElement(id .. "-done").style.transform = "scaleX(" .. proportion .. ")"
-		end
+		window:SetProgress(id .. "-done", proportion)
 	end
 	
 	local function IsVisible()
@@ -1365,7 +1361,7 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 	
 	function externalFunctionsAndData.SetShown(newShown)
 		isShown = newShown
-		window:SetStyle(name, "display", isShown and "block" or "none")
+		window:SetShown(name, isShown)
 	end
 	
 	function externalFunctionsAndData.RemoveGridHotkey(onlyWhenVisible)
@@ -1531,7 +1527,7 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 		if draggedButton == externalFunctionsAndData then
 			-- RmlUi sends no dragend for a removed element.
 			draggedButton = nil
-			window:SetStyle("drag-icon", "display", "none")
+			window:SetShown("drag-icon", false)
 		end
 		window:RemoveElement(name)
 	end
@@ -1860,7 +1856,7 @@ local function GetTabButton(panel, contentControl, name, humanName, hotkeyAction
 	
 	function externalFunctionsAndData.SetTabPresent(newPresent)
 		isPresent = newPresent
-		window:SetStyle(id, "display", isPresent and "flex" or "none")
+		window:SetShown(id, isPresent, "flex")
 	end
 	
 	function externalFunctionsAndData.SetHotkeyActive(newActive)
@@ -2065,7 +2061,7 @@ end
 
 local function UpdateContentVisibility()
 	local hidden = options.hide_when_spectating.value and spGetSpectatingState()
-	window:SetStyle("content", "display", (WG.IntegralVisible and not hidden) and "block" or "none")
+	window:SetShown("content", WG.IntegralVisible and not hidden)
 end
 
 local function SetIntegralVisibility(visible)
