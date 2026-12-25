@@ -236,8 +236,6 @@ function widget:ViewResize()
 	end
 end
 
-widget:ViewResize()
-
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
@@ -409,7 +407,6 @@ function InitialiseShaders()
 
 			WG.DeferredLighting_RegisterFunction = DeferredLighting_RegisterFunction
 		end
-		screenratio = vsy / vsx --so we dont overdraw and only always draw a square
 	else
 		GLSLRenderer = false
 	end
