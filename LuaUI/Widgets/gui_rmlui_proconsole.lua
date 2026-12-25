@@ -144,7 +144,7 @@ local lines = {backchat = {}, console = {}} -- ids of the lines, oldest first
 local lastLine = {} -- id of the newest line in each list
 local fadeTracker = {} -- remaining life of the lines in "chat"
 local lineCount = 0
-local playerLines = {} -- lines in "backchat" of players whose cursor is known, by id: cursor, text, size
+local playerLines = {} -- ids of the lines in "backchat" of players whose cursor is known
 
 local incolor_dup
 local incolor_highlight
@@ -858,9 +858,6 @@ local function AddMessage(msg, target, remake)
 	if msg.dup > 1 and not remake then
 		if lastLine[target] then
 			window:SetText(lastLine[target] .. "-text", text, true)
-			if playerLines[lastLine[target]] then
-				playerLines[lastLine[target]].text = text
-			end
 		end
 		return
 	end
@@ -883,9 +880,8 @@ local function AddMessage(msg, target, remake)
 		end)
 	else
 		window:AddElement(target, id, (options.clickable_points.value and "line") or "line plain", textRml)
-		local cursor = msg.player and WG.alliedCursorsPos and WG.alliedCursorsPos[msg.player.id]
-		if cursor and target == 'backchat' and options.clickable_points.value then
-			playerLines[id] = {cursor = cursor, text = text, size = size}
+		if target == 'backchat' and options.clickable_points.value and msg.player and WG.alliedCursorsPos and WG.alliedCursorsPos[msg.player.id] then
+			playerLines[id] = true
 		end
 	end
 	
@@ -1070,17 +1066,16 @@ local function UpdateScroll(window, target)
 	atBottom[target] = view.scroll_top >= newMaxScroll - 1
 end
 
--- The distance of the mouse from the left edge of an element, or false if it is outside.
-local function GetMouseOffset(element)
+local function IsMouseOver(element)
 	local mx, my = Spring.GetMouseState()
 	local x = mx - element.absolute_left
 	local y = select(2, Spring.Orig.GetViewSizes()) - my - element.absolute_top
-	return x >= 0 and y >= 0 and x <= element.offset_width and y <= element.offset_height and x
+	return x >= 0 and y >= 0 and x <= element.offset_width and y <= element.offset_height
 end
 
 local function ScrollIfAbove(window, target, value)
 	local view = window:GetElement(target .. "-view")
-	if not GetMouseOffset(view) or view.scroll_height <= view.client_height then
+	if not IsMouseOver(view) or view.scroll_height <= view.client_height then
 		return false
 	end
 	view.scroll_top = view.scroll_top - value*30*(WG.uiScale or 1)
@@ -1116,27 +1111,18 @@ function widget:MouseWheel(up, value)
 		or (window_console.shown and ScrollIfAbove(window_console, 'console', value))
 end
 
--- A click on the line of a player in the backlog moves the camera to where that player points.
--- As with Chili the game gets the click too, but not with space, which opens the options.
+-- Space and a click on the line of a player in the backlog opens the options.
 function widget:MousePress(x, y, button)
+	local _, _, meta = Spring.GetModKeyState()
 	local _, activeCommand = Spring.GetActiveCommand()
-	if not (window_chat.shown and showingBackchat) or activeCommand or WG.Chili.Screen0.hoveredControl
-			or not GetMouseOffset(window_chat:GetElement("backchat-view")) then
+	if not (meta and window_chat.shown and showingBackchat) or activeCommand or WG.Chili.Screen0.hoveredControl
+			or not IsMouseOver(window_chat:GetElement("backchat-view")) then
 		return false
 	end
-	for id, line in pairs(playerLines) do
-		local offset = GetMouseOffset(window_chat:GetElement(id .. "-text"))
-		if offset then
-			local alt, ctrl, meta, shift = Spring.GetModKeyState()
-			if meta then
-				wantOptions = true
-				return true
-			end
-			local isOnText = offset <= WG.GetFont(line.size):GetTextWidth(line.text)*(WG.uiScale or 1)
-			if button == 1 and isOnText and not (alt or ctrl or shift) then
-				SetCameraTarget(line.cursor[1], 0, line.cursor[2], 1)
-			end
-			return false
+	for id in pairs(playerLines) do
+		if IsMouseOver(window_chat:GetElement(id .. "-text")) then
+			wantOptions = true
+			return true
 		end
 	end
 	return false
