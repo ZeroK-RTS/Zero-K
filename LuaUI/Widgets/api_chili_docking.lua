@@ -25,6 +25,7 @@ local forceUpdate = false
 local frameCounter = 0
 
 local lastCount = 0
+local hasNewPlace = false -- an RmlUi window waits for its new place
 local lastWidth = 0
 local lastHeight = 0
 
@@ -124,6 +125,7 @@ end
 function WG.SetWindowPosAndSize(window,x,y,w,h)
 	lastPos[window] = nil
 	settings[window] = {x,y,x+w,y+h}
+	hasNewPlace = hasNewPlace or (WG.RmlWindows and WG.RmlWindows[window] and true) or false
 end
 
 -- Before widgets are swapped for others with the same windows. A new window would be
@@ -334,10 +336,11 @@ end
 
 function widget:Update()
 	frameCounter = frameCounter +1
-	if (not screen0) or (frameCounter % 88 ~= 87 and GetWindowCount() == lastCount) then
+	if (not screen0) or (frameCounter % 88 ~= 87 and GetWindowCount() == lastCount and not hasNewPlace) then
 		return
 	end
 	lastCount = GetWindowCount()
+	hasNewPlace = false
 	
 	local posChanged = false -- has position changed since last check
 
