@@ -144,6 +144,7 @@ local function Replace(chiliName, rmlName, toPort)
 	if not IsActive(chiliName) then
 		SetOrder(chiliName, order)
 	end
+	Spring.ForceLayoutUpdate() -- the new one gets a CommandsChanged for the units already selected
 end
 
 -- In the order in which the game started them, because a later window is above an earlier one.
