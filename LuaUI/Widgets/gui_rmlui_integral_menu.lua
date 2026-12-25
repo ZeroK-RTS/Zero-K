@@ -52,8 +52,6 @@ local window
 
 local MIN_HEIGHT = 80
 local MIN_WIDTH = 200
-local commandSectionWidth = 74 -- percent
-local stateSectionWidth = 26 -- percent
 
 local bigStateWidth, bigStateHeight = 4, 3
 local smallStateWidth, smallStateHeight = 5, 3.4
@@ -70,7 +68,6 @@ EPIC_NAME_UNITS = "epic_chili_integral_menu_tab_units"
 local modOptions = Spring.GetModOptions()
 local disabledTabs = {}
 
-local tech_k_enabled = modOptions.techk == "1"
 if modOptions.campaign_debug_units ~= "1" then
 	if modOptions.integral_disable_economy == "1" then
 		disabledTabs.economy = true
@@ -213,7 +210,7 @@ options = {
 			if commandDisplayConfig then
 				commandDisplayConfig[CMD.FIRE_STATE].useAltConfig = self.value
 			end
-			UpdateHolderSizes() -- Need to delete buttons to change tooltips
+			externalFunctions.UpdateCommands()
 		end,
 		path = commandOptPath,
 		simpleMode = true,
@@ -229,7 +226,7 @@ options = {
 			if commandDisplayConfig then
 				commandDisplayConfig[CMD.MOVE_STATE].useAltConfig = self.value
 			end
-			UpdateHolderSizes() -- Need to delete buttons to change tooltips
+			externalFunctions.UpdateCommands()
 		end,
 		path = commandOptPath,
 		simpleMode = true,
@@ -259,8 +256,6 @@ options = {
 		update_on_the_fly=true,
 		desc = 'Displays the unit radar icons in the top-right corner of their build button in the command panel.',
 		OnChange = function(self)
-			-- RmlUi does not draw an icon that is added to a button already shown.
-			DeleteAllButtons()
 			externalFunctions.UpdateCommands()
 		end,
 	},
@@ -906,7 +901,6 @@ local function GetCmdPosParameters(cmdID)
 		end
 		return def.pos, def.priority
 	end
-	--spEcho("Unknown GetCmdPosParameters", cmdID)
 	return 1, 100
 end
 
@@ -1098,7 +1092,7 @@ local function ClickFunc(mouse, cmdID, isStructure, factoryUnitID, fakeFactory, 
 				local cmddsc = bq[bqidx]
 				if cmddsc then
 					local udid = UnitDefNames[cmddsc.name]
-					if udid then
+					if udid and WG.MakeStatsWindow then
 						local x, y = spGetMouseState()
 						WG.MakeStatsWindow(udid, x, y, factoryUnitID)
 					end
@@ -1244,7 +1238,7 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 	local keyToShowWhenVisible
 	local overflowTooltip
 	local isShown = true
-	local hasRadarIcon, hasProgressBar, progress
+	local hasRadarIcon, hasProgressBar
 	local texts = {}
 	
 	local function DoClick(mouse)

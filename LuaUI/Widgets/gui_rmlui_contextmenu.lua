@@ -54,7 +54,7 @@ local color = confdata.color
 
 local emptyTable = {}
 
-local moduleDefs, chassisDefs, upgradeUtilities = VFS.Include("LuaRules/Configs/dynamic_comm_defs.lua")
+local moduleDefs, chassisDefs = VFS.Include("LuaRules/Configs/dynamic_comm_defs.lua")
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -269,7 +269,6 @@ addUnit(UnitDefNames["tele_beacon"].id, "Units/Misc", false)
 addUnit(UnitDefNames["asteroid"].id, "Units/Misc", false)
 
 
-
 --[[ Mods can add "tier 2", "moho" etc mexes that gather a different
      amount of metal per spot. In those cases, display the multiplier
      for all mexes. Avoid it for vanilla tho because it's implying. ]]
@@ -345,21 +344,12 @@ local function GetUnitDefByHumanName(humanName)
 	if (cached_udef ~= nil) then
 		return cached_udef
 	end
-	-- uncomment the altResult stuff to allow a non-exact match
-	--local altResult
-
 	for _,ud in pairs(UnitDefs) do
 		if (ud.humanName == humanName) then
 			UnitDefByHumanName_cache[humanName] = ud
 			return ud
-		--elseif (ud.humanName:find(humanName)) then
-		--	altResult = altResult or ud
 		end
 	end
-	--if altResult then
-	--	UnitDefByHumanName_cache[humanName] = altResult
-	--	return altResult
-	--end
 	
 	UnitDefByHumanName_cache[humanName] = false
 	return false
@@ -1349,13 +1339,11 @@ local function printWeapons(unitDef, unitID, isCommander)
 	local cells = {}
 
 	for index,ws in pairs(weaponStats) do
-		--if not ignoreweapon[unitDef.name] or not ignoreweapon[unitDef.name][index] then
 		if (index ~= 1) then
 			cells[#cells+1] = ''
 			cells[#cells+1] = ''
 		end
 		cells = weapons2Table(cells, ws, unitID)
-		--end
 	end
 	
 	return cells
@@ -1779,8 +1767,6 @@ local function GetRowsRml(statschildren)
 end
 
 local function tooltipBreakdown(tooltip)
-	local unitname = nil
-
 	if tooltip:find('Build', 1, true) == 1 then
 		local name = string.sub(tooltip, ((tooltip:find('BuildUnit', 1, true) == 1) and 10) or 6)
 		local ud = name and UnitDefNames[name]
@@ -1961,4 +1947,8 @@ function widget:Initialize()
 	widget:ViewResize(Spring.Orig.GetViewGeometry())
 	
 	WG.MakeStatsWindow = MakeStatsWindow
+end
+
+function widget:Shutdown()
+	WG.MakeStatsWindow = nil
 end
