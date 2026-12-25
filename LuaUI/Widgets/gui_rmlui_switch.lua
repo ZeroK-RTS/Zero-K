@@ -18,8 +18,7 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local finishedPorts, views = VFS.Include("LuaUI/Configs/rmlui/finished_ports.lua")
-views = views or {}
+local finishedPorts, views, _, swapAtStart = VFS.Include("LuaUI/Configs/rmlui/finished_ports.lua")
 
 local CHECK_PERIOD = 1
 
@@ -116,8 +115,10 @@ end
 
 local function Replace(chiliName, rmlName, toPort)
 	local oldName, newName = toPort and chiliName or rmlName, toPort and rmlName or chiliName
-	local known, oldKnown = widgetHandler.knownWidgets[newName], widgetHandler.knownWidgets[oldName]
-	if not known or not IsTurnedOn(chiliName) or IsTurnedOn(rmlName) == toPort then -- a panel the player has turned off stays off
+	if not (widgetHandler.knownWidgets[chiliName] and widgetHandler.knownWidgets[rmlName]) then -- not in this kind of game
+		return
+	end
+	if not IsTurnedOn(chiliName) or IsTurnedOn(rmlName) == toPort then -- a panel the player has turned off stays off
 		return
 	end
 	if not (IsActive(oldName) or HasFailed(oldName)) then -- it had nothing to do in this game
@@ -125,8 +126,7 @@ local function Replace(chiliName, rmlName, toPort)
 		SetOrder(rmlName, toPort and 1 or 0)
 		return
 	end
-	local swapAtStart = known.swapAtStart or (oldKnown and oldKnown.swapAtStart)
-	if swapAtStart and RmlUi and not HasFailed(oldName) then
+	if swapAtStart[rmlName] and RmlUi and not HasFailed(oldName) then
 		ReplaceAtStart(oldName, newName)
 		return
 	end
