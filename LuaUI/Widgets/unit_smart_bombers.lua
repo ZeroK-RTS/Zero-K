@@ -132,8 +132,8 @@ end
 widget.UnitGiven = widget.UnitFinished
 widget.UnitTaken = widget.UnitDestroyed
 
-function widget:UnitCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOpts)
-	if cmdID ~= CMD_FIRE_STATE or cmdOpts.internal or not fightingBombers[unitID] then
+function widget:UnitCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOpts, cmdTag, playerID, fromSynced, fromLua)
+	if cmdID ~= CMD_FIRE_STATE or cmdOpts.internal or fromLua or not fightingBombers[unitID] then
 		return
 	end
 	fightingBombers[unitID] = cmdParams[1]
