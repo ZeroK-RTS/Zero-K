@@ -959,8 +959,12 @@ local function CreateModuleListWindowFromUnit(unitID)
 			local commProfileInfo = WG.ModularCommAPI.GetCommProfileInfo(profileID)
 			if commProfileInfo and commProfileInfo.modules and commProfileInfo.modules[level + 1] then
 				local defData = commProfileInfo.modules[level + 1]
+				local slots = chassisDefs[chassis].levelDefs[math.min(chassisDefs[chassis].maxNormalLevel, level + 1)].upgradeSlots
 				for i = 1, #defData do
-					slotDefaults[i] = chassisModuleDefs[defData[i]]
+					if slots[i] and slots[i].slotAllows.dual_basic_weapon then
+						slotDefaults[i] = chassisModuleDefs[defData[i] .. "_adv"]
+					end
+					slotDefaults[i] = slotDefaults[i] or chassisModuleDefs[defData[i]]
 				end
 			end
 		end
