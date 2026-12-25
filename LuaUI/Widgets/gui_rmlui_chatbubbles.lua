@@ -51,12 +51,6 @@ local _window_id = 0
 local windows = {} -- the bubbles in the column: id, x, y, custom_timeadded, point
 local needPlacement = false
 
---[[
-local window_margin = 5
-local window_width  = 400
-local window_timeout = 10
---]]
---options_section = 'Interface'
 options_path = 'Settings/HUD Panels/Chat/Bubbles'
 options_order = {'setavatar','filterGlobalChat', 'filterAutohostMsg', 'text_height', 'window_margin', 'window_width', 'window_height', 'window_timeout', 'firstbubble_y',}
 options = {
@@ -216,16 +210,6 @@ local function NameToRml(name, color)
 	return (luminosity < 0.2065 and '<span class="dark-name">' .. rml .. '</span>') or rml
 end
 
--- RmlUi would split any word after a change of colour. Like Chili, split only words wider than half a line.
-local function HasLongWord(text, size, width)
-	for word in text:gsub("\255...", ""):gmatch("[^%s]+") do
-		if 1.2*size*#word > width then
-			return true
-		end
-	end
-	return false
-end
-
 -- class is "chat", "point" or "warning". message is the text without the name.
 local function PushWindow(class, color, image, nameRml, message, point)
 	local width, height = options.window_width.value, options.window_height.value
@@ -235,7 +219,7 @@ local function PushWindow(class, color, image, nameRml, message, point)
 	if class == "warning" then
 		textStyle = textStyle .. ' line-height: ' .. 0.9*imageSize .. 'dp;'
 	end
-	local long = HasLongWord(message, options.text_height.value, width - height)
+	local long = RmlWindow.HasLongWord(message, options.text_height.value, width - height)
 	local rml = '<div class="text' .. (long and ' long' or '') .. '" style="' .. textStyle .. '">' .. nameRml .. RmlWindow.ToRml(message, true) .. '</div>'
 	if VFS.FileExists(image) then
 		rml = '<texture src="' .. RmlWindow.Escape(image) .. '" style="width: ' .. imageSize .. 'dp; height: ' .. imageSize .. 'dp;"/>' .. rml
@@ -314,7 +298,8 @@ function widget:AddChatMessage(msg)
 			playerName = msg.playername
 			active = true
 		else
-			playerName,active,isSpec,teamID,allyTeamID,pingTime,cpuUsage,country,rank, customKeys  = Spring.GetPlayerInfo(playerID)
+			local _, customKeys
+			playerName,active,isSpec,teamID,_,_,_,_,_,customKeys = Spring.GetPlayerInfo(playerID)
 			teamcolor = {Spring.GetTeamColor(teamID)}
 			if (customKeys ~= nil) and (customKeys.avatar~=nil) then
 				avatar = "LuaUI/Configs/Avatars/" .. customKeys.avatar .. ".png"
@@ -352,9 +337,6 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-
-local lastPoint = nil
-
 
 function widget:AddMapPoint(player, caption, px, py, pz)
 
@@ -404,14 +386,6 @@ function widget:TeamDied(teamID)
 		widget:AddWarning(playerName .. ' died')
 	end
 end
-
---[[
-function widget:TeamChanged(teamID)
-	--// ally changed
-	local playerName = Spring.GetPlayerInfo(Spring.GetPlayerList(teamID)[1], false)
-	widget:AddWarning(playerName .. ' allied')
-end
---]]
 
 local function SetupAITeamColor() --Copied from gui_chili_chat2_1.lua
 	-- register any AIs

@@ -22,13 +22,10 @@ function CheckForSpec()
 end
 
 include("Widgets/COFCTools/ExportUtilities.lua")
-VFS.Include("LuaRules/Utilities/tobool.lua")
 local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 local GetRawBoxes = VFS.Include("LuaUI/Headers/startbox_utilities.lua")
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-local coop = false
-
 local vsx, vsy = Spring.GetViewGeometry()
 local modoptions = Spring.GetModOptions()
 local isMission = (modoptions.singleplayercampaignbattleid or Spring.GetGameRulesParam("is_mod_mission") == 1)
@@ -151,7 +148,6 @@ local function PlaySound(filename, ...)
 	if (VFS.FileExists(path)) then
 		Spring.PlaySoundFile(path, ...)
 	else
-	--Spring.Echo(filename)
 		Spring.Echo("<Startup Info Selector>: Error - file "..path.." doesn't exist.")
 	end
 end
@@ -379,7 +375,6 @@ function widget:Initialize()
 	-- FIXME: because this code runs before gadget:GameLoad(), the selector window pops up
 	-- even if comm is already selected
 	-- nothing serious, just annoying
-	local playerID = Spring.GetMyPlayerID()
 	local teamID = Spring.GetMyTeamID()
 	local teamInfo = teamID and select(7, Spring.GetTeamInfo(teamID))
 	if (teamInfo and teamInfo.staticcomm) or isMission then
@@ -387,11 +382,7 @@ function widget:Initialize()
 		return
 	end
 	
-	if ((coop and playerID and Spring.GetGameRulesParam("commSpawnedPlayer"..playerID) == 1)
-	or (not coop and Spring.GetTeamRulesParam(teamID, "commSpawned") == 1)
-	or Spring.GetSpectatingState() or Spring.IsReplay())
-	--and (not Spring.IsCheatingEnabled())
-	then
+	if Spring.GetTeamRulesParam(teamID, "commSpawned") == 1 or Spring.GetSpectatingState() or Spring.IsReplay() then
 		noComm = true -- will prevent window from auto-appearing; can still be brought up from the button
 	end
 
@@ -430,7 +421,7 @@ function widget:Update(dt)
 		startPosTimer = startPosTimer + dt
 		if Spring.GetGameFrame() <= 0 then
 			if startPosTimer > 0.1 then
-				local _, active, spec, teamID = Spring.GetPlayerInfo(Spring.GetMyPlayerID(), false)
+				local _, _, spec, teamID = Spring.GetPlayerInfo(Spring.GetMyPlayerID(), false)
 				if not spec then
 					local x, y, z = Spring.GetTeamStartPosition(teamID)
 					if not (x == 0 and y == 0 and z == 0) then

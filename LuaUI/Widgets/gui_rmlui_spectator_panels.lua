@@ -31,7 +31,6 @@ local spGetTeamResources = Spring.GetTeamResources
 local spGetTeamRulesParam = Spring.GetTeamRulesParam
 
 local col_metal = {136/255,214/255,251/255,1}
-local col_energy = {.93,.93,0,1}
 local col_empty = {0,0,0,0}
 local col_expense
 local positiveColourStr
@@ -296,6 +295,7 @@ local function Format(input, override)
 	end
 end
 
+local timeSecs, timeString
 local function GetTimeString()
   local secs = math.floor(Spring.GetGameSeconds())
   if (timeSecs ~= secs) then
@@ -362,14 +362,8 @@ local function UpdateResourceWindowPanel(sideID)
 		
 		metalSpent = metalSpent + (mExpe or 0)
 		
-		local extraMetalPull = spGetTeamRulesParam(teams[i], "extraMetalPull") or 0
-		
 		local eCurr, eStor, ePull, eInco, eExpe, eShar, eSent, eReci = spGetTeamResources(teams[i], "energy")
-		local extraEnergyPull = spGetTeamRulesParam(teams[i], "extraEnergyPull") or 0
-		
-		local energyOverdrive = spGetTeamRulesParam(teams[i], "OD_energyOverdrive") or 0
-		local energyChange    = spGetTeamRulesParam(teams[i], "OD_energyChange") or 0
-		local extraChange     = math.min(0, energyChange) - math.min(0, energyOverdrive)
+		local energyChange = spGetTeamRulesParam(teams[i], "OD_energyChange") or 0
 		
 		energyReclaim = energyReclaim + (eInco or 0) - math.max(0, energyChange)
 		

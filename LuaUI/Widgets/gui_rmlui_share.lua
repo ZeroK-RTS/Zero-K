@@ -86,7 +86,6 @@ local function PingTimeOut(pingTime)
 	elseif pingTime > 999 then
 		return pingCpuColors[pingBucket] .. ('' .. (math.floor(pingTime*100/60)/100)):sub(1,4) .. 'min'
 	end
-	--return (math.floor(pingTime*100))/100
 	return pingCpuColors[pingBucket] .. ('' .. (math.floor(pingTime*100)/100)):sub(1,4) .. 's' --needed due to rounding errors.
 end
 
@@ -295,9 +294,7 @@ local function MergeWithClanMembers()
 			local players = Spring.GetPlayerList(teamlist[i],true)
 			for j=1, #players do
 				local customKeys = select(10, Spring.GetPlayerInfo(players[j])) or {}
-				local clanShort = customKeys.clan     or ""
-				local clanLong  = customKeys.clanfull or ""
-				--Spring.Echo(select(1,Spring.GetPlayerInfo(players[j], false)) .. " : " .. clanLong)
+				local clanLong = customKeys.clanfull or ""
 				if clanLong == myclanLong and players[j] ~= Spring.GetMyPlayerID() and select(4,Spring.GetPlayerInfo(players[j], false)) ~= Spring.GetMyTeamID() then
 					clanmembers[#clanmembers+1] = players[j]
 				end
@@ -425,10 +422,8 @@ local function GiveResource(target,kind)
 	local currentResourceValue = Spring.GetTeamResources(select(1,Spring.GetMyTeamID(),kind))
 	if mod == "all" then
 		num = currentResourceValue
-	elseif mod ~= nil then
-		num = math.min(mod, currentResourceValue)
 	else
-		return
+		num = math.min(mod, currentResourceValue)
 	end
 	Spring.SendCommands("say a: I gave " .. math.floor(num) .. " " .. kind .. " to " .. name .. ".")
 	Spring.ShareResources(target,kind,num)

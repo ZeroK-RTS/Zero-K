@@ -26,7 +26,7 @@ function SetupPlayerNames() end
 function SetupScrollPanel() end
 function SetupPanels() end
 function ToggleVisibility() end
-function UpdateBackground() end
+local UpdateBackground
 
 local spGetUnitIsStunned = Spring.GetUnitIsStunned
 local spGetTeamRulesParam = Spring.GetTeamRulesParam
@@ -452,8 +452,8 @@ local function GetPlayerTeamStats(teamID)
 	
 	local stats = playerTeamStatsCache[teamID]
 	
-	local eCurr, eStor, ePull, eInco, eExpe, eShar, eSent, eReci = Spring.GetTeamResources(teamID, "energy")
-	local mCurr, mStor, mPull, mInco, mExpe, mShar, mSent, mReci = Spring.GetTeamResources(teamID, "metal")
+	local eCurr, eStor, _, eInco = Spring.GetTeamResources(teamID, "energy")
+	local mCurr, mStor, _, mInco = Spring.GetTeamResources(teamID, "metal")
 
 	if eInco then
 		local energyIncome = spGetTeamRulesParam(teamID, "OD_energyIncome") or 0
@@ -596,10 +596,8 @@ local function MakeNewIcon(entity,name,o)
 	o.width			= o.width		or fontsize + 3
 	o.height		= o.height		or fontsize + 3
 
-	local info = not o.stretch and gl.TextureInfo(o.file)
-	if info and info.xsize > 0 then
-		local aspect = math.min(o.width/info.xsize, o.height/info.ysize)
-		local width, height = info.xsize*aspect, info.ysize*aspect
+	if not o.stretch then
+		local width, height = RmlWindow.FitImage(o.file, o.width, o.height)
 		local x, y = (o.width - width)/2, (o.height - height)/2
 		o.x, o.y = o.x + math.ceil(x), o.y + math.ceil(y)
 		o.width, o.height = math.ceil(x + width) - math.ceil(x), math.ceil(y + height) - math.ceil(y)

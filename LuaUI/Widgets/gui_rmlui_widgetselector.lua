@@ -71,15 +71,6 @@ local groupDescs = {
 }
 ----------------------------------------------------------------
 
-local function SetChecked(id, checked)
-	local box = window:GetElement(id)
-	if checked then
-		box:SetAttribute("checked", "")
-	else
-		box:RemoveAttribute("checked")
-	end
-end
-
 -- returns whether widget is enabled
 local function WidgetEnabled(wname)
 	local order = widgetHandler.orderList[wname]
@@ -204,7 +195,7 @@ MakeWidgetList = function()
 		window:SetTooltip(id, tostring(wdata.desc))
 		window:OnClick(id, function()
 			checked = not checked
-			SetChecked(id .. "-box", checked)
+			window:SetChecked(id .. "-box", checked)
 			widgetHandler:ToggleWidget(GetActiveName(wdata.name))
 		end)
 		checkWidget(wdata.name) --sets color of label for this widget checkbox
@@ -217,7 +208,7 @@ MakeWidgetList = function()
 		hotkey = ''
 	end
 	window:SetText("title", 'Widget List' .. hotkey)
-	SetChecked("categorize-box", widget_categorize)
+	window:SetChecked("categorize-box", widget_categorize)
 	window:Show()
 end
 

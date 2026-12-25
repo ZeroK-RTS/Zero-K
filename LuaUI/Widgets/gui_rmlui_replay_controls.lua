@@ -128,7 +128,7 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget(widget)
 		return
 	end
-	local screenWidth, screenHeight = Spring.GetViewGeometry()
+	local _, screenHeight = Spring.GetViewGeometry()
 	window = RmlWindow.New(widget, {
 		name = "replaycontroller3",
 		document = "LuaUI/Widgets/rmlui/replay_controls.rml",

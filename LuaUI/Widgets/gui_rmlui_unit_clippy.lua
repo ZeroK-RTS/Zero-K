@@ -20,13 +20,10 @@ local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
 ------------------------
 -- speedups
-local spGetGameSeconds = Spring.GetGameSeconds
 local spGetMyTeamID = Spring.GetMyTeamID
-local spGetTeamUnitsByDefs = Spring.GetTeamUnitsByDefs
 local spGetTeamResources = Spring.GetTeamResources
 local spGetTeamRulesParam = Spring.GetTeamRulesParam
 local spGetUnitDefID = Spring.GetUnitDefID
-local spGetUnitHealth = Spring.GetUnitHealth
 
 ------------------------
 --  CONFIG
@@ -181,8 +178,6 @@ local function ProcessCommand(unitID, command)
 		if tips.nano_excess.lastUsed > gameframe - tips.nano_excess.cooldown*30 then
 			return
 		end
-		--local _,_,_,metalIncome,metalExpense = spGetTeamResources(myTeam, "metal")
-		--if (metalIncome - metalExpense) < MIN_PULL_FOR_NANOS then
 		local metalIncome = select(4, spGetTeamResources(myTeam, "metal"))
 		local numNanos = #(Spring.GetTeamUnitsByDefs(myTeam, NANO_DEF_ID) or {})
 		if numNanos > 0 and (metalIncome/numNanos < METAL_PER_NANO) then
@@ -240,7 +235,6 @@ local function ProcessCommand(unitID, command)
 	local mCurr, mStor, mPull, mInco, mExpe, mShar, mSent, mReci = spGetTeamResources(myTeam, "metal")
 	UpdateCustomParamResourceData()
 	
-	local eReclaim = eInco
 	eInco = eInco + cp.energyIncome - math.max(0, cp.energyChange)
 	
 	local extraMetalPull = Spring.GetTeamRulesParam(myTeam, "extraMetalPull") or 0
@@ -269,8 +263,6 @@ local function ProcessCommand(unitID, command)
 		MakeTip(unitID, "energy_deficit")
 	elseif mStor > 0 and mCurr/mStor > 0.95 and mInco - mExpe > 0 then
 		MakeTip(unitID, "metal_excess")
-	--elseif metalCurrent/metalStorage > 0.05 and metalIncome - metalExpense < 0 then
-	--	MakeTip(unitID, "metal_deficit")
 	end
 end
 
@@ -363,6 +355,7 @@ function widget:UnitCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOp
 		ProcessCommand(unitID, cmdID)
 	end
 end
+
 function widget:SelectionChanged(newSelection)
 	--get new selected con, if any
 	for i=1,#newSelection do

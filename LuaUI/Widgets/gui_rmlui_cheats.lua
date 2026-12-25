@@ -86,7 +86,7 @@ local function AddFacCategory(name)
 end
 
 local buildOpts = VFS.Include("gamedata/buildoptions.lua")
-local factory_commands, econ_commands, defense_commands, special_commands = include("Configs/integral_menu_commands_processed.lua", nil, VFS.RAW_FIRST)
+local _, econ_commands, defense_commands, special_commands = include("Configs/integral_menu_commands_processed.lua", nil, VFS.RAW_FIRST)
 local econ_list, defense_list, special_list = {}, {}, {}
 for i = 1, #buildOpts do
 	local name = buildOpts[i]
@@ -249,12 +249,7 @@ local function SetChecked(name, value)
 		return
 	end
 	checked[name] = value
-	local box = window:GetElement(name .. "-box")
-	if value then
-		box:SetAttribute("checked", "")
-	else
-		box:RemoveAttribute("checked")
-	end
+	window:SetChecked(name .. "-box", value)
 end
 
 local onToggle = {
@@ -580,23 +575,8 @@ function widget:AddConsoleLine(msg)
 		return
 	end
 
-	-- Toggling based on messages is worse than doing nothing, because clicking the tickbox already toggles.
+	-- Nothing for global LOS. Toggling based on messages is worse than doing nothing, because clicking the tickbox already toggles.
 	-- At least togging on the UI will make the state correct for the host.
-	--local a, b = msg:find("global LOS toggled for allyteam ")
-	--if b then
-	--	local teamID = tonumber(msg:sub(b+1))
-	--	if teamID == Spring.GetLocalAllyTeamID() then
-	--		chbox.globallos.state.checked = not chbox.globallos.state.checked
-	--		chbox.globallos:Invalidate()
-	--	end
-	--	return
-	--end
-	--
-	--if msg:find("global LOS toggled for all allyteams") then
-	--	chbox.globallos.state.checked = not chbox.globallos.state.checked
-	--	chbox.globallos:Invalidate()
-	--	return
-	--end
 end
 
 function widget:CommandsChanged()

@@ -63,8 +63,6 @@ local stateCommands = { -- FIXME: is there a better way of doing this?
 
 local window, mainBackground
 
-local echo = Spring.Echo
-
 -- list and interface vars
 local buttonList
 
@@ -84,7 +82,6 @@ local commanderIndex = 1
 
 local myTeamID = Spring.GetMyTeamID()
 
-local buttonSizeShort = 4
 local buttonCountLimit = 7
 
 -------------------------------------------------------------------------------
@@ -165,7 +162,6 @@ local function ButtonHolderResize()
 	
 	longSize = longSize - longPadding
 	
-	buttonSizeShort = shortSize
 	buttonCountLimit = math.max(0, math.floor(longSize/(options.buttonSizeLong.value + options.buttonSpacing.value)))
 	if (buttonCountLimit + 1)*options.buttonSizeLong.value + buttonCountLimit*options.buttonSpacing.value < longSize then
 		buttonCountLimit = buttonCountLimit + 1
@@ -403,29 +399,6 @@ options = {
 
 
 local standardFactoryTooltip =  "\n\255\0\255\0" .. WG.Translate("interface", "lmb") .. ": " .. (options.leftMouseCenter.value and WG.Translate("interface", "select_and_go_to") or WG.Translate("interface", "select")) .. "\n\255\0\255\0" .. WG.Translate("interface", "rmb") .. ": " .. ((not options.leftMouseCenter.value) and WG.Translate("interface", "select_and_go_to") or WG.Translate("interface", "select")) .. "\n\255\0\255\0" .. WG.Translate("interface", "shift") .. ": " .. WG.Translate("interface", "append_to_current_selection") .. "\008"
-
---[[ local function debugIdleConsState()
-	echo("idleCons:")	
-	for uid in pairs(idleCons) do
-		echo(uid)
-	end
-	echo("idleTransports:")
-	for uid in pairs(idleTransports) do
-		echo(uid)
-	end
-	echo("consCarriedByEnemyTransports:")
-	for uid in pairs(consCarriedByEnemyTransports) do
-		echo(uid)
-	end
-	echo("fromConIDToCarryingTransportID:")
-	for uida, uidb in pairs(fromConIDToCarryingTransportID) do
-		echo(uida, uidb)
-	end
-	echo("fromTransportIDToCarriedConID: ")
-	for uida, uidb in pairs(fromTransportIDToCarriedConID) do
-		echo(uida, uidb)
-	end
-end ]]
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -1529,7 +1502,6 @@ local function InitializeUnits()
 		local buttonList = Spring.GetTeamUnits(myTeamID)
 		for _,unitID in pairs(buttonList) do
 			local unitDefID = spGetUnitDefID(unitID)
-			--Spring.Echo(unitID, unitDefID)
 			if unitDefID then
 				widget:UnitCreated(unitID, unitDefID, myTeamID)
 				widget:UnitFinished(unitID, unitDefID, myTeamID)
@@ -1667,9 +1639,7 @@ function widget:UnitFinished(unitID, unitDefID, unitTeam)
 		if not bQueue[1] then  --- has no build queue
 			if not ud.isFactory then
 				local cQueue = Spring.GetUnitCommandCount(unitID)
-				--Spring.Echo("Con "..unitID.." queue "..tostring(cQueue[1]))
 				if cQueue == 0 then
-					--Spring.Echo("\tCon "..unitID.." must be idle")
 					widget:UnitIdle(unitID, unitDefID, myTeamID)
 				end
 			end
@@ -1790,7 +1760,6 @@ function widget:Update(dt)
 	if wantUpdateCons then
 		buttonList.GetButton(CONSTRUCTOR_BUTTON_ID).UpdateButton(dt)
 		wantUpdateCons = false
-		--debugIdleConsState()
 	end
 
 	timer = timer + dt

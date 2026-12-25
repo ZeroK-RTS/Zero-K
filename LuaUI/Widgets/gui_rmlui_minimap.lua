@@ -12,7 +12,6 @@ function widget:GetInfo()
 end
 
 VFS.Include("LuaRules/Configs/customcmds.h.lua")
-VFS.Include("LuaRules/Configs/constants.lua")
 include("Widgets/COFCTools/ExportUtilities.lua")
 
 local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
@@ -88,7 +87,6 @@ local function toggleTeamColors()
 end
 
 local mapRatio = Game.mapX/Game.mapY
-local mapIsWider = mapRatio > 1
 local function AdjustToMapAspectRatio(w, h, buttonRight)
 	local wPad = 16
 	local hPad = 16
@@ -141,7 +139,6 @@ end
 options_path = 'Settings/Interface/Map'
 local minimap_path = 'Settings/HUD Panels/Minimap'
 local hotkeysPath = 'Hotkeys/Misc'
---local radar_path = 'Settings/Interface/Map/Radar View Colors'
 local radar_path = 'Settings/Interface/Map/Radar Color'
 local radar_path_edit = 'Settings/Interface/Map/Radar Color'
 options_order = {
@@ -532,7 +529,7 @@ options = {
 			if arwindow then
 				local maxSize = math.max(window.width, window.height)
 				local w,h = AdjustToMapAspectRatio(maxSize, maxSize, options.buttonsOnRight.value)
-				window:Resize(w,h,false,false)
+				window:Resize(w, h)
 			end
 		end,
 		path = minimap_path,
@@ -627,16 +624,6 @@ options = {
 		ignoreReset = true,
 		noHotkey = true,
 	},
-	--[[
-	simpleMinimapColors = {
-		name = 'Simplified Minimap Colors',
-		type = 'bool',
-		desc = 'Show minimap blips as green for you, teal for allies and red for enemies (only minimap will use this simple color scheme).',
-		springsetting = 'SimpleMiniMapColors',
-		OnChange = function(self) Spring.SendCommands{"minimap simplecolors " .. (self.value and 1 or 0) } end,
-		path = minimap_path,
-	},
-	--]]
 }
 
 local function SetOptions(aspect, opacity, resizable, buttonRight, minimizable)
@@ -656,8 +643,6 @@ end
 updateRadarColors = function()
 	local losViewOffBrightness = 0.5
 
-	-- local fog = options.radar_fog_color.value
-	-- local los = options.radar_los_color.value
 	local fogBrightness = (fogBrightnessMax - fogBrightnessMin) * options.radar_fog_brightness1.value + fogBrightnessMin
 	local fog_value = fogBrightness * losViewOffBrightness
 	local los_value = (losViewOffBrightness - fog_value)

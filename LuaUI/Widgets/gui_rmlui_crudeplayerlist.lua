@@ -82,7 +82,6 @@ local function PingTimeOut(pingTime)
 	elseif pingTime > 999 then
 		return "Ping " .. ('' .. (math.floor(pingTime*100/60)/100)):sub(1,4) .. 'min'
 	end
-	--return (math.floor(pingTime*100))/100
 	return "Ping " .. ('' .. (math.floor(pingTime*100)/100)):sub(1,4) .. 's' --needed due to rounding errors.
 end
 
@@ -245,8 +244,7 @@ local function GetImageRml(id, file, x, size)
 	if not (info and info.xsize > 0) then
 		return ""
 	end
-	local scale = size/math.max(info.xsize, info.ysize)
-	local width, height = info.xsize*scale, info.ysize*scale
+	local width, height = RmlWindow.FitImage(file, size, size)
 	return ('<texture id="%s" src="%s" style="left: %.1fdp; top: %.1fdp; width: %.1fdp; height: %.1fdp;"/>'):format(
 		id, RmlWindow.Escape(file), x + (size - width)/2, (size - height)/2, width, height)
 end

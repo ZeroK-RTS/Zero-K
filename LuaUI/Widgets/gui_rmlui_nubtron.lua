@@ -1,6 +1,3 @@
-local playerID = Spring.GetMyPlayerID()
-local rank = playerID and select(9, Spring.GetPlayerInfo(playerID, false))
-
 -------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
@@ -20,11 +17,6 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local function SingleplayerMode()
-	local playerList = Spring.GetPlayerList()
-	return #playerList == 1
-end
-
 local campaignBattleID = Spring.GetModOptions().singleplayercampaignbattleid
 if VFS.FileExists("mission.lua") or campaignBattleID or Spring.GetSpectatingState() then
   -- don't run in a mission or when spectating.
@@ -36,8 +28,6 @@ local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-
-local echo = Spring.Echo
 
 local Spring          = Spring
 local gl, GL          = gl, GL
@@ -51,17 +41,13 @@ local glDepthTest		= gl.DepthTest
 local glDrawGroundCircle	= gl.DrawGroundCircle
 
 
-local GetActiveCmdDescs	= Spring.GetActiveCmdDescs
 local GetActiveCommand	= Spring.GetActiveCommand
 local GetAllUnits	= Spring.GetAllUnits
-local GetCurrentTooltip = Spring.GetCurrentTooltip
 local GetFullBuildQueue	= Spring.GetFullBuildQueue
 local GetGameFrame	= Spring.GetGameFrame
 local GetGameSeconds	= Spring.GetGameSeconds
 local GetUnitPosition	= Spring.GetUnitPosition
 local GetMapDrawMode	= Spring.GetMapDrawMode
-local GetMouseState	= Spring.GetMouseState
-local GetSelectedUnits	= Spring.GetSelectedUnits
 local spGetUnitCurrentCommand = Spring.GetUnitCurrentCommand
 local GetUnitDefID	= Spring.GetUnitDefID
 local GetUnitHealth	= Spring.GetUnitHealth
@@ -88,12 +74,10 @@ local mThresh		= 9
 local eThresh		= 11
 
 local metalIncome, energyIncome	= 0,0
-local myTeamID, myFaction, myCommID, guardingConID
+local myTeamID, myCommID
 local myLabID = 0
 local curStepNum, curTaskNum
---local checkAllUnitsFlag
---local buildFacing
-local commBuildingUnitID, labBuildingUnitID
+local labBuildingUnitID
 
 local cycle = 1
 
@@ -135,14 +119,12 @@ local function CheckState() end
 
 local function setCondition(condition)
 	if not conditions[condition] then
-		--Spring.Echo('add cond', condition)
 		conditions[condition] = true
 		CheckState()
 	end
 end
 local function remCondition(condition)
 	if conditions[condition] then
-		--Spring.Echo('rem cond', condition)
 		conditions[condition] = nil
 		CheckState()
 	end
@@ -201,8 +183,6 @@ CheckState = function()
 	local curStep = steps[curTask.states[curStepNum]]
 	local taskStates = curTask.states
 	
-	--Spring.Echo("CheckState", curTaskNum, curStepNum, math.random())
-	
 	---- Task Error ----
 	local taskErr = testForAllConditions(curTask.errIfAll)
 			or testForAnyConditions(curTask.errIfAny)
@@ -227,8 +207,6 @@ CheckState = function()
 		curTaskNum = curTaskNum +1
 		if curTaskNum > #taskOrder then
 			curTaskNum = 1
-			--Spring.SendCommands({"luaui togglewidget Nubtron 2.0"})
-			--return
 		end
 		if WG.Analytics then
 			WG.Analytics.SendOnetimeEvent(NUBTRON_NAME .. curTaskNum .. "_step_" .. curStepNum)
@@ -251,19 +229,15 @@ CheckState = function()
 	if stepPass then
 		resetTempConditions()
 		if curStepNum < #taskStates then
-			--Spring.Echo("stepPass", curTaskNum, curStepNum, math.random())
 			curStepNum = curStepNum + 1
 			if WG.Analytics then
 				WG.Analytics.SendOnetimeEvent(NUBTRON_NAME .. curTaskNum .. "_step_" .. curStepNum)
 			end
 		else
-			--Spring.Echo("stepPass reset", curTaskNum, curStepNum, math.random())
 			curStepNum = 1
 			curTaskNum = curTaskNum + 1
 			if curTaskNum > #taskOrder then
 				curTaskNum = 1
-				--Spring.SendCommands({"luaui togglewidget Nubtron 2.0"})
-				--return
 			end
 			if WG.Analytics then
 				WG.Analytics.SendOnetimeEvent(NUBTRON_NAME .. curTaskNum .. "_step_" .. curStepNum)
@@ -272,7 +246,6 @@ CheckState = function()
 		
 		CheckState()
 	elseif stepErr then
-		--Spring.Echo("stepErr", curTaskNum, curStepNum, math.random())
 		resetTempConditions()
 		curStepNum = 1
 		CheckState()
@@ -342,8 +315,7 @@ local function CheckAllUnits()
 	end
 
 	--- building a structure ---
-	local activeCmdIndex,activeid ,_,buildUnitName = GetActiveCommand()
-	--Spring.Echo('act cmd index, id', aciveCmdIndex, activeid)
+	local _, activeid, _, buildUnitName = GetActiveCommand()
 	if activeid == CMD_AREA_MEX then
 		setCondition('cmdAreaMex' )
 	end
@@ -351,9 +323,6 @@ local function CheckAllUnits()
 	if classesByUnit[buildUnitName] then
 		setCondition('selbuild' .. classesByUnit[buildUnitName] )
 	end
-	local cmddesc = GetActiveCmdDescs()
-	--Spring.Echo ("active cmd", unitName)
-	--Spring.Echo ("active cmddesc", cmddesc[1][1])
 	CheckState()
 end
 
@@ -423,7 +392,7 @@ local function SetupText(lang)
 	end
 	
 	for unitClass, units in pairs(unitClasses) do
-		unitClassName = unitClassNames[unitClass]
+		local unitClassName = unitClassNames[unitClass]
 		if mClasses[unitClass] then
 			steps['selectBuild'.. unitClass].message 	= texts_lang.steps.selectBuild_m:gsub('#replace#', unitClassName) .. addTabText(UnitDefNames[units[1]].id)
 			steps['build'.. unitClass].message 			= texts_lang.steps.build_m:gsub('#replace#', unitClassName)
@@ -440,6 +409,7 @@ local function SetupText(lang)
 	steps.startBotLab.message		= texts_lang.steps.startBotLab
 	drawnTaskNum = nil
 end
+
 local function SetupNubtronWindow()
 	window = RmlWindow.New(widget, {
 		name = "nubtron",
@@ -531,19 +501,12 @@ end
 function widget:UnitCreated(unitID, unitDefID, unitTeam)
 	if unitTeam == myTeamID then
 		local ud = UnitDefs[unitDefID]
-		local _, _, _, _, buildProgress = GetUnitHealth(unitID)
 		local unitClass = classesByUnit[ud.name]
 		if unitClass then
 			addUnfinishedUnit(unitClass, unitID)
 			if unitClass == 'BotLab' then
 				myLabID = unitID
 			end
-
-			--[[
-			if buildProgress == 1 then
-				setCondition('have'.. classesByUnit[ud.name])
-			end
-			--]]
 		end
 	end
 end
@@ -555,9 +518,6 @@ function widget:UnitFinished(unitID, unitDefID, unitTeam)
 		if unitClass then
 			addFinishedUnit(unitClass, unitID)
 			remUnfinishedUnit(unitClass, unitID)
-		end
-		if ud.name == 'corcom' then
-			myFaction = 'core'
 		end
 		if ud and ud.customParams.commtype then
 			myCommID = unitID
@@ -607,60 +567,42 @@ function widget:Initialize()
 		conditions['build'..unitClass] = nil
 		conditions['selbuild'..unitClass] = nil
 
-		unitClassName = unitClassNames[unitClass]
-
 		-- generic build structure steps
 		if mClasses[unitClass] then
 			steps['selectBuild'.. unitClass] = {
-				--message		= 'Select the '.. unitClassName ..' from your build menu (build-icon shown here).',
-				--image		= { arm='unitpics/'.. unitClasses[unitClass][1] ..'.png', core='unitpics/'.. unitClasses[unitClass][2] ..'.png' },
 				image		= 'unitpics/'.. unitClasses[unitClass][1] ..'.png',
 				errIfAnyNot	= { 'BotLabSelected', },
 				passIfAny	= { 'build'.. unitClass, 'have'.. unitClass }
 				}
 			steps['build'.. unitClass] = {
-				--message		= 'You are now building a '.. unitClassName ..'. <Wait for it to finish.>',
 				errIfAnyNot	= { 'BotLabSelected', 'build'.. unitClass },
-				--passIfAny	= { 'build'.. unitClass }
 				}
 
 		else
 			steps['finish'.. unitClass] = {
-				--message		= 'You have an unfinished '.. unitClassName ..' shown by the red circles. <Right click on it to finish building>. ',
 				errIfAnyNot	= { 'commSelected', },
 				passIfAny	= { 'build'.. unitClass },
 				passIfAnyNot	= { 'unf'.. unitClass },
 				}
 			steps['selectBuild'.. unitClass] = {
-				--message		= 'Select the '.. unitClassName ..' from your build menu (build-icon shown here). ',
-				--image		= { arm='unitpics/'.. unitClasses[unitClass][1] ..'.png', core='unitpics/'.. unitClasses[unitClass][2] ..'.png' },
 				image		= 'LuaUI/Images/nubtron/build'.. unitClass ..'.png',
 				errIfAnyNot	= { 'commSelected', },
 				passIfAny	= { 'selbuild'.. unitClass, 'build'.. unitClass }
 				}
 			steps['start'.. unitClass] = {
-				--message		= '<Place it near your other structures.> It will turn red if you try to place it on uneven terrain and you\'ll have to select it again.',
 				errIfAnyNot	= { 'commSelected', 'selbuild'.. unitClass, },
 				passIfAny	= { 'build'.. unitClass }
 				}
 			steps['build'.. unitClass] = {
-				--message		= 'Good work! You are now building a '.. unitClassName ..'. <Wait for it to finish.>',
 				errIfAnyNot	= { 'commSelected', 'build'.. unitClass },
 				}
 		end
 	end
 
-	--steps.startMex.message = 'Place it on a green patch.'
-	--steps.startMex.errIfAnyNot[#steps.startMex.errIfAnyNot + 1] = 'metalMapView'
-	--steps.selectBuildMex.errIfAnyNot[#steps.selectBuildMex.errIfAnyNot + 1] = 'metalMapView'
-	--steps.selectBuildMex.message = 'The build-icon for the mex is shown to the right. Select it in your build menu on the left.'
-	--steps.startBotLab.message = 'Before placing it, you can rotate the structure with the <[> and <]> keys. <Turn it and place it so that units can easily exit the front>. It will turn red if you try to place it on uneven terrain.'
-
 	curTaskNum = 1
 	curStepNum = 1
 
 	myTeamID = Spring.GetLocalTeamID()
-	_, _, _, _, myFaction = Spring.GetTeamInfo(myTeamID, false)
 
 	local allUnits = GetAllUnits()
 	for _, unitID in pairs(allUnits) do
@@ -679,15 +621,6 @@ function widget:Initialize()
 		end
 	end
 
-	if (myFaction == "random") then
-		myFaction = "arm"
-	end
-	--[[
-	if UnitDefs[myCommID].name == 'corcom' then
-		myFaction = 'core'
-	end
-	--]]
-	
 	SetupText(lang)
 end
 
@@ -697,7 +630,6 @@ function widget:SelectionChanged(selectedUnits)
 		conditions['commSelected'] = nil
 	end
 
-	--local selectedUnits = GetSelectedUnits()
 	if #selectedUnits == 1 then
 		local unitID = selectedUnits[1]
 		local unitDefID = GetUnitDefID(unitID)
@@ -737,16 +669,7 @@ function widget:Update()
 			remCondition('metalMapView')
 		end
 
-		--- build facing direction ---
-		--[[
-		if buildFacing ~= Spring.GetUnitBuildFacing() then
-			buildFacing = Spring.GetUnitBuildFacing()
-			setCondition('rotatedBuilding')
-		end
-		--]]
-
 		--- Check resources ---
-		--local mCurrentLevel, mStorage, mPull, mIncome, mExpense, mShare, mSent, mReceived = GetTeamResources('teamID')
 		local mCurrentLevel, mStorage, mPull, mIncome = GetTeamResources(myTeamID, 'metal')
 		local eCurrentLevel, eStorage, ePull, eIncome = GetTeamResources(myTeamID, 'energy')
 		

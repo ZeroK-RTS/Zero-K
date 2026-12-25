@@ -198,12 +198,7 @@ local function SetColorsOpen(open)
 end
 
 local function GetImageRml(id, file)
-	local info = file and gl.TextureInfo(file)
-	local width, height = IMAGE_SIZE, IMAGE_SIZE
-	if info and info.xsize > 0 and info.ysize > 0 then
-		width = IMAGE_SIZE*math.min(1, info.xsize/info.ysize)
-		height = IMAGE_SIZE*math.min(1, info.ysize/info.xsize)
-	end
+	local width, height = RmlWindow.FitImage(file, IMAGE_SIZE, IMAGE_SIZE)
 	return ('<texture id="%s-image" src="%s" style="left: %.1fdp; top: %.1fdp; width: %.1fdp; height: %.1fdp;%s"/>'):format(
 		id, file or "", (BUTTON_SIZE - width)/2, (BUTTON_SIZE - height)/2, width, height, file and "" or " display: none;")
 end

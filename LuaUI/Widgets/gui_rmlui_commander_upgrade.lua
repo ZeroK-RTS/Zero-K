@@ -420,7 +420,7 @@ end
 -- Main Module Window Handling
 
 local mainWindowShown = false
-local morphBuildPower
+local morphBaseCost, morphBuildPower
 
 function UpdateMorphCost(newCost)
 	newCost = ((newCost or 0) + morphBaseCost)
@@ -584,7 +584,6 @@ function SendUpgradeCommand(newModules)
 	end
 	
 	-- Remove main window
-	--Spring.Echo("Upgrade UI Debug - Upgrade Command Sent")
 	HideMainWindow()
 end
 
@@ -697,7 +696,6 @@ end
 function widget:CommandsChanged()
 	local units = cachedSelectedUnits or Spring.GetSelectedUnits()
 	if mainWindowShown then
-		--Spring.Echo("Upgrade UI Debug - Number of units selected", #units)
 		local foundMatchingComm = false
 		for i = 1, #units do
 			local unitID = units[i]
@@ -722,7 +720,6 @@ function widget:CommandsChanged()
 			local customCommands = widgetHandler.customCommands
 			customCommands[#customCommands+1] = UPGRADE_CMD_DESC
 		else
-			----Spring.Echo("Upgrade UI Debug - Commander Deselected")
 			HideMainWindow() -- Hide window if no commander matching the window is selected
 		end
 	end

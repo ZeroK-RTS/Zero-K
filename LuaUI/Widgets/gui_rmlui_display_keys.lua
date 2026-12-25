@@ -17,8 +17,6 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-include("keysym.lua")
-
 local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
 local keyData, mouseData

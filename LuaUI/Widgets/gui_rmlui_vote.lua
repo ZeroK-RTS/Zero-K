@@ -38,8 +38,6 @@ local string_titleEnd = "?"
 local string_noVote = "There is no poll going on, start some first"
 local string_votemove = "Do you want to join"
 
-local springieName = Spring.GetModOptions().springiename or ''
-
 local VOTE_SPAM_DELAY = 1	--seconds
 local CAN_RESIGN_VOTE_WHILE_RESIGNED = true
 

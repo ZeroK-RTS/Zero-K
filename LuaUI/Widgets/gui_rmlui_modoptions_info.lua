@@ -146,7 +146,6 @@ function widget:Initialize()
 	end
 
 	local autoHandicapValue = Spring.GetGameRulesParam("econ_mult_auto_value")
-	--Spring.Echo("Widget_autoHandicapValue", autoHandicapValue)
 	if autoHandicapValue then
 		customizedModOptions[#customizedModOptions + 1] = {
 			"Handicap Value: " .. math.round(autoHandicapValue * 100) .. "%",
@@ -159,7 +158,7 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget()
 		return
 	end
-	local vsx, vsy = Spring.GetViewGeometry()
+	local _, vsy = Spring.GetViewGeometry()
 
 	local height = math.min(180,vsy/2)
 

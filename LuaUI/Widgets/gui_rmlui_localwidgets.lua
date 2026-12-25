@@ -25,23 +25,14 @@ local sizex, sizey = 276, 326
 
 local useLocalWidgets, useLocalWidgetsFirst
 
-local function SetChecked(id, checked)
-  local box = window:GetElement(id)
-  if checked then
-    box:SetAttribute("checked", "")
-  else
-    box:RemoveAttribute("checked")
-  end
-end
-
 local function CreateWindow()
 
   if window.visible then return end
 
   useLocalWidgets = settings.useLocalWidgets
   useLocalWidgetsFirst = settings.useLocalWidgetsFirst
-  SetChecked("enable-box", useLocalWidgets)
-  SetChecked("first-box", useLocalWidgetsFirst)
+  window:SetChecked("enable-box", useLocalWidgets)
+  window:SetChecked("first-box", useLocalWidgetsFirst)
 
   local vsx, vsy = Spring.GetViewGeometry()
   window:SetPos((vsx - 250)/2, (vsy - 300)/2)
@@ -85,11 +76,11 @@ function widget:Initialize()
 
   window:OnClick("enable", function()
     useLocalWidgets = not useLocalWidgets
-    SetChecked("enable-box", useLocalWidgets)
+    window:SetChecked("enable-box", useLocalWidgets)
   end)
   window:OnClick("first", function()
     useLocalWidgetsFirst = not useLocalWidgetsFirst
-    SetChecked("first-box", useLocalWidgetsFirst)
+    window:SetChecked("first-box", useLocalWidgetsFirst)
   end)
   window:OnClick("close", Close)
 

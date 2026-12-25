@@ -37,13 +37,11 @@ local waveFont        = LUAUI_DIRNAME.."Fonts/Skrawl_40"
 local viewSizeX, viewSizeY = 0,0
 
 local red             = "\255\255\001\001"
-local white           = "\255\255\255\255"
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 local gameInfo		  = {}
 local waveMessage
 local waveSpacingY    = 7
-local waveY           = 800
 local waveSpeed       = 0.2
 local waveCount       = 0
 local waveTime
@@ -53,7 +51,6 @@ local waveTime
 -- include the unsynced (widget) config data
 local file              = LUAUI_DIRNAME .. 'Configs/chickengui_config.lua'
 local configs           = VFS.Include(file, nil, VFS.ZIP)
---local difficulties    = configs.difficulties
 local roostName         = configs.roostName
 local chickenColorSet   = configs.colorSet
 
@@ -70,14 +67,6 @@ local noWaveMessages = Spring.Utilities.tobool(Spring.GetModOptions().chicken_no
 
 -- include the synced (gadget) config data
 VFS.Include("LuaRules/Configs/spawn_defs.lua", nil, VFS.ZIP)
-
--- totally broken: claims it changes the data but doesn't!
---[[
-for key, value in pairs(widget.difficulties[modes[Spring.GetGameRulesParam("difficulty")] ]) do
-		widget.key = value
-end
-widget.difficulties = nil
-]]--
 
 local difficulty = widget.difficulties[modes[Spring.GetGameRulesParam("difficulty")]]
 
@@ -179,16 +168,14 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-local tooltipAnger, tooltipBurrowRespawn, tooltipBurrowTech, toolTIpBurrowTech2 = '', '', '', ''
+local tooltipBurrowRespawn, tooltipBurrowTech = '', ''
 
 local function WriteTooltipsOnce()
 	local regressTime = GetDifficultyValue('burrowRegressTime')/gameInfo.malus
-	--tooltipAnger = "Each burrow killed reduces time remaining by ".. ("%.1f"):format(GetDifficultyValue('burrowQueenTime')/gameInfo.malus) .." seconds"
 	tooltipBurrowRespawn = "When killed, each burrow has a ".. math.floor(GetDifficultyValue('burrowRespawnChance')*100) .."% chance of respawning"
 	window:SetTooltip("aggro", "Each burrow killed increases aggression rating by "..("%.1f"):format(GetDifficultyValue('humanAggroPerBurrow')/gameInfo.malus).."\n"..
 		"Aggression rating decreases by "..("%.2f"):format(GetDifficultyValue('humanAggroDecay')).." per wave")
 	tooltipBurrowTech = "Each burrow killed reduces chicken tech progress by "..("%.1f"):format(regressTime).. " seconds"
-	tooltipBurrowTech2 = "Tech progress floor = " .. math.floor(GetDifficultyValue('techTimeFloorFactor')*100) .."% of game time"
 end
 
 -- generates breakdown of kills and deaths for each chicken type, sorted by appearance order ingame
@@ -212,7 +199,6 @@ local function MakeChickenBreakdown()
 					return chickenTypes[tNames[a]]["time"] < chickenTypes[tNames[b]]["time"]
 				end
 			)
-	--table.sort(t, function(a,b) return tNames[a] < tNames[b] end )	-- alphabetical order
 	return table.concat(t)
 end
 
@@ -322,11 +308,6 @@ function ChickenEvent(chickenEventArgs)
 		end
 		
 		waveTime = Spring.GetTimer()
-		
-	-- table.foreachi(waveMessage, print)
-	-- local t = Spring.GetGameSeconds()
-	-- print(string.format("time %d:%d", t/60, t%60))
-	-- print""
 	elseif (chickenEventArgs.type == "burrowSpawn") then
 		UpdateRules()
 	elseif (chickenEventArgs.type == "miniQueen") then

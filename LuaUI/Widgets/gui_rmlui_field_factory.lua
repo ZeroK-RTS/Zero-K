@@ -165,7 +165,6 @@ local function GenerateOptionsSelector(factoryID)
 	end
 	
 	local width, height, bottomGap = OPT_WIDTH, OPT_HEIGHT, 0
-	local bottom
 	local stunned, _, inbuild = Spring.GetUnitIsStunned(factoryID)
 	stunned = stunned or ((Spring.GetUnitRulesParam(factoryID, "totalEconomyChange") or 1) <= 0)
 	if stunned then

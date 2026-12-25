@@ -20,7 +20,6 @@ local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
 local SAVE_DIR = "Saves"
 local SAVE_DIR_LENGTH = string.len(SAVE_DIR) + 2
-local AUTOSAVE_DIR = SAVE_DIR .. "/auto"
 local MAX_SAVES = 99999
 
 local LOAD_GAME_STRING = "loadFilename "
@@ -66,9 +65,9 @@ local function SecondsToClock(seconds)
 	if seconds <= 0 then
 		return "00:00";
 	else
-		hours = string.format("%02d", math.floor(seconds/3600));
-		mins = string.format("%02d", math.floor(seconds/60 - (hours*60)));
-		secs = string.format("%02d", math.floor(seconds - hours*3600 - mins *60));
+		local hours = string.format("%02d", math.floor(seconds/3600));
+		local mins = string.format("%02d", math.floor(seconds/60 - (hours*60)));
+		local secs = string.format("%02d", math.floor(seconds - hours*3600 - mins *60));
 		if seconds >= 3600 then
 			return hours..":"..mins..":"..secs
 		else
@@ -91,21 +90,6 @@ end
 --------------------------------------------------------------------------------
 -- Savegame utlity functions
 --------------------------------------------------------------------------------
--- FIXME: currently unused as it doesn't seem to give the correct order
-local function SortSavesByDate(a, b)
-	if a == nil or b == nil then
-		return false
-	end
-	--Spring.Echo(a.id, b.id, a.date.hour, b.date.hour, a.date.hour>b.date.hour)
-	
-	if a.date.year > b.date.year then return true end
-	if a.date.yday > b.date.yday then return true end
-	if a.date.hour > b.date.hour then return true end
-	if a.date.min > b.date.min then return true end
-	if a.date.sec > b.date.sec then return true end
-	return false
-end
-
 local function SortSavesByFilename(a, b)
 	if a == nil or b == nil then
 		return false
@@ -142,7 +126,6 @@ local function GetSave(path)
 	else
 		local engineSaveFilename = GetSaveWithExtension(string.sub(path, 1, -5))
 		if not engineSaveFilename then
-			--Spring.Log(widget:GetInfo().name, LOG.ERROR, "Save " .. engineSaveFilename .. " does not exist")
 			return nil
 		else
 			return ret
@@ -195,9 +178,8 @@ local function SaveGame(filename, description, requireOverwrite)
 		function()
 			Spring.CreateDir(SAVE_DIR)
 			filename = (filename and trim(filename)) or  FindFirstEmptySaveSlot("save")
-			path = SAVE_DIR .. "/" .. filename .. ".lua"
+			local path = SAVE_DIR .. "/" .. filename .. ".lua"
 			local saveData = {}
-			--saveData.filename = filename
 			saveData.date = os.date('*t')
 			saveData.description = description or "No description"
 			saveData.gameName = Game.gameName
@@ -211,8 +193,6 @@ local function SaveGame(filename, description, requireOverwrite)
 			table.save(saveData, path)
 			
 			-- TODO: back up existing save?
-			--if VFS.FileExists(SAVE_DIR .. "/" .. filename) then
-			--end
 			
 			if requireOverwrite then
 				Spring.SendCommands(SAVE_TYPE .. filename .. " -y")
@@ -245,8 +225,6 @@ local function LoadGameByFilename(filename)
 			local success, err = pcall(
 				function()
 					-- This should perhaps be handled in chobby first?
-					--Spring.Log(widget:GetInfo().name, LOG.INFO, "Save file " .. path .. " loaded")
-					
 					local script = [[
 	[GAME]
 	{

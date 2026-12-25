@@ -30,7 +30,6 @@ local spGetGameRulesParam = Spring.GetGameRulesParam
 local spGetModKeyState = Spring.GetModKeyState
 local spSelectUnitArray = Spring.SelectUnitArray
 local spGetUnitWeaponState = Spring.GetUnitWeaponState
-local spGetUnitCurrentBuildPower = Spring.GetUnitCurrentBuildPower
 local spGetUnitRulesParam = Spring.GetUnitRulesParam
 local spScaledGetMouseState = Spring.ScaledGetMouseState
 local spGetUnitShieldState = Spring.GetUnitShieldState
@@ -72,8 +71,6 @@ local BAR_FONT = 13
 local BAR_SPACING = 24
 local IMAGE_FONT = 12
 local DESC_FONT = 10
-local TOOLTIP_FONT = 13
-local STATS_FONT = 13
 local NAME_FONT = 14
 local LEFT_SPACE = 24
 local SEL_BUTTON_SHORTENING = 2
@@ -294,7 +291,6 @@ local function ResetWindows()
 	if selectionWindow then
 		widget:CommandsChanged()
 	end
-	--tooltipWindow = (WG.Modding_TooltipOverride and WG.Modding_TooltipOverride()) or GetTooltipWindow()
 end
 
 options_path = 'Settings/HUD Panels/Tooltip'
@@ -326,7 +322,6 @@ options = {
 	},
 	independant_world_tooltip_delay = { -- Done
 		name = 'Unit and Feature tooltip delay (0 - 4s)',
-		--desc = 'Determines how long you can leave the mouse over a unit or feature until the tooltip is displayed.',
 		type = 'number',
 		min=0,max=4,step=0.05,
 		value = 0.2,
@@ -443,17 +438,8 @@ options = {
 		value = true,
 		path = selPath,
 	},
-	--unitCommand = {
-	--	name="Show Unit's Command",
-	--	type='bool',
-	--	value= false,
-	--	noHotkey = true,
-	--	desc = "Display current command on unit's icon (only for ungrouped unit selection)",
-	--	path = selPath,
-	--},
 	uniticon_size = {
 		name = 'Icon size on selection list',
-		--desc = 'Determines how small the icon in selection list need to be.',
 		type = 'number',
 		min=30,max=160,step=1,
 		value = 57,
@@ -692,10 +678,6 @@ local function GetRulesParamReloadStatus(unitID, rulesParam, reloadTime)
 	local specialReloadState = spGetUnitRulesParam(unitID, rulesParam)
 	if specialReloadState then
 		if reloadTime and reloadTime > 0 then
-			--local currentFrame, _ = Spring.GetGameFrame()
-			--local remainingTime = (specialReloadState - currentFrame)
-			--local reloadFraction = 1 - remainingTime/reloadTime
-			--return reloadFraction
 			return 1 - specialReloadState
 		end
 		return specialReloadState
@@ -984,16 +966,6 @@ local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mou
 		local mexIncome = metalOD / singleMexMult
 		local worstCasePayback = cost / (mexIncome*math.sqrt(energyOD + income)/4 - metalOD)
 		
-		--extraText = extraText
-		--.. "\n overdriveMult: " .. overdriveMult
-		--.. "\n energyPerMex: " .. energyPerMex
-		--.. "\n mexCount: " .. mexCount
-		--.. "\n incomePerMex: " .. incomePerMex
-		--.. "\n overdrivePerMex: " .. overdrivePerMex
-		--.. "\n extraMetalPerMex: " .. extraMetalPerMex
-		--.. "\n extraMetal: " .. extraMetalza
-		--.. "\n unitformCasePayback: " .. unitformCasePayback
-		--.. "\n worstCasePayback: " .. worstCasePayback
 		return extraText .. "\n" .. WG.Translate("interface", "od_payback") .. ": " .. SecondsToMinutesSeconds(worstCasePayback), healthOverride, minWind, isTidal
 	end
 	return extraText .. "\n" .. WG.Translate("interface", "od_payback") .. ": " ..  WG.Translate("interface", "more energy required"), healthOverride, minWind, isTidal
@@ -1234,12 +1206,8 @@ local function GetPictureRml(id, badgeSize)
 	return (PICTURE_RML:gsub("ID", id):gsub("BADGE", IMAGE.NO_AMMO):gsub("SIZE", badgeSize))
 end
 
-local function SetVisible(window, id, visible)
-	window:SetShown(id, visible)
-end
-
 local function SetPicture(window, id, ud, unitDefID)
-	window:SetImage(id .. "-image", WG.GetRectangleBuildTexture(ud) or nil, GetUnitBorder(unitDefID))
+	window:SetImage(id .. "-image", WG.GetRectangleBuildTexture(ud), GetUnitBorder(unitDefID))
 end
 
 local function SetBarValue(window, id, value)
@@ -1259,7 +1227,7 @@ local function GetRows(window)
 	
 	function rows.Show(id, newVisible)
 		visible[id] = newVisible
-		SetVisible(window, id, newVisible)
+		window:SetShown(id, newVisible)
 	end
 	
 	function rows.Add(id, y, newHeight)
@@ -1376,9 +1344,9 @@ local function UpdateManualFireReload(window, id, unitID, weaponNum, rulesParam,
 	if reloadFraction and reloadFraction < 1 then
 		window:SetStyle(id, "top", top)
 		window:SetStyle(id .. "-done", "height", strFormat("%.1f%%", 100*(1 - math.max(0, reloadFraction))))
-		SetVisible(window, id, true)
+		window:SetShown(id, true)
 	else
-		SetVisible(window, id, false)
+		window:SetShown(id, false)
 	end
 end
 
@@ -1387,7 +1355,7 @@ local function UpdateUnitPicBars(window, id, unitID, unitDefID)
 	if reloadTime then
 		UpdateManualFireReload(window, id .. "-reload", unitID, weaponNum, rulesParam, false, reloadTime)
 	else
-		SetVisible(window, id .. "-reload", false)
+		window:SetShown(id .. "-reload", false)
 	end
 	local jumpCharges = GetJumpCharges(unitID, unitDefID)
 	if jumpCharges then
@@ -1395,15 +1363,15 @@ local function UpdateUnitPicBars(window, id, unitID, unitDefID)
 	elseif ShowAmmoFraction(unitID, unitDefID) then
 		UpdateManualFireReload(window, id .. "-jump", unitID, false, AMMO_FRACTION_PARAM, true)
 	else
-		SetVisible(window, id .. "-jump", false)
+		window:SetShown(id .. "-jump", false)
 	end
-	SetVisible(window, id .. "-badge", GetUnitNeedRearm(unitID, unitDefID))
+	window:SetShown(id .. "-badge", GetUnitNeedRearm(unitID, unitDefID))
 end
 
 local function HideUnitPicBars(window, id)
-	SetVisible(window, id .. "-reload", false)
-	SetVisible(window, id .. "-jump", false)
-	SetVisible(window, id .. "-badge", false)
+	window:SetShown(id .. "-reload", false)
+	window:SetShown(id .. "-jump", false)
+	window:SetShown(id .. "-badge", false)
 end
 
 --------------------------------------------------------------------------------
@@ -1507,7 +1475,7 @@ local function GetUnitGroupIconButton(window, id)
 	end
 	
 	function externalStuff.SetHidden()
-		SetVisible(window, id, false)
+		window:SetShown(id, false)
 		externalStuff.visible = false
 	end
 	
@@ -1516,7 +1484,7 @@ local function GetUnitGroupIconButton(window, id)
 	end
 	
 	function externalStuff.SetGroupIconUnits(newUnitID, newUnitList, newUnitDefID)
-		SetVisible(window, id, true)
+		window:SetShown(id, true)
 		externalStuff.visible = true
 		UpdateUnitDefID(newUnitDefID)
 		UpdateUnits(newUnitID, newUnitList)
@@ -1687,7 +1655,7 @@ local function GetSelectionStatsDisplay(window)
 		if newVisible and selectedUnits then
 			UpdateStaticGroupInfo()
 		end
-		SetVisible(window, "stats", newVisible)
+		window:SetShown("stats", newVisible)
 	end
 	
 	return externalFunctions
@@ -1800,10 +1768,10 @@ local function GetMultiUnitInfoPanel(window)
 	function externalFunctions.SetUnitDisplay(newDisplayUnits)
 		if not newDisplayUnits then
 			displayUnits = false
-			SetVisible(window, "icons", false)
+			window:SetShown("icons", false)
 			return
 		end
-		SetVisible(window, "icons", true)
+		window:SetShown("icons", true)
 		
 		displayUnits = newDisplayUnits
 		local unitDefAdded = {}
@@ -2241,8 +2209,8 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 		end
 		
 		local visibleUnitDefID = (unitDefID and true) or false
-		SetVisible(window, "unit-pic", visibleUnitDefID)
-		SetVisible(window, "unit-desc", visibleUnitDefID)
+		window:SetShown("unit-pic", visibleUnitDefID)
+		window:SetShown("unit-desc", visibleUnitDefID)
 		
 		if isTooltipVersion then
 			rows.Show("unit-hint", visibleUnitDefID)
@@ -2285,13 +2253,12 @@ local function GetSingleUnitInfoPanel(window, isTooltipVersion)
 	end
 
 	function externalFunctions.SetVisible(newVisible)
-		SetVisible(window, "unit", newVisible)
+		window:SetShown("unit", newVisible)
 	end
 	
 	return externalFunctions
 end
 
---------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Tooltip window handler
@@ -2315,7 +2282,7 @@ local function GetTooltipWindow()
 	function externalFunctions.Reinitialise()
 		local rightWidth = math.floor(RIGHT_WIDTH * options.tooltipScale.value + 0.5)
 		window:SetStyle("text", "width", (rightWidth - 10) .. "dp")
-		SetVisible(window, "text", false)
+		window:SetShown("text", false)
 		unitDisplay = GetSingleUnitInfoPanel(window, true)
 	end
 	
@@ -2373,7 +2340,7 @@ local function GetTooltipWindow()
 			return false
 		end
 		window:SetText("text", text, true)
-		SetVisible(window, "text", true)
+		window:SetShown("text", true)
 		unitDisplay.SetVisible(false)
 		return true
 	end
@@ -2381,7 +2348,7 @@ local function GetTooltipWindow()
 	function externalFunctions.SetUnitishTooltip(unitID, unitDefID, featureID, featureDefID, blueprint, morphTime, morphCost, mousePlaceX, mousePlaceY, requiredOnly)
 		if unitDefID or featureID or featureDefID then
 			unitDisplay.SetDisplay(unitID, unitDefID, featureID, featureDefID, blueprint, morphTime, morphCost, mousePlaceX, mousePlaceY, requiredOnly)
-			SetVisible(window, "text", false)
+			window:SetShown("text", false)
 			unitDisplay.SetVisible(true)
 		else
 			externalFunctions.SetTextTooltip("Enemy unit")
@@ -2562,8 +2529,6 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
---------------------------------------------------------------------------------
---------------------------------------------------------------------------------
 -- Selection window handler
 
 -- Right and bottom padding of the skins, which other panels touch on some sides.
@@ -2671,7 +2636,7 @@ local function GetSelectionWindow()
 			singleUnitID = nil
 		end
 		visible = newVisible
-		SetVisible(window, "panel", newVisible)
+		window:SetShown("panel", newVisible)
 		singleUnitDisplay.SetVisible(false)
 		multiUnitDisplay.SetUnitDisplay(false)
 	end
@@ -2855,17 +2820,6 @@ function widget:Initialize()
 		singleSelectionTooltip = "\n" ..
 			green .. WG.Translate("interface", "lmb") .. ": " .. "Center view" .. "\n" ..
 			green .. WG.Translate("interface", "space_click_show_stats")
-		--selectionTooltip = "\n" ..
-		--	green .. WG.Translate("interface", "lmb") .. ": " .. WG.Translate("interface", "select") .. "\n" ..
-		--	green .. WG.Translate("interface", "rmb") .. ": " .. WG.Translate("interface", "deselect") .. "\n" ..
-		--	green .. WG.Translate("interface", "shift") .. "+" .. WG.Translate("interface", "lmb") .. ": " .. WG.Translate("interface", "select_type") .. "\n" ..
-		--	green .. WG.Translate("interface", "shift") .. "+" .. WG.Translate("interface", "rmb") .. ": " .. WG.Translate("interface", "deselect_type") .. "\n" ..
-		--	green .. WG.Translate("interface", "alt") .. "+" .. WG.Translate("interface", "lmb") .. ": " .. WG.Translate("interface", "select_type_half") .. "\n" ..
-		--	green .. WG.Translate("interface", "alt") .. "+" .. WG.Translate("interface", "rmb") .. ": " .. WG.Translate("interface", "deselect_type_half") .. "\n" ..
-		--	green .. WG.Translate("interface", "ctrl") .. "+" .. WG.Translate("interface", "lmb") .. ": " .. WG.Translate("interface", "defer_selection") .. "\n" ..
-		--	green .. WG.Translate("interface", "mmb") .. ": " .. WG.Translate("interface", "go_to") .. "\n" ..
-		--	green .. WG.Translate("interface", "space_click_show_stats")
-
 		selectionTooltip = "\n" ..
 			green .. WG.Translate("interface", "lmb")   .. ": " .. WG.Translate("interface", "select") .. "\n" ..
 			green .. WG.Translate("interface", "rmb")   .. ": " .. WG.Translate("interface", "deselect") .. "\n" ..

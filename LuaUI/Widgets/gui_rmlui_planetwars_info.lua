@@ -17,8 +17,6 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-VFS.Include("LuaRules/Utilities/base64.lua")
-
 local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
 local factionDisplayWindow, instructionWindow, teleportWindow
@@ -26,7 +24,6 @@ local factionDisplayWindow, instructionWindow, teleportWindow
 local imageDir = "LuaUI/Configs/Factions/"
 
 local STRUCTURE_HEIGHT = 16
-local DEBUG_MODE = false
 
 local EVAC_STATE = {
 	ACTIVE = 1,
@@ -200,7 +197,6 @@ local function CreateTeleportWindow()
 	local function UpdateBar()
 		local current = Spring.GetGameRulesParam("pw_teleport_charge") or 0
 		local needed = Spring.GetGameRulesParam("pw_teleport_charge_needed") or 1
-		local currentRemainder = current%needed
 		local numChargesNew = math.floor(current/needed)
 		
 		holderWindow:SetStyle("progress-fill", "width", (100*math.min(1, current/needed)) .. "%")
@@ -250,7 +246,7 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
--- Info Window
+-- Factions Window
 
 local function HexToColorTable(hexcode)
 	local ret = {true, true, true, 1.0}
@@ -300,7 +296,7 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
--- Info Window
+-- Instructions Window
 
 local function PrettyNum(str_num)
 	return string.format("%.1f", str_num)
@@ -405,7 +401,7 @@ end
 --------------------------------------------------------------------------------
 function widget:GameFrame(n)
 	if n%120 == 1 and (not IsSpec()) then
-		if factionDisplayWindow and (not DEBUG_MODE) then
+		if factionDisplayWindow then
 			factionDisplayWindow:Dispose()
 			factionDisplayWindow = nil
 		end
@@ -443,7 +439,7 @@ local function languageChanged ()
 end
 
 function widget:Initialize()
-	if (not DEBUG_MODE) and (not Spring.GetModOptions().planet) then
+	if not Spring.GetModOptions().planet then
 		widgetHandler:RemoveWidget()
 		return
 	end

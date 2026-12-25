@@ -17,8 +17,7 @@ include("Widgets/COFCTools/ExportUtilities.lua")
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-local debugMode = false
-if not (VFS.FileExists("mission.lua") or debugMode) then
+if not VFS.FileExists("mission.lua") then
 	return
 end
 
@@ -210,20 +209,6 @@ local function RemoveObjective(id)
 	objectives[id] = nil
 end
 
-local function MakeTestObjectives()
-	AddObjective("testObj", "Test", "This is a test", {1000, 1000}, "incomplete")
-	RemoveObjective("testObj")
-	AddObjective("startGame", "Start the Game", "Play some Zero-K\n(Protip: Some objectives can be clicked to set camera target)", nil, "complete", {0,1,0.2,1})
-	AddObjective("killPicasso", "Kill Picasso", "The mad modder emmanuel has fled to Germany and changed his name to PicassoCT. Show him that none can hide from the might of Spring!", {5000, 1000}, "incomplete")
-	AddObjective("dontRead", "Don't read this", "", nil, "incomplete")
-	AddUnitOrPosToObjective("dontRead", {5000, 1500})
-	ModifyObjective("dontRead", nil, "What did I tell you? You just lost The Game!", nil, "failed")
-	AddObjective("pad1", "Padding 1", "", nil, "incomplete")
-	AddObjective("pad2", "Padding 2", nil, nil, "complete")
-	AddObjective("pad3", "Padding 3", "test", nil, "incomplete")
-	AddObjective("pad3", "Padding 3.1", nil, nil, "failed")
-end
-
 function ReceiveMissionObjectives(newObjectives)
 	-- first remove all existing objectives
 	for id in pairs(objectives) do
@@ -296,10 +281,6 @@ function widget:Initialize()
 	WG.RemoveObjective = RemoveObjective
 	
 	widgetHandler:RegisterGlobal("MissionObjectivesFromSynced", ReceiveMissionObjectives)
-	
-	if debugMode then
-		MakeTestObjectives()
-	end
 	
 	-- fetch objectives from gadget
 	-- doesn't catch the case if widget is toggled before game start but meh

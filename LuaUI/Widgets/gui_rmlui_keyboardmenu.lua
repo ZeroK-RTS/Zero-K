@@ -311,7 +311,6 @@ end
 
 
 local function CommandFunction(cmdid, left,right)
-	--local _,_,left,_,right = Spring.GetMouseState()
 	local alt,ctrl,meta,shift = Spring.GetModKeyState()
 	local index = Spring.GetCmdDescIndex(cmdid)
 	if (left) then
@@ -641,17 +640,14 @@ end
 
 local function SetupCommands( modifier )
 
-	--AddCustomCommands(Spring.GetSelectedUnits())
 	BuildMode(false)
 	
     local commands = widgetHandler.commands
     local customCommands = widgetHandler.customCommands
 	
 	curCommands = {}
-	-- [=[
 	for i = 1, #commands do ProcessCommand(commands[i]) end
 	for i = 1, #customCommands do ProcessCommand(customCommands[i]) end
-	--]=]
 	
 	
 	ClearKeyButtons()
@@ -672,7 +668,6 @@ local function SetupCommands( modifier )
 		ignore['D'] = true
 	end
 	
-	-- [=[
 	if options.showGlobalCommands.value then
 		for letterInd=1,26 do
 			local letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -685,7 +680,6 @@ local function SetupCommands( modifier )
 				local modifierKb = (modifier2 ~= '') and (modifier2 .. '+') or ''
 				actions = Spring.GetKeyBindings(modifierKb .. hotkey_key)
 				
-				--if not ignore[hotkey_key] and actions and #actions > 0 then
 				if actions and #actions > 0 then
 						
 					for i=1,#actions do
@@ -728,10 +722,7 @@ local function SetupCommands( modifier )
 			
 		end --for letterInd=1,26
 	end --if options.showGlobalCommands.value
-	--]=]
 	
-	-- [=[
-	--for i, cmd in ipairs( curCommands ) do
 	for i = 1, #curCommands do
 		local cmd = curCommands[i]
 		local hotkey = cmd.action and WG.crude.GetHotkey(cmd.action) or ''
@@ -740,7 +731,6 @@ local function SetupCommands( modifier )
 		end
 		
 		local hotkey_key, hotkey_mod = BreakDownHotkey(hotkey)
-		--echo(CMD[cmd.id], cmd.name, hotkey_key, hotkey_mod)
 		
 		if not ignore[hotkey_key] then
 			if ( (modifier == 'unbound' and hotkey_key == '') or not key_buttons[hotkey_key] )
@@ -792,18 +782,13 @@ local function SetupCommands( modifier )
 			
 		end --if not ignore[hotkey_key] then
 	end --for i = 1, #curCommands do
-	--]=]
 	
-	-- [=[
-	--for i, selection in ipairs(selections) do
 	for i = 1, #selections do
 		local selection = selections[i]
-		--local option = options[selection]
 		local option = WG.GetWidgetOption( 'Select Keys','Hotkeys/Selection', selection ) --returns empty table if problem
 		if option.action then
 			local hotkey = WG.crude.GetHotkey(option.action) or ''
 			local hotkey_key, hotkey_mod = BreakDownHotkey(hotkey)
-			--echo(option.action, hotkey_key, hotkey_mod)
 			if hotkey_mod == modifier and key_buttons[hotkey_key] then
 				local override = overrides[selection]  -- command overrides
 				local texture = override and override.texture
@@ -812,7 +797,6 @@ local function SetupCommands( modifier )
 			end
 		end
 	end
-	--]=]
 	
 	DrawKeyButtons()
 end --SetupCommands
@@ -867,9 +851,6 @@ function widget:Initialize()
 	end
 	
 	widgetHandler.actionHandler:AddAction(widget, "buildprev", BuildPrev, nil, "t")
-	--if not customKeyBind then
-		--Spring.SendCommands("bind d buildprev")
-	--end
 end
 
 function widget:Shutdown()
@@ -878,9 +859,6 @@ function widget:Shutdown()
 	end
 	widgetHandler.actionHandler:RemoveAction(widget, "radialbuildmenu")
 	
-	--if not customKeyBind then
-		--Spring.SendCommands("unbind d buildprev")
-	--end
 	widgetHandler.actionHandler:RemoveAction(widget, "buildprev")
 	
 end
@@ -898,9 +876,7 @@ function widget:KeyPress(key, modifier)
 		
 		local angle = keys[key]
 		if angle == nil then return end
-		--local index = AngleToIndex(angle)
 		local index = AngleToKey(angle)
-		--local pressbutton = grid_menu:GetChildByName(index+0)
 		
 		local pressbutton = key_buttons[index]
 		if pressbutton then
@@ -947,17 +923,13 @@ function widget:MousePress(x,y,button)
 	end
 end
 
---local selectionHasChanged
 function widget:SelectionChanged(sel)
-	--echo('selchanged')
 	selectedUnits = sel
 	advance_builder = false
-	--selectionHasChanged = true
 	-- updating here causes error because commandchanged needs to find whether unit is builder or not
 end
 
 function widget:CommandsChanged()
-	--echo ('commands changed')
 	-- updating here causes async error when clearing hotkey labels, two commandschanged occur at once
 	AddCustomCommands(selectedUnits)
 	updateCommandsSoon = true
@@ -986,7 +958,6 @@ function widget:Update(dt)
 			if not( build_mode and #builder_ids_i > 0 ) then
 				UpdateButtons()
 			end
-			--selectionHasChanged = false
 		end
 	end
 end

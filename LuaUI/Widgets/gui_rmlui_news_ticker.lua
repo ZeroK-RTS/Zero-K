@@ -37,14 +37,12 @@ local trackStyle
 local soundTimeout = 0
 local lastEventFrame = {}
 
-local lastUpdate = 0
 local lastMExcessEvent = 0
 local lastEStallEvent = 0
 local airSpotted = false
 local nukeSpotted = false
 
 local UPDATE_PERIOD = 0.03	-- seconds
-local UPDATE_PERIOD_LONG = 0.5	-- seconds
 local UPDATE_PERIOD_RESOURCES = 90	-- gameframes
 local RESOURCE_WARNING_PERIOD = 900	-- gameframes
 local MAX_EVENTS = 20
@@ -57,24 +55,18 @@ local colorOrange = {1,0.5,0,1}
 local colorYellow = {1,1,0,1}
 local colorGreen = {0,1,0,1}
 
---local myPlayer				= Spring.GetMyPlayerID()
 local myTeam				= Spring.GetMyTeamID()
 --------------------------------------------------------------------------------
 --SPEEDUPS
 --------------------------------------------------------------------------------
-local Echo			= Spring.Echo
 local spGetTeam			= Spring.GetUnitTeam
-local spGetGameSeconds		= Spring.GetGameSeconds
 local spInView			= Spring.IsUnitInView
 local spGetTeamRes		= Spring.GetTeamResources
 local spGetLastAttacker		= Spring.GetUnitLastAttacker
-local spGetSpectatingState	= Spring.GetSpectatingState
-local spIsReplay		= Spring.IsReplay
 local spGetMyTeamID		= Spring.GetMyTeamID
 local spAreTeamsAllied		= Spring.AreTeamsAllied
 
 local spPlaySoundFile		= Spring.PlaySoundFile
-local spMarkerAddPoint		= Spring.MarkerAddPoint
 --------------------------------------------------------------------------------
 --CONFIG
 --------------------------------------------------------------------------------
@@ -144,22 +136,13 @@ local noMonitor = {
 	[UnitDefNames.terraunit.id] = true,
 }
 
---local mFactor = 10 --multiply by current M income to get the minimum cost for newsworthiness
 local useDeathMinCost = true
 local useCompleteMinCost = true
 local logDeathInView = true
 local logCompleteInView = true
 
---local widgetString = "\255\255\255\255<Unit News> \008"	--ARGB
-
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-
---function isSpec()
---	if (spGetSpectatingState or spIsReplay) then
---		return true
---	end
---end
 
 -- add a news event - makes a label and plays a sound if needed
 local function AddEvent(str, unitDefID, color, sound, pos)
@@ -224,18 +207,10 @@ local function ProcessLabels()
 	trackStyle.left = -scrolled .. "dp"
 end
 
-local function CheckSpecState()
-	 if (Spring.GetSpectatingState() or Spring.IsReplay()) and (not Spring.IsCheatingEnabled()) then
-		Echo("<Unit News> Spectator mode or replay. Widget removed.")
-		widgetHandler:RemoveWidget()
-	end
-end
-
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
 local timerUpdate = 0
-local timerUpdateLong = 0
 function widget:Update(dt)
 	if myTeam ~= spGetMyTeamID() then
 		myTeam = spGetMyTeamID()
@@ -245,13 +220,6 @@ function widget:Update(dt)
 		ProcessLabels()
 		timerUpdate = 0
 	end
-	--[[
-	timerUpdateLong = timerUpdateLong + dt
-	if timerUpdateLong > UPDATE_PERIOD_LONG then
-		CheckSpecState()
-		timerUpdateLong = 0
-	end
-	]]--
 end
 
 function widget:GameFrame(n)
@@ -313,9 +281,6 @@ function widget:UnitFinished(unitID, unitDefID, unitTeam)
 	--visibility check
 	if (spGetTeam(unitID) ~= myTeam) or (spInView(unitID)) and (logCompleteInView == false) then return end
 	local ud = UnitDefs[unitDefID]
-	--for name,param in ud:pairs() do
-	--	Spring.Echo(name,param)
-	--end
 	-- cheap units aren't newsworthy unless they're builders
 	if ((not ud.isBuilder) and (UnitDefs[unitDefID].metalCost < (mIncome * options.minCostMult.value) and useCompleteMinCost)) or noMonitor[unitDefID] then return end
 	local pos = {Spring.GetUnitPosition(unitID)}
@@ -345,14 +310,6 @@ function widget:TeamDied(teamID)
 	end
 end
 
---[[
-function widget:TeamChanged(teamID)
-	--// ally changed
-	local playerName = Spring.GetPlayerInfo(Spring.GetPlayerList(teamID)[1], false)
-	widget:AddWarning(playerName .. ' allied')
-end
---]]
-
 function widget:PlayerChanged(playerID)
 	local playerName,active,isSpec,teamID = Spring.GetPlayerInfo(playerID, false)
   local _,_,isDead = Spring.GetTeamInfo(teamID, false)
@@ -381,7 +338,6 @@ end
 
 function widget:Initialize()
 	metalMap = (not Spring.GetGameRulesParam("mex_count") or Spring.GetGameRulesParam("mex_count") == -1)
-	--Spring.Echo("Is metal map: " .. tostring(metalMap))
 	
 	window_ticker = RmlWindow.New(widget, {
 		name = "news_ticker_window",

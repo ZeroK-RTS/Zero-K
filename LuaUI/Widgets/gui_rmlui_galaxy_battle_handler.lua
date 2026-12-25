@@ -28,7 +28,6 @@ local spGetDescription = Spring.Utilities.GetDescription
 local spGetHumanName = Spring.Utilities.GetHumanName
 local spGetModKeyState = Spring.GetModKeyState
 local spGetMouseState = Spring.GetMouseState
-local spGetUnitDefID = Spring.GetUnitDefID
 
 local max, min = math.max, math.min
 
@@ -36,10 +35,6 @@ local glColor               = gl.Color
 local glTexture             = gl.Texture
 local glPopMatrix           = gl.PopMatrix
 local glPushMatrix          = gl.PushMatrix
-local glTranslate           = gl.Translate
-local glText                = gl.Text
-local glBeginEnd            = gl.BeginEnd
-local glTexRect             = gl.TexRect
 local glLoadFont            = gl.LoadFont
 local glDeleteFont          = gl.DeleteFont
 local glRect                = gl.Rect
@@ -56,7 +51,6 @@ local WIN_MESSAGE = "Campaign_PlanetBattleWon"
 local LOST_MESSAGE = "Campaign_PlanetBattleLost"
 local RESIGN_MESSAGE = "Campaign_PlanetBattleResign"
 local LOAD_CAMPAIGN_MESSAGE = "Campaign_LoadCampaign"
-local myAllyTeamID = Spring.GetMyAllyTeamID()
 
 local SUCCESS_ICON = LUAUI_DIRNAME .. "images/tick.png"
 local FAILURE_ICON = LUAUI_DIRNAME .. "images/cross.png"
@@ -98,8 +92,8 @@ local firstUpdates = 0
 
 local screenx, screeny, myFont
 local screenCenterX, screenCenterY, wndX1, wndY1, wndX2, wndY2
-local victoryTextX, defeatTextX, defeatTextX, lowerTextX
-local textY, lineOffset, yCenter, xCut, mouseOver
+local victoryTextX, defeatTextX, lowerTextX
+local textY, lineOffset, mouseOver
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -168,10 +162,8 @@ local function InitializeNewtonFirezones()
 end
 
 local function GetUnitDefFromIconFilename(filename)
--- 	Spring.Echo('Searching for unit in filename: ' .. filename)
 	local name = string.match(filename, "unitpics/(%w+).png")
 	if name then
--- 		Spring.Echo('Found unitname: ' .. name)
 		local udef = UnitDefNames[name]
 		if udef then
 			return udef
@@ -203,11 +195,7 @@ local function AddTextEntry(window, index, textBody, imageFile)
 		return
 	end
 	
-	-- Keep the aspect ratio
-	local info = gl.TextureInfo(imageFile)
-	local xsize, ysize = info and info.xsize or 1, info and info.ysize or 1
-	local width = TIP_IMAGE_SIZE*min(1, xsize/ysize)
-	local height = TIP_IMAGE_SIZE*min(1, ysize/xsize)
+	local width, height = RmlWindow.FitImage(imageFile, TIP_IMAGE_SIZE, TIP_IMAGE_SIZE)
 	window:SetStyle(id .. "-image", "left", (4 + (TIP_IMAGE_SIZE - width)/2) .. "dp")
 	window:SetStyle(id .. "-image", "top", ((TIP_IMAGE_SIZE - height)/2) .. "dp")
 	window:SetStyle(id .. "-image", "width", width .. "dp")
@@ -310,12 +298,12 @@ local function InitializeBriefingWindow()
 			end
 		end
 		window:Show()
-		window.document:PullToFront()
+		window:BringToFront()
 	end
 	
 	function externalFunctions.BringToFrontFix()
 		if window.visible then
-			window.document:PullToFront()
+			window:BringToFront()
 		end
 	end
 	
@@ -733,9 +721,6 @@ local function UpdateWindowCoords()
 	lowerTextX = wndX1 + (wndX2 - wndX1) * 0.30
 	textY = wndY2 + (wndY1 - wndY2) * 0.3
 	lineOffset = (wndY1 - wndY2) * 0.24
-	
-	yCenter = wndY2 + (wndY1 - wndY2) * 0.5
-	xCut = wndX1 + (wndX2 - wndX1) * 0.19
 end
 
 function widget:ViewResize(viewSizeX, viewSizeY)

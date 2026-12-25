@@ -41,12 +41,7 @@ local function UpdateCheckboxes()
 		local value = original.options[key].value
 		if checked[key] ~= value then
 			checked[key] = value
-			local box = window:GetElement(key .. "-box")
-			if value then
-				box:SetAttribute("checked", "")
-			else
-				box:RemoveAttribute("checked")
-			end
+			window:SetChecked(key .. "-box", value)
 		end
 	end
 end
