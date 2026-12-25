@@ -666,4 +666,8 @@ function widget:Shutdown()
 		glDeleteList(def.drawList)
 	end
 	glDeleteList(defenseRangeDrawList)
+
+	if global_command_button and WG.GlobalCommandBar then
+		WG.GlobalCommandBar.RemoveCommand(global_command_button)
+	end
 end
