@@ -37,7 +37,7 @@ local function RemoveMissile()
 	Spring.SetUnitNoDraw(unitID, true)
 	Spring.SetUnitIconDraw(unitID, false)
 	Spring.SetUnitNoMinimap(unitID, true)
-	Spring.SetUnitHealth(unitID, {paralyze = 99999999, health = maxHealth}) -- also heal to drop (now off-map) repair orders
+	Spring.SetUnitHealth(unitID, {paralyze = 99999999, health = maxHealth}) -- also heal to drop (now underground) repair orders
 	Spring.SetUnitCloak(unitID, 4)
 	Spring.SetUnitStealth(unitID, true)
 	Spring.SetUnitBlocking(unitID,false,false,false)
@@ -45,8 +45,14 @@ local function RemoveMissile()
 	launched = true
 	Sleep(2000)
 
-	-- keep alive for stats
-	Spring.SetUnitPosition(unitID,-9001, -9001)
+	-- keep alive for stats, underground in place so that a camera tracking the missile does not jump
+	local x, _, z = Spring.GetUnitPosition(unitID)
+	Spring.MoveCtrl.Enable(unitID)
+	Spring.MoveCtrl.SetNoBlocking(unitID, true)
+	Spring.MoveCtrl.SetPosition(unitID, x, Spring.GetGroundHeight(x, z) - 50, z)
+	Spring.SetUnitRulesParam(unitID, "untargetable", 1)
+	Spring.SetUnitNeutral(unitID, true)
+	Spring.SetUnitCosts(unitID, {buildTime = 99999999}) -- prevents area reclaim from getting anything back
 	-- Note that missiles intentionally remove their command 2s after firing
 	-- instead of immediately. This is to give some command feedback (that the
 	-- command actually was placed) and to show allies where the launch occurred.
