@@ -59,8 +59,8 @@ local apmButton
 local global_command_button
 
 -- Flags and timers
-local spec
-local myAllyTeamID
+local initialSpec
+local initialAllyTeamID
 local showingTab
 local endgame_caption
 local endgame_fontcolor
@@ -519,13 +519,13 @@ end
 local function SetEndgameCaption(winners)
 	local gaiaAllyTeamID = select(6, Spring.GetTeamInfo(Spring.GetGaiaTeamID(), false))
 	if #winners > 1 then
-		if spec then
+		if initialSpec then
 			endgame_caption = "Game over!"
 			endgame_fontcolor = {1,1,1,1}
 		else
 			local i_win = false
 			for i = 1, #winners do
-				if (winners[i] == myAllyTeamID) then
+				if (winners[i] == initialAllyTeamID) then
 					i_win = true
 				end
 			end
@@ -543,7 +543,7 @@ local function SetEndgameCaption(winners)
 		if string.len(winnerTeamName) > 10 then
 			winnerTeamName = Spring.GetGameRulesParam("allyteam_short_name_" .. winners[1]) or "Team " .. winners[1]
 		end
-		if spec then
+		if initialSpec then
 			if (winners[1] == gaiaAllyTeamID) then
 				endgame_caption = "Draw!"
 				endgame_fontcolor = {1,1,1,1}
@@ -551,7 +551,7 @@ local function SetEndgameCaption(winners)
 				endgame_caption = (winnerTeamName .. " wins!")
 				endgame_fontcolor = {1,1,1,1}
 			end
-		elseif (winners[1] == myAllyTeamID) then
+		elseif (winners[1] == initialAllyTeamID) then
 			endgame_caption = "Victory!"
 			endgame_fontcolor = {0,1,0,1}
 		elseif (winners[1] == gaiaAllyTeamID) then
@@ -599,8 +599,8 @@ function widget:Initialize()
 	incolor2color = Chili.incolor2color
 
 	SetTeamNamesAndColors()
-	spec = Spring.GetSpectatingState()
-	myAllyTeamID = Spring.GetMyAllyTeamID() -- changes with the watched team after resigning
+	initialSpec = Spring.GetSpectatingState()
+	initialAllyTeamID = Spring.GetMyAllyTeamID()
 	Spring.SendCommands("endgraph 0")
 
 	-- Create the window and configure it to display mid-game stats
