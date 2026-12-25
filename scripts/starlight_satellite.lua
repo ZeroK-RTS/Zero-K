@@ -27,6 +27,8 @@ local parentUnitID
 
 local function MonitorHost()
 	SetSignalMask(SIG_WATCH)
+	-- A Starlight names itself as the host right after it creates the unit.
+	Sleep(33)
 	while true do
 		if (parentUnitID) then
 			if not Spring.ValidUnitID(parentUnitID) then
@@ -58,6 +60,7 @@ function script.Create()
 	--Move(Satellite, y_axis, -10)
 	--Spin(Satellite, x_axis, math.rad(80))
 	GG.starlightSatelliteInvulnerable = GG.starlightSatelliteInvulnerable or {}
+	GG.starlightSatelliteInvulnerable[unitID] = true
 	StartThread(MonitorHost)
 end
 
