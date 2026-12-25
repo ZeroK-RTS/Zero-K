@@ -380,8 +380,10 @@ end
 
 
 function widget:Shutdown()
-	SaveCounts()
-	if window_main then window_main:Dispose() end
+	if window_main then
+		SaveCounts()
+		window_main:Dispose()
+	end
 end
 
 

@@ -1,4 +1,3 @@
-local version = 2.131
 function widget:GetInfo()
   return {
     name      = "RmlUi Attrition Counter",
@@ -33,15 +32,11 @@ options = {
 
 local blue = {.2,.2,1,1}
 
-local abs = math.abs
 local floor = math.floor
 local Echo = Spring.Echo
 
 local GetUnitHealth = Spring.GetUnitHealth
-local GetTeamColor = Spring.GetTeamColor
-local GetTeamInfo = Spring.GetTeamInfo
 local GetPlayerInfo = Spring.GetPlayerInfo
-local UnitDestroyed = Spring.UnitDestroyed -- (unitID, unitDefID, unitTeam, attackerID, attackerDefID, attackerTeam)
 
 local spectating = Spring.GetSpectatingState();
 
@@ -57,7 +52,6 @@ local tooltips = {
 	["other-metal"] = "Metal Value Destroyed",
 }
 
-local myTeam
 local myAllyTeam
 local gaiaTeam
 local enemyAllyTeam
@@ -205,16 +199,6 @@ local function UpdateRates()
 	local friendTeam = allyTeams[myAllyTeam]
 	local enemyTeam = allyTeams[enemyAllyTeam]
 	
-	-- player vs enemy team average. the information is largely misleading as no connection to players' individual kills can be made
-	-- -> players with no activity at all will show good rates, more active players will show bad rates even when possibly making cost
-	--[[
-	for i, _ in pairs(teams) do
-		enemyTeam = allyTeams[teams[i].enemyAllyTeam]
-		teams[i].rate = enemyTeam.lostMetal / (enemyTeam.numPlayers * teams[i].lostMetal)
-		
-	end
-	--]]
-	
 	-- The total can fall to 0 when captured units return.
 	local friendLost = math.max(h, friendTeam.lostMetal)
 	local enemyLost = math.max(h, enemyTeam.lostMetal)
@@ -230,7 +214,7 @@ local function SaveCounts()
 		allyTeams = allyTeams,
 		deadUnits = deadUnits,
 		capturedUnits = capturedUnits,
-		isHidden = window and not window.visible,
+		isHidden = not window.visible,
 	}
 end
 
@@ -279,7 +263,6 @@ function widget:Initialize()
 	else
 		myAllyTeam = Spring.GetMyAllyTeamID()
 	end
-	myTeam = Spring.GetMyTeamID()
 	gaiaTeam = Spring.GetGaiaTeamID()
 
 	local _teams = Spring.GetTeamList()
@@ -338,7 +321,9 @@ end
 
 
 function widget:Shutdown()
-	SaveCounts()
+	if window then -- otherwise the counts of the other version are still there
+		SaveCounts()
+	end
 	WG.ShutdownTranslation(GetInfo().name)
 	if global_command_button then
 		global_command_button:Hide()
@@ -465,7 +450,6 @@ function widget:UnitDestroyed(unitID, unitDefID, teamID, attUnitID, attDefID, at
 		
 	local worth = Spring.Utilities.GetUnitCost(unitID, unitDefID) * buildProgress
 	
-	-- if teamID and unitID and unitDefID and teamID ~= gaiaTeam then
 	local team = teams[teamID]
 	team.lostUnits = team.lostUnits + 1
 	team.lostMetal = team.lostMetal + worth
@@ -475,8 +459,6 @@ function widget:UnitDestroyed(unitID, unitDefID, teamID, attUnitID, attDefID, at
 	allyTeam.lostMetal = allyTeam.lostMetal + worth
 		
 	doUpdate = true
-		
-	-- else Echo("<AttritionCounter>: missing param"..(teamID or 'teamID').." - "..(unitID or 'unitID').." - "..(unitDefID or 'UnitDefID')) return end
 end
 
 
