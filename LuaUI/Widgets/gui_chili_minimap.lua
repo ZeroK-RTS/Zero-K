@@ -1088,6 +1088,7 @@ function widget:Initialize()
 	end
 	
 	Chili = WG.Chili
+	cs = Spring.GetCameraState() -- DrawScreen may come before Update
 
 	MakeMinimapWindow()
 
