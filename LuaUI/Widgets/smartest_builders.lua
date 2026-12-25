@@ -270,7 +270,7 @@ local function tryRepair(unitID, x, z, range, speed, bp, busy, rateChange, units
 		local unitInRange = unitsInRange[indx]
 		if spGetUnitAllyTeam(unitInRange) == myAllyTeamID then
 			local health,maxHealth,_,captureProgress,buildProgress = spGetUnitHealth(unitInRange)
-			if health and maxHealth and health < maxHealth and unitInRange ~= unitID and buildProgress and buildProgress >= 1.0 and captureProgress and captureProgress <= minCaptureProgress and not isInvalidUnit(spGetUnitDefID(unitInRange)) and maxHealth ~= 0 then
+			if health and maxHealth and health < maxHealth and unitInRange ~= unitID and buildProgress and buildProgress >= 1.0 and captureProgress and captureProgress <= minCaptureProgress and not isInvalidUnit(spGetUnitDefID(unitInRange)) and UnitDefs[spGetUnitDefID(unitInRange)].repairable and maxHealth ~= 0 then
 				local missingRelHealth = 1.0 - health/maxHealth
 				if speed ~= 0 then
 					local dist = 0.0
