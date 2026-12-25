@@ -201,14 +201,20 @@ function widget:Update(dt)
 	wantSwitch = false
 	local useRmlUi = WantsRmlUi() or false
 	isPrepared = false
+	if useRmlUi then
+		PrepareSwap()
+		for i = 1, #views do -- first, because the menu bar is behind the other panels
+			if widgetHandler.knownWidgets[views[i]] and not IsTurnedOn(views[i]) then
+				TurnOn(views[i])
+			end
+		end
+	end
 	for _, chiliName in ipairs(GetOriginalsInOrder()) do
 		Replace(chiliName, finishedPorts[chiliName], useRmlUi)
 	end
-	for i = 1, #views do
-		if not useRmlUi then
+	if not useRmlUi then
+		for i = 1, #views do
 			TurnOff(views[i])
-		elseif widgetHandler.knownWidgets[views[i]] and not IsTurnedOn(views[i]) then
-			TurnOn(views[i])
 		end
 	end
 end
