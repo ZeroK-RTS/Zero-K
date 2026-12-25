@@ -1,4 +1,4 @@
--- RmlUi widgets that can replace a Chili widget without losing anything.
+-- The RmlUi version of each widget.
 -- [name of the original widget] = name of the RmlUi widget
 local ports = {
 	["Action Tracking Camera"] = "RmlUi Action Tracking Camera",
