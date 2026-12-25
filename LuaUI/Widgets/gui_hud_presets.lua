@@ -286,7 +286,8 @@ local function GetPlayerList()
 	if WG.GetWindowByName then
 		return WG.GetWindowByName("Player List")
 	end
-	return WG.Chili.Screen0:GetChildByName("Player List") -- a player's own older docking widget
+	-- a player's own older docking widget
+	return (WG.RmlWindows and WG.RmlWindows["Player List"]) or WG.Chili.Screen0:GetChildByName("Player List")
 end
 
 local function SetupDefaultPreset()

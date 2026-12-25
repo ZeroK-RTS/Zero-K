@@ -331,8 +331,10 @@ function widget:Initialize()
 		file = "LuaUI/Images/closex_16.png";
 		parent = button_end;
 	}
-	if WG.lastPoll and WG.lastPoll.lastFrame == Spring.GetDrawFrame() then
-		widget:AddConsoleMessage(WG.lastPoll)
+	local poll = WG.lastPoll
+	WG.lastPoll = nil
+	if poll and poll.lastFrame == Spring.GetDrawFrame() then
+		widget:AddConsoleMessage(poll)
 	end
 end
 

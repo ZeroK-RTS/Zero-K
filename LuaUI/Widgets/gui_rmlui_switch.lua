@@ -182,8 +182,10 @@ local function RestoreFailedPorts()
 				isPrepared = false
 				PrepareSwap()
 				TurnOff(rmlName)
-				TurnOff(chiliName)
-				TurnOn(chiliName)
+				if widgetHandler.knownWidgets[chiliName] then
+					TurnOff(chiliName)
+					TurnOn(chiliName)
+				end
 			end)
 		end
 	end
@@ -230,10 +232,14 @@ function widget:Update(dt)
 	end
 end
 
+function widget:GameStart()
+	stoppedOriginals["Chili Custom Modoptions Info"] = nil -- it is only shown before the start
+end
+
 function widget:Initialize()
 	WG.GetActiveWidgetName = function(name)
 		local port = finishedPorts[name]
-		if not port or IsActive(name) then
+		if not port or IsActive(name) or not widgetHandler.knownWidgets[name] then
 			return name
 		end
 		local usePort = WantsRmlUi() and not HasFailed(port) and not waitForStart[port]
