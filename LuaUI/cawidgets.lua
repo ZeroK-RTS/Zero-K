@@ -457,7 +457,26 @@ function widgetHandler:SaveOrderList()
 	for name, order in pairs(self.orderAtNextStart) do
 		self.orderList[name] = order
 	end
+	if self.holdOrderFile then
+		self.orderFileOutdated = true
+		return
+	end
 	table.save(self.orderList, ORDER_FILENAME, '-- Widget Order List  (0 disables a widget)')
+end
+
+-- For changes to many widgets. The order file is written once at the end, so a game that dies
+-- in between does not leave widgets turned off.
+function widgetHandler:ChangeWidgets(func)
+	self.holdOrderFile = true
+	self.orderFileOutdated = false
+	local ok, err = pcall(func)
+	self.holdOrderFile = false
+	if self.orderFileOutdated then
+		self:SaveOrderList()
+	end
+	if not ok then
+		error(err, 0)
+	end
 end
 
 

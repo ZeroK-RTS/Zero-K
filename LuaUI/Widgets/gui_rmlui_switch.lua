@@ -175,11 +175,13 @@ local function RestoreFailedPorts()
 		if shouldRun and HasFailed(rmlName) then
 			Spring.Log(widget:GetInfo().name, LOG.ERROR, rmlName .. " stopped, going back to " .. chiliName)
 			ForgetSwapAtStart(chiliName, rmlName)
-			isPrepared = false
-			PrepareSwap()
-			TurnOff(rmlName)
-			TurnOff(chiliName)
-			TurnOn(chiliName)
+			widgetHandler:ChangeWidgets(function()
+				isPrepared = false
+				PrepareSwap()
+				TurnOff(rmlName)
+				TurnOff(chiliName)
+				TurnOn(chiliName)
+			end)
 		end
 	end
 	for i = 1, #views do
@@ -190,16 +192,7 @@ local function RestoreFailedPorts()
 	end
 end
 
-function widget:Update(dt)
-	checkTime = checkTime + dt
-	if checkTime > CHECK_PERIOD then
-		checkTime = 0
-		RestoreFailedPorts()
-	end
-	if not wantSwitch then
-		return
-	end
-	wantSwitch = false
+local function ReplaceAll()
 	local useRmlUi = WantsRmlUi() or false
 	isPrepared = false
 	if useRmlUi then
@@ -215,8 +208,22 @@ function widget:Update(dt)
 	end
 	if not useRmlUi then
 		for i = 1, #views do
-			TurnOff(views[i])
+			if IsTurnedOn(views[i]) then
+				TurnOff(views[i])
+			end
 		end
+	end
+end
+
+function widget:Update(dt)
+	checkTime = checkTime + dt
+	if checkTime > CHECK_PERIOD then
+		checkTime = 0
+		RestoreFailedPorts()
+	end
+	if wantSwitch then
+		wantSwitch = false
+		widgetHandler:ChangeWidgets(ReplaceAll)
 	end
 end
 
