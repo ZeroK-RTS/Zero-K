@@ -25,6 +25,7 @@ local CHECK_PERIOD = 1
 local wantSwitch = true
 local checkTime = 0
 local waitForStart = {}
+local stoppedOriginals = {}
 local isPrepared = false
 
 options_path = "Settings/Interface/RmlUi"
@@ -121,7 +122,8 @@ local function Replace(chiliName, rmlName, toPort)
 	if not IsTurnedOn(chiliName) or IsTurnedOn(rmlName) == toPort then -- a panel the player has turned off stays off
 		return
 	end
-	if not (IsActive(oldName) or HasFailed(oldName)) then -- it had nothing to do in this game
+	local wasStopped = not toPort and stoppedOriginals[chiliName] -- its replacement had nothing to do, it may have
+	if not (IsActive(oldName) or HasFailed(oldName) or wasStopped) then -- it had nothing to do in this game
 		ForgetSwapAtStart(oldName, newName)
 		SetOrder(rmlName, toPort and 1 or 0)
 		return
@@ -132,6 +134,7 @@ local function Replace(chiliName, rmlName, toPort)
 	end
 	ForgetSwapAtStart(oldName, newName)
 	PrepareSwap()
+	stoppedOriginals[chiliName] = toPort and IsActive(chiliName) or nil
 	local order = widgetHandler.orderList[chiliName]
 	TurnOff(oldName)
 	-- They share options and hotkeys, which went with the old one. If both were on, the new one adds them again.
