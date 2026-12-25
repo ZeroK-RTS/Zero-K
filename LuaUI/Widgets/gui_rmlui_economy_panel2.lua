@@ -21,16 +21,9 @@ include("colors.lua")
 VFS.Include("LuaRules/Configs/constants.lua")
 local MIN_STORAGE = 0.5
 
---[[
-WG.windEnergy = 0
-WG.highPriorityBP = 0
-WG.lowPriorityBP = 0
---]]
-
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local abs = math.abs
 local spGetMyTeamID = Spring.GetMyTeamID
 local spGetTeamResources = Spring.GetTeamResources
 local spGetModKeyState = Spring.GetModKeyState
@@ -64,16 +57,12 @@ local savedFlow = {}
 
 local positiveColourStr
 local negativeColourStr
-local col_income
 local col_expense
 local col_highlight
-local col_overdrive
 
 local RESERVE_SEND_TIME = 1
 
 local reserveSentTimer = false
-local blinkMetal = 0
-local blinkEnergy = 0
 local BLINK_UPDATE_RATE = 0.06
 local blinkM_status = false
 local blinkE_status = false
@@ -317,9 +306,7 @@ end
 local function option_colourBlindUpdate()
 	positiveColourStr = (options.colourBlind.value and YellowStr) or GreenStr
 	negativeColourStr = (options.colourBlind.value and BlueStr) or RedStr
-	col_income = (options.colourBlind.value and {.9,.9,.2,1}) or {.1,1,.2,1}
 	col_expense = (options.colourBlind.value and {.2,.3,1,1}) or {1,.3,.2,1}
-	col_overdrive = (options.colourBlind.value and {1,1,1,1}) or {.5,1,0,1}
 	col_highlight = {1, 0.5, 0.5, 1}
 end
 
@@ -793,8 +780,6 @@ function widget:GameFrame(n)
 		mCurr = mStor
 	end
 	
-	local ODEFlashThreshold = 0.1
-
 	-- Energy Blink
 	local wastingE = false
 	if options.eExcessFlash.value then
@@ -1193,7 +1178,7 @@ function widget:Update(dt)
 	if window.shown then
 		UpdateBlink(dt)
 	end
-	if pressedBar and not window.shown then -- it will not get the release
+	if pressedBar and not (window.shown and window.heldButton) then -- the release did not come here
 		EndPress()
 	end
 	UpdateReserveSentTimer(dt)

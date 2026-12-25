@@ -511,7 +511,7 @@ end
 --------------------------------------------------------------------------------
 
 function widget:Update(s)
-	if pressedBar and not window.shown then -- it will not get the release
+	if pressedBar and not (window.shown and window.heldButton) then -- the release did not come here
 		EndPress()
 	end
 	
