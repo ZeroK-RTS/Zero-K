@@ -5,7 +5,7 @@ function widget:GetInfo()
 	return {
 		name    = "RmlUi Switch",
 		desc    = "Swaps Chili panels for their finished RmlUi versions and back.",
-		author  = "moss-orbit",
+		author  = "moss-orbit-9f339e",
 		date    = "24 December 2026",
 		license = "GNU GPL, v2 or later",
 		layer   = 50, -- before HUD Presets
