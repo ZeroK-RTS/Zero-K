@@ -1471,6 +1471,11 @@ function RmlWindow:Dispose()
 	if self.dm then
 		self.context:RemoveDataModel(self.modelName)
 		self.dm = nil
+		for key, value in pairs(self.model) do -- the engine keeps this table as long as a function in it leads to self
+			if type(value) == "function" then
+				self.model[key] = nil
+			end
+		end
 	end
 end
 
