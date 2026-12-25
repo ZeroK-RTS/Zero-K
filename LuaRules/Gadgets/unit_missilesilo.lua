@@ -27,6 +27,7 @@ end
 
 local silos = {} -- [siloUnitID] = { capacity = n, slots = {[1] = missileID1, [3] = missileID3, ...}}
 local missileParents = {} -- [missileUnitID] = siloUnitID
+local missilePads = {} -- [missileUnitID] = pad it is being built on
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -117,6 +118,7 @@ function gadget:UnitDestroyed(unitID, unitDefID)
 	end
 
 	-- missile destroyed
+	missilePads[unitID] = nil
 	local parent = missileParents[unitID]
 	if parent then
 		local siloEntry = GetSiloEntry(parent)
@@ -141,6 +143,11 @@ function gadget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		Spring.SetUnitBlocking(unitID, false, false) -- non-blocking, non-collide (try to prevent pad detonations)
 		Spring.SetUnitRulesParam(unitID, "missile_parentSilo", builderID)
 		Spring.SetUnitRulesParam(unitID, "missile_spawnedFrame", Spring.GetGameFrame())
+		-- the script may already have the pad of the next missile when this one is finished
+		local env = Spring.UnitScript.GetScriptEnv(builderID)
+		if env then
+			missilePads[unitID] = Spring.UnitScript.CallAsUnit(builderID, env.GetPadNum)
+		end
 	end
 end
 
@@ -149,11 +156,10 @@ end
 function gadget:UnitFromFactory(unitID, unitDefID, unitTeam, facID, facDefID)
 	if siloDefs[facDefID] then
 		missileParents[unitID] = facID
-		-- get the pad the missile was built on from unit script, to make sure there's no discrepancy
-		local env = Spring.UnitScript.GetScriptEnv(facID)
-		if env then
-			local pad = Spring.UnitScript.CallAsUnit(facID, env.GetPadNum)
+		local pad = missilePads[unitID]
+		if pad then
 			silos[facID].slots[pad] = unitID
+			missilePads[unitID] = nil
 		end
 	end
 end
