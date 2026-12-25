@@ -67,6 +67,7 @@ local builderOrder = {} -- at most one task and its next reclaim
 local expiredOrder = {}
 local checkQueue = {}
 local stopped = {}
+local reclaimed = {} -- finished units that a reclaim turned back into nanoframes
 local updateBuilder
 local updateFrameDistance = 15
 local updateFrameDistanceHalved
@@ -331,7 +332,7 @@ local function tryBuildOwn(unitID, x, z, range, speed, bp, busy, rateChange, uni
 			else
 				mobility = 1
 			end
-			if (spGetUnitTeam(unitInRange) == myTeamID or (unitDefInRange == mexDefID and spGetUnitAllyTeam(unitInRange) == myAllyTeamID)) and (((mobility < bestMobility or (mobility <= bestMobility and buildProgress > maxBuildProgress)) and captureProgress <= minCaptureProgress) or captureProgress < minCaptureProgress) and not isInvalidUnit(unitDefInRange) and isNotAtWaitCmd(unitInRange) then
+			if (spGetUnitTeam(unitInRange) == myTeamID or (unitDefInRange == mexDefID and spGetUnitAllyTeam(unitInRange) == myAllyTeamID)) and (((mobility < bestMobility or (mobility <= bestMobility and buildProgress > maxBuildProgress)) and captureProgress <= minCaptureProgress) or captureProgress < minCaptureProgress) and not isInvalidUnit(unitDefInRange) and not reclaimed[unitInRange] and isNotAtWaitCmd(unitInRange) then
 				minCaptureProgress = captureProgress
 				bestMobility = mobility
 				maxBuildProgress = buildProgress
@@ -675,6 +676,7 @@ function widget:UnitIdle(unitID, unitDefID, unitTeam)
 end
 
 function widget:UnitFinished(unitID, unitDefID, unitTeam)
+	reclaimed[unitID] = nil
 	if unitTeam == myTeamID and (unitDefID == caretakerDefID or unitDefID == striderhubDefID or unitDefID == athenaDefID or unitDefID == funnelwebDefID) then
 		widget:UnitIdle(unitID, unitDefID, unitTeam)
 	elseif unitDefID == craneDefID or unitDefID == waspDefID then
@@ -692,6 +694,7 @@ function widget:UnitDestroyed(unitID, unitDefID, unitTeam, attackerID, attackerD
 	airConFinishedFrames[unitID] = nil
 	builderOrder[unitID], checkQueue[unitID], stopped[unitID] = nil, nil, nil
 	expiredOrder[unitID] = nil
+	reclaimed[unitID] = nil
 	disableCloaker(unitID)
 end
 
@@ -710,6 +713,7 @@ function widget:UnitTaken(unitID, unitDefID, oldTeam, newTeam)
 end
 
 function widget:UnitReverseBuilt(unitID, unitDefID, unitTeam)
+	reclaimed[unitID] = true -- the engine ends an automatic repair of it at once
 	if(unitTeam == myTeamID) then -- and idleBuilderEnabledList[unitID] ~= nil and select(5,spGetUnitHealth(unitID))==1
 		disableBuilder(unitID)
 		disableCloaker(unitID)
@@ -830,6 +834,7 @@ function widget:UnitCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOp
 end
 
 function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
+	reclaimed[unitID] = nil
 	--just in case a new builder has the same unitID as a previously destroyed one that has not been deleted properly (because readded):
 	if idleBuilderEnabledList[unitID] ~= nil then
 		widget:UnitDestroyed(unitID, unitDefID, unitTeam)
