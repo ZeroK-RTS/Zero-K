@@ -25,7 +25,7 @@ function GlobalCommandButton:Click()
 		local ok, result = pcall(listener, self)
 		if not ok then
 			-- The widget that added it is gone. It shows the button again when it starts.
-			Spring.Log("Global Command Bar", LOG.ERROR, "Removed button " .. self.image .. ": " .. tostring(result))
+			Spring.Log("Global Command Bar", LOG.ERROR, "Removed button of " .. tostring(self.owner) .. ": " .. tostring(result))
 			self:Hide()
 			return
 		end
@@ -40,17 +40,25 @@ local function GetButtons()
 	return WG.GlobalCommandBarCommands
 end
 
+-- The widget that made a function. The two versions of a panel count as one.
+local function GetOwner(func)
+	local info = func and getfenv(func).whInfo
+	return info and (info.replaces or info.name)
+end
+
 -- A widget that starts again gets its old button back, known by the image.
 local function AddButton(image, tooltip, onClick)
 	local buttons = GetButtons()
+	local owner = GetOwner(onClick)
+	local imageKey = image and image:lower()
 	local button
 	for i = 1, #buttons do
-		if buttons[i].image:lower() == image:lower() then
+		if buttons[i].owner == owner and buttons[i].imageKey == imageKey then
 			button = buttons[i]
 		end
 	end
 	if not button then
-		button = setmetatable({image = image}, GlobalCommandButton)
+		button = setmetatable({owner = owner, image = image, imageKey = imageKey}, GlobalCommandButton)
 		buttons[#buttons + 1] = button
 	end
 	button.tooltip = tooltip or ""
