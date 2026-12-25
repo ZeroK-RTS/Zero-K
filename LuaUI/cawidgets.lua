@@ -1216,6 +1216,7 @@ function widgetHandler:RemoveWidget(widget)
 		if not ok then Spring.Log(HANDLER_BASENAME, LOG.ERROR, "Failed to GetConfigData: " .. name.." ("..err..")") end
 	end
 	self.knownWidgets[name].active = false
+	widget.isRemoved = true
 	if (widget.Shutdown) then
 		widget:Shutdown()
 	end

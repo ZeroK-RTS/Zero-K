@@ -35,16 +35,29 @@ function GlobalCommandButton:Click()
 	end
 end
 
-local function GetButtons()
-	WG.GlobalCommandBarCommands = WG.GlobalCommandBarCommands or {}
-	return WG.GlobalCommandBarCommands
-end
-
--- The running widget that made a function, and its name. The two versions of a panel have the same name here.
+-- The widget that made a function, and its name. The two versions of a panel have the same name here.
 local function GetOwner(func)
 	local env = func and getfenv(func)
 	local info = env and env.whInfo
 	return env, info and (info.replaces or info.name)
+end
+
+WG.GlobalCommandBarCommands = WG.GlobalCommandBarCommands or {}
+for _, button in ipairs(WG.GlobalCommandBarCommands) do
+	setmetatable(button, GlobalCommandButton) -- instead of the functions of the bar before this one
+end
+
+local function GetButtons()
+	local buttons = WG.GlobalCommandBarCommands
+	for i = 1, #buttons do
+		local button = buttons[i]
+		local env = GetOwner(button.OnClick[1])
+		if env and env.isRemoved then -- do not keep a stopped widget in memory
+			button.OnClick = {}
+			button:Hide()
+		end
+	end
+	return buttons
 end
 
 -- A widget that starts again gets its old button back, known by the image.
@@ -55,7 +68,7 @@ local function AddButton(image, tooltip, onClick)
 	local button
 	for i = 1, #buttons do
 		local old = buttons[i]
-		if old.owner == owner and old.imageKey == imageKey and old.env ~= env then
+		if old.owner == owner and old.imageKey == imageKey and GetOwner(old.OnClick[1]) ~= env then
 			button = old
 			break
 		end
@@ -64,9 +77,8 @@ local function AddButton(image, tooltip, onClick)
 		button = setmetatable({owner = owner, image = image, imageKey = imageKey}, GlobalCommandButton)
 		buttons[#buttons + 1] = button
 	end
-	button.env = env
 	button.tooltip = tooltip or ""
-	button.OnClick = {onClick and function() onClick() end}
+	button.OnClick = {onClick and setfenv(function() onClick() end, env)}
 	button:Show()
 	return button
 end
