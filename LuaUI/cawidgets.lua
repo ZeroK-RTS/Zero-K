@@ -439,9 +439,10 @@ end
 
 
 function widgetHandler:SaveOrderList()
-	-- update the current order
+	-- update the current order, self.widgets is sorted from last to first
+	local count = #self.widgets
 	for i, w in ipairs(self.widgets) do
-		self.orderList[w.whInfo.name] = i
+		self.orderList[w.whInfo.name] = count - i + 1
 	end
 	table.save(self.orderList, ORDER_FILENAME, '-- Widget Order List  (0 disables a widget)')
 end
