@@ -101,7 +101,8 @@ local MESSAGE_RULES = {
 		}
 	},
 	point = { format = '#p$playername#e added point.' },
-	autohost = { format = '#o> $argument', noplayername = true },
+	autohost = { format = '#b> $argument', noplayername = true },
+	lobby_chat = { format = '#o> $argument', noplayername = true }, -- relayed by the autohost
 	other = { format = '#o$text' }, -- no pattern... will match anything else
 	game_message = { format = '#o$text' }, -- no pattern...
 	game_priority_message = { format = '#e$text' }, -- no pattern...
@@ -148,7 +149,7 @@ local playerLines = {} -- ids of the lines in "backchat" of players whose cursor
 
 local incolor_dup
 local incolor_highlight
-local incolors = {} -- incolors indexed by playername + special #a/#e/#o/#s/#h colors based on config
+local incolors = {} -- incolors indexed by playername + special #a/#b/#e/#o/#s/#h colors based on config
 
 local consoleMessages = {} -- message buffer
 local chatMessages = {} -- message buffer
@@ -194,7 +195,7 @@ options_order = {
 	'lblMisc',
 	
 	'color_chat_background','color_console_background',
-	'color_chat', 'color_ally', 'color_other', 'color_spec',
+	'color_chat', 'color_ally', 'color_autohost', 'color_other', 'color_spec',
 	'color_usernames',
 	
 	'hideSpec', 'hideAlly', 'hidePoint', 'hideLabel', 'hideLog',
@@ -459,6 +460,13 @@ options = {
 		name = 'Ally text',
 		type = 'colors',
 		value = { 0.2, 1, 0.2, 1 },
+		OnChange = onOptionsChanged,
+		path = color_path,
+	},
+	color_autohost = {
+		name = 'Autohost text',
+		type = 'colors',
+		value = { 1, 0.6, 0.2, 1 },
 		OnChange = onOptionsChanged,
 		path = color_path,
 	},
@@ -763,7 +771,11 @@ local function SanitizeNick(name)
 end
 
 local function formatMessage(msg)
-	local format = getOutputFormat(msg.msgtype) or getOutputFormat("other")
+	local msgtype = msg.msgtype
+	if msgtype == 'autohost' and msg.argument and msg.argument:sub(1, 1) == '<' then
+		msgtype = 'lobby_chat'
+	end
+	local format = getOutputFormat(msgtype) or getOutputFormat("other")
 
 	-- Find and colour any usernames in the message body
 	if options.color_usernames.value then
@@ -776,8 +788,8 @@ local function formatMessage(msg)
 
 		-- Lua lacks \b, so we match with spaces instead and strip the added ones afterwards
 		local formatted_arg = ' '..(msg.argument or '')..' '
-		-- incolors contains the control codes #[aehos] and also each player's username
-		-- we get all the usernames by iterating it and just ignoring the #[aehos] control codes
+		-- incolors contains the control codes #[abehos] and also each player's username
+		-- we get all the usernames by iterating it and just ignoring the #[abehos] control codes
 		for name, colour in pairs(incolors) do
 			if name:sub(1,1) ~= '#' then
 				local sanitized = SanitizeNick(name)
@@ -902,6 +914,7 @@ local function setupColors()
 	incolors['#h']		= incolor_highlight
 	incolors['#a'] 		= color2incolor(options.color_ally.value)
 	incolors['#e'] 		= color2incolor(options.color_chat.value)
+	incolors['#b'] 		= color2incolor(options.color_autohost.value)
 	incolors['#o'] 		= color2incolor(options.color_other.value)
 	incolors['#s'] 		= color2incolor(options.color_spec.value)
 	incolors['#p'] 		= '' -- gets replaced with a player-specific color later; here just not to crash
