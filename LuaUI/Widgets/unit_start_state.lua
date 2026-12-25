@@ -1597,6 +1597,7 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		if value and WG.AddTransport then
 			WG.AddTransport(unitID, unitDefID)
 		end
+		QueueState(name, "tactical_ai_transport", CMD_UNIT_AI, orderArray)
 		
 		value = GetStateValue(name, "stockpile")
 		if value then
