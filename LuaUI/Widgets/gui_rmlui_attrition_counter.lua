@@ -225,7 +225,7 @@ end
 -- The Chili and the RmlUi version of this widget pass this on when one replaces the other.
 local function SaveCounts()
 	WG.AttritionCounts = {
-		frame = Spring.GetGameFrame(),
+		drawFrame = Spring.GetDrawFrame(),
 		teams = teams,
 		allyTeams = allyTeams,
 		deadUnits = deadUnits,
@@ -237,7 +237,7 @@ end
 local function LoadCounts()
 	local counts = WG.AttritionCounts
 	WG.AttritionCounts = nil
-	if not counts or counts.frame ~= Spring.GetGameFrame() then
+	if not counts or counts.drawFrame ~= Spring.GetDrawFrame() then
 		return
 	end
 	for teamID, team in pairs(counts.teams) do
