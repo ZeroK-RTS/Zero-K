@@ -2511,7 +2511,7 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 			unitDesc:Invalidate()
 
 			local unitName = (prevFeatureID and GetHumanNameForWreck or GetHumanName)(ud, prevUnitID)
-			unitNameUpdate(true, unitName, GetUnitIcon(prevUnitDefID))
+			unitNameUpdate(true, unitName, Spring.Utilities.GetUnitIcon(prevUnitDefID))
 
 			if not isTooltipVersion then
 				unitImage.tooltip = GetSingleUnitSelectionTooltip(ud, prevUnitDefID)
