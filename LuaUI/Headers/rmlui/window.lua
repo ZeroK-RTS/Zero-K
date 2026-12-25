@@ -791,6 +791,7 @@ function RmlWindow:_OnDrag(mx, my)
 	local scale = GetScale()
 	local start = self.dragStart
 	self.moved = true
+	self.movedInX, self.movedInY = nil, nil
 	if start.resize then
 		self:SetPos(start.x, start.y,
 			min(start.width + (mx - start.mx)/scale, self.screenWidth - start.x),
@@ -799,7 +800,6 @@ function RmlWindow:_OnDrag(mx, my)
 		self:SetPos(start.x + (mx - start.mx)/scale, start.y + (my - start.my)/scale)
 	end
 	self.wantedX, self.wantedY = self.x, self.y
-	self.movedInX, self.movedInY = nil, nil
 end
 
 --------------------------------------------------------------------------------
