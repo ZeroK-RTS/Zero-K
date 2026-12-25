@@ -23,6 +23,7 @@ end
 local RmlWindow = VFS.Include("LuaUI/Headers/rmlui/window.lua")
 
 local msgBoxPersistent
+local pausingBoxes = 0 -- open boxes that have paused the game
 local hasNextButton = false
 
 local convoQueue = {}
@@ -67,10 +68,6 @@ local function ProcessColorCodes(text)
   for str in coloredStrs do
     local fields = SplitString(str, "\\")
     -- fields 1-4 are our color codes, the last field is the \008
-    --Spring.Echo(#fields)
-    --for i, v in ipairs(fields) do
-    --  Spring.Echo(i, v)
-    --end
     if (#fields >= 6) then
       local a, r, g, b = tonumber(fields[1]), tonumber(fields[2]), tonumber(fields[3]), tonumber(fields[4])
       local newStr = string.char(a,r,g,b)
@@ -121,12 +118,14 @@ local function ShowMessageBox(text, width, height, fontsize, pause)
   end
   if pause then
     Spring.SendCommands("pause 1")
+    pausingBoxes = pausingBoxes + 1
   end
   window:SetText("text", text or "", true)
   window:SetStyle("text", "font-size", fontsize .. "dp")
   window:OnClick("close", function()
     window:Dispose()
     if pause then
+      pausingBoxes = pausingBoxes - 1
       Spring.SendCommands("pause 0")
     end
   end)
@@ -139,10 +138,9 @@ local function SetPersistentImage(imagePath)
 	window:SetImage("image", imagePath)
 	window:SetClass("scroll", "with-image", imagePath)
 	if imagePath then
-		local info = gl.TextureInfo(imagePath) or {xsize = 1, ysize = 1}
-		local scale = PERSISTENT_IMAGE_HEIGHT/math.max(info.xsize, info.ysize)
-		window:SetStyle("image", "width", info.xsize*scale .. "dp")
-		window:SetStyle("image", "height", info.ysize*scale .. "dp")
+		local width, height = RmlWindow.FitImage(imagePath, PERSISTENT_IMAGE_HEIGHT, PERSISTENT_IMAGE_HEIGHT)
+		window:SetStyle("image", "width", width .. "dp")
+		window:SetStyle("image", "height", height .. "dp")
 	end
 end
 
@@ -205,7 +203,6 @@ end
 
 local function ShowConvoBox(data)
   convoString = ProcessColorCodes(data.text)
-  convoSize = data.fontsize
   if data.image then
     convoImage = data.image
   end
@@ -302,7 +299,6 @@ function widget:DrawScreen()
     end
 
     if font == nil then
-      --font = FontHandler.LoadFont("FreeSansBold.otf",convoFontsize,3,3)
       font = gl.LoadFont("FreeSansBold.otf", convoFontSize,3,3)
       convoString = font:WrapText(convoString, width-(convoImage and height or 0), height, convoFontSize)
     end
@@ -319,13 +315,10 @@ function widget:DrawScreen()
     
     local textHeight, _, numLines = gl.GetTextHeight(convoString)
     textHeight = textHeight*convoFontsize*numLines
-    local textWidth = gl.GetTextWidth(convoString)*convoFontsize
     
     local xt = x + (convoImage and height or 0) + 4
     local yt = y - textHeight/numLines - 8
     font:Begin()
-    --font:SetTextColor({1,1,1,1})
-    --font:SetOutlineColor({0,0,0,1})
     font:SetAutoOutlineColor(true)
     font:Print(convoString, xt, yt,  convoFontSize, "o")
     font:End()
@@ -379,6 +372,9 @@ function widget:Initialize()
 end
 
 function widget:Shutdown()
+  if pausingBoxes > 0 then
+    Spring.SendCommands("pause 0")
+  end
   if WG.RemoveNoHideWidget then
     WG.RemoveNoHideWidget(self)
   end
