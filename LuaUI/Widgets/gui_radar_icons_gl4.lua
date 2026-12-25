@@ -347,7 +347,9 @@ end
 
 local function HideEngineIcons()
 	for unitDefID, ud in pairs(UnitDefs) do
-		local name = string.gsub(ud.iconType, "_hidden$", "")
+		-- in newer engines iconType is always the original name
+		local current = Spring.GetUnitDefIcon and Spring.GetUnitDefIcon(unitDefID) or ud.iconType
+		local name = string.gsub(current, "_hidden$", "")
 		if not Spring.GetIconData(name) then -- the engine draws the default icon for unknown names
 			name = "default"
 		end

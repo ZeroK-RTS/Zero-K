@@ -68,7 +68,7 @@ if WG then
 			return
 		end
 		-- Every icon has a corresponding hidden icon
-		local iconName = string.gsub(ud and ud.iconType or "default", "_hidden$", "")
+		local iconName = string.gsub(Spring.GetUnitDefIcon and Spring.GetUnitDefIcon(unitDefID) or ud.iconType or "default", "_hidden$", "")
 		local iconTypes = icontypes[iconName]
 		if not iconTypes then
 			return
