@@ -4,7 +4,7 @@
 function widget:GetInfo()
   return {
     name      = "RmlUi Nuke Warning",
-    desc      = "Displays a warning to players whenever a nuke is launched.",
+    desc      = "Displays a warning to players whenever a nuke is launched (RmlUi version of Chili Nuke Warning).",
     author    = "GoogleFrog, Sparkezel",
     date      = "15 August 2015",
     license   = "GNU GPL, v2 or later",
@@ -51,6 +51,10 @@ local function UpdateWindow()
 	window:SetStyle("warning", "opacity", options.nukeWarningOpacity.value / 100)
 end
 
+local function UpdateText()
+	window:SetText("warning", WG.Translate("interface", "nuclear_launch_detected"))
+end
+
 local function ShowWindow()
 	window:Show()
 	UpdateColor(1)
@@ -75,25 +79,23 @@ function widget:Initialize()
 	window = RmlWindow.New(widget, {
 		name = "NukeLaunchWarningWindow",
 		document = "LuaUI/Widgets/rmlui/nuke_warning.rml",
-		modelName = "zk_nuke_warning",
-		translations = {"nuclear_launch_detected"},
 		width = 100,
 		height = 100,
 		dockable = false,
 		tweakDraggable = true,
 		tweakResizable = true,
+		OnTranslate = UpdateText,
 	})
 	if not window then
 		widgetHandler:RemoveWidget()
 		return
 	end
+	UpdateText()
 	UpdateWindow()
 end
 
 function widget:Update(dt)
-	if not postInit then
-		postInit = true
-	end
+	postInit = true
 	if previewShow then
 		wantedShown = true
 		ShowWindow()

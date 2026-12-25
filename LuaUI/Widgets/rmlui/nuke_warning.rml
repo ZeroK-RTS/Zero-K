@@ -33,7 +33,7 @@
 		}
 	</style>
 </head>
-<body data-model="zk_nuke_warning">
-	<div id="warning">{{t.nuclear_launch_detected}}</div>
+<body>
+	<div id="warning"></div>
 </body>
 </rml>
