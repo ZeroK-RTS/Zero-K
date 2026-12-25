@@ -918,9 +918,11 @@ function widget:Update()
 		else
 			imageToUse = curStep.image
 		end
-		imgnubtron.file = imageToUse
-		imgnubtron:Invalidate()
-	else
+		if imgnubtron.file ~= imageToUse then
+			imgnubtron.file = imageToUse
+			imgnubtron:Invalidate()
+		end
+	elseif imgnubtron.file ~= NUBTRON_IMAGE then
 		imgnubtron.file = NUBTRON_IMAGE
 		imgnubtron:Invalidate()
 	end
