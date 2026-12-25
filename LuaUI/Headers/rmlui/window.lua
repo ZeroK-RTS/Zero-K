@@ -586,6 +586,19 @@ function RmlWindow:_ApplyGeometry()
 	end
 end
 
+local function IsSame(a, b)
+	return abs(a - b) < 1
+end
+
+-- A window that grows at the edge moves in, and back when it shrinks. Docking saves and
+-- sets the place it was moved to, which is not a new one.
+local function GetWanted(new, wanted, movedIn)
+	if new and not (movedIn and IsSame(new, movedIn)) then
+		return new, nil
+	end
+	return wanted, movedIn
+end
+
 function RmlWindow:SetPos(x, y, width, height)
 	if not self.document then
 		return
@@ -594,11 +607,16 @@ function RmlWindow:SetPos(x, y, width, height)
 	local screenWidth, screenHeight = GetScreenSize()
 	self.width = max(self.minWidth, width or oldWidth)
 	self.height = max(self.minHeight, height or oldHeight)
-	-- A window that grows at the edge moves in, and back when it shrinks.
-	self.wantedX = x or self.wantedX or self.x
-	self.wantedY = y or self.wantedY or self.y
+	self.wantedX, self.movedInX = GetWanted(x, self.wantedX, self.movedInX)
+	self.wantedY, self.movedInY = GetWanted(y, self.wantedY, self.movedInY)
 	self.x = max(0, min(self.wantedX, screenWidth - self.width))
 	self.y = max(0, min(self.wantedY, screenHeight - self.height))
+	if not IsSame(self.x, self.wantedX) then
+		self.movedInX = self.x
+	end
+	if not IsSame(self.y, self.wantedY) then
+		self.movedInY = self.y
+	end
 	self:_ApplyGeometry()
 	if self.OnResize and (self.width ~= oldWidth or self.height ~= oldHeight) then
 		self.OnResize(self.width, self.height)
@@ -636,10 +654,6 @@ function RmlWindow:_GetDefaults(contentWidth, contentHeight)
 		width = width,
 		height = height,
 	}
-end
-
-local function IsSame(a, b)
-	return abs(a - b) < 1
 end
 
 -- Without a given width or height the content decides; docking needs to know the result.
@@ -785,6 +799,7 @@ function RmlWindow:_OnDrag(mx, my)
 		self:SetPos(start.x + (mx - start.mx)/scale, start.y + (my - start.my)/scale)
 	end
 	self.wantedX, self.wantedY = self.x, self.y
+	self.movedInX, self.movedInY = nil, nil
 end
 
 --------------------------------------------------------------------------------
@@ -831,9 +846,9 @@ function RmlWindow:_OpenUnitStats()
 	return true
 end
 
--- While a button is held that was pressed on the map, RmlUi must not see the mouse. RmlUi doesn't hear of the mouse until it is
--- released, and would take the release if a window or an element appeared below the place
--- where it was pressed. Returns whether such a button is down.
+-- While a button is held that was pressed on the map, RmlUi must not see the mouse. It would
+-- take the release if a window or an element appeared below the place where it was pressed.
+-- Returns whether such a button is down.
 function RmlWindow:_LeaveMouseToGame()
 	local mx, my, left, middle, right = spGetMouseState()
 	if left or middle or right then
@@ -1548,6 +1563,8 @@ local function CreateWindow(widget, params)
 		modelName = params.modelName,
 		x = 0,
 		y = 0,
+		wantedX = 0,
+		wantedY = 0,
 		width = 0,
 		height = 0,
 		minWidth = params.minWidth or 10,
