@@ -182,7 +182,8 @@ local function MousePress(x, y)
 		return
 	end
 	
-	if targetID == prevTargetID then
+	local alt, ctrl, meta, shift = Spring.GetModKeyState()
+	if targetID == prevTargetID and shift and not ctrl then
 		local now = spGetTimer()
 		local doubleClickTime = (spDiffTimers(now, prevClick) <= toleranceTime)
 		prevClick = now
@@ -202,6 +203,7 @@ end
 
 local function DoMouseClickOnClickUnit()
 	if clickUnitID then
+		prevTargetID = clickUnitID
 		local newSel = HandleUnitSelection(Spring.GetSelectedUnits(), clickUnitID, true)
 		if newSel then
 			spSelectUnitArray(newSel)
