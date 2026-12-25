@@ -173,18 +173,6 @@ local function GetMouseTargetPosition()
 	end
 end
 
-local function GetMouseDistance()
-	local cx, cy, cz = GetCameraPosition()
-	local mx, my, mz = GetMouseTargetPosition()
-	if (not mx) then
-		return nil
-	end
-	local dx = cx - mx
-	local dy = cy - my
-	local dz = cz - mz
-	return sqrt(dx*dx + dy*dy + dz*dz)
-end
-
 local function UnitCircleVertices()
 	for i = 1, circleDivs do
 		local theta = 2 * PI * i / circleDivs
@@ -1035,13 +1023,18 @@ function widget:Shutdown()
 end
 
 function widget:DrawWorld()
-	mouseDistance = GetMouseDistance() or 1000
+	local _, cmd, _ = GetActiveCommand()
+	if not (cmd == CMD_ATTACK or cmd == CMD_MANUALFIRE or cmd == CMD_AIR_MANUALFIRE or cmd == CMD_JUMP) then
+		return -- nothing below draws for other commands, so do not trace the mouse
+	end
 
 	local tx, ty, tz, targetIsGround = GetMouseTargetPosition()
 	if (not tx) then
 		return
 	end
-	local _, cmd, _ = GetActiveCommand()
+	local cx, cy, cz = GetCameraPosition()
+	local dx, dy, dz = cx - tx, cy - ty, cz - tz
+	mouseDistance = sqrt(dx*dx + dy*dy + dz*dz)
 
 	if extraDrawRange and selUnitID and cmd == CMD_ATTACK then
 		local _,_,_,fx, fy, fz = GetUnitPosition(selUnitID, true)
