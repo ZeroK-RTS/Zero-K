@@ -54,7 +54,7 @@ local function SetTimedPlayerList()
 end
 
 local function SendMyPlayerStats()
-	if not wantStats then
+	if not (wantStats and timedPlayerList[myPlayerID]) then
 		return
 	end
 	local MP, MC, KP, NC, NUC = spGetPlayerStatistics(myPlayerID, true)
