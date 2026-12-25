@@ -560,6 +560,10 @@ local function SetEndgameCaption(winners)
 			endgame_caption = "Defeat!" -- could somehow add info on who won (eg. for FFA) but as-is it won't fit
 			endgame_fontcolor = {1,0,0,1}
 		end
+	else
+		-- The server stopped, the connection timed out or the player was kicked
+		endgame_caption = Spring.IsReplay() and "Game aborted" or "Connection lost"
+		endgame_fontcolor = {0.7,0.7,0.7,1}
 	end
 end
 
