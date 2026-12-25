@@ -152,7 +152,9 @@ function widget:RecvLuaMsg(msg, playerID)
 		else
 			allySelData[playerID] = msg:sub(2)
 		end
-		allyActiveTx[playerID] = 2
+		-- Senders repeat every BROADCAST_PERIOD plus a frame, and the count drops on
+		-- this widget's own clock: 3 keeps a sender for at least two periods.
+		allyActiveTx[playerID] = 3
 		
 		UpdateAllySelUnits()
 	end
