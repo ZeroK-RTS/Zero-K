@@ -416,6 +416,7 @@ end
 function widget:Initialize()
 	if WG['lightsgl4'] then
 		Spring.Echo('Removing projectile lights GL3 as it is handled by GL4.')
+		options = nil -- keeps them out of the menu
 		widgetHandler:RemoveWidget()
 		return
 	end

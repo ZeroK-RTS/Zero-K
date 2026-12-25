@@ -420,6 +420,7 @@ end
 function widget:Initialize()
 	if WG['lightsgl4'] then
 		Spring.Echo('Removing GL3 deferred rendering because GL4 is supported.')
+		options = nil -- keeps them out of the menu
 		widgetHandler:RemoveWidget()
 		return
 	end
