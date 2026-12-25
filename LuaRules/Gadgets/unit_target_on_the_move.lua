@@ -83,10 +83,11 @@ local nonManualFireWeapons = {} -- Only for units with a manual fire weapon.
 
 for i = 1, #UnitDefs do
 	local ud = UnitDefs[i]
-	weaponCounts[i] = (ud.weapons and #ud.weapons)
+	local weapons = ud.weapons -- Read once: UnitDefs builds a new table at each read.
+	weaponCounts[i] = (weapons and #weapons)
 	local otherWeapons, hasManualFire = {}, false
 	for j = 1, weaponCounts[i] do
-		if WeaponDefs[ud.weapons[j].weaponDef].manualFire then
+		if WeaponDefs[weapons[j].weaponDef].manualFire then
 			hasManualFire = true
 		else
 			otherWeapons[#otherWeapons + 1] = j
