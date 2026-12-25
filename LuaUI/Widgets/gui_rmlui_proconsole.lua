@@ -5,7 +5,7 @@ function widget:GetInfo()
   return {
     name      = "RmlUi Pro Console",
     desc      = "Chat console (RmlUi version of Chili Pro Console).",
-    author    = "CarRepairer, moss-orbit-9f339e",
+    author    = "CarRepairer, Sparkezel, moss-orbit-9f339e",
     date      = "2014-04-20",
     license   = "GNU GPL, v2 or later",
     layer     = 50,
@@ -135,7 +135,6 @@ local CONCURRENT_SOUND_GAP = 0.1 -- seconds
 --------------------------------------------------------------------------------
 
 local myName -- my console name
-local myAllyTeamId
 
 local window_console, window_chat
 local consoleOpened = false
@@ -145,8 +144,7 @@ local lines = {backchat = {}, console = {}} -- ids of the lines, oldest first
 local lastLine = {} -- id of the newest line in each list
 local fadeTracker = {} -- remaining life of the lines in "chat"
 local lineCount = 0
-
-local echo = Spring.Echo
+local playerLines = {} -- lines in "backchat" of players whose cursor is known, by id: cursor, text, size
 
 local incolor_dup
 local incolor_highlight
@@ -175,7 +173,6 @@ options_order = {
 	
 	'enableConsole',
 	
-	--'mousewheel',
 	'defaultAllyChat',
 	'defaultBacklogEnabled',
 	'mousewheelBacklog',
@@ -203,8 +200,6 @@ options_order = {
 	'hideSpec', 'hideAlly', 'hidePoint', 'hideLabel', 'hideLog',
 	'error_opengl_source',
 	
-	--'pointButtonOpacity',
-	
 	'highlight_all_private', 'highlight_filter_allies', 'highlight_filter_enemies', 'highlight_filter_specs', 'highlight_filter_other',
 	'highlight_surround', 'highlight_sound', 'send_lobby_updates', 'sound_for_lobby', 'color_highlight', 'color_from_lobby',
 	
@@ -219,6 +214,8 @@ end
 
 local showingBackchat = false
 local wantHidden = false
+local wantOptions = false
+local OpenConsole
 
 local function UpdateArrow()
 	local shown = options.enableSwap.value and (WG.enteringText or not options.backlogHideNotChat.value)
@@ -250,11 +247,7 @@ end
 
 options = {
 	
-	--lblFilter = {name='Filtering', type='label', advanced = false},
-	--lblPointButtons = {name='Point Buttons', type='label', advanced = true},
 	lblAutohide = {name='Auto Hiding', type='label'},
-	--lblHilite = {name='Highlighting', type='label'},
-	--lblDedupe = {name='De-Duplication', type='label'},
 	lblGeneral = {name='General Settings', type='label'},
 	lblMisc = {name='Misc. Settings', type='label'},
 	
@@ -313,15 +306,6 @@ options = {
 		OnChange = onOptionsChanged,
 		advanced = true,
 	},
-	--[[
-	pointButtonOpacity = {
-		name = "Point button opacity",
-		type = 'number',
-		value = 0.25,
-		min = 0, max = 1, step = 0.05,
-		advanced = true,
-	},
-	--]]
 	-- TODO work in progress
 	dedupe_messages = {
 		name = "Dedupe messages",
@@ -381,20 +365,6 @@ options = {
 		advanced = true,
 		path = hilite_path,
 	},
---[[
-	highlight_filter = {
-		name = 'Highlight filter',
-		type = 'list',
-		OnChange = onOptionsChanged, -- NO NEED
-		value = 'allies',
-		items = {
-			{ key = 'disabled', name = "Disabled" },
-			{ key = 'allies', name = "Highlight only allies messages" },
-			{ key = 'all', name = "Highlight all messages" },
-		},
-		advanced = true,
-	},
---]]
 	
 	highlight_surround = {
 		name = "Surround highlighted messages",
@@ -554,14 +524,6 @@ options = {
 		end,
 		path = color_path,
 	},
-	--[[
-	mousewheel = {
-		name = "Scroll with mousewheel",
-		type = 'bool',
-		value = false,
-		OnChange = function(self) scrollpanel_console.ignoreMouseWheel = not self.value; end,
-	},
-	--]]
 	defaultAllyChat = {
 		name = "Default Chat Mode",
 		type = 'radioButton',
@@ -662,7 +624,6 @@ options = {
 		type = 'number',
 		value = 20,
 		min = 10, max = 60, step = 5,
-		--OnChange = onOptionsChanged,
 	},
 	
 }
@@ -785,8 +746,6 @@ local function detectHighlight(msg)
 		return
 	end
 	
---	Spring.Echo("msg.source = " .. (msg.source or 'NiL'))
-	
 	if msg.source == 'ally' and not options.highlight_filter_allies.value
 	or msg.source == 'enemy' and not options.highlight_filter_enemies.value
 	or msg.source == 'spec' and not options.highlight_filter_specs.value
@@ -878,19 +837,10 @@ end
 
 local function RemoveLine(target, id)
 	GetWindow(target):RemoveElement(id)
+	playerLines[id] = nil
 	if lastLine[target] == id then
 		lastLine[target] = nil
 	end
-end
-
--- RmlUi would split any word after a change of colour. Like Chili, split only words wider than half a line.
-local function HasLongWord(text, size, width)
-	for word in text:gsub("\255...", ""):gmatch("[^%s]+") do
-		if 1.2*size*#word > width then
-			return true
-		end
-	end
-	return false
 end
 
 local function AddMessage(msg, target, remake)
@@ -908,6 +858,9 @@ local function AddMessage(msg, target, remake)
 	if msg.dup > 1 and not remake then
 		if lastLine[target] then
 			window:SetText(lastLine[target] .. "-text", text, true)
+			if playerLines[lastLine[target]] then
+				playerLines[lastLine[target]].text = text
+			end
 		end
 		return
 	end
@@ -915,7 +868,7 @@ local function AddMessage(msg, target, remake)
 	lineCount = lineCount + 1
 	local id = target .. "-" .. lineCount
 	local size = (target == 'console' and options.text_height_console.value) or options.text_height_chat.value
-	local long = HasLongWord(text, size, window.width)
+	local long = RmlWindow.HasLongWord(text, size, window.width)
 	local textRml = '<div id="' .. id .. '-text" class="text' .. (long and ' long' or '') .. '" style="font-size: ' .. size .. 'dp;">' .. RmlWindow.ToRml(text, true) .. '</div>'
 	
 	if msg.point and options.clickable_points.value then --message is a marker, make obvious looking button
@@ -930,6 +883,10 @@ local function AddMessage(msg, target, remake)
 		end)
 	else
 		window:AddElement(target, id, (options.clickable_points.value and "line") or "line plain", textRml)
+		local cursor = msg.player and WG.alliedCursorsPos and WG.alliedCursorsPos[msg.player.id]
+		if cursor and target == 'backchat' and options.clickable_points.value then
+			playerLines[id] = {cursor = cursor, text = text, size = size}
+		end
 	end
 	
 	if target == 'chat' then
@@ -986,7 +943,7 @@ local function SetupAITeamColor() --Copied from gui_chili_chat2_1.lua
 end
 
 local function setupMyself()
-	myName, _, _, _, myAllyTeamId = Spring.GetPlayerInfo(Spring.GetMyPlayerID(), false) -- or do it in the loop?
+	myName = Spring.GetPlayerInfo(Spring.GetMyPlayerID(), false) -- or do it in the loop?
 	highlightPattern = caseInsensitivePattern(myName)
 end
 
@@ -1007,6 +964,9 @@ end
 
 local function RemakeList(target, messages)
 	GetWindow(target):SetRml(target, "")
+	for _, id in ipairs(lines[target]) do
+		playerLines[id] = nil
+	end
 	lines[target] = {}
 	lastLine[target] = nil
 	
@@ -1029,7 +989,7 @@ function RemakeConsole()
 	RemakeList('console', consoleMessages)
 end
 
-function OpenConsole()
+OpenConsole = function()
 	if not consoleOpened then
 		consoleOpened = true
 		RemakeList('console', consoleMessages)
@@ -1110,12 +1070,17 @@ local function UpdateScroll(window, target)
 	atBottom[target] = view.scroll_top >= newMaxScroll - 1
 end
 
+-- The distance of the mouse from the left edge of an element, or false if it is outside.
+local function GetMouseOffset(element)
+	local mx, my = Spring.GetMouseState()
+	local x = mx - element.absolute_left
+	local y = select(2, Spring.Orig.GetViewSizes()) - my - element.absolute_top
+	return x >= 0 and y >= 0 and x <= element.offset_width and y <= element.offset_height and x
+end
+
 local function ScrollIfAbove(window, target, value)
 	local view = window:GetElement(target .. "-view")
-	local mx, my = Spring.GetMouseState()
-	local x = mx - view.absolute_left
-	local y = select(2, Spring.Orig.GetViewSizes()) - my - view.absolute_top
-	if x < 0 or y < 0 or x > view.offset_width or y > view.offset_height or view.scroll_height <= view.client_height then
+	if not GetMouseOffset(view) or view.scroll_height <= view.client_height then
 		return false
 	end
 	view.scroll_top = view.scroll_top - value*30*(WG.uiScale or 1)
@@ -1149,6 +1114,42 @@ local keypadEnterPressed = false
 function widget:MouseWheel(up, value)
 	return (window_chat.shown and showingBackchat and options.mousewheelBacklog.value and ScrollIfAbove(window_chat, 'backchat', value))
 		or (window_console.shown and ScrollIfAbove(window_console, 'console', value))
+end
+
+-- A click on the line of a player in the backlog moves the camera to where that player points.
+-- As with Chili the game gets the click too, but not with space, which opens the options.
+function widget:MousePress(x, y, button)
+	local _, activeCommand = Spring.GetActiveCommand()
+	if not (window_chat.shown and showingBackchat) or activeCommand or WG.Chili.Screen0.hoveredControl
+			or not GetMouseOffset(window_chat:GetElement("backchat-view")) then
+		return false
+	end
+	for id, line in pairs(playerLines) do
+		local offset = GetMouseOffset(window_chat:GetElement(id .. "-text"))
+		if offset then
+			local alt, ctrl, meta, shift = Spring.GetModKeyState()
+			if meta then
+				wantOptions = true
+				return true
+			end
+			local isOnText = offset <= WG.GetFont(line.size):GetTextWidth(line.text)*(WG.uiScale or 1)
+			if button == 1 and isOnText and not (alt or ctrl or shift) then
+				SetCameraTarget(line.cursor[1], 0, line.cursor[2], 1)
+			end
+			return false
+		end
+	end
+	return false
+end
+
+-- A window that opens under a pressed mouse button would get the release.
+local function OpenOptions()
+	local _, _, left, middle, right = Spring.GetMouseState()
+	if not (left or middle or right) then
+		wantOptions = false
+		WG.crude.OpenPath(options_path)
+		WG.crude.ShowMenu()
+	end
 end
 
 function widget:KeyPress(key, modifier, isRepeat)
@@ -1195,7 +1196,6 @@ end
 --------------------------------------------------------------------------------
 
 function widget:MapDrawCmd(playerId, cmdType, px, py, pz, caption)
---	Spring.Echo("########### MapDrawCmd " .. playerId .. " " .. cmdType .. " coo="..px..","..py..","..pz .. (caption and (" caption " .. caption) or ''))
 	if (cmdType == 'point') then
 		widget:AddMapPoint(playerId, px, py, pz, caption) -- caption may be an empty string
 		-- FIXME return true or false?
@@ -1347,6 +1347,10 @@ function widget:Update(s)
 		SetBacklogShow(options.defaultBacklogEnabled.value)
 	end
 	
+	if wantOptions then
+		OpenOptions()
+	end
+	
 	if showingBackchat and window_chat.shown then
 		UpdateScroll(window_chat, 'backchat')
 	end
@@ -1388,9 +1392,6 @@ end
 
 -----------------------------------------------------------------------
 
--- function widget:PlayerAdded(playerID)
-	-- setup()
--- end
 function widget:PlayerChanged(playerID)
 	setupPlayers(playerID)
 end
