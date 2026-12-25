@@ -2043,6 +2043,16 @@ local function ExecuteDrawPass(drawPass)
 	return RecordDrawPass(drawPass, rec)
 end
 
+-- The skinning material is four more shader programs; compile them only if a unit can use them.
+local function AnyUnitDefUsesSkinning()
+	for _, unitDef in pairs(UnitDefs) do
+		if unitDef.customParams.useskinning then
+			return true
+		end
+	end
+	return false
+end
+
 local function RecompileShaders(recompilation)
 	initMaterials()
 
@@ -2050,7 +2060,9 @@ local function RecompileShaders(recompilation)
 	-- Initialize shaders types like so::
 	-- shaders[0]['unit_deferred'] = LuaShaderObject
 	compileMaterialShader(unitsNormalMapTemplate, "unit", recompilation)
-	compileMaterialShader(unitsSkinningTemplate, "unitskinning", recompilation)
+	if AnyUnitDefUsesSkinning() then
+		compileMaterialShader(unitsSkinningTemplate, "unitskinning", recompilation)
+	end
 	compileMaterialShader(featuresNormalMapTemplate, "feature", recompilation)
 	compileMaterialShader(treesNormalMapTemplate, "tree", recompilation)
 end
