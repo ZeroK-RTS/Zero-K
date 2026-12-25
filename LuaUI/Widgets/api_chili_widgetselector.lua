@@ -166,7 +166,8 @@ end
 -- Update colors for labels of widget checkboxes in widgetlist window
 local function checkWidget(widget)
 	local name = (type(widget) == 'string') and widget or widget.whInfo.name
-	name = widgetHandler.knownWidgets[name].replaces or name
+	local known = widgetHandler.knownWidgets[name]
+	name = known and known.replaces or name
 	
 	local wcheck = widget_checks[name]
 	if wcheck then
