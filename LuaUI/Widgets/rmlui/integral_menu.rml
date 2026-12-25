@@ -23,7 +23,7 @@
 		.tab { display: none; flex: 1 1 0; position: relative; white-space: nowrap; pointer-events: auto; drag: block; }
 		.tab { decorator: ninepatch(menu-tab, menu-tab-inner); }
 		.tab.selected { decorator: ninepatch(menu-tab-selected, menu-tab-selected-inner); }
-		.tab:hover, .tab.selected:hover { decorator: ninepatch(button-tab-hover, button-tab-hover-inner); }
+		.tab:hover, .tab.selected:hover { decorator: ninepatch(menu-tab-hover, menu-tab-hover-inner); }
 		.tab:active { decorator: ninepatch(menu-tab-active, menu-tab-active-inner); }
 		.tab.selected:active { decorator: ninepatch(menu-tab-selected-active, menu-tab-selected-active-inner); }
 		.tab.disabled, .tab.disabled:hover, .tab.disabled:active { decorator: ninepatch(menu-tab, menu-tab-inner); }

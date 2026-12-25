@@ -34,13 +34,11 @@ LOW_TILES = (15, 10, 15, 10)  # Chili shrinks the 20 by 14 corners of buttons lo
 WHITE = (1, 1, 1, 1)
 FOCUS = (0.94, 0.50, 0.23, 1)            # skin.general.focusColor
 SELECTED = (0.6, 0.6, 0.8, 0.8)          # Control.selectedColor
-DISABLED = (0.4, 0.4, 0.4, 0.6)          # Control.disabledColor
 
 BRIGHT = ("tech_button_bright_small_bk", "tech_button_bright_small_fg", (20, 14, 20, 14))
 BRIGHT_TINY = ("tech_button_bright_tiny_bk", "tech_button_bright_tiny_fg", (12, 12, 12, 12))
 DARK = ("tech_button_small_bk", "tech_button_small_fg", (20, 14, 20, 14))
 DARK_TINY = ("tech_button_tiny_bk", "tech_button_tiny_fg", (12, 12, 12, 12))
-SQUARE = ("tech_button_action_bk", "tech_button_action_fg", (20, 14, 20, 14))
 TAB = ("tech_tabbaritem_bk", "tech_tabbaritem_fg", (10, 10, 10, 0))
 COMBO = ("combobox_ctrl", "combobox_ctrl_fg", (22, 22, 48, 22))
 
@@ -50,18 +48,13 @@ BUTTONS = {
 	"button-tiny":         (BRIGHT_TINY, (0.20, 0.38, 0.46, 0.95), (0.20, 0.42, 0.50, 0.9),    (0.20, 0.42, 0.50, 0.15), (0.14, 0.365, 0.42, 0.85)),
 	"button-overlay":      (DARK,        (0, 0, 0, 0.7),           (0.94, 0.50, 0.23, 0.7),    (1, 1, 1, 0),             None),
 	"button-overlay-tiny": (DARK_TINY,   (0, 0, 0, 0.7),           (0.94, 0.50, 0.23, 0.7),    (1, 1, 1, 0),             None),
-	"button-square":       (SQUARE,      (0, 0, 0, 0.7),           (0.94, 0.50, 0.23, 0.4),    (1, 1, 1, 0),             None),
-	"button-tab":          (TAB,         (0, 0, 0, 1.0),           (0.46, 0.54, 0.68, 1.0),    (0.46, 0.54, 0.68, 0.4),  None),
-	"button-highlight":    (BRIGHT,      (0.2, 0.25, 0.35, 0.7),   (0.3, 0.375, 0.525, 0.5),   (1, 1, 1, 0),             None),
 	"button-action":       (BRIGHT,      (0.98, 0.48, 0.26, 0.65), (0.98, 0.48, 0.26, 0.9),    (0.98, 0.48, 0.26, 0.15), None),
-	"button-option":       (BRIGHT,      (0.21, 0.53, 0.60, 0.65), (0.21, 0.53, 0.60, 0.9),    (0.21, 0.53, 0.60, 0.15), None),
-	"button-negative":     (BRIGHT,      (0.85, 0.05, 0.25, 0.65), (0.85, 0.05, 0.25, 0.9),    (0.85, 0.05, 0.25, 0.15), None),
 	"button-disabled":     (BRIGHT,      (0.2, 0.2, 0.2, 0.65),    (0, 0, 0, 0),               (0.2, 0.2, 0.2, 0.15),    None),
 	"button-item":         (BRIGHT,      (0.20, 0.38, 0.46, 0.95), (0.20, 0.42, 0.50, 0.9),    (1, 1, 1, 0),             (0.14, 0.365, 0.42, 0.85)),
 }
 
 # Kinds that can be recoloured at run time with an untinted background (-bk) and glow (-fg, if the kind has one).
-TINTABLE = ("button", "button-tiny", "button-overlay", "button-overlay-tiny", "button-square", "button-tab")
+TINTABLE = ("button",)
 
 DEFAULT_BACKGROUND = (0.8, 0.8, 1, 0.4)  # Control.backgroundColor, where the skin sets none.
 
@@ -75,7 +68,6 @@ IMAGES = {
 	"main-window-small-flat": ("tech_mainwindow_small_flat", (76, 30, 76, 30)),
 	"main-window-small-very-flat": ("tech_mainwindow_small_very_flat", (76, 30, 76, 30)),
 	"panel-button-rounded":   ("tech_button_rounded", (32, 32, 32, 32)),
-	"panel-small":            ("tech_button", (2, 2, 2, 2)),
 	"checkbox":               ("checkbox", (3, 3, 3, 3)),
 	"checkbox-arrow":         ("checkbox_arrow", (3, 3, 3, 3)),
 	"radio":                  ("radiobutton", (3, 3, 3, 3)),
@@ -92,14 +84,11 @@ IMAGES = {
 	"trackbar-thumb":         ("trackbar_thumb", None),
 	"progressbar":            ("tech_progressbar_empty", (14, 8, 14, 8)),
 	"progressbar-fill":       ("tech_progressbar_full", (14, 8, 14, 8)),
-	"progressbar-vertical":      ("tech_progressbar_empty", (14, 8, 14, 8)),
-	"progressbar-fill-vertical": ("tech_progressbar_full", (14, 8, 14, 8)),
 	"progressbar-low":        ("tech_progressbar_empty", (14, 8, 14, 8)),
 	"progressbar-fill-low":   ("tech_progressbar_full", (14, 8, 14, 8)),
 	"node-selected":          ("node_selected", (9, 9, 9, 9)),
 	"bubble":                 ("../BubbleBlack/BubbleBlack", (20, 20, 20, 20)),
 	"line":                   ("tech_line", None),
-	"line-vertical":          ("tech_line_vert", None),
 	"tweak":                  ("../default/tweak_overlay", (31, 31, 31, 31)),
 	"tweak-resizable":        ("../default/tweak_overlay_resizable", (31, 31, 31, 31)),
 }
@@ -110,8 +99,6 @@ SMALLER = {
 	"scrollbar":                 ((5, 5, 5, 5), (1, 1)),        # Scroll bar 11 wide.
 	"scrollbar-knob":            ((5, 7, 5, 7), (1, 1)),
 	"scrollbar-knob-horizontal": ((4, 5, 4, 5), (1, 1)),
-	"progressbar-vertical":      ((10, 6, 10, 6), (1, 2)),      # Upright progress bar 20 wide.
-	"progressbar-fill-vertical": ((6, 3, 6, 3), (1, 1)),
 	"progressbar-low":           ((7, 4, 7, 4), (2, 1)),        # Progress bar 7 or 8 high.
 	"progressbar-fill-low":      ((4, 2, 4, 2), (2, 1)),
 	"combobox":                  ((11, 10, 24, 10), (16, 2)),   # Combo box 22 high.
@@ -135,8 +122,6 @@ FANCY_PANELS = {
 	"0120_small": ((80, 36, 80, 1),     (0, 10, 0, 0)),
 	"2100_small": ((80, 36, 80, 1),     (0, 10, 0, 0)),
 	"0001_small": ((92, 1, 92, 10),     (0, 0, 0, 6)),
-	"0110_large": ((156, 36, 1, 1),     (11, 7, 0, 0)),
-	"1100_large": ((1, 36, 156, 1),     (0, 7, 11, 0)),
 }
 
 # ---------------------------------------------------------------------------
@@ -189,12 +174,8 @@ def dim(colour):
 	return tuple(0.4 * c for c in colour[:3]) + (colour[3],)
 
 
-def mix(a, b, t):
-	return tuple(x * (1 - t) + y * t for x, y in zip(a, b))
-
-
 def has_low(name):
-	return BUTTONS[name][0][2] == (20, 14, 20, 14)
+	return name in ("button", "button-item")
 
 
 def button_sizes(name, state, pixels, tiles):
@@ -208,10 +189,8 @@ def button_states(name):
 	(back, front, tiles), background, focus, border, press = BUTTONS[name]
 	states = {
 		"": (background, border),
-		"-selected": (SELECTED, border),
 		"-hover": (focus, focus),
 		"-active": (press or dim(background), dim(border)),
-		"-off": (background, mix(border, DISABLED, 0.8)),
 	}
 	for state, (back_colour, front_colour) in states.items():
 		yield from button_sizes(name, state, over(load(front, front_colour), load(back, back_colour)), tiles)
@@ -226,19 +205,11 @@ def tint_85():
 
 def menu_tab_states():
 	"""The tabs of the command menu, which have their own opacity."""
-	(back, front, tiles), _, _, border, _ = BUTTONS["button-tab"]
+	back, front, tiles = TAB
+	border = (0.46, 0.54, 0.68, 0.4)
 	for name, opacity in ("", 0.4), ("-selected", 0.8):
 		for state, colour in ("", border), ("-active", dim(border)):
 			yield "menu-tab" + name + state, resize(over(load(front, colour), load(back, (0, 0, 0, opacity))), tiles, tiles, BUTTON_CENTRE), tiles
-
-
-def tab_states():
-	"""DrawTabBarItem in skinutils.lua."""
-	back, front, tiles = TAB
-	black, clear, focus = (0, 0, 0, 1), (0, 0, 0, 0), (0.46, 0.54, 0.68, 1)
-	for state, back_colour, front_colour in (
-		("", black, clear), ("-selected", focus, focus), ("-hover", focus, clear), ("-active", black, (0.6, 0.6, 0.6, 1))):
-		yield "tab" + state, over(load(front, front_colour), load(back, back_colour)), tiles
 
 
 def combo_states():
@@ -274,10 +245,12 @@ def sprites():
 			yield from button_sizes(name, "-border", load(front, border), tiles)
 	yield from tint_85()
 	yield from menu_tab_states()
-	yield from tab_states()
+	yield "menu-tab-hover", resize(over(load(TAB[1], (0.46, 0.54, 0.68, 1)), load(TAB[0], (0.46, 0.54, 0.68, 1))), TAB[2], TAB[2], BUTTON_CENTRE), TAB[2]
+	yield "button-tiny-bk", resize(load(BRIGHT_TINY[0]), BRIGHT_TINY[2], BRIGHT_TINY[2], BUTTON_CENTRE), BRIGHT_TINY[2]
+	yield "button-item-selected", resize(over(load(BRIGHT[1], (1, 1, 1, 0)), load(BRIGHT[0], SELECTED)), BRIGHT[2], BRIGHT[2], BUTTON_CENTRE), BRIGHT[2]
 	yield from combo_states()
 	for name, (image, tiles) in IMAGES.items():
-		pixels = load(image, DEFAULT_BACKGROUND if name == "panel-small" else WHITE)
+		pixels = load(image, WHITE)
 		if name == "scrollpanel-border":  # Chili draws only the edge of this image.
 			left, top, right, bottom = tiles
 			pixels[top:-bottom, left:-right] = 0
@@ -343,14 +316,11 @@ def button_rules(name, css):
 	"""The rules of one kind; css selects it and name is the first part of its sprites."""
 	kind = name.removesuffix("-low")
 	yield f"{css} {{ {nine(name)} }}"
-	yield f"{css}.zk-selected {{ {nine(name + '-selected')} }}"
 	yield f"{css}:hover {{ {nine(name + '-hover')} }}"
 	yield f"{css}:active {{ {nine(name + '-active')} }}"
-	for modifier, sprite in ("zk-static", name), ("zk-disabled", name + "-off"):
-		yield f"{states(css + '.' + modifier)} {{ {nine(sprite)} }}"
 	if kind in TINTABLE:
 		layers = ([name + "-fg"] if BUTTONS[kind][3][3] > 0 else []) + [name + "-bk"]
-		yield f"{css}.zk-tint, {states(css + '.zk-tint.zk-static')}, {states(css + '.zk-tint.zk-disabled')} {{ decorator: none; }}"
+		yield f"{css}.zk-tint, {states(css + '.zk-tint.zk-static')} {{ decorator: none; }}"
 		yield f"{css}.zk-tint:hover {{ {nine(name + '-hover')} }}"
 		yield f"{css}.zk-tint:active {{ {nine(name + '-active')} }}"
 		yield f"{css} > .zk-tint-bk {{ {nine(*layers)} }}"
