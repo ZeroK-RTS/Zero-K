@@ -25,6 +25,7 @@ local global_command_button
 
 -- Flags and timers
 local spec
+local myAllyTeamID
 local showingTab = 'stats'
 local endgame_caption
 local endgame_fontcolor
@@ -244,7 +245,7 @@ local function SetEndgameCaption(winners)
 		else
 			local i_win = false
 			for i = 1, #winners do
-				if (winners[i] == Spring.GetMyAllyTeamID()) then
+				if (winners[i] == myAllyTeamID) then
 					i_win = true
 				end
 			end
@@ -270,7 +271,7 @@ local function SetEndgameCaption(winners)
 				endgame_caption = (winnerTeamName .. " wins!")
 				endgame_fontcolor = {1,1,1,1}
 			end
-		elseif (winners[1] == Spring.GetMyAllyTeamID()) then
+		elseif (winners[1] == myAllyTeamID) then
 			endgame_caption = "Victory!"
 			endgame_fontcolor = {0,1,0,1}
 		elseif (winners[1] == gaiaAllyTeamID) then
@@ -280,6 +281,11 @@ local function SetEndgameCaption(winners)
 			endgame_caption = "Defeat!" -- could somehow add info on who won (eg. for FFA) but as-is it won't fit
 			endgame_fontcolor = {1,0,0,1}
 		end
+	else
+		-- The server stopped (also after a vote to exit), the connection timed out or the player was kicked.
+		-- These cases look the same from here.
+		endgame_caption = "Game aborted"
+		endgame_fontcolor = {0.7,0.7,0.7,1}
 	end
 end
 
@@ -306,6 +312,7 @@ function widget:Initialize()
 
 	SetTeamNamesAndColors()
 	spec = Spring.GetSpectatingState()
+	myAllyTeamID = Spring.GetMyAllyTeamID() -- changes with the watched team after resigning
 	Spring.SendCommands("endgraph 0")
 
 	--apm stats setup
