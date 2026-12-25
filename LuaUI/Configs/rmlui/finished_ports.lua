@@ -59,12 +59,61 @@ local views = {
 
 -- The file of every widget named above. The widget handler reads it when the widget is turned on.
 local files = {
+	["RmlUi AI Set Start"] = "gui_rmlui_ai_start_pos.lua",
+	["RmlUi Action Tracking Camera"] = "gui_rmlui_replaycam.lua",
+	["RmlUi Attrition Counter"] = "gui_rmlui_attrition_counter.lua",
+	["RmlUi Automatic Tip Dispenser"] = "gui_rmlui_tip_dispenser.lua",
+	["RmlUi Chat Bubbles"] = "gui_rmlui_chatbubbles.lua",
+	["RmlUi Cheat Sheet"] = "gui_rmlui_cheats.lua",
+	["RmlUi Chicken Panel"] = "gui_rmlui_chicken.lua",
+	["RmlUi Clippy Comments"] = "gui_rmlui_unit_clippy.lua",
+	["RmlUi Commander Upgrade"] = "gui_rmlui_commander_upgrade.lua",
+	["RmlUi Context Menu"] = "gui_rmlui_contextmenu.lua",
 	["RmlUi Core Selector"] = "gui_rmlui_core_selector.lua",
+	["RmlUi Crude Player List"] = "gui_rmlui_crudeplayerlist.lua",
+	["RmlUi Custom Modoptions Info"] = "gui_rmlui_modoptions_info.lua",
+	["RmlUi Defense Range"] = "gui_rmlui_defense_range.lua",
+	["RmlUi Deluxe Player List"] = "gui_rmlui_deluxeplayerlist.lua",
+	["RmlUi Display Keys 2"] = "gui_rmlui_display_keys.lua",
+	["RmlUi EPIC Menu"] = "gui_rmlui_epicmenu.lua",
+	["RmlUi Economy Panel Default"] = "gui_rmlui_economy_panel2.lua",
+	["RmlUi EndGame Window"] = "gui_rmlui_endgamewindow.lua",
+	["RmlUi FactoryBar"] = "gui_rmlui_facbar.lua",
+	["RmlUi FactoryPanel"] = "gui_rmlui_facpanel.lua",
+	["RmlUi Field Factory Selector"] = "gui_rmlui_field_factory.lua",
+	["RmlUi Galaxy Battle Handler"] = "gui_rmlui_galaxy_battle_handler.lua",
+	["RmlUi Global Commands"] = "gui_rmlui_global_commands.lua",
+	["RmlUi Inactivity Win"] = "gui_rmlui_inactivity_win.lua",
+	["RmlUi Integral Menu"] = "gui_rmlui_integral_menu.lua",
+	["RmlUi Keyboard Menu"] = "gui_rmlui_keyboardmenu.lua",
+	["RmlUi Loading failure pop-up"] = "gui_rmlui_load_errors.lua",
+	["RmlUi Local Widgets Config"] = "gui_rmlui_localwidgets.lua",
+	["RmlUi Map Draw Blocker"] = "gui_rmlui_draw_blocker.lua",
+	["RmlUi MessageBoxes ZK"] = "gui_rmlui_mission_messagebox.lua",
+	["RmlUi Minimap"] = "gui_rmlui_minimap.lua",
+	["RmlUi Music Player"] = "gui_rmlui_music_player.lua",
+	["RmlUi News Ticker"] = "gui_rmlui_news_ticker.lua",
+	["RmlUi Nubtron 2.0"] = "gui_rmlui_nubtron.lua",
+	["RmlUi Nuke Warning"] = "gui_rmlui_nuke_warning.lua",
+	["RmlUi Objectives"] = "gui_rmlui_mission_objectives.lua",
+	["RmlUi PlanetWars Info"] = "gui_rmlui_planetwars_info.lua",
+	["RmlUi Pro Console"] = "gui_rmlui_proconsole.lua",
+	["RmlUi Rejoining Progress Bar"] = "gui_rmlui_rejoin_progress.lua",
+	["RmlUi Replay control buttons"] = "gui_rmlui_replay_controls.lua",
+	["RmlUi Resource Bars Classic"] = "gui_rmlui_resource_bars.lua",
+	["RmlUi RoI Tracker"] = "gui_rmlui_roi_tracker.lua",
+	["RmlUi Save Game Menu"] = "gui_rmlui_savegame.lua",
+	["RmlUi Selections & CursorTip"] = "gui_rmlui_selections.lua",
+	["RmlUi Share menu"] = "gui_rmlui_share.lua",
+	["RmlUi Spectator Panels"] = "gui_rmlui_spectator_panels.lua",
+	["RmlUi Startup Info and Selector"] = "gui_rmlui_startup_selector.lua",
 	["RmlUi Vote Display"] = "gui_rmlui_vote.lua",
+	["RmlUi Widget Selector"] = "gui_rmlui_widgetselector.lua",
 }
 
 -- Widgets that can't be swapped during a game, only at the next start.
 local swapAtStart = {
+	["RmlUi Galaxy Battle Handler"] = true, -- the lobby is told that the player resigned when the original is turned off
 }
 
 return ports, views, files, swapAtStart

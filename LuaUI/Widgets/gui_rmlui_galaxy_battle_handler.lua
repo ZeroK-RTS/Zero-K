@@ -11,7 +11,6 @@ function widget:GetInfo()
 		layer     = 1500, -- Put the end screen below chili
 		enabled   = false,
 		replaces  = "Galaxy Battle Handler",
-		swapAtStart = true, -- the lobby is told that the player resigned when this widget is turned off
 	}
 end
 
