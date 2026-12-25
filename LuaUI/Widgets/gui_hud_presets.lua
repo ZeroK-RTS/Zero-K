@@ -282,6 +282,13 @@ end
 ----------------------------------------------------
 -- Default Preset
 ----------------------------------------------------
+local function GetPlayerList()
+	if WG.GetWindowByName then
+		return WG.GetWindowByName("Player List")
+	end
+	return WG.Chili.Screen0:GetChildByName("Player List") -- a player's own older docking widget
+end
+
 local function SetupDefaultPreset()
 	-- Disable
 	DisableWidget("Chili Chat 2.2")
@@ -640,7 +647,7 @@ local function SetupNewWidgets()
 	EnableWidget("Chili Selections & CursorTip v2")
 	EnableWidget("Chili Global Commands")
 
-	if not WG.GetWindowByName("Player List") then
+	if not GetPlayerList() then
 		EnableWidget("Chili Crude Player List")
 	end
 	
@@ -726,7 +733,7 @@ local function GetBottomSizes(screenWidth, screenHeight, parity)
 		-- Player List
 	local playerlistWidth = 310
 	local playerlistHeight = screenHeight/2
-	local playerListControl = WG.GetWindowByName("Player List")
+	local playerListControl = GetPlayerList()
 	if playerListControl then
 		playerlistWidth = playerListControl.minWidth
 	end
