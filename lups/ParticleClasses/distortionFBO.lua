@@ -84,12 +84,14 @@ end
 -----------------------------------------------------------------------------------------------------------------
 -----------------------------------------------------------------------------------------------------------------
 
-function PostDistortion.ViewResize()
+local texturesCreated = false
+
+local function CreateTextures()
+	texturesCreated = true
+
 	gl.DeleteTexture(depthTex)
-	if (gl.DeleteTextureFBO) then
-		gl.DeleteTextureFBO(screenCopyTex)
-		gl.DeleteTextureFBO(jitterTex)
-	end
+	gl.DeleteTexture(screenCopyTex)
+	gl.DeleteTexture(jitterTex)
 
 	local target = (pd.texRectangle and GL_TEXTURE_RECTANGLE)
 
@@ -123,6 +125,13 @@ function PostDistortion.ViewResize()
 	fbo.color0 = jitterTex
 end
 
+function PostDistortion.ViewResize()
+	--// most games never draw a distortion, so the textures wait for the first one
+	if texturesCreated then
+		CreateTextures()
+	end
+end
+
 -----------------------------------------------------------------------------------------------------------------
 -----------------------------------------------------------------------------------------------------------------
 
@@ -136,6 +145,10 @@ local glTexture       = gl.Texture
 
 
 function PostDistortion:BeginDraw()
+	if not texturesCreated then
+		CreateTextures()
+	end
+
 	glActiveFBO(fbo, gl.Clear, GL_COLOR_BUFFER_BIT, 0,0,0,0) --//clear jitterTex
 
 	--// copy depthbuffer to a seperated depth texture, so we can use it in the MRT
@@ -296,10 +309,8 @@ end
 
 function PostDistortion.Finalize()
 	gl.DeleteTexture(depthTex or 0)
-	if (gl.DeleteTextureFBO) then
-		gl.DeleteTextureFBO(screenCopyTex or 0)
-		gl.DeleteTextureFBO(jitterTex or 0)
-	end
+	gl.DeleteTexture(screenCopyTex or 0)
+	gl.DeleteTexture(jitterTex or 0)
 	if (gl.DeleteFBO) then
 		gl.DeleteFBO(fbo or 0)
 	end
