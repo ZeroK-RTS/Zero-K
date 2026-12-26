@@ -256,6 +256,18 @@ end
 -----------------------------------------------------------------------------------------------------------------
 -----------------------------------------------------------------------------------------------------------------
 
+local function PushPosition(self, x, y, z)
+	local index = (self.posIdx % self.size) + 1
+	self.posIdx = index
+	local pos = self.oldPos[index]
+	-- At creation all slots share one sample. Give each slot its own on first write.
+	if pos == self.initialPos or not pos then
+		self.oldPos[index] = {x, y, z}
+	else
+		pos[1], pos[2], pos[3] = x, y, z
+	end
+end
+
 function Ribbon:Update(n)
 	self.isvalid = (self.unit and spGetUnitIsDead(self.unit) == false) or (self.projectile and Spring.GetProjectileDefID(self.projectile))
 	if (self.isvalid) then
@@ -266,8 +278,7 @@ function Ribbon:Update(n)
 			x, y, z = spGetProjectilePosition(self.projectile)
 		end
 		if x and y and z then
-			self.posIdx = (self.posIdx % self.size)+1
-			self.oldPos[self.posIdx] = {x, y, z}
+			PushPosition(self, x, y, z)
 
 			local vx, vy, vz
 			if self.unit then
@@ -280,9 +291,8 @@ function Ribbon:Update(n)
 			end
 		end
 	else
-		local lastIndex = self.posIdx
-		self.posIdx = (self.posIdx % self.size)+1
-		self.oldPos[self.posIdx] = self.oldPos[lastIndex]
+		local last = self.oldPos[self.posIdx]
+		PushPosition(self, last[1], last[2], last[3])
 		
 		self.blendfactor = self.blendfactor - n * self.decayRate
 	end
@@ -347,6 +357,7 @@ function Ribbon:CreateParticle()
 		x,y,z = spGetProjectilePosition(self.projectile)
 	end
 	local curpos = {x,y,z}
+	self.initialPos = curpos
 
 	self.oldPos = {}
 	for i=1,self.size do
