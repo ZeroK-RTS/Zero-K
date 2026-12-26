@@ -17,7 +17,9 @@
 local MathG = {math = math, rand = math.random, random = math.random, sin = math.sin, cos = math.cos, pi = math.pi,
 							 deg = math.deg, loadstring = loadstring, assert = assert, echo = Spring.Echo};
 
---local cachedParsedFunctions = {}
+local cachedParsedFunctions = {}
+local cachedCount = 0
+local CACHE_LIMIT = 256
 
 local function Split(str, delim, maxNb)
 		--// Eliminate bad cases...
@@ -49,14 +51,15 @@ local char = string.char
 local type = type
 
 function ParseParamString(strfunc)
-	--if (cachedParsedFunctions[strfunc]) then
-	--  return cachedParsedFunctions[strfunc]
-	--end
+	strfunc = strfunc or ""
+	if (cachedParsedFunctions[strfunc]) then
+		return cachedParsedFunctions[strfunc]
+	end
 
 	local luaCode = "return function() "
 	local vec_defs,math_defs  = {},{}
 
-	local params = Split(strfunc or "", "|") --//split math vector components and defintion of additional params (radius etc.)
+	local params = Split(strfunc, "|") --//split math vector components and defintion of additional params (radius etc.)
 
 	if (type(params)=="table") then
 		vec_defs  = Split(params[1], ",")
@@ -87,7 +90,13 @@ function ParseParamString(strfunc)
 		return function() return 1,2,3,4 end
 	end;
 
-	--cachedParsedFunctions[strfunc] = luaFunc
+	--// the text can hold numbers that change from effect to effect, so the cache starts over when it is full
+	if (cachedCount >= CACHE_LIMIT) then
+		cachedParsedFunctions = {}
+		cachedCount = 0
+	end
+	cachedParsedFunctions[strfunc] = luaFunc
+	cachedCount = cachedCount + 1
 
 	return luaFunc
 end
