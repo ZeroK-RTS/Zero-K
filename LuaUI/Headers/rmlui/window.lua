@@ -374,7 +374,7 @@ local function ClearChiliHover(window)
 	end
 	WG.RmlUiHover = nil
 	local screen0 = WG.Chili and WG.Chili.Screen0
-	if screen0 and hoverControl and WG.Chili.UnlinkSafe(screen0._lastHoveredControl) == hoverControl then
+	if screen0 and hoverControl and WG.Chili.CompareLinks(screen0._lastHoveredControl, hoverControl) then
 		screen0.hoveredControl = nil
 		screen0._lastHoveredControl = nil
 		screen0.currentTooltip = nil
