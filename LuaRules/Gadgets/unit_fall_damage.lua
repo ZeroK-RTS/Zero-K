@@ -50,7 +50,7 @@ local gameframe = Spring.GetGameFrame()
 local attributes = {}
 local unitWantedVelocity
 local unitAlreadyProcessed
-local landedUnits = IterableMap.New() -- [unitID] = frame, scripts told to stop without the engine knowing
+local skateCheckUnits = IterableMap.New() -- [unitID] = frame, scripts told to stop without the engine knowing
 
 for unitDefID=1,#UnitDefs do
 	local ud = UnitDefs[unitDefID]
@@ -286,6 +286,7 @@ function gadget:UnitPreDamaged(unitID, unitDefID, unitTeam, damage, paralyzer, w
 	
 	-- unit or wreck collision
 	if (weaponDefID == -3) and not unitPermanentImmune[unitID] then
+		GG.AddSkateCheckUnit(unitID)
 		if attackerID == nil then
 			-- Wreck collision
 			local vx,vy,vz = Spring.GetUnitVelocity(unitID)
@@ -367,7 +368,7 @@ function gadget:UnitPreDamaged(unitID, unitDefID, unitTeam, damage, paralyzer, w
 		
 		if env and env.script.StopMoving then
 			Spring.UnitScript.CallAsUnit(unitID, env.script.StopMoving)
-			IterableMap.Add(landedUnits, unitID, gameframe)
+			GG.AddSkateCheckUnit(unitID)
 		end
 		
 		return damageTotal
@@ -376,7 +377,7 @@ function gadget:UnitPreDamaged(unitID, unitDefID, unitTeam, damage, paralyzer, w
 	return damage
 end
 
-local function CheckLandedUnit(unitID, landFrame)
+local function CheckAndFixSkate(unitID, landFrame)
 	if landFrame + LANDED_TIMEOUT < gameframe or not Spring.ValidUnitID(unitID) or Spring.GetUnitIsDead(unitID) then
 		return true
 	end
@@ -400,10 +401,17 @@ local function CheckLandedUnit(unitID, landFrame)
 	return true
 end
 
+function GG.AddSkateCheckUnit(unitID)
+	if not Spring.ValidUnitID(unitID) then
+		return
+	end
+	IterableMap.Add(skateCheckUnits, unitID, gameframe or Spring.GetGameFrame())
+end
+
 function gadget:GameFrame(frame)
 	gameframe = frame
 	if frame%LANDED_CHECK_RATE == 0 then
-		IterableMap.Apply(landedUnits, CheckLandedUnit)
+		IterableMap.Apply(skateCheckUnits, CheckAndFixSkate)
 	end
 	if unitAlreadyProcessed then
 		unitAlreadyProcessed = nil

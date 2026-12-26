@@ -229,6 +229,9 @@ local function FinishJump(unitID)
 	jumping[unitID] = nil
 	SetLeaveTracks(unitID, true)
 	Spring.SetUnitRulesParam(unitID, "is_jumping", 0)
+	if GG.AddSkateCheckUnit then
+		GG.AddSkateCheckUnit(unitID)
+	end
 	mcDisable(unitID)
 end
 
