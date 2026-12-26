@@ -876,7 +876,10 @@ function widget:MouseRelease(x, y, button)
 	local mx, my = spGetMouseState()
 	local _, coords = spTraceScreenRay(mx, my, true, true)
 	if coords then
-		local _, retain = PlaceSingleMex(coords[1], coords[3])
+		local _, cmdID = spGetActiveCommand()
+		local mexDefID = cmdID and mexDefIDs[-cmdID] and -cmdID or primaryMexDefID
+		local bx, _, bz = Spring.Pos2BuildPos(mexDefID, coords[1], coords[2], coords[3])
+		local _, retain = PlaceSingleMex(bx, bz)
 		placedMexSinceShiftPressed = true
 		if not retain then
 			Spring.SetActiveCommand(nil)
