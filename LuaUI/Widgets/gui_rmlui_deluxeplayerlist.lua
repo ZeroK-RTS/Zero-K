@@ -589,7 +589,7 @@ end
 
 local function MakeNewIcon(entity,name,o)
 	-- pass in x, file, optionally y, width, height, color and stretch
-	if not VFS.FileExists(o.file) then
+	if not VFS.FileExists((o.file:gsub("^:.-:", ""))) then
 		return
 	end
 	o.y				= o.y			or ((fontsize+1) * row) + 2
@@ -801,7 +801,7 @@ local function AddEntity(entity, teamID, allyTeamID)
 				icon = "LuaUI/Configs/Factions/" .. entity.faction ..".png"
 			end
 			MakeNewIcon(entity,"countryIcon",{x=x_icon_country,file=Spring.Utilities.GetCountryFlagPath(entity.country),})
-			MakeNewIcon(entity,"rankIcon",{x=x_icon_rank,file="LuaUI/Images/LobbyRanks/" .. (entity.rank or "0_0") .. ".png",})
+			MakeNewIcon(entity,"rankIcon",{x=x_icon_rank,file=":r64,64:LuaUI/Images/LobbyRanks/" .. (entity.rank or "0_0") .. ".png",})
 			if icon then MakeNewIcon(entity,"clanIcon",{x=x_icon_clan,file=icon,y=((fontsize+1)*row)+5,width=fontsize-1,height=fontsize-1}) end
 		end
 

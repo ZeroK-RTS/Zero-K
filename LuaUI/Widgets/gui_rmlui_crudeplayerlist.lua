@@ -195,7 +195,7 @@ local function GetEntryData(playerID, teamID, allyTeamID, isAiTeam)
 		entryData.isMe = (entryData.playerID == myPlayerID)
 		entryData.name = playerName
 		entryData.country = Spring.Utilities.GetCountryFlagPath(country)
-		entryData.rank = ("LuaUI/Images/LobbyRanks/" .. (customKeys.icon or "0_0") .. ".png")
+		entryData.rank = (":r64,64:LuaUI/Images/LobbyRanks/" .. (customKeys.icon or "0_0") .. ".png")
 		
 		if customKeys.clan and customKeys.clan ~= "" then
 			entryData.clan = "LuaUI/Configs/Clans/" .. customKeys.clan ..".png"
@@ -240,7 +240,7 @@ end
 
 -- Fits the image into a square and keeps its aspect.
 local function GetImageRml(id, file, x, size)
-	local info = VFS.FileExists(file) and gl.TextureInfo(file)
+	local info = VFS.FileExists((file:gsub("^:.-:", ""))) and gl.TextureInfo(file)
 	if not (info and info.xsize > 0) then
 		return ""
 	end

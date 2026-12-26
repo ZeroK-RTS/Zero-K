@@ -433,7 +433,7 @@ end
 --------------------------------------------------------------------------------
 
 local function ImageRml(class, file)
-	if not VFS.FileExists(file) then
+	if not VFS.FileExists((file:gsub("^:.-:", ""))) then
 		return ""
 	end
 	return ('<texture class="%s" src="%s"/>'):format(class, RmlWindow.Escape(file))
@@ -529,7 +529,7 @@ local function GetPlayerRml(subject)
 	elseif faction and faction ~= "" then
 		Add(ImageRml("clan", "LuaUI/Configs/Factions/" .. faction .. ".png"))
 	end
-	Add(ImageRml("rank", "LuaUI/Images/LobbyRanks/" .. (icon or "0_0") .. ".png"))
+	Add(ImageRml("rank", ":r64,64:LuaUI/Images/LobbyRanks/" .. (icon or "0_0") .. ".png"))
 	
 	local nameSize = GetNameFontSize(subject.name)
 	local nameY = 13 + (NAME_FONT_SIZE - nameSize)/3 - 0.27*nameSize -- texts start lower in a line than in Chili
