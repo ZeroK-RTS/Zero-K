@@ -1153,11 +1153,9 @@ local function SyncWithGrid()
 						end
 						newInfo.removes = effRemoves
 						newInfo.adds = effAdds
-						-- Old grid's pending entry is now redundant: its
-						-- removes are either covered by effRemoves above
-						-- (if they're still in oldMst.members) or never
-						-- existed in the MST in the first place.
-						pendingGridDirty[oldGk] = nil
+						-- Leave the old grid's pending entry: any pylons that
+						-- still have the old gridID just lost their MST, so
+						-- step 3 has to rebuild it.
 						renames = renames + 1
 					end
 				end
