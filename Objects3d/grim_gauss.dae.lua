@@ -1,7 +1,7 @@
 return {
 	radius = 20.0,
 	height = 20.0,
-	tex1 = "gauss3_tex1.png",
-	tex2 = "gauss_tex2.png",
+	tex1 = "gauss3_tex1.dds",
+	tex2 = "gauss_tex2.dds",
 	midpos = {0,0,0},
 }
