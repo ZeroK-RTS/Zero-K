@@ -39,6 +39,13 @@ local positionCommand = {
 	[CMD_TECH_UP] = true,
 }
 
+-- The engine turns these area commands into {targetID, x, y, z, radius} for each target
+local areaTargetCommand = {
+	[CMD.REPAIR] = true,
+	[CMD.RECLAIM] = true,
+	[CMD.RESURRECT] = true,
+}
+
 local doNotHandleRaw = {}
 
 -- "build mex" commands are handled by the mex placer widget
@@ -105,7 +112,7 @@ end
 
 local function GetCommandPos(command) -- get the command position
 	if command.id < 0 or positionCommand[command.id] then
-		if #command.params >= 3 then
+		if #command.params >= 3 and not (#command.params == 5 and areaTargetCommand[command.id]) then
 			return command.params[1], command.params[2], command.params[3]
 		elseif #command.params >= 1 then
 			local x, y, z = GetUnitOrFeaturePosition(command.params[1])
