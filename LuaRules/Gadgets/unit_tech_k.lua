@@ -323,7 +323,11 @@ function gadget:CommandFallback(unitID, unitDefID, unitTeam, cmdID, cmdParams, c
 		if cmdParams[2] then
 			return true, true
 		end
-		return true, HandleTechCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOptions)
+		local finished = HandleTechCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOptions)
+		if finished then
+			goalSet[unitID] = nil
+		end
+		return true, finished
 	end
 	return false
 end
