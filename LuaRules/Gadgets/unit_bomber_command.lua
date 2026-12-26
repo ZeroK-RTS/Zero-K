@@ -224,6 +224,10 @@ local function InsertCommand(unitID, index, cmdID, params, opts, toReplace)
 end
 GG.InsertCommand = InsertCommand
 
+local function isUnitDisabled(unitID)
+	return spGetUnitIsStunned(unitID) or (spGetUnitRulesParam(unitID, "disarmed") == 1)
+end
+
 local function RefreshEmptyPad(airpadID,airpadDefID)
 	if not airpadDefs[airpadDefID] then
 		return
@@ -282,7 +286,7 @@ local function FindBestAirpadAt(unitID, x, z, r) -- picks the least crowded pad 
 	local bestPadID
 	local bestPadBookFactor = 9001
 	for airpadID, airpadDefID in pairs(airpadsPerAllyteam[allyTeam]) do
-		local bookFactor = airpadsData[airpadID].reservations.count / airpadsData[airpadID].cap
+		local bookFactor = airpadsData[airpadID].reservations.count / airpadsData[airpadID].cap + (isUnitDisabled(airpadID) and 1 or 0) -- a disabled pad counts as full
 		if bookFactor < bestPadBookFactor then
 			local ux, uy, uz = Spring.GetUnitPosition(airpadID)
 			if (ux-x)^2 + (uz-z)^2 < r^2 then
@@ -304,13 +308,13 @@ local function FindNearestAirpad(unitID, team)
 	if not airpadsPerAllyteam[allyTeam] then
 		return
 	end
-	-- first go through all the pads to see which ones are unbooked
+	-- first go through all the pads to see which ones are unbooked and working
 	for airpadID,airpadDefID in pairs(airpadsPerAllyteam[allyTeam]) do
 		if spGetUnitIsDead(airpadID) then --rare case. Can happen if airpad is built & die in same frame
 			airpadsPerAllyteam[allyTeam][airpadID] = nil
 		else
 		-- Need to ensure that excludedairpad[teamid][padID] is not nil before running!
-			if (airpadsData[airpadID].reservations.count < airpadsData[airpadID].cap) and not excludedPads[teamID][airpadID] then
+			if (airpadsData[airpadID].reservations.count < airpadsData[airpadID].cap) and not excludedPads[teamID][airpadID] and not isUnitDisabled(airpadID) then
 				freePads[airpadID] = true
 				freePadCount = freePadCount + 1
 			end
@@ -619,7 +623,7 @@ function gadget:GameFrame(n)
 					RefreshEmptyspot_minusBomberLanding() --initialize empty pad count once
 					airpadRefreshEmptyspot = true
 				end
-				if airpadsData[padID] then
+				if airpadsData[padID] and not isUnitDisabled(padID) then -- circle until the pad works again
 					local spotCount = #airpadsData[padID].emptySpot
 					if spotCount>0 then
 						local padPiece = airpadsData[padID].emptySpot[spotCount]
