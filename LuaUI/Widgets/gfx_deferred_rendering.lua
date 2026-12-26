@@ -81,6 +81,7 @@ local spGetSmoothMeshHeight  = Spring.GetSmoothMeshHeight
 local GLSLRenderer = true
 
 options_path = 'Settings/Graphics/HDR (experimental)'
+options_hide_if_removed = true
 options_order = {'enableHDR', 'enableBloom', 'illumThreshold', 'maxBrightness'}
 
 options = {

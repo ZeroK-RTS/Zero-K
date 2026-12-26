@@ -1393,13 +1393,10 @@ local function IntegrateWidget(w, addoptions, index)
 	local wname = w.whInfo.name
 	local defaultpath =  w.options_path or ('Settings/Misc/' .. wname)
 	
-	
-	--[[
-	--If a widget disables itself in widget:Initialize it will run the removewidget before the insertwidget is complete. this fix doesn't work
-	if not WidgetEnabled(wname) then
+	-- RemoveWidget runs before this if a widget removes itself in Initialize
+	if addoptions and w.options_hide_if_removed and not widgetHandler.knownWidgets[wname].active then
 		return
 	end
-	--]]
 	
 	if w.options.order then
 		echo ("<EPIC Menu> " .. wname ..  ", don't index an option with the word 'order' please, it's too soon and I'm not ready.")
