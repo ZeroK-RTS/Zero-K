@@ -1,0 +1,34 @@
+<rml>
+<head>
+	<title>AI start positions</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#title {
+			position: absolute;
+			left: 10dp;
+			top: 6dp;
+			right: 10dp;
+			line-height: 38dp;
+			font-size: 20dp;
+			text-align: center;
+			color: rgba(204, 204, 204, 230);
+		}
+		#teams { position: absolute; left: 18dp; top: 42dp; right: 18dp; bottom: 14dp; overflow-x: hidden; }
+		#teams .zk-button {
+			display: block;
+			height: 48dp;
+			margin-bottom: 3dp;
+			padding: 10dp 10dp 0dp 10dp;
+			font-size: 14dp;
+			line-height: 14dp;
+			text-align: left;
+			white-space: normal;
+			overflow: hidden;
+		}
+	</style>
+</head>
+<body class="zk-window zk-main-window-small-tall">
+	<div id="title" class="zk-outline">Set AI Start Positions</div>
+	<div id="teams" class="zk-scrollpanel"></div>
+</body>
+</rml>

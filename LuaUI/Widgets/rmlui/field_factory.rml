@@ -1,0 +1,37 @@
+<rml>
+<head>
+	<title>Field factory blueprint</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#title {
+			position: absolute;
+			left: 0;
+			top: 5dp;
+			width: 100%;
+			line-height: 16dp;
+			text-align: center;
+			color: rgba(255, 255, 255, 140);
+		}
+		#options { position: absolute; left: 14dp; top: 22dp; right: 14dp; bottom: 10dp; }
+		#options .zk-button { position: absolute; width: 16.7%; height: 50%; padding: 0; }
+		.picture { position: absolute; left: 0; top: 0; right: 1dp; bottom: 1dp; }
+		.picture texture { display: block; width: 100%; height: 100%; }
+		.cancel { position: absolute; left: 6dp; top: 6dp; width: 46dp; height: 46dp; }
+		.cost { position: absolute; left: 10%; bottom: 10%; font-size: 12dp; line-height: 12dp; }
+		#warning {
+			position: absolute;
+			left: 0;
+			bottom: 10dp;
+			width: 100%;
+			font-size: 16dp;
+			line-height: 24dp;
+			text-align: center;
+		}
+	</style>
+</head>
+<body class="zk-window zk-main-window-small">
+	<div id="title">Select blueprint to copy:</div>
+	<div id="options"></div>
+	<div id="warning" class="zk-outline"></div>
+</body>
+</rml>

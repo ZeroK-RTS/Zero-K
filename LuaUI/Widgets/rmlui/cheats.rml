@@ -1,0 +1,49 @@
+<rml>
+<head>
+	<title>Cheat sheet</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#content { position: absolute; left: 16dp; top: 8dp; right: 16dp; bottom: 8dp; pointer-events: none; }
+		#label-top {
+			position: absolute; left: 0; top: 0; width: 100%; line-height: 38dp;
+			text-align: center; font-size: 20dp; color: rgba(204, 204, 204, 230);
+		}
+		.label { position: absolute; left: 0; width: 100%; line-height: 24dp; text-align: center; font-size: 16dp; }
+		.icon { position: absolute; left: 0; width: 16dp; height: 16dp; }
+		.zk-checkbox { position: absolute; left: 18dp; right: 0; }
+		#content input.checkbox { pointer-events: none; }
+		.zk-button { position: absolute; width: 32dp; height: 32dp; padding: 0; }
+		.zk-button texture { position: absolute; left: 3dp; top: 3dp; width: 26dp; height: 26dp; }
+		.wide { position: absolute; left: 5dp; right: 5dp; height: 20dp; }
+		.wide select { display: block; width: 100%; height: 20dp; line-height: 19dp; }
+		selectbox { width: auto; min-width: 100%; }
+		#count { display: block; width: 100%; }
+	</style>
+</head>
+<body class="zk-main-window-small-tall">
+	<div id="content">
+		<div class="zk-outline" id="label-top"></div>
+		<div class="zk-checkbox" id="cheat" style="left: 0; top: 40dp;"><span id="cheat-caption"></span><input type="checkbox" id="cheat-box"/></div>
+		<texture class="icon" style="top: 72dp;" src="LuaUI/Images/commands/Bold/build.png"/>
+		<div class="zk-checkbox" id="nocost" style="top: 72dp;"><span id="nocost-caption"></span><input type="checkbox" id="nocost-box"/></div>
+		<texture class="icon" style="top: 88dp;" src="LuaUI/Images/dynamic_comm_menu/eye.png"/>
+		<div class="zk-checkbox" id="globallos" style="top: 88dp;"><span id="globallos-caption"></span><input type="checkbox" id="globallos-box"/></div>
+		<texture class="icon" style="top: 104dp;" src="LuaUI/Images/commands/reclaim.png"/>
+		<div class="zk-checkbox" id="godmode" style="top: 104dp;"><span id="godmode-caption"></span><input type="checkbox" id="godmode-box"/></div>
+		<texture class="icon" style="top: 120dp;" src="LuaUI/Images/commands/Bold/attack.png"/>
+		<div class="zk-checkbox" id="allowfps" style="top: 120dp;"><span id="allowfps-caption"></span><input type="checkbox" id="allowfps-box"/></div>
+		<button class="zk-button" id="atm" style="left: 0; top: 146dp;"><texture src="LuaUI/Images/metalplus.png"/></button>
+		<button class="zk-button" id="clear" style="left: 37dp; top: 146dp;"><texture src="LuaUI/Images/drawingcursors/eraser.png"/></button>
+		<button class="zk-button" id="gk" style="left: 74dp; top: 146dp;"><texture src="LuaUI/Images/AttritionCounter/Skull.png"/></button>
+		<button class="zk-button" id="rez" style="left: 111dp; top: 146dp;"><texture src="LuaUI/Images/commands/Bold/resurrect.png"/></button>
+		<div class="label" id="label-ctrlteam" style="top: 183dp;"></div>
+		<div class="wide" id="ctrlteam-holder" style="top: 208dp;"></div>
+		<div class="label" id="label-spawn" style="top: 233dp;"></div>
+		<div class="wide" id="category-holder" style="top: 258dp;"></div>
+		<div class="wide" id="unit-holder" style="top: 280dp;"></div>
+		<div class="wide" id="team-holder" style="top: 302dp;"></div>
+		<div class="wide" style="top: 324dp;"><input type="range" id="count" min="1" max="25" step="1" value="1"/></div>
+		<button class="zk-button" id="spawn" style="right: 0; top: 349dp;"><texture src="LuaUI/Images/gift2.png"/></button>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,25 @@
+<rml>
+<head>
+	<title>Global commands</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#background { position: absolute; left: 0; top: -1dp; right: 0; bottom: 0; padding: 0; }
+		#buttons { position: absolute; overflow: hidden; }
+		.zk-button { position: absolute; width: 25dp; height: 25dp; padding: 0; }
+		.zk-button texture { position: absolute; }
+		#overlays { display: none; position: absolute; left: 0; width: 36dp; }
+		#colors { display: none; position: absolute; width: 180dp; pointer-events: auto; decorator: ninepatch(combobox-window, combobox-window-inner); image-color: rgba(255, 255, 255, 178); }
+		#buttons > .open { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
+		.color { position: absolute; left: 4dp; width: 173dp; height: 26dp; line-height: 26dp; font-size: 18dp; text-align: center; white-space: nowrap; cursor: pointer; pointer-events: auto; drag: block; decorator: ninepatch(button-item, button-item-inner); }
+		.color.zk-selected { decorator: ninepatch(button-item-selected, button-item-selected-inner); }
+		.color:hover { decorator: ninepatch(button-item-hover, button-item-hover-inner); }
+		.color:active { decorator: ninepatch(button-item-active, button-item-active-inner); }
+	</style>
+</head>
+<body>
+	<div id="background"></div>
+	<div id="buttons"></div>
+	<div id="overlays" class="zk-panel"></div>
+	<div id="colors"></div>
+</body>
+</rml>

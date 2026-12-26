@@ -1,0 +1,35 @@
+<rml>
+<head>
+	<title>Save or load a game</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#caption { position: absolute; left: 0; top: 8dp; width: 100%; line-height: 13dp; text-align: center; color: rgba(255, 255, 255, 115); pointer-events: none; }
+		#list { position: absolute; left: 15dp; top: 24dp; right: 15dp; bottom: 86dp; }
+		.entry { position: relative; height: 128dp; }
+		.entry:first-child { margin-top: 4dp; }
+		.entry .zk-button { position: absolute; top: 5dp; height: 118dp; padding: 0; }
+		.entry .zk-button:first-child { display: block; overflow: hidden; left: 5dp; right: 109dp; text-align: left; white-space: normal; }
+		.entry .zk-button:last-child { top: 9dp; right: 5dp; width: 96dp; height: 110dp; }
+		.name, .description { line-height: 1; }
+		.name { position: absolute; left: 18dp; top: 14dp; font-size: 16dp; white-space: nowrap; }
+		.description { position: absolute; left: 18dp; top: 33dp; right: 18dp; font-size: 14dp; }
+		.centered { line-height: 109dp; }
+		.field { position: absolute; left: 15dp; right: 184dp; height: 28dp; line-height: 28dp; font-size: 16dp; }
+		.field input.text { display: block; box-sizing: border-box; width: 100%; height: 28dp; line-height: 28dp; }
+		.hint { position: absolute; left: 3dp; top: 1dp; font-size: 13dp; pointer-events: none; }
+		#save, #close { position: absolute; bottom: 12dp; width: 80dp; height: 66dp; line-height: 65dp; padding: 0; font-size: 18dp; }
+		#save { right: 100dp; }
+		#close { right: 15dp; }
+	</style>
+</head>
+<body class="zk-main-window">
+	<div id="caption"></div>
+	<div class="zk-scrollpanel" id="list"></div>
+	<div id="save-controls">
+		<div class="field" style="bottom: 48dp;"><input type="text" id="filename"/><div class="hint" id="filename-hint">Save Filename</div></div>
+		<div class="field" style="bottom: 14dp;"><input type="text" id="description"/><div class="hint" id="description-hint">Save Description</div></div>
+		<button class="zk-button" id="save"></button>
+	</div>
+	<button class="zk-button" id="close"></button>
+</body>
+</rml>

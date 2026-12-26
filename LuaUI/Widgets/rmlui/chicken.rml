@@ -1,0 +1,55 @@
+<rml>
+<head>
+	<title>Chicken Panel</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		body {
+			font-family: Komika Text;
+			font-weight: normal;
+			font-size: 16dp;
+			font-effect: outline(1px black);
+			white-space: pre;
+		}
+		/* Chili scales the outline, a font effect ignores units. */
+		@media (min-resolution: 1.5x) {
+			body { font-effect: outline(2px black); }
+		}
+		#background {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 270dp;
+			height: 189dp;
+		}
+		.row {
+			position: absolute;
+			left: 20dp;
+			width: 250dp;
+			height: 22dp;
+			line-height: 22dp;
+		}
+		#anger { top: 20.5dp; }
+		#chickens { top: 42.5dp; }
+		#burrows { top: 64.5dp; }
+		#aggro { top: 85dp; }
+		#tech { top: 108.5dp; }
+		#mode {
+			top: 120dp;
+			width: 260dp;
+			height: 44dp;
+			line-height: 44dp;
+			text-align: center;
+			pointer-events: none;
+		}
+	</style>
+</head>
+<body>
+	<texture id="background" src="LuaUI/Images/panel.tga"/>
+	<div class="row" id="anger"></div>
+	<div class="row" id="chickens"></div>
+	<div class="row" id="burrows"></div>
+	<div class="row" id="aggro"></div>
+	<div class="row" id="tech"></div>
+	<div class="row" id="mode"></div>
+</body>
+</rml>

@@ -1,0 +1,18 @@
+<rml>
+<head>
+	<title>FactoryBar</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<link type="text/rcss" href="/LuaUI/Widgets/rmlui/factory_list.rcss"/>
+	<style>
+		#caption { position: absolute; left: 3dp; top: 3dp; line-height: 15dp; }
+		#rows { position: absolute; left: 3dp; top: 23dp; right: 3dp; bottom: 3dp; overflow: hidden; pointer-events: none; }
+		.count { font-size: 14dp; }
+		.progress div { background-color: rgba(255, 179, 0, 153); }
+		.eta { display: none; }
+	</style>
+</head>
+<body>
+	<div id="caption"></div>
+	<div id="rows"></div>
+</body>
+</rml>

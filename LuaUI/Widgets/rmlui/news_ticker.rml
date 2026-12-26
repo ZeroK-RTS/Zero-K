@@ -1,0 +1,48 @@
+<rml>
+<head>
+	<title>News ticker</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#panel {
+			position: absolute;
+			left: 0;
+			top: 1dp;
+			width: 100%;
+			height: 24dp;
+		}
+		#strip {
+			position: absolute;
+			left: 5dp;
+			top: 5dp;
+			right: 5dp;
+			height: 14dp;
+			overflow: hidden;
+			clip: always;
+		}
+		/* Wide, because a label is never wider than its parent. */
+		#track {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 5000dp;
+			height: 14dp;
+		}
+		.label {
+			position: absolute;
+			top: 0;
+			line-height: 14dp;
+			font-size: 12dp;
+			white-space: nowrap;
+			pointer-events: auto;
+			drag: block;
+		}
+	</style>
+</head>
+<body>
+	<div id="panel" class="zk-panel">
+		<div id="strip">
+			<div id="track"></div>
+		</div>
+	</div>
+</body>
+</rml>

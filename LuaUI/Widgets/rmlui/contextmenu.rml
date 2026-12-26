@@ -1,0 +1,114 @@
+<rml>
+<head>
+	<title>Unit stats</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#caption {
+			position: absolute;
+			left: -500dp;
+			right: -500dp;
+			top: 7dp;
+			text-align: center;
+			white-space: nowrap;
+			color: rgba(255, 255, 255, 115);
+			pointer-events: none;
+		}
+		#scroll {
+			position: absolute;
+			left: 15dp;
+			right: 15dp;
+			top: 21dp;
+			bottom: 46dp;
+			padding: 2dp;
+		}
+		#content {
+			position: relative;
+		}
+		#left {
+			margin-right: 128dp;
+			padding: 5dp 10dp 10dp 10dp;
+		}
+		#helptext {
+			padding: 2dp 0dp 7dp 0dp;
+			line-height: 13dp;
+		}
+		#rows {
+			overflow: hidden;
+			clip: always;
+			padding: 1dp;
+		}
+		.row {
+			position: relative;
+			height: 15dp;
+			line-height: 15dp;
+			white-space: pre;
+		}
+		.label, .value {
+			position: absolute;
+			left: 1dp;
+			top: 0dp;
+		}
+		.value {
+			left: 50%;
+			margin-left: 1dp;
+		}
+		#icons {
+			position: absolute;
+			right: 1dp;
+			top: 3dp;
+			width: 120dp;
+			height: 118dp;
+		}
+		#picture {
+			position: absolute;
+			left: 32dp;
+			top: 0dp;
+			width: 88dp;
+			height: 88dp;
+		}
+		#radaricon {
+			position: absolute;
+			left: 0dp;
+			top: 2dp;
+			width: 32dp;
+			height: 32dp;
+		}
+		#behaviour {
+			display: none;
+			position: absolute;
+			left: 2dp;
+			right: 2dp;
+			top: 88dp;
+			height: 30dp;
+			padding: 0dp;
+			line-height: 29dp;
+		}
+		#close {
+			display: block;
+			position: absolute;
+			left: 15dp;
+			right: 15dp;
+			bottom: 11dp;
+			height: 30dp;
+			line-height: 29dp;
+		}
+	</style>
+</head>
+<body class="zk-window zk-main-window-small">
+	<div id="caption"/>
+	<div id="scroll" class="zk-scrollpanel">
+		<div id="content">
+			<div id="left">
+				<div id="helptext"/>
+				<div id="rows"/>
+			</div>
+			<div id="icons">
+				<texture id="picture"/>
+				<texture id="radaricon"/>
+				<button id="behaviour" class="zk-button">Edit Behaviour</button>
+			</div>
+		</div>
+	</div>
+	<button id="close" class="zk-button">Close</button>
+</body>
+</rml>

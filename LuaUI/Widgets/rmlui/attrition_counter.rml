@@ -1,0 +1,27 @@
+<rml>
+<head>
+	<title>Attrition counter</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		body.zk-main-window-small-very-flat { image-color: rgba(255, 255, 255, 204); }
+		.name { position: absolute; font-size: 16dp; line-height: 1em; white-space: pre; }
+		#name-self { left: 20dp; }
+		#name-other { right: 20.5dp; text-align: right; }
+		#rate { position: absolute; left: 0; top: 16.5dp; width: 100%; font-size: 30dp; line-height: 1em; text-align: center; color: rgb(128, 128, 128); }
+		.counts { position: absolute; top: 43dp; width: 50%; height: 17dp; font-size: 12dp; line-height: 17dp; white-space: pre; }
+		#own { left: 22dp; }
+		#other { right: 23dp; text-align: right; }
+		.count { display: inline-block; position: relative; height: 17dp; padding-right: 17dp; }
+		#own-units { margin-right: 4dp; }
+		#other-units { margin-right: 1dp; }
+		.count texture { position: absolute; top: 0; right: 0; width: 16dp; height: 16dp; }
+	</style>
+</head>
+<body class="zk-main-window-small-very-flat">
+	<div class="name" id="name-self"></div>
+	<div class="name" id="name-other"></div>
+	<div id="rate">---</div>
+	<div class="counts" id="own"><div class="count" id="own-units"><span id="own-units-text">0</span><texture src="LuaUI/Images/AttritionCounter/Skull.png"/></div><div class="count" id="own-metal"><span id="own-metal-text">/ 0</span><texture src="LuaUI/Images/costIcon.png"/></div></div>
+	<div class="counts" id="other"><div class="count" id="other-units"><span id="other-units-text">0</span><texture src="LuaUI/Images/AttritionCounter/Skull.png"/></div><div class="count" id="other-metal"><span id="other-metal-text">/ 0</span><texture src="LuaUI/Images/costIcon.png"/></div></div>
+</body>
+</rml>

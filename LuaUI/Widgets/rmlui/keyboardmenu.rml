@@ -1,0 +1,69 @@
+<rml>
+<head>
+	<title>Keyboard menu</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#background {
+			position: absolute;
+			left: 0;
+			top: 0;
+			right: 0;
+			bottom: 0;
+			decorator: ninepatch(window, window-inner);
+		}
+		#board { position: absolute; left: 5dp; top: 5dp; right: 5dp; bottom: 5dp; }
+		#board .zk-button { position: absolute; padding: 0; }
+		#board .tab { bottom: 0; width: 20%; height: 15%; }
+		#tab-none { left: 0; }
+		#tab-ctrl { left: 20%; }
+		#tab-alt { left: 40%; }
+		#tab-meta { left: 60%; }
+		#tab-unbound { left: 80%; }
+		#config { left: 0; bottom: 15%; width: 7.5%; height: 15%; }
+		.content { position: absolute; left: 10dp; top: 8dp; right: 10dp; bottom: 12dp; }
+		#config .content { top: 10dp; bottom: 10dp; }
+		.caption {
+			position: absolute;
+			left: -50%;
+			right: -50%;
+			top: 50%;
+			margin-top: -8.5dp;
+			line-height: 13dp;
+			text-align: center;
+			pointer-events: none;
+		}
+		.lines { display: inline-block; vertical-align: top; text-align: left; }
+		.image { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 80%; }
+		.builder .image { width: auto; margin: 0 auto; }
+		.command .image { left: 5%; right: 5%; top: 5%; width: auto; height: 90%; margin: 0 auto; }
+		#config .image { width: auto; height: 100%; margin: 0 auto; }
+		.label { position: absolute; left: 0; bottom: 0; line-height: 1.2em; text-align: left; }
+		.hotkey {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 100%;
+			line-height: 1.2em;
+			font-size: 11dp;
+			text-align: left;
+			white-space: pre-wrap;
+			word-break: break-word;
+		}
+	</style>
+</head>
+<body>
+	<div id="background"></div>
+	<div id="board">
+		<div class="zk-button zk-tint" id="config" tooltip="Configure Hotkeys">
+			<div class="zk-tint-bk"></div>
+			<div class="content"><texture class="image" src="LuaUI/Images/epicmenu/settings.png"/></div>
+		</div>
+		<!-- the first tab is on top, as in Chili -->
+		<div class="zk-button zk-tint tab" id="tab-unbound"><div class="zk-tint-bk" id="tab-unbound-tint"></div><div class="caption" id="tab-unbound-caption"></div></div>
+		<div class="zk-button zk-tint tab" id="tab-meta"><div class="zk-tint-bk" id="tab-meta-tint"></div><div class="caption" id="tab-meta-caption"></div></div>
+		<div class="zk-button zk-tint tab" id="tab-alt"><div class="zk-tint-bk" id="tab-alt-tint"></div><div class="caption" id="tab-alt-caption"></div></div>
+		<div class="zk-button zk-tint tab" id="tab-ctrl"><div class="zk-tint-bk" id="tab-ctrl-tint"></div><div class="caption" id="tab-ctrl-caption"></div></div>
+		<div class="zk-button zk-tint tab" id="tab-none"><div class="zk-tint-bk" id="tab-none-tint"></div><div class="caption" id="tab-none-caption"></div></div>
+	</div>
+</body>
+</rml>

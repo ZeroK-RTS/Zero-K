@@ -1,0 +1,30 @@
+<rml>
+<head>
+	<title>Minimap</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#buttons { display: none; box-sizing: border-box; position: absolute; right: 5dp; bottom: 5dp; width: 260dp; height: 23dp; padding: 1dp; }
+		#buttons.column { flex-direction: column; width: 23dp; height: 260dp; }
+		#buttons .zk-button { flex: none; width: 20dp; height: 20dp; padding: 2dp; }
+		#buttons texture { display: block; width: 16dp; height: 16dp; }
+		.gap { flex: none; width: 10dp; height: 10dp; }
+	</style>
+</head>
+<body>
+	<div id="buttons">
+		<button class="zk-button" id="teamcolors"><texture src="LuaUI/Images/map/minimap_colors_simple.png"/></button>
+		<button class="zk-button" id="fow"><texture src="LuaUI/Images/map/fow.png"/></button>
+		<div class="gap"></div>
+		<button class="zk-button" id="standard"></button>
+		<button class="zk-button" id="heightmap"><texture src="LuaUI/Images/map/heightmap.png"/></button>
+		<button class="zk-button" id="blockmap"><texture src="LuaUI/Images/map/blockmap.png"/></button>
+		<button class="zk-button" id="metalmap"><texture src="LuaUI/Images/map/metalmap.png"/></button>
+		<div class="gap"></div>
+		<button class="zk-button" id="retreat"><texture src="LuaUI/Images/commands/Bold/retreat.png"/></button>
+		<button class="zk-button" id="ferry"><texture src="LuaUI/Images/commands/Bold/ferry.png"/></button>
+		<div class="gap"></div>
+		<button class="zk-button" id="eraser"><texture src="LuaUI/Images/drawingcursors/eraser.png"/></button>
+		<button class="zk-button" id="lastmsg"><texture src="LuaUI/Images/Crystal_Clear_action_flag.png"/></button>
+	</div>
+</body>
+</rml>

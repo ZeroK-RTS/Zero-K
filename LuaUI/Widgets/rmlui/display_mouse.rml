@@ -1,0 +1,17 @@
+<rml>
+<head>
+	<title>Pressed mouse buttons</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		.button { position: absolute; top: 0; height: 100%; padding: 0; image-color: rgba(255, 255, 255, 204); }
+		.button.highlight { image-color: rgb(255, 178, 0); }
+		.label { display: none; position: absolute; left: 5dp; top: 14dp; right: 5dp; font-size: 36dp; line-height: 36dp; text-align: center; white-space: pre; }
+		.highlight .label { display: block; }
+	</style>
+</head>
+<body>
+	<div class="zk-panel-button-rounded button" id="button1" style="left: 0; width: 40%;"><div class="label zk-outline">Left</div></div>
+	<div class="zk-panel-button-rounded button" id="button2" style="left: 40%; width: 20%;"></div>
+	<div class="zk-panel-button-rounded button" id="button3" style="left: 60%; width: 40%;"><div class="label zk-outline">Right</div></div>
+</body>
+</rml>

@@ -1,0 +1,45 @@
+<rml>
+<head>
+	<title>Rejoin progress</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#title {
+			position: absolute;
+			left: 0;
+			top: -1dp;
+			z-index: 1;
+			width: 100%;
+			line-height: 14dp;
+			text-align: center;
+			white-space: nowrap;
+		}
+		#bar {
+			position: absolute;
+			left: 0;
+			top: 20%;
+			width: 100%;
+			height: 50%;
+		}
+		#fill {
+			image-color: rgb(230, 38, 51);
+		}
+		#caption {
+			position: absolute;
+			left: 0;
+			top: 50%;
+			width: 100%;
+			margin-top: -9dp;
+			line-height: 16dp;
+			text-align: center;
+			white-space: nowrap;
+		}
+	</style>
+</head>
+<body>
+	<div id="title"></div>
+	<div class="zk-progressbar" id="bar">
+		<div class="zk-progressbar-fill" id="fill"/>
+		<div id="caption"></div>
+	</div>
+</body>
+</rml>

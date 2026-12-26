@@ -23,10 +23,27 @@ local function DrawAfterChili(func)
   drawFuncs[#drawFuncs + 1] = func
 end
 
-function widget:DrawScreen()
+local function Draw()
 	for i = #drawFuncs, 1, -1 do
 		drawFuncs[i]()
 		drawFuncs[i] = nil
+	end
+end
+
+-- RmlUi windows are drawn between DrawScreen and DrawScreenPost.
+local function HasRmlWindows()
+	return WG.RmlWindows and next(WG.RmlWindows)
+end
+
+function widget:DrawScreen()
+	if not HasRmlWindows() then
+		Draw()
+	end
+end
+
+function widget:DrawScreenPost()
+	if HasRmlWindows() then
+		Draw()
 	end
 end
 

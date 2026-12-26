@@ -1,0 +1,31 @@
+<rml>
+<head>
+	<title>Player List</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#panel, #background, #list, #content, #bar, #knob, #content div, #content texture { display: block; position: absolute; box-sizing: border-box; }
+		#background { left: 0; top: 0; right: 0; bottom: 0; decorator: ninepatch(scrollpanel-border, scrollpanel-border-inner), ninepatch(scrollpanel, scrollpanel-inner); }
+		#list { left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; clip: always; }
+		#content { left: 0; top: 0; width: 100%; }
+		#bar { display: none; top: 0; right: 0; bottom: 0; width: 6dp; pointer-events: auto; drag: block; decorator: ninepatch(scrollbar, scrollbar-inner, 3dp); }
+		#knob { left: 0; width: 6dp; pointer-events: none; image-color: white; decorator: ninepatch(scrollbar-knob, scrollbar-knob-inner, 4dp 3dp); }
+		#bar:hover #knob, #bar:active #knob { image-color: rgba(255, 179, 26, 204); }
+		.scrolling #background { right: 7dp; }
+		.scrolling #list { right: 6dp; }
+		.scrolling #bar { display: block; }
+		#content .label { line-height: 20dp; white-space: pre; }
+		#content .name { overflow: hidden; text-overflow: ellipsis; }
+		#content .share { padding: 0; }
+		#content .share texture { left: 0; top: 0; pointer-events: none; }
+		#content .bar { decorator: ninepatch(progressbar-low, progressbar-low-inner); }
+		#content .bar div { left: 3dp; top: 3dp; height: 4dp; decorator: ninepatch(progressbar-fill-low, progressbar-fill-low-inner); }
+	</style>
+</head>
+<body id="player-list">
+	<div id="panel">
+		<div id="background"></div>
+		<div id="list"><div id="content"></div></div>
+		<div id="bar"><div id="knob"></div></div>
+	</div>
+</body>
+</rml>

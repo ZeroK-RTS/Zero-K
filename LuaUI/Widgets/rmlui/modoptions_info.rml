@@ -1,0 +1,25 @@
+<rml>
+<head>
+	<title>Active modoptions</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#caption { position: absolute; left: 0; top: 7dp; width: 100%; line-height: 13dp; text-align: center; color: rgba(255, 255, 255, 115); pointer-events: none; }
+		#close { position: absolute; right: 14dp; top: 10dp; width: 10dp; height: 10dp; line-height: 9dp; padding: 0; color: rgba(255, 255, 255, 140); }
+		#list { position: absolute; left: 14dp; top: 26dp; right: 14dp; bottom: 10dp; }
+		#tree { padding: 5dp 0 0 5dp; }
+		.node { position: relative; }
+		.row { position: relative; margin: 0 6dp 0 16dp; padding: 1dp 2dp 4dp 2dp; min-height: 11dp; font-size: 14dp; line-height: 13dp; word-break: break-word; pointer-events: auto; }
+		.line { position: absolute; left: 7.5dp; top: 0; width: 1dp; height: 100%; background-color: rgba(255, 255, 255, 26); }
+		.stem { position: absolute; left: -8.5dp; top: 0; width: 1dp; height: 50%; background-color: rgba(255, 255, 255, 26); }
+		.branch { position: absolute; left: -8dp; top: 50%; width: 8dp; height: 1dp; background-color: rgba(255, 255, 255, 26); }
+		.toggle { position: absolute; left: -16dp; top: 50%; width: 16dp; height: 16dp; margin-top: -8dp; pointer-events: auto; drag: block; }
+		.toggle texture { display: block; width: 16dp; height: 16dp; }
+		.children { display: none; margin-left: 16dp; }
+	</style>
+</head>
+<body class="zk-main-window-small-tall">
+	<div id="caption">Active modoptions:</div>
+	<div class="zk-scrollpanel" id="list"><div id="tree"></div></div>
+	<button class="zk-button zk-low" id="close" tooltip="Close window">x</button>
+</body>
+</rml>

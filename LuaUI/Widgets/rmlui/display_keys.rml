@@ -1,0 +1,13 @@
+<rml>
+<head>
+	<title>Pressed keys</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#box { position: absolute; left: 15dp; top: 10dp; right: 10dp; bottom: 12dp; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+		#label { position: relative; top: 2dp; overflow: hidden; text-overflow: ellipsis; font-size: 36dp; line-height: 36dp; white-space: pre; }
+	</style>
+</head>
+<body class="zk-main-window-small-very-flat">
+	<div id="box"><div class="zk-outline" id="label"></div></div>
+</body>
+</rml>

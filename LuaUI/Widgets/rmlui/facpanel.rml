@@ -1,0 +1,30 @@
+<rml>
+<head>
+	<title>FactoryPanel</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<link type="text/rcss" href="/LuaUI/Widgets/rmlui/factory_list.rcss"/>
+	<style>
+		#caption { position: absolute; left: 0; top: 9dp; right: 0; line-height: 1em; text-align: center; color: rgba(255, 255, 255, 115); }
+		#rows { position: absolute; left: 3dp; top: 3dp; right: 3dp; bottom: 3dp; padding: 5dp 5dp 0 5dp; overflow-x: hidden; overflow-y: auto; pointer-events: none; }
+		#build { display: none; position: absolute; top: 3dp; right: 3dp; bottom: 3dp; padding: 4dp; flex-wrap: wrap; align-content: flex-start; overflow: hidden; image-color: white; pointer-events: auto; }
+		.player { line-height: 15dp; white-space: nowrap; }
+		.count, .eta { font-size: 16dp; }
+		.progress div { background-color: rgba(255, 230, 0, 153); }
+		.factory .picture { left: 5%; top: 5%; width: 90%; height: 90%; }
+		.eta { position: absolute; right: 0; bottom: 0; line-height: 1em; }
+		.eraser { position: absolute; left: 10%; top: 0; width: 80%; height: 80%; }
+		#drag-icon { display: none; position: absolute; width: 65dp; height: 45dp; z-index: 10; pointer-events: none; }
+		#drag-icon .picture { left: 5%; top: 5%; width: 90%; height: 90%; }
+	</style>
+</head>
+<body class="zk-window">
+	<div id="caption"></div>
+	<div id="rows"></div>
+	<div id="build" class="zk-panel"></div>
+	<div id="drag-icon" class="zk-panel">
+		<div class="picture">
+			<texture class="fill" id="drag-icon-image"/>
+		</div>
+	</div>
+</body>
+</rml>

@@ -1172,7 +1172,7 @@ local function ClickFunc(mouse, cmdID, isStructure, factoryUnitID, fakeFactory, 
 				local cmddsc = bq[bqidx]
 				if cmddsc then
 					local udid = UnitDefNames[cmddsc.name]
-					if udid then
+					if udid and WG.MakeStatsWindow then
 						local x, y = spGetMouseState()
 						WG.MakeStatsWindow(udid, x, y, factoryUnitID)
 					end

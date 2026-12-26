@@ -1,0 +1,18 @@
+<rml>
+<head>
+	<title>Objectives button</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#expand { position: absolute; left: 0; top: 0; width: 64dp; height: 64dp; padding: 0; }
+		#expand texture { position: absolute; left: 8dp; top: 8dp; width: 48dp; height: 48dp; }
+		#expand > .zk-tint-bk { image-color: rgba(51, 97, 117, 242); }
+		#expand.read > .zk-tint-bk, #expand.read texture { image-color: rgb(102, 102, 102); }
+	</style>
+</head>
+<body>
+	<button class="zk-button zk-tint" id="expand" tooltip="Show objectives">
+		<div class="zk-tint-bk"/>
+		<texture src="LuaUI/Images/Crystal_Clear_action_flag.png"/>
+	</button>
+</body>
+</rml>

@@ -1,0 +1,18 @@
+<rml>
+<head>
+	<title>Tip Dispenser</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#image { position: absolute; left: 10dp; top: 10dp; width: 80dp; height: 80dp; }
+		#text { position: absolute; left: 95dp; top: 14dp; bottom: 0; width: 200dp; overflow: hidden; font-size: 12dp; line-height: 1em; }
+		#close { position: absolute; right: 8dp; top: 4dp; width: 20dp; height: 20dp; padding: 0; }
+		#close .zk-tint-bk { image-color: rgba(255, 255, 255, 102); }
+		#close texture { position: absolute; left: 2dp; top: 2dp; width: 16dp; height: 16dp; }
+	</style>
+</head>
+<body class="zk-window">
+	<texture id="image" src="LuaUI/Images/advisor2.jpg"/>
+	<div id="text" class="zk-text"/>
+	<button id="close" class="zk-button zk-low zk-tint" tooltip="Close Tip Dispenser"><div class="zk-tint-bk"/><texture src="LuaUI/Images/closex_16.png"/></button>
+</body>
+</rml>
