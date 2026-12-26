@@ -21,15 +21,16 @@ local i = 1
 local v = 1
 local files = nil
 
-local function MaybeAddFile(fileName)
+local function MaybeAddFile(fileName, texturePrefix)
 	if string.find(fileName, "%.dds") or string.find(fileName, "%.png") then
-		files[#files+1] = fileName
+		files[#files+1] = (texturePrefix or "") .. fileName
 	end
 end
 
-local function AddDir(path)
+-- A texture is cached under its whole name, options included. Preload it under the name it is drawn with.
+local function AddDir(path, texturePrefix)
 	for _, f in ipairs(VFS.DirList(path)) do
-		MaybeAddFile(f)
+		MaybeAddFile(f, texturePrefix)
 	end
 	--[[for _, f in ipairs(VFS.SubDirs(path)) do
 		if (f ~= "." and f ~=".." and f~=".svn") then
@@ -49,7 +50,7 @@ function widget:DrawGenesis()
 	if files == nil then
 		files = {}
 		AddDir("LuaUI/Images/commands/Bold")
-		AddDir("unitpics_9_11")
+		AddDir("unitpics_9_11", ":l:") -- as in WG.GetRectangleBuildTexture
 		AddDir("LuaUI/Images/commands/states")
 		AddDir("LuaUI/Widgets/chili/Skins/Evolved")
 		AddDir("icons")
