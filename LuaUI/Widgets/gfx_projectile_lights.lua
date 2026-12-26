@@ -84,6 +84,7 @@ local function LoadParams(param)
 end
 
 options_path = 'Settings/Graphics/Lighting'
+options_hide_if_removed = true
 options_order = {'light_projectile_enable', 'light_strength_mult', 'useLOD', 'projectileFade', 'light_override', 'light_radius', 'light_brightness', 'light_color', 'light_reload'}
 options = {
 	light_projectile_enable = {
@@ -416,7 +417,6 @@ end
 function widget:Initialize()
 	if WG['lightsgl4'] then
 		Spring.Echo('Removing projectile lights GL3 as it is handled by GL4.')
-		options = nil -- keeps them out of the menu
 		widgetHandler:RemoveWidget()
 		return
 	end

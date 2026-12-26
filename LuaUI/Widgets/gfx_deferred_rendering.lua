@@ -81,6 +81,7 @@ local spGetSmoothMeshHeight  = Spring.GetSmoothMeshHeight
 local GLSLRenderer = true
 
 options_path = 'Settings/Graphics/HDR (experimental)'
+options_hide_if_removed = true
 options_order = {'enableHDR', 'enableBloom', 'illumThreshold', 'maxBrightness'}
 
 options = {
@@ -420,7 +421,6 @@ end
 function widget:Initialize()
 	if WG['lightsgl4'] then
 		Spring.Echo('Removing GL3 deferred rendering because GL4 is supported.')
-		options = nil -- keeps them out of the menu
 		widgetHandler:RemoveWidget()
 		return
 	end
