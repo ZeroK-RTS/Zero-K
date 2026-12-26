@@ -16,6 +16,7 @@ return { tankheavyarty = {
 
   customParams           = {
     bait_level_default = 0,
+    friendly_fire_prevention_default = 0,
     modelradius       = [[17]],
     cus_noflashlight  = 1,
     selection_scale   = 0.92,

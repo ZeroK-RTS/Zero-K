@@ -140,6 +140,10 @@ function script.Shot(num)
 	if gun[num] > 3 then gun[num] = 1 end
 end
 
+function script.BlockShot(num, targetID)
+	return GG.FriendlyFirePrevention_CheckBlock(unitID, num)
+end
+
 function script.AimFromWeapon(num)
 	return turrets[num]
 end

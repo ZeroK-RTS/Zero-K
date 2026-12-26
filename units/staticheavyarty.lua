@@ -19,6 +19,7 @@ return { staticheavyarty = {
     keeptooltip    = [[any string I want]],
 
     bait_level_default = 1,
+    friendly_fire_prevention_default = 0,
     want_proximity_targetting = 1,
     aimposoffset = [[0 50 -7]],
     modelradius    = [[35]],

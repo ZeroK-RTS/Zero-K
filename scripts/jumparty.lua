@@ -284,7 +284,7 @@ local function ShouldBlockShot(num, targetID)
 end
 
 function script.BlockShot(num, targetID)
-	local shouldBlock = ShouldBlockShot(num, targetID)
+	local shouldBlock = GG.FriendlyFirePrevention_CheckBlock(unitID, num) or ShouldBlockShot(num, targetID)
 	isBursting = not shouldBlock
 	return shouldBlock
 end

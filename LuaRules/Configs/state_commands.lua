@@ -36,6 +36,7 @@ local stateCommands = {
 	[SUC.AIR_STRAFE] = true,
 	[SUC.PREVENT_OVERKILL] = true,
 	[SUC.PREVENT_BAIT] = true,
+	[SUC.FRIENDLY_FIRE_PREVENTION] = true,
 	[SUC.FIRE_AT_SHIELD] = true,
 	[SUC.TOGGLE_DRONES] = true,
 	[SUC.AUTO_CALL_TRANSPORT] = true,

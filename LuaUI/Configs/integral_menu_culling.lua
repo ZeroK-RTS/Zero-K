@@ -45,6 +45,7 @@ local configList = {
 	{cmdID = CMD_PRIORITY              , state = true, default = true, name = "Construction Priority"},
 	{cmdID = CMD_TOGGLE_DRONES         , state = true, default = true, name = "Drone Construction"},
 	{cmdID = CMD_DONT_FIRE_AT_RADAR    , state = true, default = true, name = "Fire At Radar State"},
+	{cmdID = CMD_FRIENDLY_FIRE_PREVENTION, state = true, default = true, name = "Friendly Fire Prevention"},
 	{cmdID = CMD_FIRE_TOWARDS_ENEMY    , state = true, default = true, name = "Fire Towards Enemies"},
 	{cmdID = CMD_UNIT_FLOAT_STATE      , state = true, default = true, name = "Float State"},
 	{cmdID = CMD_AIR_STRAFE            , state = true, default = true, name = "Gunship Strafe"},
