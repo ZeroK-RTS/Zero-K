@@ -432,7 +432,7 @@ local function InitializeControls()
 				window:Show()
 			end
 		end
-		if WG.cheat_global_button and not WG.cheat_global_button.disposed then -- work around since GlobalCommandBar doesn't have a remove function
+		if WG.cheat_global_button and not WG.cheat_global_button.disposed then -- reuse the button from before the widget was turned off
 			WG.cheat_global_button.OnClick = {ToggleWindow}
 			WG.cheat_global_button:Show()
 		else
