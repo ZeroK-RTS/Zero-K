@@ -987,7 +987,7 @@ local function InitName(subject, playerPanel)
 	local avatarImg = nil
 	local adminImg = nil
 	avatar = avatar or "clogger"
-	local rankImg = "LuaUI/Images/LobbyRanks/" .. (icon or "0_0") .. ".png"
+	local rankImg = ":r64,64:LuaUI/Images/LobbyRanks/" .. (icon or "0_0") .. ".png"
 	if clan and clan ~= "" then
 		clanImg = "LuaUI/Configs/Clans/" .. clan ..".png"
 	elseif faction and faction ~= "" then

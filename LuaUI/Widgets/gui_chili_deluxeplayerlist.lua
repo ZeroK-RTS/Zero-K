@@ -934,7 +934,7 @@ local function AddEntity(entity, teamID, allyTeamID)
 			elseif entity.faction and entity.faction ~= "" then
 				icon = "LuaUI/Configs/Factions/" .. entity.faction ..".png"
 			end
-			icRank = "LuaUI/Images/LobbyRanks/" .. (entity.rank or "0_0") .. ".png"
+			icRank = ":r64,64:LuaUI/Images/LobbyRanks/" .. (entity.rank or "0_0") .. ".png"
 			if icCountry then MakeNewIcon(entity,"countryIcon",{x=x_icon_country,file=icCountry,}) end
 			if icRank then MakeNewIcon(entity,"rankIcon",{x=x_icon_rank,file=icRank,}) end
 			if icon then MakeNewIcon(entity,"clanIcon",{x=x_icon_clan,file=icon,y=((fontsize+1)*row)+5,width=fontsize-1,height=fontsize-1}) end
