@@ -74,13 +74,15 @@ end
 
 if not string.formatTime then
 	function string:formatTime()
-		local hours = math.floor(self / 3600)
-		local minutes = math.floor((self % 3600) / 60)
-		local seconds = math.floor(self % 60)
+		local time = math.abs(self)
+		local sign = (tonumber(self) <= -1 and "-") or ""
+		local hours = math.floor(time / 3600)
+		local minutes = math.floor((time % 3600) / 60)
+		local seconds = math.floor(time % 60)
 		if hours > 0 then
-			return string.format("%d:%02d:%02d", hours, minutes, seconds)
+			return string.format("%s%d:%02d:%02d", sign, hours, minutes, seconds)
 		else
-			return string.format("%d:%02d", minutes, seconds)
+			return string.format("%s%d:%02d", sign, minutes, seconds)
 		end
 	end
 end
