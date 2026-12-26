@@ -151,7 +151,6 @@ local function Replace(chiliName, rmlName, toPort)
 end
 
 -- In the order in which the game started them, because a later window is above an earlier one.
--- The widget handler counts them from the last to the first.
 local originalsInOrder
 local function GetOriginalsInOrder()
 	if originalsInOrder then -- the numbers shift with every swap
@@ -165,7 +164,7 @@ local function GetOriginalsInOrder()
 	end
 	table.sort(originalsInOrder, function(a, b)
 		if order[a] ~= order[b] then
-			return order[a] > order[b]
+			return order[a] < order[b]
 		end
 		return a < b
 	end)

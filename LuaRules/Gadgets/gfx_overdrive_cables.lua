@@ -1650,11 +1650,12 @@ local function SendAll()
 	local function gridEffForUnit(uid)
 		local gid = lastGridNum[uid]
 		if not gid or gid == 0 then return nil end
-		local cached = effByGrid[gid]
+		local gk = GridKey(allyOfUnit[uid], gid) -- gridIDs are only unique within an allyteam
+		local cached = effByGrid[gk]
 		if cached ~= nil then return cached end
 		local eff = spGetUnitRulesParam(uid, "gridefficiency")
 		if eff and eff < 0 then eff = 0 end
-		effByGrid[gid] = eff or false  -- `false` distinguishes "tried, nil" from "uncached"
+		effByGrid[gk] = eff or false  -- `false` distinguishes "tried, nil" from "uncached"
 		return eff
 	end
 

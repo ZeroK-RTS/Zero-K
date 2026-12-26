@@ -79,6 +79,12 @@ local featureCommand = {
 	[CMD.RESURRECT] = true,
 }
 
+-- Area forms of these commands only affect enemies with their centre in the circle.
+local enemyCommand = {
+	[CMD.ATTACK] = true,
+	[CMD_UNIT_SET_TARGET_CIRCLE] = true,
+}
+
 local CMD_OPT_ALT = CMD.OPT_ALT
 local CMD_OPT_CTRL = CMD.OPT_CTRL
 local CMD_OPT_META = CMD.OPT_META
@@ -88,6 +94,7 @@ local CMD_OPT_RIGHT = CMD.OPT_RIGHT
 local clickTargetID = false
 local clickCommandID = false
 local clickRight = false
+local draggedArea = false
 local totalDist = 0
 
 --------------------------------------------------------------------------------
@@ -97,6 +104,7 @@ local function Reset()
 	clickTargetID = false
 	clickCommandID = false
 	clickRight = false
+	draggedArea = false
 	totalDist = 0
 end
 
@@ -207,18 +215,38 @@ local function MouseRelease(x, y)
 end
 
 local function MouseMove(dx, dy)
-	if clickTargetID then
+	if clickTargetID and not draggedArea then
 		totalDist = totalDist + math.sqrt(dx*dx + dy*dy)
 		if totalDist > (WG.CircleDragThreshold or 5) + 2 then
-			Reset()
+			draggedArea = true
 		end
 	end
+end
+
+-- An area command that covers no enemy was meant for the enemy it started and ended on.
+local function IsMissedTarget(cmdID, params)
+	if not enemyCommand[cmdID] or cmdID ~= clickCommandID or #params ~= 4 or Spring.IsUnitAllied(clickTargetID) then
+		return false
+	end
+	if #Spring.GetUnitsInCylinder(params[1], params[3], params[4], Spring.ENEMY_UNITS) > 0 then
+		return false
+	end
+	local mx, my = Spring.GetMouseState()
+	local traceType, targetID = Spring.TraceScreenRay(mx, my)
+	return traceType == TRACE_UNIT and targetID == clickTargetID
 end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
 function widget:CommandNotify(id, params, opts)
+	if clickTargetID and IsMissedTarget(id, params) then
+		return MouseRelease()
+	end
+	if draggedArea then
+		Reset()
+		return false
+	end
 	-- Right click commands only occur if they are area commands.
 	-- Left click commands that miss a unit may turn into ground commands.
 	if clickRight or (not clickTargetID) or (#params ~= 3 and #params ~= 4) then
@@ -246,7 +274,11 @@ function widget:Update()
 	end
 	
 	if not (left or right) and mousePressed then
-		MouseRelease(x, y)
+		if draggedArea then
+			Reset()
+		else
+			MouseRelease(x, y)
+		end
 		mousePressed = false
 		return
 	end

@@ -49,6 +49,7 @@ local spGetUnitVelocity = Spring.GetUnitVelocity
 -- A full update still runs every second, for terrain changes under a parked unit.
 local IDLE_SPEED = 0.01
 local IDLE_SETTLED = 0.0001
+local IDLE_SETTLED_UPDATES = 30 -- updates in a row without change; a rocking body also pauses for a few at each end of a swing
 local IDLE_CHECK_PERIOD = 100
 local IDLE_FULL_UPDATE_PERIOD = 1000
 local abs = math.abs
@@ -60,6 +61,7 @@ local function Suspension() -- Shamelessly stolen and adapted from Ripper. Perha
 	local s1r, s2r, s3r, s1l, s2l, s3l, s4l, s4r, xtilta, ztilta, ya, speed, wheelTurnSpeed
 	local idleTime = 0
 	local lastXtilt, lastZtilt, lastYp = 0, 0, 0
+	local stillUpdates = 0
 	while true do
 		_, _, _, speed = spGetUnitVelocity(unitID)
 		if settled and speed < IDLE_SPEED and idleTime < IDLE_FULL_UPDATE_PERIOD then
@@ -117,7 +119,12 @@ local function Suspension() -- Shamelessly stolen and adapted from Ripper. Perha
 			Spin (lwheel3, x_axis, wheelTurnSpeed)
 			Spin (lwheel4, x_axis, wheelTurnSpeed)
 
-			settled = speed < IDLE_SPEED and abs(xtilt - lastXtilt) < IDLE_SETTLED and abs(ztilt - lastZtilt) < IDLE_SETTLED and abs(yp - lastYp) < IDLE_SETTLED
+			if speed < IDLE_SPEED and abs(xtilt - lastXtilt) < IDLE_SETTLED and abs(ztilt - lastZtilt) < IDLE_SETTLED and abs(yp - lastYp) < IDLE_SETTLED then
+				stillUpdates = stillUpdates + 1
+			else
+				stillUpdates = 0
+			end
+			settled = stillUpdates >= IDLE_SETTLED_UPDATES
 			lastXtilt, lastZtilt, lastYp = xtilt, ztilt, yp
 
 			Sleep (34)

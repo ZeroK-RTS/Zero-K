@@ -11,10 +11,10 @@ local function Rotate(point, phi) return {
 } end
 
 local ret = {}
-for i = 0, 15 do
-	local boxCenter = Rotate(base_startpos, i * math.pi / 8)
+for i = 1, 16 do
+	local boxCenter = Rotate(base_startpos, (i - 1) * math.pi / 8)
 	local box = {}
-	for j = 0, 15 do
+	for j = 1, 15 do
 		local phi = j * math.pi / 8
 		box[j] = {
 			boxCenter[1] + radius * math.sin(phi),

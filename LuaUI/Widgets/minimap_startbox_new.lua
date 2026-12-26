@@ -418,7 +418,7 @@ function widget:DrawInMiniMap(minimapX, minimapY)
 	gl.LineWidth(1.0)
 	gl.PopMatrix()
 
-	local dotSize = math.max(minimapX, minimapY) * 0.3
+	local dotSize = math.max(Game.mapSizeX, Game.mapSizeZ) * 0.012
 	gl.PushMatrix()
 	gl.LineWidth(3)
 

@@ -355,8 +355,11 @@ function script.FireWeapon(num)
 end
 
 function script.AimFromWeapon(num)
-	if num == 1 then return turret
-	else return rocket end
+	if num == 1 then
+		return turret
+	else
+		return rocket
+	end
 end
 
 function script.QueryWeapon(num)

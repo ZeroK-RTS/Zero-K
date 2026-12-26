@@ -24,6 +24,7 @@ end
 local MessageProcessor = {}
 
 local PLAYERNAME_PATTERN = '([%w%[%]_]+)' -- to make message patterns easier to read/update
+local REPLAY_WATCHER_PATTERN = '([%w%[%]_]+ ?%(spec%))' -- the engine appends ' (spec)', the lobby '(spec)'
 
 -- message definitions
 --[[
@@ -49,6 +50,11 @@ MessageProcessor.MESSAGE_DEFINITIONS = {
 	{ msgtype = 'replay_spec_to_specs', pattern = '^%[PLAYERNAME %(replay%)%] Spectators: (.*)' },
 	{ msgtype = 'replay_spec_to_allies', pattern = '^%[PLAYERNAME %(replay%)%] Allies: (.*)' }, -- TODO is there a reason to differentiate spec_to_specs and spec_to_allies??
 	{ msgtype = 'replay_spec_to_everyone', pattern = '^%[PLAYERNAME %(replay%)%] (.*)'},
+
+	-- people watching a replay
+	{ msgtype = 'spec_to_specs', pattern = '^%[' .. REPLAY_WATCHER_PATTERN .. '%] Spectators: (.*)' },
+	{ msgtype = 'spec_to_allies', pattern = '^%[' .. REPLAY_WATCHER_PATTERN .. '%] Allies: (.*)' },
+	{ msgtype = 'spec_to_everyone', pattern = '^%[' .. REPLAY_WATCHER_PATTERN .. '%] (.*)' },
 
 	{ msgtype = 'label', pattern = '^PLAYERNAME added point: (.+)', discard = true }, -- NOTE : these messages are discarded -- points and labels are provided through MapDrawCmd() callin
 	{ msgtype = 'point', pattern = '^PLAYERNAME added point: ', discard = true },

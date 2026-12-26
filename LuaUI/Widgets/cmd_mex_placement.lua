@@ -876,7 +876,10 @@ function widget:MouseRelease(x, y, button)
 	local mx, my = spGetMouseState()
 	local _, coords = spTraceScreenRay(mx, my, true, true)
 	if coords then
-		local _, retain = PlaceSingleMex(coords[1], coords[3])
+		local _, cmdID = spGetActiveCommand()
+		local mexDefID = cmdID and mexDefIDs[-cmdID] and -cmdID or primaryMexDefID
+		local bx, _, bz = Spring.Pos2BuildPos(mexDefID, coords[1], coords[2], coords[3])
+		local _, retain = PlaceSingleMex(bx, bz)
 		placedMexSinceShiftPressed = true
 		if not retain then
 			Spring.SetActiveCommand(nil)
@@ -1724,7 +1727,7 @@ function WG.mexplacement_ForceMouseoverUpdate()
 end
 
 function widget:DefaultCommand(cmdType, id)
-	if mexSpotToDraw and not cmdType and (Spring.TestBuildOrder(primaryMexDefID, mexSpotToDraw.x, 0, mexSpotToDraw.z, 0) > 0) then
+	if mexSpotToDraw and not cmdType and Spring.GetCmdDescIndex(-primaryMexDefID) and (Spring.TestBuildOrder(primaryMexDefID, mexSpotToDraw.x, 0, mexSpotToDraw.z, 0) > 0) then
 		return -primaryMexDefID -- FIXME: if modded mexes exist then get selected units and pick an appropriate modded mex
 	end
 end

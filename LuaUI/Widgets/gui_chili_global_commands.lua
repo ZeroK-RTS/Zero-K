@@ -20,6 +20,7 @@ local BUTTON_PLACE_SPACE = 27
 local mainWindow
 local contentHolder
 local commandButtonOffset
+local addedButtons = {}
 
 -- Chili classes
 local Chili
@@ -425,11 +426,26 @@ local function MakeDropdownButtons(parent, position, overlays)
 	return externalFunctions
 end
 
-local addedButtons = {}
+local function RemoveButton(index)
+	local button = table.remove(addedButtons, index)
+	button:Dispose()
+	for i = index, #addedButtons do
+		addedButtons[i]:SetPos(addedButtons[i].x - BUTTON_PLACE_SPACE)
+	end
+	commandButtonOffset = commandButtonOffset - 1
+end
+
 local function UpdateAddedButtons()
-	for i, command in ipairs(GlobalCommandButtons.GetButtons()) do
+	local commands = GlobalCommandButtons.GetButtons()
+	for i = #addedButtons, 1, -1 do
+		if addedButtons[i].command.removed then
+			RemoveButton(i)
+		end
+	end
+	for i, command in ipairs(commands) do
 		if not addedButtons[i] then
 			addedButtons[i] = MakeCommandButton(contentHolder, commandButtonOffset, command.image, {}, nil, function() command:Click() end)
+			addedButtons[i].command = command
 			commandButtonOffset = commandButtonOffset + 1
 		end
 		addedButtons[i].tooltip = command.tooltip
@@ -542,6 +558,10 @@ local GlobalCommandBar = {}
 
 function GlobalCommandBar.AddCommand(imageFile, tooltip, onClick)
 	return GlobalCommandButtons.AddButton(imageFile, tooltip, onClick)
+end
+
+function GlobalCommandBar.RemoveCommand(button)
+	GlobalCommandButtons.RemoveButton(button)
 end
 
 function widget:Initialize()

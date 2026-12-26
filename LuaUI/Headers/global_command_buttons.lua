@@ -84,7 +84,19 @@ local function AddButton(image, tooltip, onClick)
 	return button
 end
 
+local function RemoveButton(button)
+	local buttons = WG.GlobalCommandBarCommands
+	for i = 1, #buttons do
+		if buttons[i] == button then
+			table.remove(buttons, i)
+			button.removed = true -- for the bar
+			return
+		end
+	end
+end
+
 return {
 	GetButtons = GetButtons,
 	AddButton = AddButton,
+	RemoveButton = RemoveButton,
 }

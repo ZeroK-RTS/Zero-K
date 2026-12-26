@@ -377,7 +377,7 @@ function gadget:AllowWeaponTarget(unitID, targetID, attackerWeaponNum, attackerW
 	if visibility ~= 2 then
 		local wobbleAdd = (radarDotPenalty[attackerWeaponDefID] or 0)
 		-- Mobile units get a penalty for radar wobble. Identified statics experience no wobble.
-		if radarWobblePenalty[attackerWeaponDefID] and (visibility == 0 or not remStatic[enemyUnitDefID]) then
+		if radarWobblePenalty[attackerWeaponDefID] and (visibility == 0 or not remStatic[targetID]) then
 			wobbleAdd = radarWobblePenalty[attackerWeaponDefID]
 		end
 		

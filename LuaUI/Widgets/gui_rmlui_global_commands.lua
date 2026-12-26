@@ -319,22 +319,41 @@ local function MakeDropdownButtons(x, overlays)
 end
 
 local addedCount = 0
-local addedTooltip, addedVisible = {}, {}
+local addedButtons = {}
+local function RemoveAddedButton(index)
+	local button = table.remove(addedButtons, index)
+	window:RemoveElement(button.id)
+	for i = index, #addedButtons do
+		button = addedButtons[i]
+		button.x = button.x - BUTTON_PLACE_SPACE
+		window:SetStyle(button.id, "left", button.x .. "dp")
+	end
+	commandButtonOffset = commandButtonOffset - BUTTON_PLACE_SPACE
+end
+
 local function UpdateAddedButtons()
-	for i, command in ipairs(GlobalCommandButtons.GetButtons()) do
-		local id = "added" .. i
-		if i > addedCount then
-			addedCount = i
-			AddButton("buttons", id, commandButtonOffset, 0, command.image, options_path, function() command:Click() end)
+	local commands = GlobalCommandButtons.GetButtons()
+	for i = #addedButtons, 1, -1 do
+		if addedButtons[i].command.removed then
+			RemoveAddedButton(i)
+		end
+	end
+	for i, command in ipairs(commands) do
+		local button = addedButtons[i]
+		if not button then
+			addedCount = addedCount + 1
+			button = {id = "added" .. addedCount, x = commandButtonOffset, command = command}
+			addedButtons[i] = button
+			AddButton("buttons", button.id, button.x, 0, command.image, options_path, function() command:Click() end)
 			commandButtonOffset = commandButtonOffset + BUTTON_PLACE_SPACE
 		end
-		if addedTooltip[i] ~= command.tooltip then
-			addedTooltip[i] = command.tooltip
-			window:SetTooltip(id, command.tooltip)
+		if button.tooltip ~= command.tooltip then
+			button.tooltip = command.tooltip
+			window:SetTooltip(button.id, command.tooltip)
 		end
-		if addedVisible[i] ~= command.visible then
-			addedVisible[i] = command.visible
-			window:SetShown(id, command.visible)
+		if button.visible ~= command.visible then
+			button.visible = command.visible
+			window:SetShown(button.id, command.visible)
 		end
 	end
 end
@@ -422,6 +441,10 @@ local GlobalCommandBar = {}
 
 function GlobalCommandBar.AddCommand(imageFile, tooltip, onClick)
 	return GlobalCommandButtons.AddButton(imageFile, tooltip, onClick)
+end
+
+function GlobalCommandBar.RemoveCommand(button)
+	GlobalCommandButtons.RemoveButton(button)
 end
 
 function widget:Initialize()
