@@ -437,6 +437,7 @@ for sourceName, copyTable in pairs(copy) do
 		
 		UnitDefs[cloneName].customparams.level = stats.level
 		UnitDefs[cloneName].name = (UnitDefs[cloneName].name) .. " - Level " .. stats.level
-		UnitDefs[cloneName].icontype = "commander"..stats.level
+		local baseIcon = (UnitDefs[sourceName].icontype or "commander1"):gsub("%d+$", "")
+		UnitDefs[cloneName].icontype = baseIcon .. stats.level
 	end
 end
