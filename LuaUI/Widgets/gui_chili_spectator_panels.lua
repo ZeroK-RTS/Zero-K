@@ -382,22 +382,6 @@ local function Format(input, override)
 	end
 end
 
-local function GetTimeString()
-  local secs = math.floor(Spring.GetGameSeconds())
-  if (timeSecs ~= secs) then
-    timeSecs = secs
-    local h = math.floor(secs / 3600)
-    local m = math.floor((secs % 3600) / 60)
-    local s = math.floor(secs % 60)
-    if (h > 0) then
-      timeString = string.format('%02i:%02i:%02i', h, m, s)
-    else
-      timeString = string.format('%02i:%02i', m, s)
-    end
-  end
-  return timeString
-end
-
 local function UpdateResourcePanel(panel, income, net, overdrive, reclaim, storage, storageMax)
 	if storageMax > 0 then
 		panel.bar:SetValue(100*storage/storageMax)
@@ -784,7 +768,7 @@ local function CreatePlayerWindow()
 		y      = texY,
 		right  = 0,
 		bottom = texBottom,
-		caption = GetTimeString(),
+		caption = string.formatTime(Spring.GetGameSeconds()),
 		valign = "linecenter",
 		align  = "center",
 		autosize = false,
@@ -1078,7 +1062,7 @@ function widget:Update(dt)
 		end
 	end
 	if timer >= 1 and playerWindow then
-		playerWindow.time:SetCaption(GetTimeString())
+		playerWindow.time:SetCaption(string.formatTime(Spring.GetGameSeconds()))
 		playerWindow.winsLeft:SetCaption(GetWinString(allyTeamData[1].playerName))
 		playerWindow.winsRight:SetCaption(GetWinString(allyTeamData[2].playerName))
 		timer = 0

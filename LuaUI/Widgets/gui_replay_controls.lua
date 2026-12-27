@@ -181,11 +181,9 @@ function CreateTheUI()
 				end
 
 				if x>progress_speed.x and y>progress_speed.y and x<progress_speed.x2 and  y<progress_speed.y2 then
-					local target = (x-progress_speed.x) / (progress_speed.width)
-					local hoverOver = modf(target*progress_speed.max/30)
-					local minute, second = modf(hoverOver/60)--second divide by 60sec-per-minute, then saperate result from its remainder
-					second = 60*second --multiply remainder with 60sec-per-minute to get second back.
-					label_hoverTime:SetCaption(format ("%d:%02d" , minute, second))
+					local hoverPercent = (x-progress_speed.x) / (progress_speed.width)
+					local secondsEstimate = hoverPercent*progress_speed.max/30
+					label_hoverTime:SetCaption(string.formatTime(secondsEstimate))
 				else
 					if label_hoverTime.caption ~= " " then
 						label_hoverTime:SetCaption(" ")

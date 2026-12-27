@@ -328,7 +328,7 @@ local function DrawEtaText(unitID, timeLeft,yoffset, negative)
 		etaStr = '\255\255\255\1' .. build_eta_translation .. ' \255\1\1\255???'
 	else
 		local color = negative and '\255\255\1\1' or '\255\1\255\1'
-		etaStr = "\255\255\255\1" .. string.format('%s %s%d:%02d', build_eta_translation, color, timeLeft / 60, timeLeft % 60)
+		etaStr = "\255\255\255\1" .. string.format('%s %s%s', build_eta_translation, color, string.formatTime(timeLeft))
 	end
 	local x, y, z = spGetUnitViewPosition(unitID)
 	

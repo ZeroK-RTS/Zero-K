@@ -354,22 +354,6 @@ local function tableremove(table1, item)
 	return table2
 end
 
--- function GetTimeString() taken from trepan's clock widget
-local function GetTimeString(secs)
-	if (timeSecs ~= secs) then
-		timeSecs = secs
-		local h = math.floor(secs / 3600)
-		local m = math.floor((secs % 3600) / 60)
-		local s = math.floor(secs % 60)
-		if (h > 0) then
-			timeString = string.format('%02i:%02i:%02i', h, m, s)
-		else
-			timeString = string.format('%02i:%02i', m, s)
-		end
-	end
-	return timeString
-end
-
 local function BoolToInt(bool)
 	return bool and 1 or 0
 end
@@ -3539,18 +3523,18 @@ function widget:GameFrame(n)
 	if lbl_gtime then
 		local gameOverFrame = Spring.GetGameRulesParam("MissionGameOver_frames")
 		if gameOverFrame then
-			lbl_gtime:SetCaption(GetTimeString((gameOverFrame)/gameSpeed))
+			lbl_gtime:SetCaption(string.formatTime(gameOverFrame / gameSpeed))
 			widgetHandler:RemoveWidgetCallIn("GameFrame", self)
 		end
 		if n%gameSpeed == 0 then
-			lbl_gtime:SetCaption(GetTimeString(n/gameSpeed))
+			lbl_gtime:SetCaption(string.formatTime(n / gameSpeed))
 		end
 	end
 end
 
 function widget:PreGameTimekeeping(secondsUntilStart)
 	if lbl_gtime then
-		lbl_gtime:SetCaption("-"..GetTimeString(secondsUntilStart))
+		lbl_gtime:SetCaption("-" .. string.formatTime(secondsUntilStart))
 	end
 end
 

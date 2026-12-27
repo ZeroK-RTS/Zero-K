@@ -190,19 +190,6 @@ local function numFormat(label)
 	return string
 end
 
-local function formatTime(seconds)
-	local hours = math.floor(seconds/3600)
-	local minutes = math.floor(seconds/60) % 60
-	local seconds = seconds % 60
-	if minutes < 10 then
-		minutes = "0" .. minutes
-	end
-	if seconds < 10 then
-		seconds = "0" .. seconds
-	end
-	return hours .. ":" .. minutes .. ":" .. seconds
-end
-
 local UpdateProbe = function() end
 local HideProbe = function() end
 
@@ -261,7 +248,7 @@ local function MakeProbe(lines, statistic, graphLength, generalHistory, totalTim
 		else
 			seconds = math.min(generalHistory[index].time, totalTime)
 		end
-		timeLabel:SetCaption("Time: " .. formatTime(math.floor(seconds)))
+		timeLabel:SetCaption("Time: " .. string.formatTime(seconds))
 		local rowHeight = math.ceil(timeLabel.font:GetLineHeight(13)) + 2
 		local rows = math.max(1, math.floor((height - 12)/rowHeight) - 1)
 		local columnWidths = {}
@@ -634,7 +621,7 @@ getEngineArrays = function(statNameData, labelCaption)
 	
 	curGraph.caption = labelCaption
 	graphLabel:SetCaption(labelCaption)
-	graphTime:SetCaption("Total Time: " .. formatTime(totalTime))
+	graphTime:SetCaption("Total Time: " .. string.formatTime(totalTime))
 	-- If there's not at least two data points then don't draw the graph, labels, intervals, or players
 	if graphLength < 2 then
 		Chili.Label:New{
