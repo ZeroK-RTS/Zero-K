@@ -182,7 +182,7 @@ function CreateTheUI()
 
 				if x>progress_speed.x and y>progress_speed.y and x<progress_speed.x2 and  y<progress_speed.y2 then
 					local hoverPercent = (x-progress_speed.x) / (progress_speed.width)
-					local secondsEstimate = hoverPercent*progress_speed.max/30
+					local secondsEstimate = hoverPercent*progress_speed.max/Game.gameSpeed
 					label_hoverTime:SetCaption(string.formatTime(secondsEstimate))
 				else
 					if label_hoverTime.caption ~= " " then
