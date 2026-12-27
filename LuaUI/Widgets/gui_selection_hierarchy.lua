@@ -42,6 +42,7 @@ local selectionRankCmdDesc = {
 }
 
 local doubleClickToleranceTime = (Spring.GetConfigInt('DoubleClickTime', 300) * 0.001) * 2
+local DRAG_THRESHOLD_SQR = 25^2
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -264,17 +265,28 @@ The modifiers can be configured below.
 
 local firstClickTimer
 local firstClickUnitDefID
+local pressX, pressY
+
+local function IsMouseDragged()
+	if not pressX then
+		return false
+	end
+	local mx, my = Spring.GetMouseState()
+	return (mx - pressX)^2 + (my - pressY)^2 > DRAG_THRESHOLD_SQR
+end
+
 local function GetDoubleClickUnitDefID(units)
 	if units and #units == 1 then
 		-- A single unit is always a possible first click, even right after another unit was selected.
 		firstClickTimer = spGetTimer()
 		firstClickUnitDefID = Spring.GetUnitDefID(units[1])
+		pressX = nil
 		return
 	end
 
 	local unitDefID = firstClickUnitDefID
 	firstClickUnitDefID = nil
-	if unitDefID and (spDiffTimers(spGetTimer(), firstClickTimer) <= doubleClickToleranceTime) then
+	if unitDefID and (spDiffTimers(spGetTimer(), firstClickTimer) <= doubleClickToleranceTime) and not IsMouseDragged() then
 		return unitDefID
 	end
 end
@@ -473,6 +485,7 @@ end
 function widget:MousePress(x, y, button)
 	if firstClickUnitDefID then
 		firstClickTimer = spGetTimer()
+		pressX, pressY = x, y
 	end
 end
 

@@ -91,7 +91,6 @@ local function CheckUnitRevealAllyTeam(unitID, unitDefID, x, z, allyTeamID)
 	-- Position check is used because there is no concept of a unit being "in air LOS".
 	-- A unit is either revealed or not revealed.
 	local aLos = Spring.IsPosInAirLos(x, 0, z, allyTeamID)
-	local los = Spring.IsPosInLos(x, 0, z, allyTeamID)
 	
 	-- Only reveal units in air los
 	if not aLos then
@@ -101,9 +100,11 @@ local function CheckUnitRevealAllyTeam(unitID, unitDefID, x, z, allyTeamID)
 		return
 	end
 	
-	-- Don't reveal units which are already in LOS. Waste of time to do so.
-	immobile = not GetMovetypeUnitDefID(unitDefID)
-	if not los then
+	-- Don't reveal mobile units which are already in LOS because the time is brief and they might move out of LOS
+	-- Reveal structures for consistency and so they stay around as radar dots with DOT_ALOS_STRUCTURES
+	local immobile = not GetMovetypeUnitDefID(unitDefID)
+	local reveal = immobile or not Spring.IsPosInLos(x, 0, z, allyTeamID)
+	if reveal then
 		revealedUnits[allyTeamID][unitID] = immobile and STATIC_SHOW_TIME or MOBILE_SHOW_TIME
 		Spring.SetUnitLosMask(unitID, allyTeamID, 15)  -- Prevents engine slow update from modifying state.
 		Spring.SetUnitLosState(unitID, allyTeamID, 15) -- Sets the unit to be fully visible.
@@ -112,9 +113,6 @@ local function CheckUnitRevealAllyTeam(unitID, unitDefID, x, z, allyTeamID)
 	-- Immobile reveal still needs to keep the structure as a radar dot
 	if DOT_ALOS_STRUCTURES then
 		immobileUnit[unitID] = immobile
-		if los then
-			revealedUnits[allyTeamID][unitID] = immobile and STATIC_SHOW_TIME or MOBILE_SHOW_TIME
-		end
 	end
 end
 
@@ -140,7 +138,7 @@ end
 -- ProjectileCreated is present for the few COB script units.
 function gadget:ProjectileCreated(proID, proOwnerID, weaponID)
 	if proOwnerID and not firedUnits[proOwnerID] and not fakeWeapons[weaponID] then
-		CheckUnitRevealing(proOwnerID, weaponID)
+		CheckUnitRevealing(proOwnerID, Spring.GetUnitDefID(proOwnerID))
 		firedUnits[proOwnerID] = true -- Do not check the unit again until the next slow update.
 	end
 end
@@ -186,8 +184,10 @@ local function UpdateRevealedUnit(unitID, allyTeamID)
 		if not x then
 			return false
 		end
+		local state = Spring.GetUnitLosState(unitID, allyTeamID)
 		local aLos = Spring.IsPosInAirLos(x, 0, z, allyTeamID)
-		if aLos then
+		-- only freeze the radar bit when it is on, never lock a structure out of radar
+		if aLos and state and state.radar then
 			Spring.SetUnitLosMask(unitID, allyTeamID, 10) -- Show as a radar dot
 			revealedUnits[allyTeamID][unitID] = 1 -- Update next slow update
 			return

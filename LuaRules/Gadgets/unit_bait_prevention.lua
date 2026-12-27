@@ -149,6 +149,11 @@ function gadget:UnitCreated(unitID, unitDefID, teamID)
 	end
 end
 
+function gadget:UnitGiven(unitID, unitDefID)
+	-- The new owner may be an AI or have other defaults, which widget space applies afterwards.
+	PreventFiringAtChaffToggleCommand(unitID, unitDefID, 0)
+end
+
 function gadget:UnitDestroyed(unitID)
 	unitBaitLevel[unitID] = nil
 end

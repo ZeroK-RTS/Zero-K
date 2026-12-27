@@ -3,6 +3,8 @@ include "constants.lua"
 local  base,   swivel,   turret,   arm,   wrist,   gun,   barrel,   muzzle,   breech,   eject,   steering,   wheel1r,   wheel2r,   wheel1l,   wheel2l,   wheelb = piece(
       'base', 'swivel', 'turret', 'arm', 'wrist', 'gun', 'barrel', 'muzzle', 'breech', 'eject', 'steering', 'wheel1r', 'wheel2r', 'wheel1l', 'wheel2l', 'wheelb')
 
+local SIG_AIM = 1
+local SIG_MOVE = 2
 
 local function RestoreAfterDelay()
 	SetSignalMask(SIG_AIM)

@@ -23,7 +23,7 @@ local givemebuttons = {}
 local givemepanel = {}
 local buildframe = -2
 local built = false
-local sharemode = false
+local sharemode = (Spring.GetModOptions().sharemode or "invite") == "invite"
 local deadinvites = {}
 local playerlist, chili, window, screen0,updateme
 local showing = false
@@ -985,7 +985,7 @@ local function InitName(subject, playerPanel)
 	local avatarImg = nil
 	local adminImg = nil
 	avatar = avatar or "clogger"
-	local rankImg = "LuaUI/Images/LobbyRanks/" .. (icon or "0_0") .. ".png"
+	local rankImg = ":r64,64:LuaUI/Images/LobbyRanks/" .. (icon or "0_0") .. ".png"
 	if clan and clan ~= "" then
 		clanImg = "LuaUI/Configs/Clans/" .. clan ..".png"
 	elseif faction and faction ~= "" then
@@ -1437,13 +1437,6 @@ function widget:Update(dt)
 	end
 	if buildframe < -1 and mySubjectID >= 0 then
 		mycurrentteamid = Spring.GetMyTeamID()
-		local modOptions = {}
-		modOptions = Spring.GetModOptions()
-		--Spring.Echo("Share mode is " .. tostring(modOptions["sharemode"]))
-		if modOptions["sharemode"] == "invite" or modOptions["sharemode"] == nil then
-			sharemode = true
-		end
-		modOptions = nil
 		UpdateSubjects()
 		SetWantRebuild()
 		UpdatePlayers()

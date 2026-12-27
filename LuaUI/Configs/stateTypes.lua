@@ -47,13 +47,17 @@ local specialToggleHandling = {
 }
 
 local specialSetOpts = {
-	alt = false,
-	ctrl = false,
-	internal = false,
-	coded = CMD.OPT_RIGHT,
-	right = true,
-	meta = false,
-	shift = false,
+	[SUC.RETREAT] = {
+		[0] = {
+			alt = false,
+			ctrl = false,
+			internal = false,
+			coded = CMD.OPT_RIGHT,
+			right = true,
+			meta = false,
+			shift = false,
+		},
+	},
 }
 
 local gadgetReverse = {

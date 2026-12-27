@@ -106,7 +106,7 @@ local function HandleCommand(cmdID, params, options, nonToggle)
 	local overrideState = GetOverriddenState(cmdID)
 	overriddenStateExpiry[cmdID] = currentTime + currentOverrideTime
 	if nonToggle then
-		options = specialSetOpts[cmdID] or options
+		options = (specialSetOpts[cmdID] and specialSetOpts[cmdID][params[1]]) or options
 	else
 		if not overrideState then
 			-- Note that params[1] is the desired state

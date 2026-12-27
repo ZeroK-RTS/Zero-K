@@ -770,7 +770,7 @@ local function InitializeControls()
 				mainWindow:BringToFront()
 			end
 		end
-		if WG.cheat_global_button then -- work around since GlobalCommandBar doesn't have a remove function
+		if WG.cheat_global_button then -- reuse the button from before the widget was turned off
 			WG.cheat_global_button.OnClick = {ToggleWindow}
 			WG.cheat_global_button:Show()
 		else

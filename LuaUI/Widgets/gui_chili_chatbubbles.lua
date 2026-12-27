@@ -396,6 +396,10 @@ function widget:AddConsoleMessage(msg)
 	      end
 	end
 	if msg.msgtype == 'other' then return end
+	-- Bubbles are for chat. Game messages have no player; the autohost has none but gets its own name.
+	if not msg.player and msg.msgtype ~= 'autohost' then
+		return
+	end
 	if msg.msgtype == 'autohost' and options.filterAutohostMsg.value then
 	      return
 	end

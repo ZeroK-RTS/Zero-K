@@ -151,11 +151,14 @@ local function GetMiscPriorityKey(unitID)
 end
 
 local function ForceImmediateAbort(unitID, padID, isLanded)
+	if isLanded then
+		-- The pad keeps the demand of a dead aircraft unless it is removed here.
+		GG.StopMiscPriorityResourcing(padID, GetMiscPriorityKey(unitID))
+	end
 	if (not spGetUnitIsDead(unitID)) and Spring.ValidUnitID(unitID) then
 		spSetUnitLeaveTracks(unitID, true)
 		if isLanded then
 			spSetUnitVelocity(unitID, 0, 0, 0)
-			GG.StopMiscPriorityResourcing(padID, GetMiscPriorityKey(unitID))
 			-- activate unit and its jets. An attempt at the Vulture-losing-radar bug.
 			Spring.SetUnitCOBValue(unitID, COB.ACTIVATION, 1)
 		end
@@ -172,7 +175,13 @@ local function AbortCheck(unitID, padID, isLanded)
 		return ForceImmediateAbort(unitID, padID, isLanded)
 	end
 	
-	return spGetUnitIsDead(unitID) or (not Spring.ValidUnitID(unitID))
+	if spGetUnitIsDead(unitID) or (not Spring.ValidUnitID(unitID)) then
+		if isLanded then
+			GG.StopMiscPriorityResourcing(padID, GetMiscPriorityKey(unitID))
+		end
+		return true
+	end
+	return false
 end
 
 local function SitOnPad(unitID)

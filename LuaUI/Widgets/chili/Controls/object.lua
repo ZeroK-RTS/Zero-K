@@ -108,7 +108,7 @@ function Object:New(obj)
 
 	--// make an instance
 	for i, v in pairs(self) do --// `self` means the class here and not the instance!
-		if (i ~= "inherited") then
+		if (i ~= "inherited") and (i ~= "__lowerkeys") then
 			local t = type(v)
 			local ot = type(obj[i])
 			if (t == "table") or (t == "metatable") then

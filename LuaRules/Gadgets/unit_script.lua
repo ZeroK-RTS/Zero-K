@@ -333,7 +333,11 @@ end
 local function TurnFinished(piece, axis)
 	local activeUnit = GetActiveUnit()
 	local activeAnim = activeUnit.waitingForTurn
-	activeUnit.pieceRotSpeeds[piece][axis] = 0
+	local pieceRotSpeeds = activeUnit.pieceRotSpeeds
+	local index = piece * 3 + axis
+	if pieceRotSpeeds[index] then
+		pieceRotSpeeds[index] = 0
+	end
 	return AnimFinished(activeAnim, piece, axis)
 end
 
@@ -412,8 +416,10 @@ end
 local tau = math.tau
 function Spring.UnitScript.WaitForTurn(piece, axis)
 	local activeUnit = GetActiveUnit()
-	local speed = activeUnit.pieceRotSpeeds[piece][axis]
-	if speed == 0 then
+	-- Only axes that had a timed Turn have an entry.
+	local index = piece * 3 + axis
+	local speed = activeUnit.pieceRotSpeeds[index]
+	if (not speed) or speed == 0 then
 		return
 	end
 
@@ -423,7 +429,7 @@ function Spring.UnitScript.WaitForTurn(piece, axis)
 		return
 	end
 	
-	local targetRot = activeUnit.pieceRotTargets[piece][axis]
+	local targetRot = activeUnit.pieceRotTargets[index]
 	local diffRot = (currRot - targetRot) % tau
 	if diffRot < speed or diffRot > (tau - speed) then
 		return
@@ -457,8 +463,9 @@ end
 function Spring.UnitScript.Turn(piece, axis, targetRot, speed)
 	local activeUnit = GetActiveUnit()
 	if speed then
-		activeUnit.pieceRotTargets[piece][axis] = targetRot
-		activeUnit.pieceRotSpeeds[piece][axis] = speed / Game.gameSpeed
+		local index = piece * 3 + axis
+		activeUnit.pieceRotTargets[index] = targetRot
+		activeUnit.pieceRotSpeeds[index] = speed / Game.gameSpeed
 	end
 	return sp_Turn(piece, axis, targetRot, speed)
 end
@@ -1012,14 +1019,6 @@ function gadget:UnitCreated(unitID, unitDefID)
 	-- Register the callins with Spring.
 	Spring.UnitScript.CreateScript(unitID, callins)
 
-	-- cache piece rotation values for WaitForTurn
-	local pieceRotSpeeds = {}
-	local pieceRotTargets = {}
-	for pieceName, pieceID in pairs(pieces) do
-		pieceRotSpeeds[pieceID] = {0, 0, 0}
-		pieceRotTargets[pieceID] = {0, 0, 0}
-	end
-
 	-- Register (must be last: it shouldn't be done in case of error.)
 	units[unitID] = {
 		env = env,
@@ -1029,8 +1028,9 @@ function gadget:UnitCreated(unitID, unitDefID)
 		waitingForScale = {},
 		threads = setmetatable({}, {__mode = "kv"}), -- weak table
 		signalThreads = setmetatable({}, weakValues),
-		pieceRotSpeeds = pieceRotSpeeds,
-		pieceRotTargets = pieceRotTargets,
+		-- Rotation values for WaitForTurn, by piece * 3 + axis.
+		pieceRotSpeeds = {},
+		pieceRotTargets = {},
 	}
 
 	-- Now it's safe to start a thread which will run Create().

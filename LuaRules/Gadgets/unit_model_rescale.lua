@@ -42,7 +42,6 @@ end
 local y_axis = 2
 local function SetScale(unitID, base, scale, offset)
 	scale = scale or 1
-	offset = offset or 0
 
 	-- these are for the frankenturret API which probably isn't easily
 	-- doable under the new engine (in that the script can Move and Scale
@@ -50,8 +49,10 @@ local function SetScale(unitID, base, scale, offset)
 	local currentScale = (Spring.GetUnitRulesParam(unitID, "currentModelScale") or 1)
 	Spring.SetUnitRulesParam(unitID, "currentModelScale", scale, INLOS_ACCESS)
 	local currentOffset = (Spring.GetUnitRulesParam(unitID, "currentModelOffset") or 0)
-	Spring.SetUnitRulesParam(unitID, "currentOffset", offset, INLOS_ACCESS)
-	Spring.UnitScript.CallAsUnit(unitID, Spring.UnitScript.Move, base, y_axis, offset)
+	Spring.SetUnitRulesParam(unitID, "currentOffset", offset or 0, INLOS_ACCESS)
+	if offset then -- some scripts, such as energysolar, move the root piece themselves
+		Spring.UnitScript.CallAsUnit(unitID, Spring.UnitScript.Move, base, y_axis, offset)
+	end
 
 	-- technically this one gets ruined by the script doing manual Scale too
 	-- FIXME: this scales relative to the base piece, but this just

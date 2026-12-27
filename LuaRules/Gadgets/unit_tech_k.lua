@@ -323,7 +323,11 @@ function gadget:CommandFallback(unitID, unitDefID, unitTeam, cmdID, cmdParams, c
 		if cmdParams[2] then
 			return true, true
 		end
-		return true, HandleTechCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOptions)
+		local finished = HandleTechCommand(unitID, unitDefID, unitTeam, cmdID, cmdParams, cmdOptions)
+		if finished then
+			goalSet[unitID] = nil
+		end
+		return true, finished
 	end
 	return false
 end
@@ -587,10 +591,9 @@ function gadget:UnitCreatedByMechanic(unitID, parentID, mechanic, extraData)
 end
 
 function gadget:UnitCreated(unitID, unitDefID, teamID, builderID)
-	if builderID and Spring.GetUnitCurrentCommand(builderID) == CMD.RESURRECT then
-		return
-	end
-	if builderID and (unitLevel[builderID] or 1) > 1 then
+	-- A builder that guards a resurrecting one has no resurrect command, so check what it is working on.
+	local resurrected = builderID and Spring.GetUnitWorkerTask(builderID) == CMD.RESURRECT
+	if builderID and not resurrected and (unitLevel[builderID] or 1) > 1 then
 		SetUnitTechLevel(unitID, unitLevel[builderID])
 	end
 	if IsTechBuilder(unitID, unitDefID) then

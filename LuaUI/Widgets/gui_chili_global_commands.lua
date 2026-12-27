@@ -19,6 +19,7 @@ local BUTTON_PLACE_SPACE = 27
 local mainWindow
 local contentHolder
 local commandButtonOffset
+local addedButtons = {}
 
 -- Chili classes
 local Chili
@@ -427,7 +428,22 @@ end
 local function AddCommand(imageFile, tooltip, onClick)
 	local button = MakeCommandButton(contentHolder, commandButtonOffset, imageFile, {desc = tooltip}, nil, onClick)
 	commandButtonOffset = commandButtonOffset + 1
+	addedButtons[#addedButtons + 1] = button
 	return button
+end
+
+local function RemoveCommand(button)
+	for i = 1, #addedButtons do
+		if addedButtons[i] == button then
+			table.remove(addedButtons, i)
+			button:Dispose()
+			for j = i, #addedButtons do
+				addedButtons[j]:SetPos(addedButtons[j].x - BUTTON_PLACE_SPACE)
+			end
+			commandButtonOffset = commandButtonOffset - 1
+			return
+		end
+	end
 end
 
 local function InitializeControls()
@@ -534,6 +550,10 @@ local GlobalCommandBar = {}
 
 function GlobalCommandBar.AddCommand(imageFile, tooltip, onClick)
 	return AddCommand(imageFile, tooltip, onClick)
+end
+
+function GlobalCommandBar.RemoveCommand(button)
+	RemoveCommand(button)
 end
 
 function widget:Initialize()

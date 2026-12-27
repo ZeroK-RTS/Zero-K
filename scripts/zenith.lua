@@ -134,7 +134,27 @@ local function LoseControlOfMeteors()
 	Spring.SetUnitRulesParam(unitID, "meteorsControlled", 0, INLOS_ACCESS)
 end
 
+-- Remove meteors that no longer exist from the list, keeping it ordered from oldest to newest.
+local function ForgetLostMeteors(wantedDefID)
+	local remaining = {}
+	local remainingCount = 0
+	for i = 1, projectileCount do
+		local proID = projectiles[(oldestProjectile + i - 2)%projectileCount + 1]
+		if Spring.GetProjectileDefID(proID) == wantedDefID then
+			remainingCount = remainingCount + 1
+			remaining[remainingCount] = proID
+		end
+	end
+	projectiles = remaining
+	projectileCount = remainingCount
+	oldestProjectile = 1
+	
+	tooltipProjectileCount = remainingCount
+	Spring.SetUnitRulesParam(unitID, "meteorsControlled", tooltipProjectileCount, INLOS_ACCESS)
+end
+
 local function RegainControlOfMeteors()
+	ForgetLostMeteors(uncontrolWeaponDefID)
 	tooltipProjectileCount = 0
 	for i = 1, projectileCount do
 		local proID = projectiles[i]
@@ -152,6 +172,7 @@ local function RegainControlOfMeteors()
 end
 
 local function SpawnMeteor()
+	ForgetLostMeteors(floatWeaponDefID)
 	local sourcePos = Vector.PolarToCart(SOURCE_RANGE*(1 - math.random()^2), 2*math.pi*math.random())
 	local hoverPos = Vector.PolarToCart(HOVER_RANGE*math.random()^2, 2*math.pi*math.random())
 	local proID = Spring.SpawnProjectile(floatWeaponDefID, {

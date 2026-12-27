@@ -337,8 +337,8 @@ function widget:Shutdown()
 	widgetHandler:DeregisterGlobal(widget, 'taiEmbark')
 end
 
-function widget:UnitTaken(unitID, unitDefID, oldTeamID, teamID)
-	widget:UnitCreated(unitID, unitDefID, teamID)
+function widget:UnitGiven(unitID, unitDefID, newTeamID, oldTeamID)
+	widget:UnitCreated(unitID, unitDefID, newTeamID)
 end
 
 function RemoveUnit(unitID, unitDefID)
@@ -432,8 +432,8 @@ function widget:UnitDestroyed(unitID, unitDefID, teamID)
 	end
 end
 
-function widget:UnitGiven(unitID, unitDefID, newTeamID, teamID)
-	widget:UnitDestroyed(unitID, unitDefID, teamID)
+function widget:UnitTaken(unitID, unitDefID, oldTeamID, newTeamID)
+	widget:UnitDestroyed(unitID, unitDefID, oldTeamID)
 end
 
 

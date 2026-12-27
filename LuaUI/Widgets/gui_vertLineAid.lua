@@ -545,6 +545,7 @@ local function DoFullUnitReload()
 			widget:UnitEnteredRadar(unitID)
 		end
 	end
+	IterableMap.Apply(allyDots, UpdateUnit)
 end
 
 local function UpdateSpec()
@@ -553,7 +554,11 @@ local function UpdateSpec()
 end
 
 function widget:PlayerChanged(playerID)
+	local oldFullview, oldAllyTeamID = fullview, myAllyTeamID
 	UpdateSpec()
+	if fullview ~= oldFullview or myAllyTeamID ~= oldAllyTeamID then
+		DoFullUnitReload()
+	end
 end
 
 function widget:Initialize()

@@ -516,7 +516,7 @@ local function AddEntity(entity, teamID, allyTeamID)
 		elseif (customKeys.faction~=nil and customKeys.faction~="") then
 			icon = "LuaUI/Configs/Factions/" .. customKeys.faction ..".png"
 		end
-		icRank = "LuaUI/Images/LobbyRanks/" .. (customKeys.icon or "0_0") .. ".png"
+		icRank = ":r64,64:LuaUI/Images/LobbyRanks/" .. (customKeys.icon or "0_0") .. ".png"
 	end
 	
 	local min_pingTime = math.min(pingTime, 1)

@@ -30,7 +30,11 @@ options = {
 		name='High Quality',
 		value=true,
 		advanced=false,
-		OnChange = function(self) InitTextures() end,
+		OnChange = function(self)
+			if options.useDoF.value then
+				InitTextures()
+			end
+		end,
 	},
 	autofocus =
 	{
@@ -369,7 +373,9 @@ function InitTextures()
 end
 
 function widget:ViewResize(x, y)
-	InitTextures()
+	if options.useDoF.value then
+		InitTextures()
+	end
 end
 
 function widget:Initialize()

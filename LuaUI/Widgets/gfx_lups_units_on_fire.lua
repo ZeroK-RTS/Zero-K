@@ -83,11 +83,15 @@ end
 
 local function UpdateBurningUnit(unitID, timeoutFrame, index, flameFX, gameFrame, passsChance)
 	if not spGetUnitHealth(unitID) then
-		-- Allow brief LOS gaps, then drop the ID if health is still unavailable.
+		-- Dead or outside LOS. Keep the ID while the burn can still be running.
 		return gameFrame >= timeoutFrame
 	end
 	if not (spGetUnitRulesParam(unitID, "on_fire") == 1) then
 		return true -- Remove
+	end
+	local endFrame = spGetUnitRulesParam(unitID, "on_fire_max_frame")
+	if endFrame and endFrame > timeoutFrame then
+		IterableMap.Set(trackedUnits, unitID, endFrame)
 	end
 	
 	local x, y, z = spGetUnitPosition(unitID)
@@ -106,7 +110,8 @@ end
 function widget:GameFrame(n)
 	local unitOnFireUpdateUnitID = Spring.GetGameRulesParam("unitOnFireUpdateUnitID")
 	if unitOnFireUpdateUnitID then
-		IterableMap.Add(trackedUnits, unitOnFireUpdateUnitID, n + UNIT_TIMEOUT)
+		local timeoutFrame = IterableMap.Get(trackedUnits, unitOnFireUpdateUnitID) or 0
+		IterableMap.Add(trackedUnits, unitOnFireUpdateUnitID, math.max(timeoutFrame, n + UNIT_TIMEOUT))
 	end
 
 	if n % CHECK_INTERVAL ~= 0 then

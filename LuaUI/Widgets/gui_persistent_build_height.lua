@@ -318,12 +318,13 @@ function widget:Update(dt)
 		return
 	end
 	
-	if buildingPlacementID ~= -activeCommand then
+	local newFacing = Spring.GetBuildFacing()
+	if buildingPlacementID ~= -activeCommand or facing ~= newFacing then
 		buildingPlacementID = -activeCommand
 		buildingPlacementHeight = (buildHeight[buildingPlacementID] or defaultBuildHeight)
 		WG.buildingPlacementHeight = buildingPlacementHeight
 		
-		facing = Spring.GetBuildFacing()
+		facing = newFacing
 		local offFacing = (facing == 1 or facing == 3)
 		
 		local ud = UnitDefs[buildingPlacementID]

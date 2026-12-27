@@ -374,7 +374,7 @@ local S1 = {
 
 local function combineTables(boxesArray, startpointsArray)
 	local ret = {}
-	local id = 0
+	local id = 1
 	for i = 1, #boxesArray do
 		for j = 1, #boxesArray[i] do
 			ret[id] = {

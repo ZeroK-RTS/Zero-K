@@ -3,7 +3,7 @@ local projectileDefs = {
 	[WeaponDefNames["bomberheavy_arm_pidr"].id] = {
 		speed = 19,
 		rangeSqr = 121,
-		leadMult = 0.4,
+		leadMult = 0.8,
 	},
 	[WeaponDefNames["hoverdepthcharge_depthcharge"].id] = {
 		speed = 3.53,

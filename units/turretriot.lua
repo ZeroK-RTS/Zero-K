@@ -19,7 +19,6 @@ return { turretriot = {
     bait_level_target  = 4,
     aimposoffset   = [[0 12 0]],
     midposoffset   = [[0 4 0]],
-    aim_lookahead  = 50,
     heat_per_shot  = 0.035, -- Heat is always a number between 0 and 1
     heat_decay     = 1/6, -- Per second
     heat_max_slow  = 0.5,

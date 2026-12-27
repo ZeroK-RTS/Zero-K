@@ -39,6 +39,13 @@ local positionCommand = {
 	[CMD_TECH_UP] = true,
 }
 
+-- The engine turns these area commands into {targetID, x, y, z, radius} for each target
+local areaTargetCommand = {
+	[CMD.REPAIR] = true,
+	[CMD.RECLAIM] = true,
+	[CMD.RESURRECT] = true,
+}
+
 local doNotHandleRaw = {}
 
 -- "build mex" commands are handled by the mex placer widget
@@ -105,7 +112,7 @@ end
 
 local function GetCommandPos(command) -- get the command position
 	if command.id < 0 or positionCommand[command.id] then
-		if #command.params >= 3 then
+		if #command.params >= 3 and not (#command.params == 5 and areaTargetCommand[command.id]) then
 			return command.params[1], command.params[2], command.params[3]
 		elseif #command.params >= 1 then
 			local x, y, z = GetUnitOrFeaturePosition(command.params[1])
@@ -117,6 +124,35 @@ local function GetCommandPos(command) -- get the command position
 		end
 	end
 	return -10,-10,-10
+end
+
+-- Returns the queue position with the shortest detour for a command at the given position.
+local function GetInsertPosition(unitID, commands, cx, cy, cz)
+	local px,py,pz = Spring.GetUnitPosition(unitID)
+	local min_dlen = 1000000
+	local insert_pos = 0
+	for j = 1, #commands do
+		local command = commands[j]
+		--Spring.Echo("cmd:"..table.tostring(command))
+		local px2, py2, pz2 = GetCommandPos(command)
+		if px2 > -1 then
+			-- dlen is the change in travel distance if the command is inserted at this position.
+			local dlen = math.sqrt(((px2-cx)^2) + ((py2-cy)^2) + ((pz2-cz)^2)) + math.sqrt(((px-cx)^2) + ((py-cy)^2) + ((pz-cz)^2)) - math.sqrt((((px2-px)^2) + ((py2-py)^2) + ((pz2-pz)^2)))
+			--Spring.Echo("dlen", #commands, dlen, min_dlen, px, py, pz, px2, py2, pz2, cx, cy, cz)
+			if dlen < min_dlen then
+				min_dlen = dlen
+				insert_pos = j - 1
+			end
+			px, py, pz = px2, py2, pz2
+		end
+	end
+	-- check for insert at end of queue if its shortest walk.
+	local dlen = math.sqrt(((px-cx)^2) + ((py-cy)^2) + ((pz-cz)^2))
+	--Spring.Echo("insert_pos", insert_pos, dlen, min_dlen)
+	if dlen < min_dlen then
+		insert_pos = #commands
+	end
+	return insert_pos
 end
 
 local function ProcessCommand(id, params, options, sequence_order)
@@ -197,30 +233,7 @@ local function ProcessCommand(id, params, options, sequence_order)
 		for i = 1, #units do
 			local unitID = units[i]
 			local commands = Spring.GetUnitCommands(unitID, -1)
-			local px,py,pz = Spring.GetUnitPosition(unitID)
-			local min_dlen = 1000000
-			local insert_pos = 0
-			for j = 1, #commands do
-				local command = commands[j]
-				--Spring.Echo("cmd:"..table.tostring(command))
-				local px2, py2, pz2 = GetCommandPos(command)
-				if px2 > -1 then
-					-- dlen is the change in travel distance if the command is inserted at this position.
-					local dlen = math.sqrt(((px2-cx)^2) + ((py2-cy)^2) + ((pz2-cz)^2)) + math.sqrt(((px-cx)^2) + ((py-cy)^2) + ((pz-cz)^2)) - math.sqrt((((px2-px)^2) + ((py2-py)^2) + ((pz2-pz)^2)))
-					--Spring.Echo("dlen", #commands, dlen, min_dlen, px, py, pz, px2, py2, pz2, cx, cy, cz)
-					if dlen < min_dlen then
-						min_dlen = dlen
-						insert_pos = j - 1
-					end
-					px, py, pz = px2, py2, pz2
-				end
-			end
-			-- check for insert at end of queue if its shortest walk.
-			local dlen = math.sqrt(((px-cx)^2) + ((py-cy)^2) + ((pz-cz)^2))
-			--Spring.Echo("insert_pos", insert_pos, sequence_order, dlen, min_dlen)
-			if dlen < min_dlen then
-				insert_pos = #commands
-			end
+			local insert_pos = GetInsertPosition(unitID, commands, cx, cy, cz)
 			Spring.GiveOrderToUnit(unitID, CMD.INSERT, {insert_pos + sequence_order, id, coded, unpack(params)}, CMD.OPT_ALT)
 		end
 		return true
@@ -232,6 +245,10 @@ function widget:Update()
 	if structureSquenceCount then
 		structureSquenceCount = nil
 	end
+end
+
+function widget:Shutdown()
+	WG.GetCommandInsertPosition = nil
 end
 
 function widget:CommandNotify(id, params, options)
@@ -249,6 +266,15 @@ local function EncodeOptions(options)
 	if options.shift then coded = coded + CMD_OPT_SHIFT end
 	if options.right then coded = coded + CMD_OPT_RIGHT end
 	return coded
+end
+
+-- Returns nil for commands that are not inserted by position.
+function WG.GetCommandInsertPosition(unitID, commands, id, params)
+	local cx, cy, cz = GetCommandPos({id = id, params = params})
+	if cx < -1 then
+		return nil
+	end
+	return GetInsertPosition(unitID, commands, cx, cy, cz)
 end
 
 function WG.CommandInsert(id, params, options, seq, nonInsertIfPossible)

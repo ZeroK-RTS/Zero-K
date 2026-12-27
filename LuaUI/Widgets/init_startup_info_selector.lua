@@ -246,6 +246,7 @@ local function RemoveSideButton()
 	widgetHandler:RemoveAction(actionShow)
 end
 
+local cameraAlreadyMoved = false
 function WG.ZoomToStart()
 	cameraAlreadyMoved = true
 	local minX, minZ, maxX, maxZ, maxY, height, smoothness = GetStartZoomBounds()
@@ -255,7 +256,6 @@ function WG.ZoomToStart()
 	end
 end
 
-local cameraAlreadyMoved = false
 function Close(permanently, wantMoveCamera)
 	if mainWindow then
 		mainWindow:Dispose()
@@ -570,6 +570,7 @@ function widget:Update(dt)
 						end
 						SetCameraTarget(x, y, z, 0.8, nil, options.cameraZoomDistance.value)
 						startPosTimer = false
+						cameraAlreadyMoved = true
 					end
 				end
 			end

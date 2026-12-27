@@ -688,7 +688,7 @@ options = {
 		type = 'iconButtonRow',
 		value = 2,
 		path = "Settings/Unit Behaviour/Default States/Misc",
-		items = stateItems.auto_call_transport,
+		items = stateItems.formationrank,
 		tooltipFunction = tooltipFunc.formationrank,
 	},
 	
@@ -1518,7 +1518,7 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		end
 		
 		value = GetStateValue(name, "buildpriority_0")
-		if value then
+		if value and Spring.GetUnitIsBeingBuilt(unitID) then -- Plopped factories finish before UnitCreated.
 			if value == -1 then
 				if builderID then
 					local priority = Spring.GetUnitRulesParam(builderID,"buildpriority")
@@ -1597,6 +1597,7 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam, builderID)
 		if value and WG.AddTransport then
 			WG.AddTransport(unitID, unitDefID)
 		end
+		QueueState(name, "tactical_ai_transport", CMD_UNIT_AI, orderArray)
 		
 		value = GetStateValue(name, "stockpile")
 		if value then

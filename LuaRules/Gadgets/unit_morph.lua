@@ -446,6 +446,8 @@ local function FinishMorph(unitID, morphData)
 	states.retreat = Spring.GetUnitRulesParam(unitID, "retreatState") or 0
 	states.buildPrio = Spring.GetUnitRulesParam(unitID, "buildpriority") or 1
 	states.miscPrio = Spring.GetUnitRulesParam(unitID, "miscpriority") or 1
+	states.areaCloak = Spring.GetUnitRulesParam(unitID, "cloak_shield")
+	states.onOff = ud.onOffable and GG.OnOff_GetWantedState(unitID)
 
 	--// copy cloak state
 	local wantCloakState = Spring.GetUnitRulesParam(unitID, "wantcloak")
@@ -546,17 +548,24 @@ local function FinishMorph(unitID, morphData)
 	end
 	
 	--//transfer some state
-	Spring.GiveOrderArrayToUnitArray({ newUnit }, {
+	local stateOrders = {
 		{CMD.FIRE_STATE,    states.firestate            , 0 },
 		{CMD.MOVE_STATE,    states.movestate            , 0 },
 		{CMD.REPEAT,        states["repeat"] and 1 or 0 , 0 },
 		{CMD_WANT_CLOAK,    wantCloakState or 0         , 0 },
-		{CMD.ONOFF,         1                           , 0 },
 		{CMD.TRAJECTORY,    states.trajectory and 1 or 0, 0 },
 		{CMD_PRIORITY,      states.buildPrio            , 0 },
 		{CMD_RETREAT,       states.retreat              , states.retreat == 0 and CMD.OPT_RIGHT or 0 },
 		{CMD_MISC_PRIORITY, states.miscPrio             , 0 },
-	})
+	}
+	-- keep the defaults of the new unit if the old one did not have these states
+	if ud.onOffable then
+		stateOrders[#stateOrders + 1] = {CMD_WANT_ONOFF, states.onOff and 1 or 0, 0}
+	end
+	if states.areaCloak then
+		stateOrders[#stateOrders + 1] = {CMD_CLOAK_SHIELD, states.areaCloak > 0 and 1 or 0, 0}
+	end
+	Spring.GiveOrderArrayToUnitArray({ newUnit }, stateOrders)
 	
 	--//reassign assist commands to new unit
 	ReAssignAssists(newUnit,unitID)

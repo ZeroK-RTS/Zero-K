@@ -207,6 +207,7 @@ local dimmAlpha = 0 -- The current alpha of dimming line
 
 local pathCandidate = false -- True if we should start a path on mouse move
 local draggingPath = false -- True if we are dragging a path for unit(s) to follow
+local pathNextTags = nil -- Per unit, tags of the commands after the path if the path is being inserted
 local lastPathPos = nil -- The last point added to the path, used for min-distance check
 
 local overriddenCmd = nil -- The command we ignored in favor of move
@@ -551,6 +552,51 @@ local function GiveNonNotifyingOrder(cmdID, cmdParams, cmdOpts)
 	spGiveOrder(cmdID, cmdParams, cmdOpts.coded)
 end
 
+local function GetInsertPosition(unitID, commands, cmdID, cmdParams, shift)
+	if not (shift and WG.GetCommandInsertPosition) then
+		return 0
+	end
+	return WG.GetCommandInsertPosition(unitID, commands, cmdID, cmdParams)
+end
+
+-- Remember which commands follow the path in the queue of each unit.
+local function StartPathInsert(cmdID, cmdParams, shift)
+	pathNextTags = {}
+	local units = spGetSelectedUnits()
+	for i = 1, #units do
+		local commands = Spring.GetUnitCommands(units[i], -1) or {}
+		local insertPos = GetInsertPosition(units[i], commands, cmdID, cmdParams, shift) or #commands
+		local tags = {}
+		for j = insertPos + 1, #commands do
+			tags[commands[j].tag] = true
+		end
+		pathNextTags[units[i]] = tags
+	end
+end
+
+-- Commands can finish while the path is drawn, so take the first one that is left.
+local function GetPathNextTag(unitID)
+	local tags = pathNextTags[unitID]
+	local commands = tags and Spring.GetUnitCommands(unitID, -1) or {}
+	for i = 1, #commands do
+		if tags[commands[i].tag] then
+			return commands[i].tag
+		end
+	end
+end
+
+local function GivePathInsertOrder(cmdID, cmdParams, cmdOpts)
+	local units = spGetSelectedUnits()
+	for i = 1, #units do
+		local tag = GetPathNextTag(units[i])
+		if tag then
+			spGiveOrderToUnit(units[i], CMD_INSERT, {tag, cmdID, cmdOpts.coded, cmdParams[1], cmdParams[2], cmdParams[3]}, 0)
+		else
+			spGiveOrderToUnit(units[i], cmdID, cmdParams, cmdOpts.coded)
+		end
+	end
+end
+
 local function GiveNotifyingOrderToUnit(uID, cmdID, cmdParams, cmdOpts)
 	if widgetHandler:UnitCommandNotify(uID, cmdID, cmdParams, cmdOpts) then
 		return
@@ -777,6 +823,11 @@ function widget:MouseMove(mx, my, dx, dy, mButton)
 
 			local alt, ctrl, meta, shift = GetModKeys()
 			local cmdOpts = GetCmdOpts(false, ctrl, meta, shift, usingRMB) -- using alt uses springs box formation, so we set it off always
+			if meta and WG.GetCommandInsertPosition then
+				StartPathInsert(usingCmd, pos, shift)
+			else
+				pathNextTags = nil
+			end
 			GiveNotifyingOrder(usingCmd, pos, cmdOpts)
 			lastPathPos = pos
 
@@ -792,7 +843,11 @@ function widget:MouseMove(mx, my, dx, dy, mButton)
 
 				local alt, ctrl, meta, shift = GetModKeys()
 				local cmdOpts = GetCmdOpts(false, ctrl, meta, true, usingRMB) -- using alt uses springs box formation, so we set it off always
-				GiveNonNotifyingOrder(usingCmd, pos, cmdOpts)
+				if pathNextTags then
+					GivePathInsertOrder(usingCmd, pos, cmdOpts)
+				else
+					GiveNonNotifyingOrder(usingCmd, pos, cmdOpts)
+				end
 				lastPathPos = pos
 			end
 		end
@@ -946,7 +1001,9 @@ function widget:MouseRelease(mx, my, mButton)
 								for i = 1, #orders do
 									local orderPair = orders[i]
 									local orderPos = orderPair[2]
-									GiveNotifyingOrderToUnit(orderPair[1], CMD_INSERT, {0, usingCmd, cmdOpts.coded, orderPos[1], orderPos[2], orderPos[3]}, altOpts)
+									local commands = Spring.GetUnitCommands(orderPair[1], -1) or {}
+									local insertPos = GetInsertPosition(orderPair[1], commands, usingCmd, orderPos, shift) or #commands
+									GiveNotifyingOrderToUnit(orderPair[1], CMD_INSERT, {insertPos, usingCmd, cmdOpts.coded, orderPos[1], orderPos[2], orderPos[3]}, altOpts)
 								end
 							else
 								for i = 1, #orders do

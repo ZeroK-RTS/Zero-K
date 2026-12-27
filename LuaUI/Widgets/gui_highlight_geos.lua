@@ -148,7 +148,7 @@ end
 
 function widget:DefaultCommand(type, id)
 	local geospot = WG.mouseAboveGeo
-	if geospot and WG.selectionEntirelyCons and WG.showeco and (not type) and (Spring.TestBuildOrder(geoDefID, geospot[1], 0, geospot[2], 0) > 0) then
+	if geospot and WG.selectionEntirelyCons and WG.showeco and (not type) and Spring.GetCmdDescIndex(-geoDefID) and (Spring.TestBuildOrder(geoDefID, geospot[1], 0, geospot[2], 0) > 0) then
 		return -geoDefID
 	end
 end

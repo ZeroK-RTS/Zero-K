@@ -189,7 +189,20 @@ function Spring.Utilities.GetFeatureReclaimOnlyTime(featureID, featureDefID)
 			cachedNoResourceReclaimTime[featureDefID] = 0
 		end
 	end
-	return (cachedNoResourceReclaimTime[featureDefID] > 0) and cachedNoResourceReclaimTime[featureDefID]
+	local reclaimTime = cachedNoResourceReclaimTime[featureDefID]
+	if reclaimTime <= 0 then
+		return false
+	end
+	if featureID then
+		-- Map scripts can give individual features resources that their def lacks.
+		-- Features without metal have 0.001, see featuredefs_post.lua.
+		local _, maxMetal, _, maxEnergy, _, featureReclaimTime = Spring.GetFeatureResources(featureID)
+		if maxMetal and (maxMetal > 0.01 or maxEnergy > 0) then
+			return false
+		end
+		reclaimTime = featureReclaimTime or reclaimTime
+	end
+	return reclaimTime
 end
 
 -------------------------------------------------------------------------------------
