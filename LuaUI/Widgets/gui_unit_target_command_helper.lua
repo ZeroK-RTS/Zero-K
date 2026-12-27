@@ -239,7 +239,33 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+local mousePressed = false
+local lastX, lastY = 0, 0
+
+local function UpdateDrag(x, y)
+	MouseMove(x - lastX, y - lastY)
+	lastX, lastY = x, y
+end
+
+local function StartClick(x, y, right)
+	lastX, lastY = x, y
+	MousePress(x, y, right)
+	mousePressed = true
+end
+
+local function EndClick(x, y)
+	mousePressed = false
+	if draggedArea then
+		Reset()
+	else
+		MouseRelease(x, y)
+	end
+end
+
 function widget:CommandNotify(id, params, opts)
+	if mousePressed then
+		UpdateDrag(Spring.GetMouseState())
+	end
 	if clickTargetID and IsMissedTarget(id, params) then
 		return MouseRelease()
 	end
@@ -262,30 +288,28 @@ function widget:CommandNotify(id, params, opts)
 	return MouseRelease(x, y)
 end
 
-local mousePressed = false
-local lastX, lastY = 0, 0
+-- Update runs once per frame, so on its own it sees a click late or not at all at low frame rates.
+function widget:MousePress(x, y, button)
+	local _, _, left, _, right = Spring.GetMouseState()
+	if (button ~= 1 and button ~= 3) or (left and right) then
+		return false
+	end
+	if mousePressed then
+		-- The previous button was released since the last Update.
+		EndClick(x, y)
+	end
+	StartClick(x, y, right)
+	return false
+end
+
 function widget:Update()
 	local x, y, left, middle, right, offscreen = Spring.GetMouseState()
 	if (left or right) and not mousePressed then
-		lastX, lastY = x, y
-		MousePress(x, y, right)
-		mousePressed = true
-		return
-	end
-	
-	if not (left or right) and mousePressed then
-		if draggedArea then
-			Reset()
-		else
-			MouseRelease(x, y)
-		end
-		mousePressed = false
-		return
-	end
-	
-	if mousePressed then
-		MouseMove(x - lastX, y - lastY)
-		lastX, lastY = x, y
+		StartClick(x, y, right)
+	elseif mousePressed and not (left or right) then
+		EndClick(x, y)
+	elseif mousePressed then
+		UpdateDrag(x, y)
 	end
 end
 
