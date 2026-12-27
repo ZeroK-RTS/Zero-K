@@ -1013,7 +1013,7 @@ local function languageChanged()
 end
 
 function widget:GameFrame(n)
-	if n%30 == 0 then
+	if n%Game.gameSpeed == 0 then
 		if mainObjectiveBlock then
 			mainObjectiveBlock.Update()
 		end

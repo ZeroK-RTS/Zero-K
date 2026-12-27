@@ -334,7 +334,7 @@ end
 
 local function CheckBonusObjective(bonusObjectiveID, gameSeconds, victory)
 	local objectiveData = bonusObjectiveList[bonusObjectiveID]
-	gameSeconds = gameSeconds or math.floor(Spring.GetGameFrame()/30)
+	gameSeconds = gameSeconds or math.floor(Spring.GetGameFrame()/Game.gameSpeed)
 	
 	-- Cbeck whether the objective is open
 	if objectiveData.terminated then
@@ -463,7 +463,7 @@ local function RemoveBonusObjectiveUnit(unitID, bonusObjectiveID)
 end
 
 local function SetWinBeforeBonusObjective(victory)
-	local gameSeconds = math.floor(Spring.GetGameFrame()/30)
+	local gameSeconds = math.floor(Spring.GetGameFrame()/Game.gameSpeed)
 	for i = 1, #bonusObjectiveList do
 		CheckBonusObjective(i, gameSeconds, victory)
 	end
@@ -1534,9 +1534,9 @@ function gadget:GameFrame(n)
 	end
 	
 	-- Check objectives
-	if n%30 == 0 and not gameIsOver then
+	if n%Game.gameSpeed == 0 and not gameIsOver then
 		VictoryAtLocationUpdate()
-		local gameSeconds = n/30
+		local gameSeconds = n/Game.gameSpeed
 		if checkForLoseAfterSeconds then
 			for i = 1, #allyTeamList do
 				local lostAfterSeconds = defeatConditionConfig[allyTeamList[i]].loseAfterSeconds

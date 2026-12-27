@@ -218,14 +218,14 @@ local function MakeTip(unitID, tip)
 		font    = fontDef,
 	}
 	
-	activeTips[unitID] = {str = str, expire = gameframe + tips[tip].life*30, height = height, img = img, textBox = textBox}
+	activeTips[unitID] = {str = str, expire = gameframe + tips[tip].life*Game.gameSpeed, height = height, img = img, textBox = textBox}
 	tips[tip].lastUsed = gameframe
 end
 
 local function ProcessCommand(unitID, command)
 	if not (unitID and Spring.ValidUnitID(unitID)) then return end
 	if -command == NANO_DEF_ID then
-		if tips.nano_excess.lastUsed > gameframe - tips.nano_excess.cooldown*30 then
+		if tips.nano_excess.lastUsed > gameframe - tips.nano_excess.cooldown*Game.gameSpeed then
 			return
 		end
 		--local _,_,_,metalIncome,metalExpense = spGetTeamResources(myTeam, "metal")
@@ -243,20 +243,20 @@ local function ProcessCommand(unitID, command)
 			MakeTip(unitID, "factory_multiple")
 			return
 		end
-	elseif superweapons[-command] and TIMER_SUPERWEAPON > gameframe/30 then
-		if tips.superweapon.lastUsed > gameframe - tips.superweapon.cooldown*30 then
+	elseif superweapons[-command] and TIMER_SUPERWEAPON > gameframe/Game.gameSpeed then
+		if tips.superweapon.lastUsed > gameframe - tips.superweapon.cooldown*Game.gameSpeed then
 			return
 		end
 		MakeTip(unitID, "superweapon")
 		return
-	elseif hyperweapons[-command] and TIMER_HYPERWEAPON > gameframe/30 then
-		if tips.superweapon.lastUsed > gameframe - tips.superweapon.cooldown*30 then
+	elseif hyperweapons[-command] and TIMER_HYPERWEAPON > gameframe/Game.gameSpeed then
+		if tips.superweapon.lastUsed > gameframe - tips.superweapon.cooldown*Game.gameSpeed then
 			return
 		end
 		MakeTip(unitID, "superweapon")
 		return
-	elseif expensive_units[-command] and options.warnExpensiveUnits.value and TIMER_EXPENSIVE_UNITS > gameframe/30 then
-		if tips.expensive_unit.lastUsed > gameframe - tips.expensive_unit.cooldown*30 then
+	elseif expensive_units[-command] and options.warnExpensiveUnits.value and TIMER_EXPENSIVE_UNITS > gameframe/Game.gameSpeed then
+		if tips.expensive_unit.lastUsed > gameframe - tips.expensive_unit.cooldown*Game.gameSpeed then
 			return
 		end
 		local metalIncome = select(4, spGetTeamResources(myTeam, "metal"))
@@ -266,7 +266,7 @@ local function ProcessCommand(unitID, command)
 		end
 	end
 	if defenses[-command] then
-		if tips.defense_excess.lastUsed > gameframe - tips.defense_excess.cooldown*30 then
+		if tips.defense_excess.lastUsed > gameframe - tips.defense_excess.cooldown*Game.gameSpeed then
 			return
 		end
 		if totalValue == 0 then return end
@@ -277,7 +277,7 @@ local function ProcessCommand(unitID, command)
 	end
 	
 	if energy[-command] == nil then
-		if (tips.energy_deficit.lastUsed > gameframe - tips.energy_deficit.cooldown*30) or (tips.metal_excess.lastUsed > gameframe - tips.metal_excess.cooldown*30) then
+		if (tips.energy_deficit.lastUsed > gameframe - tips.energy_deficit.cooldown*Game.gameSpeed) or (tips.metal_excess.lastUsed > gameframe - tips.metal_excess.cooldown*Game.gameSpeed) then
 			return
 		end
 	end
@@ -302,7 +302,7 @@ local function ProcessCommand(unitID, command)
 	mStor = mStor - HIDDEN_STORAGE
 	
 	if energy[-command] then
-		if tips.energy_excess.lastUsed > gameframe - tips.energy_excess.cooldown*30 then
+		if tips.energy_excess.lastUsed > gameframe - tips.energy_excess.cooldown*Game.gameSpeed then
 			return
 		end
 		
@@ -421,7 +421,7 @@ end
 --[[
 function widget:UnitDamaged(unitID, unitDefID, unitTeam)
 	if unitTeam == myTeam and canRetreat[unitDefID] then
-		if tips.retreat_repair.lastUsed > gameframe - tips.retreat_repair.cooldown*30 then
+		if tips.retreat_repair.lastUsed > gameframe - tips.retreat_repair.cooldown*Game.gameSpeed then
 			return
 		end
 		local health, maxHealth = spGetUnitHealth(unitID)

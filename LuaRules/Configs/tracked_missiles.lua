@@ -1,4 +1,4 @@
-local UPDATES_PER_SECOND = 30
+local UPDATES_PER_SECOND = Game.gameSpeed
 
 local redDefault = {1.0,0.15,0.15,0.9}
 local orangeDefault = {0.9,0.5,0.1,0.8}

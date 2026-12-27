@@ -49,10 +49,10 @@ local DEFENDER_ALLYTEAM = 1
 local gaiaTeamID = Spring.GetGaiaTeamID()
 
 local TELEPORT_CHARGE_NEEDED = 10*60 -- seconds
-local TELEPORT_FRAMES = 30*60 -- 1 minute
+local TELEPORT_FRAMES = Game.gameSpeed*60 -- 1 minute
 local TELEPORT_CHARGE_PERIOD = 30 -- Frames
-local TELEPORT_CHARGE_RATE = TELEPORT_CHARGE_PERIOD/30 -- per update
-local BATTLE_TIME_LIMIT = 30*60*60*2 -- Defenders win after 2 hours
+local TELEPORT_CHARGE_RATE = TELEPORT_CHARGE_PERIOD/Game.gameSpeed -- per update
+local BATTLE_TIME_LIMIT = Game.gameSpeed*60*60*2 -- Defenders win after 2 hours
 local teleportChargeNeededMult = false
 
 local STRUCTURE_SPACING = 192
@@ -70,7 +70,7 @@ local hqDefIDs = {
 
 if DEBUG_MODE then
 	TELEPORT_CHARGE_NEEDED = 10
-	TELEPORT_FRAMES = 30*5
+	TELEPORT_FRAMES = Game.gameSpeed*5
 end
 
 local wormholeDefs = {}

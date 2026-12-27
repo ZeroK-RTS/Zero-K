@@ -194,7 +194,7 @@ local function AddCloakShieldUnit(unitID, cloakShieldDef)
 		energy  = cloakShieldDef.energy / TEAM_SLOWUPDATE_RATE,
 		isTransport = cloakShieldDef.isTransport,
 		unitRadius  = Spring.GetUnitRadius(unitID),
-		recloakRate = cloakShieldDef.recloakRate * UPDATE_RATE / 30, -- Cloak def is in mass/second
+		recloakRate = cloakShieldDef.recloakRate * UPDATE_RATE / Game.gameSpeed, -- Cloak def is in mass/second
 	}
 	cloakShieldUnits[unitID] = data
 

@@ -97,10 +97,10 @@ local resetRestore = false
 
 local unitDefID = Spring.GetUnitDefID(unitID)
 local wd = UnitDefs[unitDefID].weapons[3] and UnitDefs[unitDefID].weapons[3].weaponDef
-local reloadTime = wd and WeaponDefs[wd].reload*30 or 30
+local reloadTime = wd and WeaponDefs[wd].reload*Game.gameSpeed or Game.gameSpeed
 
 wd = UnitDefs[unitDefID].weapons[1] and UnitDefs[unitDefID].weapons[1].weaponDef
-local reloadTimeShort = wd and WeaponDefs[wd].reload*30 or 30
+local reloadTimeShort = wd and WeaponDefs[wd].reload*Game.gameSpeed or Game.gameSpeed
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------

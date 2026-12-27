@@ -19,8 +19,8 @@ end
 -------------------------------------------------------------
 
 local depthcharge = {
-	seaHold = 2*30,
-	landHold = 4*30,
+	seaHold = 2*Game.gameSpeed,
+	landHold = 4*Game.gameSpeed,
 	maxHeight = 20,
 }
 

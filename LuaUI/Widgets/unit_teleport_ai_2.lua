@@ -165,7 +165,7 @@ function DiggDeeper(beaconIDList, unitSpeed_CNSTNT,targetCoord_CNSTNT,chargeTime
 				beaconData[6] = ez
 			end
 			local distance = Dist(beaconData[4],beaconData[5], beaconData[6], targetCoord_CNSTNT[1], targetCoord_CNSTNT[2], targetCoord_CNSTNT[3]) --Djin exit to destination
-			local estTimeFromExitToDest = (distance/unitSpeed_CNSTNT)*30
+			local estTimeFromExitToDest = (distance/unitSpeed_CNSTNT)*Game.gameSpeed
 			local totalTime = previousOverheadTime + chargeTime_CNSTNT + estTimeFromExitToDest + beaconData["becnQeuu"] --plus congestion information to exit beacon
 				-- Spring.MarkerAddPoint(beaconData[1],beaconData[2], beaconData[3], totalTime - estTimeFromExitToDest)
 			if totalTime<lowestTime_VAR then
@@ -202,7 +202,7 @@ function DiggDeeper(beaconIDList, unitSpeed_CNSTNT,targetCoord_CNSTNT,chargeTime
 				local estTimeFromExitToAnotherBeacon = 0
 				if djinExitPos_CNSTNT then --if exit position was defined (at djin)
 					local distance = Dist(djinExitPos_CNSTNT[1],djinExitPos_CNSTNT[2], djinExitPos_CNSTNT[3], beaconData[1], beaconData[2], beaconData[3]) --Djin exit to beacon position
-					estTimeFromExitToAnotherBeacon = (distance/unitSpeed_CNSTNT)*30
+					estTimeFromExitToAnotherBeacon = (distance/unitSpeed_CNSTNT)*Game.gameSpeed
 				end
 
 				local djinExitPos = {beaconData[4],beaconData[5],beaconData[6]}
@@ -381,7 +381,7 @@ function widget:GameFrame(n)
 									cmd_queue.params[2]=unitInfo["cmd"].params[2]
 									cmd_queue.params[3]=unitInfo["cmd"].params[3]
 									local distance = GetWaypointDistance(unitID,moveID,cmd_queue,px,py,pz,unitInfo["attckng"],weaponRange)
-									unitInfo["norm"] = (distance/unitSpeed)*30
+									unitInfo["norm"] = (distance/unitSpeed)*Game.gameSpeed
 								end
 								--MEASURE DISTANCE WITH TELEPORTER--
 								cmd_queue.id =CMD_RAW_MOVE
@@ -392,7 +392,7 @@ function widget:GameFrame(n)
 										cmd_queue.params[2]=listOfBeacon[beaconID2][2]
 										cmd_queue.params[3]=listOfBeacon[beaconID2][3]
 										local distance = GetWaypointDistance(unitID,moveID,cmd_queue,px,py,pz,false,0) --distance to beacon
-										local timeToBeacon = (distance/unitSpeed)*30 --timeToBeacon is in frame
+										local timeToBeacon = (distance/unitSpeed)*Game.gameSpeed --timeToBeacon is in frame
 										cmd_queue.params[1]=unitInfo["cmd"].params[1] --target coordinate
 										cmd_queue.params[2]=unitInfo["cmd"].params[2]
 										cmd_queue.params[3]=unitInfo["cmd"].params[3]
@@ -401,7 +401,7 @@ function widget:GameFrame(n)
 										if beaconIDToProcess then
 											history[beaconIDToProcess] = true --add the LAST BEACON in the history list
 											distance = GetWaypointDistance(unitID,moveID,cmd_queue,listOfBeacon[beaconIDToProcess][4],listOfBeacon[beaconIDToProcess][5],listOfBeacon[beaconIDToProcess][6],unitInfo["attckng"],weaponRange) --dist out of beacon
-											local timeFromExitToDestination = (distance/unitSpeed)*30
+											local timeFromExitToDestination = (distance/unitSpeed)*Game.gameSpeed
 											local totalTime = timeToBeacon + timeFromExitToDestination + totalOverheadTime
 											unitInfo["becn"][beaconID2] = {totalTime, history}
 											--Note: all unitInfo table have reference to unitToEffect[unitID], so all value already saved there.
@@ -442,7 +442,7 @@ function widget:GameFrame(n)
 					if unitInfo["norm"] then
 						local pathToFollow
 						--NOTE: time to destination is in frame (number of frame).
-						local lowestPathTime = unitInfo["norm"] - 30 --add 1 second benefit to regular walking (make walking more attractive choice unless teleport can save more than 1 second travel time)
+						local lowestPathTime = unitInfo["norm"] - Game.gameSpeed --add 1 second benefit to regular walking (make walking more attractive choice unless teleport can save more than 1 second travel time)
 						for beaconID, beaconResult in pairs(unitInfo["becn"]) do
 							if listOfBeacon[beaconID] then --beacon is alive
 								local pathCurrentQueue = 0

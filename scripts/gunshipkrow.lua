@@ -80,7 +80,7 @@ local SPECIAL_FIRE_COUNT = 75
 
 local SLOWDOWN_FACTOR = 0.75
 local ACCEL_FACTOR = 1.1
-local UNIT_SPEED = UnitDefNames["gunshipkrow"].speed*SLOWDOWN_FACTOR/30
+local UNIT_SPEED = UnitDefNames["gunshipkrow"].speed*SLOWDOWN_FACTOR/Game.gameSpeed
 
 local sound_index = 0
 

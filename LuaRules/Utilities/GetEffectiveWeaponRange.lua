@@ -96,7 +96,7 @@ local function CalculateModdedMaxRange(heightDiff, weapon, doDebug)
 	if weapon.modType == 0 then --Ballistic
 		if not weapon.gameMyGravity then
 			weapon.gameMyGravity = (weapon.myGravity > 0 and weapon.myGravity*888.888888) or (Game.gravity) or 0
-			weapon.deltaV = weapon.projectilespeed*30
+			weapon.deltaV = weapon.projectilespeed*Game.gameSpeed
 			local maxFlatRange = CalculateBallisticConstant(weapon.deltaV,weapon.gameMyGravity,0)
 			if not maxFlatRange then
 				return false

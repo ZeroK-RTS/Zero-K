@@ -6,7 +6,7 @@
 
 local DISARM_BASE = 0.3
 local DISARM_ADD = 0.2
-local DISARM_ADD_TIME = 10*30 -- frames
+local DISARM_ADD_TIME = 10*Game.gameSpeed -- frames
 
 local weaponBadCats_fixedwing = {}
 local weaponBadCats_mobile = {}
@@ -227,7 +227,7 @@ local disarmPenaltyDefs = {
 }
 
 for key, value in pairs(disarmWeaponTimeDefs) do
-	disarmWeaponTimeDefs[key] = DISARM_BASE + DISARM_ADD*(value*30)/DISARM_ADD_TIME
+	disarmWeaponTimeDefs[key] = DISARM_BASE + DISARM_ADD*(value*Game.gameSpeed)/DISARM_ADD_TIME
 end
 
 local captureWeaponDefs = {

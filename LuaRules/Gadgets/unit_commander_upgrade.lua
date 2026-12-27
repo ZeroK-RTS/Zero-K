@@ -678,7 +678,7 @@ local function Upgrades_GetValidAndMorphAttributes(unitID, params)
 	local targetUnitDefID = levelDefs.morphUnitDefFunction(modulesByDefID)
 	
 	local morphTime = cost/levelDefs.morphBuildPower
-	local increment = (1 / (30 * morphTime))
+	local increment = (1 / (Game.gameSpeed * morphTime))
 	
 	local morphDef = {
 		upgradeDef = {

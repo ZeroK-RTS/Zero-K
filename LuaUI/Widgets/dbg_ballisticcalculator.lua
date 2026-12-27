@@ -276,7 +276,7 @@ end
 
 local lastUpdate=0
 function widget:GameFrame(n)
-	lineProgress = lineProgress + (1/30)
+	lineProgress = lineProgress + (1/Game.gameSpeed)
 	calculateNow =true
 	-- if n- lastUpdate >= 30 then
 		-- Spring.Echo("myGravity: ".. string.format("%.3f", customMyGravity).. " ("..string.format("%.3f", customMyGravity/888.888888) .. " Spring91), weaponVelocity: ".. string.format("%.3f", customWeaponVelocity) .. ", flightTime: " .. string.format("%.3f", flightTime) .." ,apexHeight: " .. string.format("%.3f", apexHeight) .. " , currentRange: " .. string.format("%.3f", currRange) .. " ,maximumRange: ".. string.format("%.3f", maximumRange))
@@ -444,7 +444,7 @@ function widget:KeyPress(key, mods, isRepeat)
 				local weaponDefID = weaponList[1].weaponDef
 				local weaponDef = WeaponDefs[weaponDefID]
 				customMyGravity = (weaponDef.myGravity > 0 and weaponDef.myGravity*888.888888) or (Game.gravity) or 0
-				customWeaponVelocity = weaponDef.projectilespeed*30
+				customWeaponVelocity = weaponDef.projectilespeed*Game.gameSpeed
 				customMaxRange = weaponDef.range
 				customHeightMod = weaponDef.heightMod
 				customCylinderTargeting  = weaponDef.cylinderTargeting

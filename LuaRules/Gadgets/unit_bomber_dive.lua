@@ -171,7 +171,7 @@ local function GetWantedBomberHeight(unitID, bomberID, config, underShield)
 		end
 		local horSize = config.sizeSafetyFactor*(math.min(scaleX, scaleZ)/2 - math.sqrt(offsetX^2 + offsetZ^2))
 		local ud = UnitDefs[unitDefID]
-		local speed = ud.speed/30
+		local speed = ud.speed/Game.gameSpeed
 		if ud.customParams and ud.customParams.jump_speed then
 			local jumpSpeed = tonumber(ud.customParams.jump_speed)
 			if jumpSpeed and jumpSpeed/2 > speed then

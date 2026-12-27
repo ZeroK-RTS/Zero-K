@@ -631,7 +631,7 @@ local function SendSetWantedMaxSpeed(alt, ctrl, meta, shift)
 		Spring.GiveOrderToUnitArray(units, CMD_WANTED_SPEED, {wantedSpeed}, 0)
 	else
 		local speedOpts = GetCmdOpts(alt, ctrl, meta, shift, true)
-		GiveNotifyingOrder(CMD_SET_WANTED_MAX_SPEED, {wantedSpeed / 30}, speedOpts)
+		GiveNotifyingOrder(CMD_SET_WANTED_MAX_SPEED, {wantedSpeed / Game.gameSpeed}, speedOpts)
 	end
 end
 

@@ -114,7 +114,7 @@ local criticalShieldLevelG = 0.5 --percent at which shield is considered low and
 local minimumRemainingReloadTimeG = 0.9 --seconds before actual reloading finish which avoidance should de-activate (note: overriden by 1/4 of weapon's reload time if its bigger). eg: 0.9 second before finish (or 7 second for spiderantiheavy)
 local thresholdForArtyG = 459 --elmo (weapon range) before unit is considered an arty. Arty will never set enemy as target and will always avoid. default: 459elmo (1 elmo smaller than Rocko range)
 local maximumMeleeRangeG = 101 --elmo (weapon range) before unit is considered a melee. Melee will target enemy and do not avoid at halfTargetBoxSize_g[1]. default: 101elmo (1 elmo bigger than Sycthe range)
-local secondPerGameFrameG = 1/30 --engine depended second-per-frame (for calculating remaining reload time). eg: 0.0333 second-per-frame or 0.5sec/15frame
+local secondPerGameFrameG = 1/Game.gameSpeed --engine depended second-per-frame (for calculating remaining reload time). eg: 0.0333 second-per-frame or 0.5sec/15frame
 
 --Command Timeout constants:
 local commandTimeoutG = 2 --multiply by 1.1 second
@@ -2118,7 +2118,7 @@ function Distance(x1,z1,x2,z2)
 end
 
 function GetDistancePerDelay(velocityX, velocityZ, delaySecond)
-	return velocityX*30*delaySecond,velocityZ*30*delaySecond --convert per-frame velocity into per-second velocity, then into elmo-per-delay
+	return velocityX*Game.gameSpeed*delaySecond,velocityZ*Game.gameSpeed*delaySecond --convert per-frame velocity into per-second velocity, then into elmo-per-delay
 end
 
 ---------------------------------Level5

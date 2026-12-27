@@ -3035,7 +3035,7 @@ local function ProcessUnitDestroyed(unitID, unitDefID, unitTeam, changeAlly)
 			elseif ud.maxWeaponRange > 0 and not ud.isImmobile then -- land combat unit
 				
 				if ud.weapons[1].onlyTargets.land then -- land firing combat
-					if ud.speed >= 3*30 then -- raider
+					if ud.speed >= 3*Game.gameSpeed then -- raider
 						controlledUnit.raider.cost = controlledUnit.raider.cost - ud.metalCost
 						controlledUnit.raider.count = controlledUnit.raider.count - 1
 						controlledUnit.raiderByID[unitID] = nil
@@ -3301,7 +3301,7 @@ local function ProcessUnitCreated(unitID, unitDefID, unitTeam, builderID, change
 			elseif ud.maxWeaponRange > 0 and not ud.isImmobile then -- land combat unit
 	
 				if ud.weapons[1].onlyTargets.land then -- land firing combat
-					if ud.speed >= 3*30 then -- raider
+					if ud.speed >= 3*Game.gameSpeed then -- raider
 						controlledUnit.raider.cost = controlledUnit.raider.cost + ud.metalCost
 						controlledUnit.raider.count = controlledUnit.raider.count + 1
 						controlledUnit.raiderByID[unitID] = { ud = ud, cost = ud.metalCost, finished = false}
@@ -3446,7 +3446,7 @@ function gadget:UnitFinished(unitID, unitDefID, unitTeam)
 				spGiveOrderToUnit(unitID, CMD_MOVE_STATE, 1, 0)
 				spGiveOrderToUnit(unitID, CMD_FIRE_STATE, 2, 0)
 				if ud.weapons[1].onlyTargets.land then -- land firing combat
-					if ud.speed >= 3*30 then -- raider
+					if ud.speed >= 3*Game.gameSpeed then -- raider
 						controlledUnit.raiderByID[unitID].finished = true
 						setRetreatState(unitID, unitDefID, unitTeam, 1)
 					elseif ud.maxWeaponRange > 650 then -- arty

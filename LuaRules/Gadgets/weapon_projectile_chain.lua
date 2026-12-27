@@ -83,7 +83,7 @@ function gadget:ProjectileDestroyed(proID, proOwnerID)
 	end
 	
 	if chainDef.setFlightTime then
-		projectileParams.ttl = chainDef.setFlightTime*30
+		projectileParams.ttl = chainDef.setFlightTime*Game.gameSpeed
 	end
 	
 	local newProID = Spring.SpawnProjectile(chainDef.childDefID, projectileParams)

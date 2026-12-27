@@ -65,7 +65,7 @@ end
 local function GameFrameUnitsCheck()
   for unitID, data in pairs(units) do
     local def = unitDefs[data.unitDefID]
-    local maxDelta = def.maxDeltaSpeed*(UPDATE_PERIOD/30)
+    local maxDelta = def.maxDeltaSpeed*(UPDATE_PERIOD/Game.gameSpeed)
     local oldSpeed = data.speed or 0
     local trueSpeed = unitSpeeds[unitID]
     local delta = trueSpeed - oldSpeed

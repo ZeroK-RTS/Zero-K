@@ -69,7 +69,7 @@ end
 -- Walking
 --------------------------------------------------------------------------------
 local PACE_MULT = 0.7
-local BASE_VELOCITY = UnitDefNames.benzcom1.speed or 1.25*30
+local BASE_VELOCITY = UnitDefNames.benzcom1.speed or 1.25*Game.gameSpeed
 local VELOCITY = UnitDefs[unitDefID].speed or BASE_VELOCITY
 local PACE = 2*PACE_MULT * VELOCITY/BASE_VELOCITY
 

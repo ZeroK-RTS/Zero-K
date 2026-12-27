@@ -318,7 +318,7 @@ local function Jump(unitID, goal, origCmdParams, mustJump)
 	local delay            = jumpDef.delay
 	local height           = jumpDef.height * (GG.att_JumpRangeChange[unitID] or 1)
 	local cannotJumpMidair = jumpDef.cannotJumpMidair
-	local reloadTime       = ((jumpDef.reload or 0) + (jumpReloadMod[unitID] or 0)) * 30
+	local reloadTime       = ((jumpDef.reload or 0) + (jumpReloadMod[unitID] or 0)) * Game.gameSpeed
 	local jumpCharges      = jumpDef.charges or 1
 	local publicReload     = jumpDef.publicReload
 	local teamID           = spGetUnitTeam(unitID)

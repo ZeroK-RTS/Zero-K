@@ -18,7 +18,7 @@ local uwheight = -23
 --weapon variables
 local unitDefID = Spring.GetUnitDefID(unitID)
 local wd = UnitDefs[unitDefID].weapons[1] and UnitDefs[unitDefID].weapons[1].weaponDef
-local reloadTime = wd and WeaponDefs[wd].reload*30 or 30
+local reloadTime = wd and WeaponDefs[wd].reload*Game.gameSpeed or Game.gameSpeed
 
 --signals
 local SIG_Move = 16

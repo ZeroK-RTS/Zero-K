@@ -48,7 +48,7 @@ local _, _, _, overkillPreventionDefault, OVERKILL_STATES = include("LuaRules/Co
 -------------------------------------------------------------------------------------
 -- Constants
 
-local GRAVITY = (Game.gravity/30/30)
+local GRAVITY = (Game.gravity/Game.gameSpeed/Game.gameSpeed)
 
 local FEATURE = 102
 local GROUND = 103

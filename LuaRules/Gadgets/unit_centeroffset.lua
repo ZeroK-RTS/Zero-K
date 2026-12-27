@@ -36,7 +36,7 @@ local FULL_GROW = 0.5
 local UPDATE_FREQUENCY = 25
 local NON_BLOCK_BUILD_FRAMES = 30
 local MIN_METAL_FOR_GROW_AND_TARGET = 15
-local NEUTRAL_TIMEOUT_FRAMES = 30*45
+local NEUTRAL_TIMEOUT_FRAMES = Game.gameSpeed*45
 
 local hasInit = false
 local growUnit = {}

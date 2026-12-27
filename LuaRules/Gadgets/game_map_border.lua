@@ -35,7 +35,7 @@ local MAP_WIDTH = Game.mapSizeX
 local MAP_HEIGHT = Game.mapSizeZ
 local MASK_SCALE = 1 / (2 * Game.squareSize)
 
-local MOBILE_UPDATE_FREQ = 2 * 30
+local MOBILE_UPDATE_FREQ = 2 * Game.gameSpeed
 local OUT_OF_BOUNDS_UPDATE_FREQ = 3
 
 local UP_IMPULSE = 0.25

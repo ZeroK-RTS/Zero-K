@@ -292,7 +292,7 @@ end
 -- todo: intercept state change and (un-)armoring events, and get rid of polling altogether
 function widget:GameFrame(f)
 
-	if f%(30) == 0 then --1 second
+	if f%(Game.gameSpeed) == 0 then --1 second
 		UpdateAllUnits()
 	end
 end

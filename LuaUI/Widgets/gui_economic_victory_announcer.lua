@@ -176,7 +176,7 @@ end
 -- Callins
 
 function widget:GameFrame(n)
-	if n == (options.firstCall.value*1800) or n == (options.secondCall.value*1800) then
+	if n == (options.firstCall.value*60*Game.gameSpeed) or n == (options.secondCall.value*60*Game.gameSpeed) then
 		CheckAndReportWinner(options.econMultiplier.value)
 	end
 end

@@ -58,10 +58,10 @@ local rockData = {
 
 local unitDefID = Spring.GetUnitDefID(unitID)
 local wd1 = UnitDefs[unitDefID].weapons[1] and UnitDefs[unitDefID].weapons[1].weaponDef
-local reloadTime1 = wd1 and WeaponDefs[wd1].reload*30 or 30
+local reloadTime1 = wd1 and WeaponDefs[wd1].reload*Game.gameSpeed or Game.gameSpeed
 
 local wd2 = UnitDefs[unitDefID].weapons[2] and UnitDefs[unitDefID].weapons[2].weaponDef
-local reloadTime2 = wd2 and WeaponDefs[wd2].reload*30 or 30
+local reloadTime2 = wd2 and WeaponDefs[wd2].reload*Game.gameSpeed or Game.gameSpeed
 --------------------------------------------------------------------
 --variables
 --------------------------------------------------------------------

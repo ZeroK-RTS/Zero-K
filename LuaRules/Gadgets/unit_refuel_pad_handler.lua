@@ -100,8 +100,8 @@ for i = 1, #UnitDefs do
 		rotateUnit[i] = (movetype == 0) -- Fixedwing
 	end
 	if ud.customParams.reammoseconds then
-		reammoFrames[i] = tonumber(ud.customParams.reammoseconds)*30
-		reammoDrain[i] = (tonumber(ud.customParams.reammodrain) or DEFAULT_REAMMO_DRAIN)/30
+		reammoFrames[i] = tonumber(ud.customParams.reammoseconds)*Game.gameSpeed
+		reammoDrain[i] = (tonumber(ud.customParams.reammodrain) or DEFAULT_REAMMO_DRAIN)/Game.gameSpeed
 	end
 	if ud.customParams.max_lander_refuelturnradius then
 		maxLanderTurnRadius[i] = tonumber(ud.customParams.max_lander_refuelturnradius)
@@ -198,8 +198,8 @@ local function SitOnPad(unitID)
 	local ud               = UnitDefs[unitDefID]
 	local cost             = ud.metalCost
 	local _, maxHP         = spGetUnitHealth(unitID)
-	local healPerFrame     = landData.repairBp*maxHP/(REPAIR_COST_FACTOR*30*cost)
-	local repairFrameDrain = landData.repairBp/30
+	local healPerFrame     = landData.repairBp*maxHP/(REPAIR_COST_FACTOR*Game.gameSpeed*cost)
+	local repairFrameDrain = landData.repairBp/Game.gameSpeed
 	local reammoMaxTime     = reammoFrames[unitDefID]
 	
 	if not unitMovectrled[unitID] then
@@ -271,7 +271,7 @@ local function SitOnPad(unitID)
 				oldBuildRate = buildRate
 				oldUpdateCost = updateCost
 				if updateCost > 0 then
-					GG.StartMiscPriorityResourcing(landData.padID, buildRate*updateCost*30, true, miscPriorityKey)
+					GG.StartMiscPriorityResourcing(landData.padID, buildRate*updateCost*Game.gameSpeed, true, miscPriorityKey)
 				else
 					GG.StopMiscPriorityResourcing(landData.padID, miscPriorityKey)
 				end
@@ -363,7 +363,7 @@ local function CircleToLand(unitID, padDefID, goal)
 	local vx,vy,vz = spGetUnitVelocity(unitID)
 	local maxSpeed = sqrt(vx*vx + vy*vy + vz*vz)
 	
-	local targetSpeed = ud.speed/30 * LAND_SPEED_MULT
+	local targetSpeed = ud.speed/Game.gameSpeed * LAND_SPEED_MULT
 	
 	local heading = spGetUnitHeading(unitID)*HEADING_TO_RAD
 	

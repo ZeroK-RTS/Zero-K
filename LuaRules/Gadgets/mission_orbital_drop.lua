@@ -26,7 +26,7 @@ local LOS_ACCESS = {inlos = true}
 ----- Settings -----------------------------------------------------------------
 
 local defTimeToGround = 160 --customizable (frame).
-local defFallGravity = Game.gravity/30/30 --customizable (elmo/frame^2) positive is upward
+local defFallGravity = Game.gravity/Game.gameSpeed/Game.gameSpeed --customizable (elmo/frame^2) positive is upward
 local defSpawnHeight = 3000 --height above groundlevel, is customizable (in elmo)
 local defBrakeHeight = 500 --height above groundlevel,is customizable (in elmo)
 

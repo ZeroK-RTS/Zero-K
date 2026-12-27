@@ -74,7 +74,7 @@ function Spring.Utilities.EstimateCurrentMaxSpeed(unitID, unitDefID)
 	speedMult = (inbuild and 0) or (stunned and 0) or speedMult
 	if not speedCache[unitDefID] then
 		local ud = UnitDefs[unitDefID]
-		local speed = ud.speed/30
+		local speed = ud.speed/Game.gameSpeed
 		if ud.customParams and ud.customParams.jump_speed then
 			local jumpSpeed = tonumber(ud.customParams.jump_speed)
 			if jumpSpeed and jumpSpeed > speed then

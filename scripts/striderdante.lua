@@ -61,7 +61,7 @@ local SIG_AIM_3 = 8
 local SIG_AIM_4 = 16
 local SIG_RESTORE = 32
 local SIG_IDLE = 64
-local RELOADTIME = wd and WeaponDefs[wd].reload*30 or 20*30
+local RELOADTIME = wd and WeaponDefs[wd].reload*Game.gameSpeed or 20*Game.gameSpeed
 local SALVO_TIME = 1000
 
 local unitDefID = Spring.GetUnitDefID(unitID)

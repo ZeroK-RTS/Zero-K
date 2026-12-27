@@ -1168,7 +1168,7 @@ local function DrawMorphUnit(unitID, morphData, localTeamID)
 
 	InitializeUnitShape(morphData.def.into,unitTeam) --BUGFIX
 
-	local frac = ((gameFrame + unitID) % 30) / 30
+	local frac = ((gameFrame + unitID) % Game.gameSpeed) / Game.gameSpeed
 	local alpha = 2.0 * math.abs(0.5 - frac)
 	local angle
 	if morphData.def.facing then

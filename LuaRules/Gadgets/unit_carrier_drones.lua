@@ -816,7 +816,7 @@ function gadget:UnitGiven(unitID, unitDefID, newTeam)
 end
 
 function gadget:GameFrame(f)
-	if (((f+1) % 30) == 0) then
+	if (((f+1) % Game.gameSpeed) == 0) then
 		for carrierID, carrier in pairs(carrierList) do
 			if (not GetUnitIsStunned(carrierID)) then
 				for i = 1, #carrier.droneSets do

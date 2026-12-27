@@ -89,7 +89,7 @@ local function updateCloakers()
 					end
 				end
 			else
-				spGiveOrderToUnit(unit, CMD_WANTED_SPEED, {i.maxVel*30}, 0)
+				spGiveOrderToUnit(unit, CMD_WANTED_SPEED, {i.maxVel*Game.gameSpeed}, 0)
 			end
 			
 			if (i.folCount ~= 0) then
@@ -198,7 +198,7 @@ function widget:CommandNotify(id, params, options)
 					local ud = UnitDefs[spGetUnitDefID(sid)]
 					if ud.canMove and not ud.isFactory then
 						local firestate = Spring.Utilities.GetUnitFireState(sid)
-						local speed = ud.speed/30
+						local speed = ud.speed/Game.gameSpeed
 						if speed < v.maxVel then
 							v.maxVel = speed
 							v.maxVelID = sid
@@ -236,7 +236,7 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam)
 		for i, name in pairs(cloakerArray) do
 			if (ud.name == name) then
 				local ux,uy,uz = spGetUnitPosition(unitID)
-				local speed = ud.speed/30
+				local speed = ud.speed/Game.gameSpeed
 				cloakers[unitID] = {
 					id = unitID, ux = ux, uy = uy, uz = uz,
 					range = ud.radarDistanceJam - cloakRangeSafety,

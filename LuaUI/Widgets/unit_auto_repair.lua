@@ -143,7 +143,7 @@ function widget:CommandNotify(cmdID, cmdParams, cmdOptions)
 end
 
 function widget:GameFrame(n)
-	if n%30 < 0.1 then
+	if n%Game.gameSpeed < 0.1 then
 		for unitID, f in pairs(idleRepairUnits) do
 			repairNearestDamagedUnit(unitID)
 		end

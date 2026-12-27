@@ -261,14 +261,14 @@ local function processWeapon(wsTemp, wd)
 	
 	-- projectile speed
 	if not cp.stats_hide_projectile_speed and not suicide and not HITSCAN[wd.type] then
-		wsTemp.projectilespeed = numformat(wd.projectilespeed*30)
+		wsTemp.projectilespeed = numformat(wd.projectilespeed*Game.gameSpeed)
 	end
 	
 	-- afterburn
 	if cp.setunitsonfire then
 		local afterburn_frames = (cp.burntime or (450 * (wd.fireStarter or 0)))
-		wsTemp.afterburn = afterburn_frames/30
-		wsTemp.afterburndps = (burntime or 450)/30
+		wsTemp.afterburn = afterburn_frames/Game.gameSpeed
+		wsTemp.afterburndps = (burntime or 450)/Game.gameSpeed
 	end
 	
 	if wd.sprayAngle > 0 then
@@ -276,11 +276,11 @@ local function processWeapon(wsTemp, wd)
 	end
 	
 	if wd.tracks and wd.turnRate > 0 then
-		wsTemp.homing = numformat(wd.turnRate * 30 * 180 / math.pi)
+		wsTemp.homing = numformat(wd.turnRate * Game.gameSpeed * 180 / math.pi)
 	end
 		
 	if wd.wobble > 0 then
-		wsTemp.wobbly = numformat(wd.wobble * 30 * 180 / math.pi)
+		wsTemp.wobbly = numformat(wd.wobble * Game.gameSpeed * 180 / math.pi)
 	end
 	
 	if wd.trajectoryHeight > 0 then
@@ -492,7 +492,7 @@ local function condenseUnitDef(unitDefName)
 	if cp.canjump and (not cp.no_jump_handling) then
 		cud.jumpRange = tonumber(cp.jump_range)
 		cud.jumpReload = tonumber(cp.jump_reload)
-		cud.jumpSpeed = numformat(30*tonumber(cp.jump_speed))
+		cud.jumpSpeed = numformat(Game.gameSpeed*tonumber(cp.jump_speed))
 		cud.midairJump = tobool(cp.jump_from_midair) and true or nil
 	end
 	
@@ -500,7 +500,7 @@ local function condenseUnitDef(unitDefName)
 		if ud.idleTime < 1800 then
 			if ud.idleTime > 0 then
 				cud.idleRegen = numformat(cp.idle_regen)
-				cud.idleRegenTime = numformat(ud.idleTime / 30)
+				cud.idleRegenTime = numformat(ud.idleTime / Game.gameSpeed)
 			else
 				cud.combatRegen = numformat(cp.idle_regen)
 			end

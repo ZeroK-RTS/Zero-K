@@ -33,7 +33,7 @@ options = {
 	},
 }
 
-local LEAD_IN_FRAMES = 60*30
+local LEAD_IN_FRAMES = 60*Game.gameSpeed
 local mapX = Game.mapSizeX
 local mapZ = Game.mapSizeZ
 

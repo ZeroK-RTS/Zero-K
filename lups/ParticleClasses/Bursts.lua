@@ -115,7 +115,7 @@ function Bursts:CheckDrawSelf()
 	end
 	local hitTime = Spring.GetUnitRulesParam(self.unit, "shieldHitFrame") or -999999
 	local currTime = Spring.GetGameFrame()
-	local cooldown = hitTime + self.shieldRechargeDelay * 30 - currTime
+	local cooldown = hitTime + self.shieldRechargeDelay * Game.gameSpeed - currTime
 	if cooldown > 0 then
 		return false
 	end

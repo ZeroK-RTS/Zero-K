@@ -107,7 +107,7 @@ local function BuildMorphDef(udSrc, morphData)
 		local newData = {}
 		newData.into = udDst.id
 		newData.time = morphData.time or math.floor(unitDef.buildTime*7/UPGRADING_BUILD_SPEED)
-		newData.increment = (1 / (30 * newData.time))
+		newData.increment = (1 / (Game.gameSpeed * newData.time))
 		newData.metal = morphData.metal or DefCost('metalCost', udSrc, udDst)
 		newData.energy = morphData.energy or DefCost('energyCost', udSrc, udDst)
 		newData.combatMorph = morphData.combatMorph or false

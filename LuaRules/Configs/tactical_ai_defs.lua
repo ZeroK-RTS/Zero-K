@@ -2177,7 +2177,7 @@ local function GetBehaviourTable(behaviourData, ud)
 	end
 	
 	if hasSkirm then
-		behaviourData.mySpeed                 = ud.speed/30
+		behaviourData.mySpeed                 = ud.speed/Game.gameSpeed
 		behaviourData.skirmOrderDis           = (behaviourData.skirmOrderDis or behaviourDefaults.defaultSkirmOrderDis)
 		behaviourData.hugRange                = (behaviourData.hugRange or behaviourDefaults.defaultHugRange)
 		behaviourData.skirmLeeway             = (behaviourData.skirmLeeway or 0)

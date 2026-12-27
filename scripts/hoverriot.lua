@@ -92,7 +92,7 @@ local function MoveScript()
 end
 
 local function SetSprintAnimation(prop)
-	local speed = 30/SPEEDUP_DURATION
+	local speed = Game.gameSpeed/SPEEDUP_DURATION
 	if prop < 1 then
 		speed = 0.4
 	end

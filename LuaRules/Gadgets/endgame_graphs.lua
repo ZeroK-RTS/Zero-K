@@ -320,7 +320,7 @@ local mTotalBaseMex = {}
 local mTotalOverdrive = {}
 
 function gadget:GameFrame(n)
-	if (n % 30) ~= 0 then
+	if (n % Game.gameSpeed) ~= 0 then
 		return
 	end
 

@@ -109,7 +109,7 @@ function ShieldSphereColorHQParticle:Draw()
 		gl.UniformInt(methodUniform, 2)
 		local hitTime = Spring.GetUnitRulesParam(self.unit, "shieldHitFrame") or -999999
 		local currTime = Spring.GetGameFrame() + Spring.GetFrameTimeOffset()
-		local cooldown = hitTime + (self.rechargeDelay or 0) * 30 - currTime
+		local cooldown = hitTime + (self.rechargeDelay or 0) * Game.gameSpeed - currTime
 		if cooldown > 0 and self.rechargeSpinupTime then
 			local rampDown = 1.0
 			if cooldown < self.rechargeSpinupTime then

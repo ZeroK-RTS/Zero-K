@@ -342,7 +342,7 @@ local function DrawSearchlights()
 				vz=0
 			end
 			heading = math.atan2(vz, vx)
-			leadDistance = searchlightAirLeadTime * math.sqrt(vx * vx + vz * vz) * 30
+			leadDistance = searchlightAirLeadTime * math.sqrt(vx * vx + vz * vz) * Game.gameSpeed
 			relativeHeight = relativeHeight + unitDef.cruiseAltitude --nominal search light height is unit height + flying height distance
 			leadDist_to_height_ratio = leadDistance/relativeHeight
 			radius = unitRadius * 2
