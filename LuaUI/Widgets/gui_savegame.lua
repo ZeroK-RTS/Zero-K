@@ -72,23 +72,6 @@ local function WriteDate(dateTable)
 	.. " " .. string.format("%02d:%02d:%02d", dateTable.hour, dateTable.min, dateTable.sec)
 end
 
-local function SecondsToClock(seconds)
-	local seconds = tonumber(seconds)
-
-	if seconds <= 0 then
-		return "00:00";
-	else
-		hours = string.format("%02d", math.floor(seconds/3600));
-		mins = string.format("%02d", math.floor(seconds/60 - (hours*60)));
-		secs = string.format("%02d", math.floor(seconds - hours*3600 - mins *60));
-		if seconds >= 3600 then
-			return hours..":"..mins..":"..secs
-		else
-			return mins..":"..secs
-		end
-	end
-end
-
 local function DisposeWindow()
 	if mainWindow then
 		mainWindow:Dispose()
@@ -192,11 +175,12 @@ end
 
 local function GetSaveDescText(saveFile)
 	if not saveFile then return "" end
-	return (saveFile.description or "no description")
-		.. "\n" .. saveFile.gameName .. " " .. saveFile.gameVersion
-		.. "\n" .. saveFile.map
-		.. "\n" .. (WG.Translate("interface", "time_ingame") or "Ingame time").. ": " ..  SecondsToClock((saveFile.totalGameframe or saveFile.gameframe or 0)/30)
-		.. "\n" .. WriteDate(saveFile.date)
+	return string.format("%s\n%s %s\n%s\n%s: %s\n%s",
+		saveFile.description or "no description",
+		saveFile.gameName, saveFile.gameVersion,
+		saveFile.map,
+		(WG.Translate("interface", "time_ingame") or "Ingame time"), string.formatTime((saveFile.totalGameframe or saveFile.gameframe or 0) / 30),
+		WriteDate(saveFile.date))
 end
 
 local function RemoveAllSaveControls()
