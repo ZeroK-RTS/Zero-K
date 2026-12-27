@@ -16,7 +16,7 @@ local gameSpeed = Game.gameSpeed
 
 local CATCH_UP_THRESHOLD = 10 * gameSpeed -- only show the window if behind this much
 local UPDATE_RATE_F = 10 -- frames
-local MOVING_AVG_COUNT = 30 -- update periods
+local MOVING_AVG_COUNT = Game.gamespeed -- update periods
 
 local UPDATE_RATE_S = UPDATE_RATE_F / gameSpeed
 

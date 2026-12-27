@@ -295,7 +295,7 @@ function CreateTheUI()
 			value = 0,
 		}
 
-	local replayLen = (replayLen and replayLen* 30) or 100-- in frame
+	local replayLen = (replayLen and replayLen * Game.gameSpeed) or 100-- in frame
 	progress_speed = Progressbar:New{
 			parent = window,
 			y =  5,

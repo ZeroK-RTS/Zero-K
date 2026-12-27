@@ -165,13 +165,13 @@ function widget:GameFrame(n)
 		local dp = buildProgress - bi.lastProg
 		local dt = n - bi.lastTime
 
-		if (dt >= 30) then
+		if (dt >= Game.gameSpeed) then
 			if (buildProgress <= bi.lastProg) then
 				bi.rate = nil
 				bi.timeLeft = nil
 				bi.firstSet = true
 			else
-				local rate = 30 * dp / dt
+				local rate = Game.gameSpeed * dp / dt
 
 				if (bi.firstSet) then
 					if (buildProgress > 0.001) then

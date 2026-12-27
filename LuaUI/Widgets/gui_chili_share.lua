@@ -1421,7 +1421,7 @@ function widget:Update(dt)
 	local f = Spring.GetGameFrame()
 	local alt,ctrl,_,shift = Spring.GetModKeyState()
 	dtSum = dtSum + dt
-	if (f - lastUpdate >= 30 or dtSum >= 2 or window and lastWindow ~= window.visible) then
+	if (f - lastUpdate >= Game.gameSpeed or dtSum >= 2 or window and lastWindow ~= window.visible) then
 		lastWindow = window and window.visible
 		dtSum = 0
 		lastUpdate = f

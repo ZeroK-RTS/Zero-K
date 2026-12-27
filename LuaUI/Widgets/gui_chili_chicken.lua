@@ -533,9 +533,14 @@ function widget:Shutdown()
 end
 
 function widget:GameFrame(n)
-	if (n%60< 1) then UpdateRules() end
+	-- every 2 seconds
+	if (n % (Game.gamespeed * 2) < 1) then
+		UpdateRules()
+	end
 	-- every second for smoother countdown
-	if (n%30< 1) then UpdateAnger() end
+	if (n % Game.gameSpeed < 1) then
+		UpdateAnger()
+	end
 end
 
 --------------------------------------------------------------------------------

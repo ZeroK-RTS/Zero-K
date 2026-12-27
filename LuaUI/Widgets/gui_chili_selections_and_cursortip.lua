@@ -695,7 +695,7 @@ local function GetWeaponReloadStatus(unitID, weapNum, reloadTime)
 	local _, _, weaponReloadFrame, _, _ = spGetUnitWeaponState(unitID, weapNum) --select weapon no.X
 	if weaponReloadFrame then
 		local currentFrame, _ = Spring.GetGameFrame()
-		local remainingTime = (weaponReloadFrame - currentFrame)/30
+		local remainingTime = (weaponReloadFrame - currentFrame) / Game.gameSpeed
 		local reloadFraction = 1 - remainingTime/reloadTime
 		return reloadFraction
 	end
@@ -736,7 +736,7 @@ local function GetUnitRegenString(unitID, ud)
 		local regen_timer = spGetUnitRulesParam(unitID, "idleRegenTimer")
 		if regen_timer and ud then
 			if ((ud.idleTime <= 600) and (regen_timer > 0)) then
-				return "  (" .. math.ceil(regen_timer / 30) .. "s)"
+				return "  (" .. math.ceil(regen_timer / Game.gameSpeed) .. "s)"
 			else
 				local regenMult = (1 - math.min(0.5, (spGetUnitRulesParam(unitID, "slowState") or 0))) * (1 - (spGetUnitRulesParam(unitID,"disarmed") or 0))
 				if regenMult == 0 then
@@ -773,7 +773,7 @@ local function GetUnitShieldRegenString(unitID, ud)
 	
 	local shieldRegen = spGetUnitRulesParam(unitID, "shieldRegenTimer")
 	if shieldRegen and shieldRegen > 0 then
-		return "  (" .. math.ceil(shieldRegen / 30) .. "s)"
+		return "  (" .. math.ceil(shieldRegen / Game.gameSpeed) .. "s)"
 	end
 	
 	local mult = (spGetUnitRulesParam(unitID,"totalReloadSpeedChange") or 1) * (1 - (spGetUnitRulesParam(unitID, "shieldChargeDisabled") or 0))
