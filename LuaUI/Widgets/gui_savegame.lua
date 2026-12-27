@@ -179,7 +179,7 @@ local function GetSaveDescText(saveFile)
 		saveFile.description or "no description",
 		saveFile.gameName, saveFile.gameVersion,
 		saveFile.map,
-		(WG.Translate("interface", "time_ingame") or "Ingame time"), string.formatTime((saveFile.totalGameframe or saveFile.gameframe or 0) / 30),
+		(WG.Translate("interface", "time_ingame") or "Ingame time"), string.formatTime((saveFile.totalGameframe or saveFile.gameframe or 0) / Game.gameSpeed),
 		WriteDate(saveFile.date))
 end
 
