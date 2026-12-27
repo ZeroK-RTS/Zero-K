@@ -17,7 +17,6 @@ end
 --Speedup
 local widgetName = widget:GetInfo().name
 local modf = math.modf
-local format = string.format
 
 local Chili
 local Button
