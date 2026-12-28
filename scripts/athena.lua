@@ -21,6 +21,7 @@ local nanoPieces = {nanopoint}
 -- Signal definitions
 local SIG_MOVE = 1
 local SIG_BUILD = 2
+local SIG_OPEN = 4
 
 local function BuildDecloakThread()
 	Signal(SIG_BUILD)
@@ -69,16 +70,24 @@ end
 
 function script.StartBuilding()
 	ConstructionTurnHax()
+	Signal(SIG_OPEN)
+	SetSignalMask(SIG_OPEN)
+	if (Spring.GetUnitCurrentCommand(unitID) or 0) >= 0 then
+		SetUnitValue(COB.INBUILDSTANCE, 1) -- only a new nanoframe waits for the animation
+	end
 	StartThread(BuildDecloakThread) -- For rez.
 	Turn(arm, x_axis, math.rad(-80), math.rad(200))
 	Turn(lathe, x_axis, math.rad(-80), math.rad(200))
-	SetUnitValue(COB.INBUILDSTANCE, 1)
 	Turn(jaw1, x_axis, math.rad(-30), math.rad(150))
 	Turn(jaw2, x_axis, math.rad(30), math.rad(150))
-	
+	WaitForTurn(arm, x_axis)
+	WaitForTurn(lathe, x_axis)
+	WaitForTurn(jaw1, x_axis)
+	SetUnitValue(COB.INBUILDSTANCE, 1)
 end
 
 function script.StopBuilding()
+	Signal(SIG_OPEN)
 	Signal(SIG_BUILD)
 	Turn(arm, x_axis, 0, math.rad(200))
 	Turn(lathe, x_axis, 0, math.rad(200))

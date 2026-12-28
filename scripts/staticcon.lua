@@ -10,8 +10,8 @@ local emitnano = piece "emitnano"
 local smokePiece = { piece "aim", piece "body" }
 local nanoPieces = { piece "aim" }
 
-local nanoTurnSpeedHori = 0.5 * math.pi
-local nanoTurnSpeedVert = 0.3 * math.pi
+local nanoTurnSpeedHori = 4 * math.pi
+local nanoTurnSpeedVert = 4 * math.pi
 
 function script.Create()
 	StartThread(GG.Script.SmokeUnit, unitID, smokePiece)
@@ -20,8 +20,8 @@ function script.Create()
 end
 
 function script.StartBuilding()
-	GG.NanoAim.UpdateNanoDirection(unitID, nanoPieces, nanoTurnSpeedHori, nanoTurnSpeedVert)
 	Spring.SetUnitCOBValue(unitID, COB.INBUILDSTANCE, 1);
+	GG.NanoAim.UpdateNanoDirection(unitID, nanoPieces, nanoTurnSpeedHori, nanoTurnSpeedVert)
 end
 
 

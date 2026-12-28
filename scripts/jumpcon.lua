@@ -493,22 +493,30 @@ function script.StopMoving()
 end
 
 function script.StartBuilding(heading, pitch)
-	if GetUnitValue(COB.INBUILDSTANCE) == 0 then
+	if not usingNano then
 		Signal(SIG_STOPBUILD)
-		SetUnitValue(COB.INBUILDSTANCE, 1)
 		SetSignalMask(SIG_BUILD)
 		usingNano = true
+		if (Spring.GetUnitCurrentCommand(unitID) or 0) >= 0 then
+			SetUnitValue(COB.INBUILDSTANCE, 1) -- only a new nanoframe waits for the animation
+		end
 		
 		if not usingGun then
 			Turn(torso, y_axis, heading, math.rad(250.000000))
 		end
 		Turn(larm, x_axis, -pitch-0.2, math.rad(150.000000))
 		Turn(lhand, x_axis, math.rad(-45), math.rad(150.000000))
+		WaitForTurn(lhand, x_axis)
+		WaitForTurn(larm, x_axis)
+		if not usingGun then
+			WaitForTurn(torso, y_axis)
+		end
+		SetUnitValue(COB.INBUILDSTANCE, 1)
 	end
 end
 
 function script.StopBuilding()
-	if GetUnitValue(COB.INBUILDSTANCE) == 1 then
+	if usingNano then
 		Signal(SIG_BUILD)
 		SetUnitValue(COB.INBUILDSTANCE, 0)
 		SetSignalMask(SIG_STOPBUILD)

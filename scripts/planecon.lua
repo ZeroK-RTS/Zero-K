@@ -27,6 +27,7 @@ local nanoPieces = {nano}
 
 local SIG_TILT = 1
 local SIG_LAND = 2
+local SIG_BUILD = 4
 
 local function TiltBody()
 	Signal(SIG_TILT)
@@ -96,7 +97,11 @@ function script.StartBuilding()
 	ConstructionTurnHax()
 	
 	Signal(SIG_TILT)
-	SetUnitValue(COB.INBUILDSTANCE, 1)
+	Signal(SIG_BUILD)
+	SetSignalMask(SIG_BUILD)
+	if (Spring.GetUnitCurrentCommand(unitID) or 0) >= 0 then
+		SetUnitValue(COB.INBUILDSTANCE, 1) -- only a new nanoframe waits for the animation
+	end
 	
 	Turn(base,x_axis, math.rad(30),0.5)
 	
@@ -107,17 +112,18 @@ function script.StartBuilding()
 	Turn(rightClaw,y_axis, math.rad(-40),1)
 	Turn(rightClawBit,y_axis, math.rad(-135),2.5)
 	
-	--[[
+	WaitForTurn(base, x_axis)
 	WaitForTurn(centreClaw, x_axis)
 	WaitForTurn(centreClawBit, x_axis)
 	WaitForTurn(leftClaw, y_axis)
 	WaitForTurn(leftClawBit, y_axis)
 	WaitForTurn(rightClaw, y_axis)
 	WaitForTurn(rightClawBit, y_axis)
-	]]
+	SetUnitValue(COB.INBUILDSTANCE, 1)
 end
 
 function script.StopBuilding()
+	Signal(SIG_BUILD)
 	StartThread(TiltBody)
 	SetUnitValue(COB.INBUILDSTANCE, 0)
 	
