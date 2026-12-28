@@ -393,7 +393,9 @@ local function SpawnStartUnit(teamID, playerID, isAI, bonusSpawn, notAtTheStartO
 			return -- Do not spawn commander
 		end
 		GG.startUnits[teamID] = startUnit
-		GG.CommanderSpawnLocation[teamID] = {x = x, y = y, z = z, facing = facing}
+		if not bonusSpawn then
+			GG.CommanderSpawnLocation[teamID] = {x = x, y = y, z = z, facing = facing}
+		end
 
 		if GG.GalaxyCampaignHandler then
 			facing = GG.GalaxyCampaignHandler.OverrideCommFacing(teamID) or facing
@@ -602,6 +604,13 @@ local function WriteRulesParams()
 	end
 end
 
+-- The commander can be somewhere else than the chosen position, or nothing was chosen.
+local function UpdateTeamStartPositions()
+	for teamID, spawn in pairs(GG.CommanderSpawnLocation) do
+		Spring.SetTeamStartPosition(teamID, spawn.x, spawn.y, spawn.z)
+	end
+end
+
 function gadget:GameStart()
 	gamestart = true
 	
@@ -692,6 +701,7 @@ function gadget:GameStart()
 		end
 	end
 	
+	UpdateTeamStartPositions()
 	WriteRulesParams()
 end
 
@@ -782,6 +792,7 @@ function gadget:GameFrame(n)
 			end
 		end
 		scheduledSpawn[n] = nil
+		UpdateTeamStartPositions()
 	end
 end
 
