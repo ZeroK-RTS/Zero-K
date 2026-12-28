@@ -1071,7 +1071,7 @@ local function TerraformRamp(x1, y1, z1, x2, y2, z2, terraform_width, unit, unit
 	end
 	
 	for i = 1, rampLevels.count do
-		for j = 1 + rampLevels.data[i].count*zig, (rampLevels.data[i].count-1)*(1-zig) + 1, 1-zig*2 do
+		for j = 1 + (rampLevels.data[i].count-1)*zig, (rampLevels.data[i].count-1)*(1-zig) + 1, 1-zig*2 do
 			orderList.count = orderList.count + 1
 			orderList.data[orderList.count] = rampLevels.data[i].data[j]
 		end
