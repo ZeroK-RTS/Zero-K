@@ -510,6 +510,11 @@ local function nearMexSpot(tx,tz,distance)
 	return false
 end
 
+-- returns if position is blocked by the experimental AI player-base avoidance option
+local function nearAlliedHuman(team, tx, tz, isFactory)
+	return GG.IsAIBuildBlocked and GG.IsAIBuildBlocked(team, tx, tz, isFactory) or false
+end
+
 -- returns if position is within distance of defence structure or wanted defence location
 local function nearDefence(team,tx,tz,distance)
 
@@ -619,7 +624,7 @@ local function makeReponsiveDefence(team,unitID,eid,eUnitDefID,aidSearchRange)
 		local x = ux + math.random(-searchRange,searchRange)
 		local z = uz + math.random(-searchRange,searchRange)
 		
-		while (spTestBuildOrder(defenceDef, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z ,ux,uy,uz)) or nearMexSpot(x,z,60) or nearFactory(team,x,z,200) do
+		while (spTestBuildOrder(defenceDef, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z ,ux,uy,uz)) or nearMexSpot(x,z,60) or nearFactory(team,x,z,200) or nearAlliedHuman(team,x,z) do
 			x = ux + math.random(-searchRange,searchRange)
 			z = uz + math.random(-searchRange,searchRange)
 			searchRange = searchRange + 10
@@ -654,7 +659,7 @@ local function makeReponsiveDefence(team,unitID,eid,eUnitDefID,aidSearchRange)
 		local bz = ez - vectorZ*(range+70)
 		
 		local searchRange = 30
-		while (spTestBuildOrder(defenceDef, bx, 0 ,bz, 1) == 0 or not IsTargetReallyReachable(unitID, bx, 0 ,bz,ux,uy,uz)) or nearMexSpot(bx,bz,60) or nearFactory(team,bx,bz,200) do
+		while (spTestBuildOrder(defenceDef, bx, 0 ,bz, 1) == 0 or not IsTargetReallyReachable(unitID, bx, 0 ,bz,ux,uy,uz)) or nearMexSpot(bx,bz,60) or nearFactory(team,bx,bz,200) or nearAlliedHuman(team,bx,bz) do
 			bx = ex + vectorZ*math.random(-searchRange,searchRange)
 			bz = ez + vectorX*math.random(-searchRange,searchRange)
 			searchRange = searchRange + 5
@@ -721,7 +726,7 @@ local function makeWantedDefence(team,unitID,searchRange, maxDistance, priorityD
 	z = z + math.random(-searchRange,searchRange)
 	
 	for i = 1, wantedDefence.count do
-		if (spTestBuildOrder(wantedDefence[i].ID, wantedDefence[i].x, 0 ,wantedDefence[i].z, 1) ~= 0 and IsTargetReallyReachable(unitID, wantedDefence[i].x, 0 ,wantedDefence[i].z)) then
+		if (not nearAlliedHuman(team, wantedDefence[i].x, wantedDefence[i].z)) and (spTestBuildOrder(wantedDefence[i].ID, wantedDefence[i].x, 0 ,wantedDefence[i].z, 1) ~= 0 and IsTargetReallyReachable(unitID, wantedDefence[i].x, 0 ,wantedDefence[i].z)) then
 			local dis = disSQ(wantedDefence[i].x,wantedDefence[i].z,x,z)
 			if ((not maxDistance) or maxDistance^2 < dis) and minPriority == wantedDefence[i].priority then
 				if ((not minDefDisSQ) or dis < minDefDisSQ) then
@@ -822,7 +827,7 @@ local function makeAirDefence(team,unitID, searchRange,maxDistance)
 		
 		local searches = 0
 		
-		while (spTestBuildOrder(deID, bx, 0 ,bz, 1) == 0 or not IsTargetReallyReachable(unitID, bx,0,bz,x,y,z)) or nearFactory(team,bx,bz,250) or nearMexSpot(bx,bz,60) or nearMapEdge(bx,bz,300) do
+		while (spTestBuildOrder(deID, bx, 0 ,bz, 1) == 0 or not IsTargetReallyReachable(unitID, bx,0,bz,x,y,z)) or nearFactory(team,bx,bz,250) or nearMexSpot(bx,bz,60) or nearMapEdge(bx,bz,300) or nearAlliedHuman(team,bx,bz) do
 			theta = math.random() * twoPi
 			bx = ox + r*math.sin(theta)
 			bz = oz + r*math.cos(theta)
@@ -878,7 +883,7 @@ local function makeMiscBuilding(team, unitID, defId, searchRange, maxRange)
 	local x = ux + math.random(-searchRange,searchRange)
 	local z = uz + math.random(-searchRange,searchRange)
 	
-	while (spTestBuildOrder(defId, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearFactory(team,x,z,250) or nearMexSpot(x,z,100) do
+	while (spTestBuildOrder(defId, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearFactory(team,x,z,250) or nearMexSpot(x,z,100) or nearAlliedHuman(team,x,z) do
 		x = ux + math.random(-searchRange,searchRange)
 		z = uz + math.random(-searchRange,searchRange)
 		searchRange = searchRange + 10
@@ -918,7 +923,7 @@ local function makeRadar(team, unitID, searchRange, minDistance)
 	local x = ux + math.random(-searchRange,searchRange)
 	local z = uz + math.random(-searchRange,searchRange)
 	
-	while (spTestBuildOrder(radarDefID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearFactory(team,x,z,250) or nearMexSpot(x,z,60) do
+	while (spTestBuildOrder(radarDefID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearFactory(team,x,z,250) or nearMexSpot(x,z,60) or nearAlliedHuman(team,x,z) do
 		x = ux + math.random(-searchRange,searchRange)
 		z = uz + math.random(-searchRange,searchRange)
 		searchRange = searchRange + 10
@@ -963,7 +968,7 @@ local function makeMex(team, unitID)
 	local minMexSpotID = 0
 	
 	for i = 1, #GG.metalSpots do
-		if CallAsTeam(team, function () return (spTestBuildOrder(buildDefs.mexIds[1].ID, GG.metalSpots[i].x, 0 ,GG.metalSpots[i].z, 1) ~= 0 and IsTargetReallyReachable(unitID, GG.metalSpots[i].x, 0 ,GG.metalSpots[i].z)) end) then
+		if (not nearAlliedHuman(team, GG.metalSpots[i].x, GG.metalSpots[i].z)) and CallAsTeam(team, function () return (spTestBuildOrder(buildDefs.mexIds[1].ID, GG.metalSpots[i].x, 0 ,GG.metalSpots[i].z, 1) ~= 0 and IsTargetReallyReachable(unitID, GG.metalSpots[i].x, 0 ,GG.metalSpots[i].z)) end) then
 			local dis = disSQ(GG.metalSpots[i].x,GG.metalSpots[i].z,x,z)
 			if (not minMexSpotDisSQ) or (dis < minMexSpotDisSQ) then
 				minMexSpotDisSQ = dis
@@ -1033,7 +1038,7 @@ local function makeNano(team,unitID)
 	local x = data.nanoX + math.random(-searchRange,searchRange)
 	local z = data.nanoZ + math.random(-searchRange,searchRange)
 	
-	while (spTestBuildOrder(nanoDefID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or disSQ(data.x, data.z, x ,z) > nanoRangeSQ do
+	while (spTestBuildOrder(nanoDefID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or disSQ(data.x, data.z, x ,z) > nanoRangeSQ or nearAlliedHuman(team,x,z) do
 		x = data.nanoX + math.random(-searchRange,searchRange)
 		z = data.nanoZ + math.random(-searchRange,searchRange)
 		searchRange = searchRange + 20
@@ -1107,7 +1112,7 @@ local function makeEnergy(team,unitID)
 	local x = ux + math.random(minDistance,searchRange)*math.ceil(math.random(-1,1))
 	local z = uz + math.random(minDistance,searchRange)*math.ceil(math.random(-1,1))
 	
-	while (spTestBuildOrder(energyDefID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearFactory(team,x,z,250) or nearMexSpot(x,z,60) or nearEcon(team,x,z, buildDefs.econByDefId[energyDefID].energySpacing) do
+	while (spTestBuildOrder(energyDefID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearFactory(team,x,z,250) or nearMexSpot(x,z,60) or nearEcon(team,x,z, buildDefs.econByDefId[energyDefID].energySpacing) or nearAlliedHuman(team,x,z) do
 		x = ux + math.random(minDistance,searchRange)*math.ceil(math.random(-1,1))
 		z = uz + math.random(minDistance,searchRange)*math.ceil(math.random(-1,1))
 		searchRange = searchRange + 10
@@ -1257,7 +1262,7 @@ local function assignFactory(team,unitID,cQueue)
 			local searchRange = 200
 			local x = ux + math.random(-searchRange,searchRange)
 			local z = uz + math.random(-searchRange,searchRange)
-			while (spTestBuildOrder(buildableFactory[choice].ID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearMexSpot(x,z,160) or nearEcon(team,x,z,200) or nearMapEdge(x,z,600) or nearFactory(team,x,z,1000) or nearDefence(team,x,z,120) do
+			while (spTestBuildOrder(buildableFactory[choice].ID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearMexSpot(x,z,160) or nearEcon(team,x,z,200) or nearMapEdge(x,z,600) or nearFactory(team,x,z,1000) or nearDefence(team,x,z,120) or nearAlliedHuman(team,x,z,true) do
 				
 				x = ux + math.random(-searchRange,searchRange)
 				z = uz + math.random(-searchRange,searchRange)
@@ -2517,7 +2522,7 @@ local function editDefenceHeatmap(team,unitID,groundArray,airArray,range,sign,pr
 					oz = uz
 				end
 			
-				while (spTestBuildOrder(deID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearEcon(team,x,z,50) or nearFactory(team,x,z,200) or nearMexSpot(x,z,60) or nearDefence(team,x,z,140) do
+				while (spTestBuildOrder(deID, x, 0 ,z, 1) == 0 or not IsTargetReallyReachable(unitID, x, 0 ,z,ux,uy,uz)) or nearEcon(team,x,z,50) or nearFactory(team,x,z,200) or nearMexSpot(x,z,60) or nearDefence(team,x,z,140) or nearAlliedHuman(team,x,z) do
 					x = ox + math.random(-searchRange,searchRange)
 					z = oz + math.random(-searchRange,searchRange)
 					searchRange = searchRange + 10
