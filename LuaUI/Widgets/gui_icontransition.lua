@@ -239,7 +239,7 @@ local function addUnitIcon(unitID, unitDefID)
 	if not unitDefsToRender[unitDefID] then
 		local ud = UnitDefs[unitDefID]
 		local texture = Spring.Utilities.GetUnitIcon(unitDefID)
-		local size = icontypes[(ud and ud.iconType or "default")].size or 1.8
+		local size = icontypes[(Spring.GetUnitDefIcon and Spring.GetUnitDefIcon(unitDefID) or ud and ud.iconType or "default")].size or 1.8
 		local render_order
 		local midPos
 		if ud and ud.isFactory then
