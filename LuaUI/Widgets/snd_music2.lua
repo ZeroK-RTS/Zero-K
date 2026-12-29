@@ -177,16 +177,11 @@ local function UpdateMusicText(track)
 	musicTrackName:SetCaption(currentTrackName)
 end
 
-local function FormatSeconds(seconds)
-	local minutes = math.floor(seconds / 60)
-	return minutes .. ":" .. string.format("%02d", seconds - 60 * minutes)
-end
-
 local function UpdateMusicProgress(seconds, trackLength)
 	if not musicTrackProgress then
 		return
 	end
-	musicTrackProgress:SetCaption(FormatSeconds(seconds) .. " / " .. FormatSeconds(trackLength))
+	musicTrackProgress:SetCaption(string.formatTime(seconds) .. " / " .. string.formatTime(trackLength))
 end
 
 local function InitMusicPanel()

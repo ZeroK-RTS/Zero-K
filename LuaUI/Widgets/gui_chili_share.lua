@@ -544,9 +544,7 @@ local function ReportPlayer(subject)
 		extraText = extraText .. " https://zero-k.info/Battles/EngineDetail/" .. gameID
 	end
 
-	local seconds = math.floor(Spring.GetGameFrame()/30)
-	local minutes = math.floor(seconds/60)
-	extraText = extraText .. " at " .. string.format("%d:%02d", minutes, seconds - 60*minutes)
+	extraText = extraText .. " at " .. string.formatTime(Spring.GetGameSeconds())
 	Spring.SendLuaMenuMsg("reportUser;" .. subject.name .. ";" .. extraText)
 end
 
@@ -1423,7 +1421,7 @@ function widget:Update(dt)
 	local f = Spring.GetGameFrame()
 	local alt,ctrl,_,shift = Spring.GetModKeyState()
 	dtSum = dtSum + dt
-	if (f - lastUpdate >= 30 or dtSum >= 2 or window and lastWindow ~= window.visible) then
+	if (f - lastUpdate >= Game.gameSpeed or dtSum >= 2 or window and lastWindow ~= window.visible) then
 		lastWindow = window and window.visible
 		dtSum = 0
 		lastUpdate = f

@@ -606,14 +606,6 @@ local function FormatPlusMinus(num, fuzz)
 	return Format(num)
 end
 
-local function SecondsToMinutesSeconds(seconds)
-	if seconds%60 < 10 then
-		return math.floor(seconds/60) ..":0" .. math.floor(seconds%60)
-	else
-		return math.floor(seconds/60) ..":" .. math.floor(seconds%60)
-	end
-end
-
 local function UnitDefTableSort(a,b)
 	return a and UnitDefs[a] and b and UnitDefs[b] and UnitDefs[a].name < UnitDefs[b].name
 end
@@ -703,7 +695,7 @@ local function GetWeaponReloadStatus(unitID, weapNum, reloadTime)
 	local _, _, weaponReloadFrame, _, _ = spGetUnitWeaponState(unitID, weapNum) --select weapon no.X
 	if weaponReloadFrame then
 		local currentFrame, _ = Spring.GetGameFrame()
-		local remainingTime = (weaponReloadFrame - currentFrame)/30
+		local remainingTime = (weaponReloadFrame - currentFrame) / Game.gameSpeed
 		local reloadFraction = 1 - remainingTime/reloadTime
 		return reloadFraction
 	end
@@ -744,7 +736,7 @@ local function GetUnitRegenString(unitID, ud)
 		local regen_timer = spGetUnitRulesParam(unitID, "idleRegenTimer")
 		if regen_timer and ud then
 			if ((ud.idleTime <= 600) and (regen_timer > 0)) then
-				return "  (" .. math.ceil(regen_timer / 30) .. "s)"
+				return "  (" .. math.ceil(regen_timer / Game.gameSpeed) .. "s)"
 			else
 				local regenMult = (1 - math.min(0.5, (spGetUnitRulesParam(unitID, "slowState") or 0))) * (1 - (spGetUnitRulesParam(unitID,"disarmed") or 0))
 				if regenMult == 0 then
@@ -781,7 +773,7 @@ local function GetUnitShieldRegenString(unitID, ud)
 	
 	local shieldRegen = spGetUnitRulesParam(unitID, "shieldRegenTimer")
 	if shieldRegen and shieldRegen > 0 then
-		return "  (" .. math.ceil(shieldRegen / 30) .. "s)"
+		return "  (" .. math.ceil(shieldRegen / Game.gameSpeed) .. "s)"
 	end
 	
 	local mult = (spGetUnitRulesParam(unitID,"totalReloadSpeedChange") or 1) * (1 - (spGetUnitRulesParam(unitID, "shieldChargeDisabled") or 0))
@@ -926,7 +918,7 @@ local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mou
 			local finalBaseIncome = WG.mouseoverMexIncome * mult * econDef.mex * metalMult
 			local extraText = ", ".. WG.Translate("interface", "income") .. " +" .. math.round(finalBaseIncome, 2)
 			if WG.mouseoverMexIncome > 0 then
-				return extraText .. "\n" .. WG.Translate("interface", "base_payback") .. ": " .. SecondsToMinutesSeconds(cost / finalBaseIncome)
+				return extraText .. "\n" .. WG.Translate("interface", "base_payback") .. ": " .. string.formatTime(cost / finalBaseIncome)
 			else
 				return extraText .. "\n" .. WG.Translate("interface", "base_payback") .. ": " .. WG.Translate("interface", "never")
 			end
@@ -1016,7 +1008,7 @@ local function GetExtraBuildTooltipAndHealthOverride(unitDefID, mousePlaceX, mou
 		--.. "\n extraMetal: " .. extraMetalza
 		--.. "\n unitformCasePayback: " .. unitformCasePayback
 		--.. "\n worstCasePayback: " .. worstCasePayback
-		return extraText .. "\n" .. WG.Translate("interface", "od_payback") .. ": " .. SecondsToMinutesSeconds(worstCasePayback), healthOverride, minWind, isTidal
+		return extraText .. "\n" .. WG.Translate("interface", "od_payback") .. ": " .. string.formatTime(worstCasePayback), healthOverride, minWind, isTidal
 	end
 	return extraText .. "\n" .. WG.Translate("interface", "od_payback") .. ": " ..  WG.Translate("interface", "more energy required"), healthOverride, minWind, isTidal
 end
@@ -2322,7 +2314,7 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 			costInfoPanel(false)
 			return
 		end
-		costInfoPanel(true, SecondsToMinutesSeconds(math.floor(buildCost/global_totalBuildPower)))
+		costInfoPanel(true, string.formatTime(buildCost/global_totalBuildPower))
 	end
 	
 	function externalFunctions.SetDisplay(unitID, unitDefID, featureID, featureDefID, blueprint, morphTime, morphCost, mousePlaceX, mousePlaceY, requiredOnly)
@@ -2437,7 +2429,7 @@ local function GetSingleUnitInfoPanel(parentControl, isTooltipVersion)
 						spaceClickLabel:SetPos(nil, picHeight + LEFT_SPACE + 30, nil, nil, nil, true)
 					end
 				elseif morphTime and costInfoPanel then
-					costInfoPanel(true, SecondsToMinutesSeconds(morphTime), morphCost, "Morph:", nil, 58)
+					costInfoPanel(true, string.formatTime(morphTime), morphCost, "Morph:", nil, 58)
 					morphShown = true
 					maxHealthPos = maxHealthPos + LEFT_SPACE
 					if spaceClickLabel then

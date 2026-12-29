@@ -16,7 +16,7 @@ local gameSpeed = Game.gameSpeed
 
 local CATCH_UP_THRESHOLD = 10 * gameSpeed -- only show the window if behind this much
 local UPDATE_RATE_F = 10 -- frames
-local MOVING_AVG_COUNT = 30 -- update periods
+local MOVING_AVG_COUNT = Game.gamespeed -- update periods
 
 local UPDATE_RATE_S = UPDATE_RATE_F / gameSpeed
 
@@ -61,18 +61,6 @@ function widget:GameOver()
 	widgetHandler:RemoveCallIn("Update")
 end
 
-local function ParseFrameTime(frames)
-	local secs = math.floor(frames / gameSpeed)
-	local h = math.floor(secs / 3600)
-	local m = math.floor((secs % 3600) / 60)
-	local s = secs % 60
-	if (h > 0) then
-		return string.format('%02i:%02i:%02i', h, m, s)
-	else
-		return string.format('%02i:%02i', m, s)
-	end
-end
-
 local t = UPDATE_RATE_S
 function widget:Update (dt)
 	if not serverFrame then
@@ -115,14 +103,14 @@ function widget:Update (dt)
 	movingAvg[movingAvgIndex] = currentCatchUpRate
 	movingAvgIndex = (movingAvgIndex % MOVING_AVG_COUNT) + 1
 
-	progress_bar:SetCaption("The server is " .. ParseFrameTime(framesLeft) .. " ahead, at " .. ParseFrameTime(serverFrame))
+	progress_bar:SetCaption("The server is " .. string.formatTime(framesLeft / gameSpeed) .. " ahead, at " .. string.formatTime(serverFrame/ gameSpeed))
 	progress_bar:SetValue(localFrame / serverFrame)
 
 	if movingAvgTotal > 0 then
 		local avgCatchupRatePerPeriod = movingAvgTotal / MOVING_AVG_COUNT
 		local avgCatchupRatePerFrame = avgCatchupRatePerPeriod / UPDATE_RATE_F
 		local etaFrames = framesLeft / avgCatchupRatePerFrame
-		label_title:SetCaption("Catching up, ETA: " .. ParseFrameTime(etaFrames))
+		label_title:SetCaption("Catching up, ETA: " .. string.formatTime(etaFrames / gameSpeed))
 	else
 		label_title:SetCaption("Catching up, ETA: unknown")
 	end

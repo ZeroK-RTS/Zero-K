@@ -104,6 +104,7 @@ end
 
 local function InitializeUnits()
 	etaTable = {}
+	WG.etaTable = etaTable
 	stockpileEtaTable = {}
 	local spect, spectFull = Spring.GetSpectatingState()
 	local myAllyTeam = Spring.GetMyAllyTeamID()
@@ -134,7 +135,6 @@ function widget:Initialize()
 	WG.InitializeTranslation (languageChanged, GetInfo().name)
 	InitializeUnits()
 	previousFullview = select(2, Spring.GetSpectatingState())
-	WG.etaTable = etaTable
 end
 
 local function updateTime(bi, dt, newTime, negative)
@@ -165,13 +165,13 @@ function widget:GameFrame(n)
 		local dp = buildProgress - bi.lastProg
 		local dt = n - bi.lastTime
 
-		if (dt >= 30) then
+		if (dt >= Game.gameSpeed) then
 			if (buildProgress <= bi.lastProg) then
 				bi.rate = nil
 				bi.timeLeft = nil
 				bi.firstSet = true
 			else
-				local rate = 30 * dp / dt
+				local rate = Game.gameSpeed * dp / dt
 
 				if (bi.firstSet) then
 					if (buildProgress > 0.001) then
@@ -328,7 +328,7 @@ local function DrawEtaText(unitID, timeLeft,yoffset, negative)
 		etaStr = '\255\255\255\1' .. build_eta_translation .. ' \255\1\1\255???'
 	else
 		local color = negative and '\255\255\1\1' or '\255\1\255\1'
-		etaStr = "\255\255\255\1" .. string.format('%s %s%d:%02d', build_eta_translation, color, timeLeft / 60, timeLeft % 60)
+		etaStr = "\255\255\255\1" .. string.format('%s %s%s', build_eta_translation, color, string.formatTime(timeLeft))
 	end
 	local x, y, z = spGetUnitViewPosition(unitID)
 	

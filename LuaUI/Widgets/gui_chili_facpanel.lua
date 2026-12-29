@@ -673,10 +673,9 @@ local function UpdateFacProg(i, facInfo)
 
 	if options.showETA.value then
 		local timeLeft = WG.etaTable and WG.etaTable[unitBuildID] and WG.etaTable[unitBuildID].timeLeft
-		local etaStr = ''
 		if timeLeft then
 			local color = WG.etaTable[unitBuildID].negative and '\255\255\1\1' or '\255\1\255\1'
-			etaLabel:SetCaption(string.format('%s%d:%02d', color, timeLeft / 60, timeLeft % 60))
+			etaLabel:SetCaption(color .. string.formatTime(timeLeft))
 		else
 			etaLabel:SetCaption("\255\255\255\0?:??")
 		end

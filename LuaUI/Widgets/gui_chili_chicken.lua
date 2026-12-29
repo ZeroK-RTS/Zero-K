@@ -136,23 +136,6 @@ local function GetCount(type)
 	return total
 end
 
--- I'm sure there's something to do this automatically but ehhh...
-local function FormatTime(s)
-	if not s then return '' end
-	s = math.floor(s)
-	local neg = (s < 0)
-	if neg then s = -s end	-- invert it here and add the minus sign later, since it breaks if we try to work on it directly
-	local m = math.floor(s/60)
-	s = s%60
-	local h = math.floor(m/60)
-	m = m%60
-	if s < 10 then s = "0"..s end
-	if m < 10 then m = "0"..m end
-	local str = (h..":"..m..":"..s)
-	if neg then str = "-"..str end
-	return str
-end
-
 -- explanation for string.char: http://springrts.com/phpbb/viewtopic.php?f=23&t=24952
 local function GetColor(percent)
 	local midpt = (percent > 50)
@@ -234,7 +217,9 @@ local function UpdateAnger()
 	local curTime = Spring.GetGameSeconds()
 	local angerPercent = (curTime / gameInfo.queenTime) * 100
 	local angerString = "Hive Anger : ".. GetColor( math.min(angerPercent, 100) )..math.floor(angerPercent).."% \008"
-	if (angerPercent < 100) and (not endlessMode) then angerString = angerString .. "("..FormatTime(gameInfo.queenTime - curTime) .. " left)" end
+	if (angerPercent < 100) and (not endlessMode) then
+		angerString = angerString .. "(".. string.formatTime(gameInfo.queenTime - curTime) .. " left)"
+	end
 	label_anger:SetCaption(angerString)
 end
 
@@ -264,8 +249,8 @@ local function UpdateRules()
 		label_aggro:SetCaption("Player aggression rating: \255\255\0\0"..("%.3f"):format(gameInfo["humanAggro"]))
 	end]]--
 	label_aggro:SetCaption("Player aggression rating: "..GetColorAggression(gameInfo["humanAggro"])..("%.3f"):format(gameInfo["humanAggro"]))
-	
-	label_tech:SetCaption("Tech progress modifier : "..FormatTime(gameInfo["techAccel"]))
+
+	label_tech:SetCaption("Tech progress modifier : ".. string.formatTime(gameInfo["techAccel"]))
 	label_chickens.tooltip = "Chickens spawn every ".. GetDifficultyValue('chickenSpawnRate') .." seconds\n"..MakeChickenBreakdown()
 
 	-- tooltips, antilag
@@ -276,7 +261,7 @@ local function UpdateRules()
 	queenTimeReduction = math.max(queenTimeReduction, 0)
 	
 	local tooltipAnger = "Killing a burrow (at current PAR) reduces time remaining by ".. ("%.1f"):format(queenTimeReduction) .." seconds"
-	if miniQueenTime then tooltipAnger = tooltipAnger .. "\nDragons arrive at ".. FormatTime(math.floor(gameInfo.queenTime * miniQueenTime)) .. " (".. math.floor(miniQueenTime*100) .."%)" end
+	if miniQueenTime then tooltipAnger = tooltipAnger .. "\nDragons arrive at ".. string.formatTime(gameInfo.queenTime * miniQueenTime) .. " (".. math.floor(miniQueenTime*100) .."%)" end
 	label_anger.tooltip = tooltipAnger
 		
 	local techTime = -gameInfo["humanAggro"]
@@ -548,9 +533,14 @@ function widget:Shutdown()
 end
 
 function widget:GameFrame(n)
-	if (n%60< 1) then UpdateRules() end
+	-- every 2 seconds
+	if (n % (Game.gamespeed * 2) < 1) then
+		UpdateRules()
+	end
 	-- every second for smoother countdown
-	if (n%30< 1) then UpdateAnger() end
+	if (n % Game.gameSpeed < 1) then
+		UpdateAnger()
+	end
 end
 
 --------------------------------------------------------------------------------
