@@ -54,6 +54,34 @@ local icontypes = {
     size=2.8,
   },
 
+  commstrike0 = { bitmap='icons/commstrike.png', size=1.9 },
+  commstrike1 = { bitmap='icons/commstrike.png', size=2 },
+  commstrike2 = { bitmap='icons/commstrike.png', size=2.2 },
+  commstrike3 = { bitmap='icons/commstrike.png', size=2.4 },
+  commstrike4 = { bitmap='icons/commstrike.png', size=2.6 },
+  commstrike5 = { bitmap='icons/commstrike.png', size=2.8 },
+
+  commrecon0 = { bitmap='icons/commrecon.png', size=1.9 },
+  commrecon1 = { bitmap='icons/commrecon.png', size=2 },
+  commrecon2 = { bitmap='icons/commrecon2.png', size=2.2 },
+  commrecon3 = { bitmap='icons/commrecon3.png', size=2.4 },
+  commrecon4 = { bitmap='icons/commrecon4.png', size=3.06 },
+  commrecon5 = { bitmap='icons/commrecon5.png', size=3.23 },
+
+  commassault0 = { bitmap='icons/commassault.png', size=1.9 },
+  commassault1 = { bitmap='icons/commassault.png', size=2 },
+  commassault2 = { bitmap='icons/commassault2.png', size=2.67 },
+  commassault3 = { bitmap='icons/commassault3.png', size=2.91 },
+  commassault4 = { bitmap='icons/commassault4.png', size=3.16 },
+  commassault5 = { bitmap='icons/commassault5.png', size=3.40 },
+
+  commsupport0 = { bitmap='icons/commsupport.png', size=1.9 },
+  commsupport1 = { bitmap='icons/commsupport.png', size=2 },
+  commsupport2 = { bitmap='icons/commsupport2.png', size=2.21 },
+  commsupport3 = { bitmap='icons/commsupport3.png', size=2.51 },
+  commsupport4 = { bitmap='icons/commsupport4.png', size=2.72 },
+  commsupport5 = { bitmap='icons/commsupport5.png', size=2.93 },
+
   corcommander = {
     bitmap='icons/corcommander.dds',
     size=2,
