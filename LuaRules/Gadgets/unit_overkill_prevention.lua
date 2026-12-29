@@ -47,7 +47,7 @@ local pmap = VFS.Include("LuaRules/Utilities/pmap.lua")
 local DECAY_FRAMES = 1200 -- time in frames it takes to decay 100% para to 0 (taken from unit_boolean_disable.lua)
 local HEALTH_FRAME_TIMEOUT = 300 -- 10 seconds.
 
-local FAST_SPEED = 5.5*Game.gameSpeed -- Speed which is considered fast.
+local FAST_SPEED = 165 -- Speed which is considered fast.
 local fastUnitDefs = {}
 for i, ud in pairs(UnitDefs) do
 	if ud.speed > FAST_SPEED then

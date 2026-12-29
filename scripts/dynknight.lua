@@ -43,7 +43,7 @@ local ARM_SPEED_PITCH = math.rad(180)
 local FOREARM_SPEED_PITCH = math.rad(240)
 
 local PACE = 1.75
-local BASE_VELOCITY = UnitDefNames.cremcom1.speed or 1.375*Game.gameSpeed
+local BASE_VELOCITY = UnitDefNames.cremcom1.speed or 41.25
 local VELOCITY = UnitDefs[unitDefID].speed or BASE_VELOCITY
 PACE = PACE * VELOCITY/BASE_VELOCITY
 
