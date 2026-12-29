@@ -72,6 +72,7 @@ end
 
 function ComboBox:_CloseWindow()
   self.labels = nil
+  self._dropDownScrollPanel = nil
   if self._dropDownWindow then
     self:CallListeners(self.OnClose)
     self._dropDownWindow:Dispose()
@@ -86,6 +87,9 @@ end
 
 function ComboBox:FocusUpdate()
   if not self.state.focused then
+    if self._dropDownScrollPanel and self._dropDownScrollPanel._vscrolling then
+      return
+    end
     if self.labels then
       for i = 1, #self.labels do
         if self.labels[i].state.pressed then
@@ -154,6 +158,22 @@ function ComboBox:MouseDown(x, y)
       y = sy - height
     end
 
+    self._dropDownScrollPanel = ComboBoxScrollPanel:New{
+      width  = "100%",
+      height = "100%",
+      OnFocusUpdate = {
+        function()
+          self:FocusUpdate() -- the scrollbar takes the focus, so close the list when it loses it
+        end
+      },
+      children = {
+        ComboBoxStackPanel:New{
+          width = '100%',
+          children = labels,
+        },
+      },
+    }
+
     self._dropDownWindow = ComboBoxWindow:New{
       parent = screen,
       width  = width,
@@ -162,16 +182,7 @@ function ComboBox:MouseDown(x, y)
       x = math.max(sx, math.min(sx + self.width - width, (sx + x - width/2))) + self.selectionOffsetX,
       y = y + self.selectionOffsetY,
       children = {
-        ComboBoxScrollPanel:New{
-          width  = "100%",
-          height = "100%",
-          children = {
-            ComboBoxStackPanel:New{
-              width = '100%',
-              children = labels,
-            },
-          },
-        }
+        self._dropDownScrollPanel,
       }
     }
     self:CallListeners(self.OnOpen)
