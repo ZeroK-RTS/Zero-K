@@ -2028,8 +2028,9 @@ local function Terraform_SetPlacingRectangleCheck()
 end
 
 function WG.Terraform_GetNextTag()
-	terraTag = terraTag + 1
-	return terraTag
+	-- The gadget looks up orders by team and tag, so tags have to differ between players sharing a team and after a LuaUI reload.
+	terraTag = math.max(terraTag + 1, floor(Spring.GetGameSeconds()))
+	return Spring.GetMyPlayerID()*65536 + terraTag
 end
 
 function WG.Terraform_GetIsPlacingStructure()
