@@ -284,6 +284,17 @@ local function makePylonListVolume(onlyActive, onlyDisabled)
 			end
 		end
 	end
+	if highlightQueue and not onlyActive and WG.InitialQueueGetQueue then
+		local initialQueue = WG.InitialQueueGetQueue()
+		for i = 1, #initialQueue do
+			local buildData = initialQueue[i] -- {unitDefID, x, y, z, facing}
+			local radius = pylonDefs[buildData[1]]
+			if radius then
+				glColor(disabledColor)
+				drawGroundCircle(buildData[2], buildData[4], radius)
+			end
+		end
+	end
 	-- Keep clean for everyone after us
 	gl.Clear(GL.STENCIL_BUFFER_BIT, 0)
 end
@@ -353,6 +364,9 @@ function widget:DrawWorldPreUnit()
 							break
 						end
 					end
+				end
+				if WG.InitialQueueGetQueue then
+					commandsCount = commandsCount + #WG.InitialQueueGetQueue()
 				end
 				if commandsCount ~= lastCommandsCount then
 					-- force regenerating the lists if a building was placed/removed

@@ -724,6 +724,10 @@ local function InitialQueueGetTail()
 	return lastQueue[2], lastQueue[4]
 end
 
+local function InitialQueueGetQueue()
+	return buildQueue
+end
+
 function widget:CommandNotify(cmdID, cmdParams, cmdOptions)
 	return InitialQueueHandleCommand(cmdID, cmdParams, cmdOptions)
 end
@@ -777,6 +781,7 @@ function widget:Initialize()
 		end
 	end
 	WG.InitialQueue = true
+	WG.InitialQueueGetQueue = InitialQueueGetQueue
 	
 	buildOptions = GetUnlockedBuildOptions(buildOptions)
 	widgetHandler:RegisterGlobal(widget, "IQ_FromAI", IQ_FromAI)
@@ -784,6 +789,7 @@ end
 
 function widget:Shutdown()
 	WG.InitialQueue = nil
+	WG.InitialQueueGetQueue = nil
 	widgetHandler:DeregisterGlobal(widget, "IQ_FromAI")
 end
 
