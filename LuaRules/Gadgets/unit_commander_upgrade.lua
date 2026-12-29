@@ -398,7 +398,7 @@ local function CreateStaticCommander(dyncommID, commProfileInfo, moduleList, mod
 		level = targetLevel,
 		staticLevel = targetLevel,
 		chassis = chassisDefID,
-		totalCost = UnitDefs[chassisDefID].metalCost + moduleCost,
+		totalCost = UnitDefs[unitDefID].metalCost + moduleCost,
 		name = commProfileInfo.name,
 		moduleList = moduleList,
 		baseUnitDefID = unitDefID,
