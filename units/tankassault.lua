@@ -16,6 +16,7 @@ return { tankassault = {
 
   customParams        = {
     aim_lookahead      = 140,
+    normaltex          = [[unittextures/correap_normals.dds]],
     bait_level_default = 0,
     aimposoffset      = [[0 0 0]],
     midposoffset      = [[0 0 0]],
