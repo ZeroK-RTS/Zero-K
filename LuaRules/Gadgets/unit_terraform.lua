@@ -3636,6 +3636,19 @@ function gadget:UnitGiven(unitID, unitDefID, teamID, oldTeamID)
 	if unitID and unitDefID and teamID and terraunitDefID == unitDefID then
 		SetInivisbleToEnemy(unitID, teamID)
 	end
+	
+	-- Constructors keep their queue when commshare or the lag monitor moves them, so the new team needs the queued terraunits.
+	if constructor[unitID] and fallbackCommands[oldTeamID] and Spring.AreTeamsAllied(oldTeamID, teamID) then
+		local cQueue = spGetUnitCommands(unitID, -1)
+		for i = 1, #cQueue do
+			local commandTag = fallbackableCommands[cQueue[i].id] and cQueue[i].params[4]
+			local command = commandTag and fallbackCommands[oldTeamID][commandTag]
+			if command then
+				fallbackCommands[teamID] = fallbackCommands[teamID] or {}
+				fallbackCommands[teamID][commandTag] = fallbackCommands[teamID][commandTag] or command
+			end
+		end
+	end
 end
 
 function gadget:UnitDestroyed(unitID, unitDefID)
