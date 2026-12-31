@@ -2931,8 +2931,23 @@ local function BuildCableTemplateVAO()
 	return vbo, ibo, vao
 end
 
+-- AMD's Windows drivers up to 22.6.1 can freeze the game when cables are drawn (#6374).
+-- Their GL version has a build number in third place (3.0.14830), newer drivers have a 0 there (4.6.0).
+local function HasOldAmdDriver()
+	if Platform.glVendor ~= "ATI Technologies Inc." then
+		return false
+	end
+	local build = string.match(Platform.glVersionShort or "", "^%d+%.%d+%.(%d+)")
+	return (tonumber(build) or 0) > 0
+end
+
 function gadget:Initialize()
 	if not gl.CreateShader or not gl.GetVBO or not gl.GetVAO or not gl.DispatchCompute then
+		gadgetHandler:RemoveGadget()
+		return
+	end
+	if HasOldAmdDriver() then
+		Spring.Echo("[CableTree] Energy grid cables are off because they can freeze the game with this AMD driver (22.6.1 or older).")
 		gadgetHandler:RemoveGadget()
 		return
 	end

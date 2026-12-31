@@ -57,7 +57,7 @@ options = {
 		name  = 'Energy grid cables',
 		type  = 'radioButton',
 		items = {
-			{ key = 'auto',   name = 'Autodetect',             desc = 'Automatically choose cable detail (currently enables Full for all hardware).' },
+			{ key = 'auto',   name = 'Autodetect',             desc = 'Automatically choose cable detail (currently Full). AMD Windows drivers up to 22.6.1 never show cables because they can freeze the game.' },
 			{ key = 'full',   name = 'Full (animated flows)',  desc = 'Show overdrive energy flowing through the grid (default).' },
 			{ key = 'noflow', name = 'Static (no flows)',      desc = 'Cheaper: gray pipes only, no per-tick flow reads or shader bubble pass.' },
 			{ key = 'off',    name = 'Off (no cables)',        desc = 'Hide the cables/wires entirely.' },
