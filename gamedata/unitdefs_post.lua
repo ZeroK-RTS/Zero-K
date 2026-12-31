@@ -194,6 +194,17 @@ for name, ud in pairs(UnitDefs) do
 		-- Spring.Echo("ERROR: " .. name .. ".customParams.ismex set, should be metal_extractor_mult (= 1) instead!")
 		ud.customparams.metal_extractor_mult = ud.customparams.metal_extractor_mult or 1
 	end
+
+	-- The engine refuses to start a game if the model of any unit is missing. A map or mod with its own copy
+	-- of a unit still has the old file name after our model changed its format.
+	local modelName, modelFormat = string.match(ud.objectname or "", "^(.+)%.(%w+)$")
+	if modelName and not VFS.FileExists("Objects3d/" .. ud.objectname) then
+		local otherModel = modelName .. ((modelFormat:lower() == "s3o") and ".dae" or ".s3o")
+		if VFS.FileExists("Objects3d/" .. otherModel) then
+			Spring.Echo("ERROR: " .. name .. ".objectName is " .. ud.objectname .. ", which does not exist, should be " .. otherModel .. " instead!")
+			ud.objectname = otherModel
+		end
+	end
 end
 
 --------------------------------------------------------------------------------
