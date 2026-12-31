@@ -3001,7 +3001,7 @@ function gadget:Initialize()
 	cableShadowShader = LuaShader({
 		vertex   = injectDefine(vsSrc, "SHADOW_PASS"),
 		fragment = injectDefine(fsSrc, "SHADOW_PASS"),
-		uniformInt   = { infoTex = 0 },
+		uniformInt   = { infoTex = 0, cableTex = 2, shadowTex = 3 },
 		uniformFloat = { gameTime = 0 },
 	}, "Cable Shadow Shader")
 	if not cableShadowShader:Initialize() then
@@ -3018,7 +3018,7 @@ function gadget:Initialize()
 	cableDeferredShader = LuaShader({
 		vertex   = vsSrc,
 		fragment = injectDefine(fsSrc, "DEFERRED_PASS"),
-		uniformInt   = { infoTex = 0 },
+		uniformInt   = { infoTex = 0, cableTex = 2, shadowTex = 3 },
 		uniformFloat = { gameTime = 0 },
 	}, "Cable Deferred Shader")
 	if not cableDeferredShader:Initialize() then
