@@ -1655,6 +1655,88 @@ local sounds = {
 		},
 	},
 	
+	--Extra Units
+	grebe = {
+		ok = {
+			[1] = "amph_move",
+		},
+		select = {
+			[1] = "amph_select",
+		},
+	},
+	assaultcruiser = {
+		ok = {
+			[1] = "rumble2",
+		},
+		select = {
+			[1] = "rumble1",
+		},
+	},
+	subscout = {
+		ok = {
+			[1] = "rumble2",
+		},
+		select = {
+			[1] = "sub_select",
+		},
+	},
+	hoverminer = {
+		ok = {
+			[1] = "hovercraft_move",
+		},
+		select = {
+			[1] = "hovercraft_select",
+		},
+	},
+	hoverminer_mine = {
+		ok = {
+			[1] = "turret_move",
+		},
+		select = {
+			[1] = "crawlie_select",
+		},
+	},
+	hovershotgun = {
+		ok = {
+			[1] = "hovercraft_move",
+		},
+		select = {
+			[1] = "hovercraft_select",
+		},
+	},
+	hoversonic = {
+		ok = {
+			[1] = "hovercraft_move",
+		},
+		select = {
+			[1] = "hovercraft_select",
+		},
+	},
+	hoverskirm2 = {
+		ok = {
+			[1] = "hovercraft_move",
+		},
+		select = {
+			[1] = "hovercraft_select",
+		},
+	},
+	spideranarchid = {
+		ok = {
+			[1] = "spider_move",
+		},
+		select = {
+			[1] = "spider_select",
+		},
+	},
+	extrahauler = {
+		ok = {
+			[1] = "bot_move2",
+		},
+		select = {
+			[1] = "bot_select",
+		},
+	},
+	
 }
 
 local function applyCustomParamSound(soundDef, soundName, customParams)

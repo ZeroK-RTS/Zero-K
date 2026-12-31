@@ -12,6 +12,7 @@ return { grebe = {
   corpse                 = [[DEAD]],
 
   customParams           = {
+    unit_class_tags = {sectiontags = "extraUnits", classtags ="raider"},
   },
 
   explodeAs              = [[BIG_UNITEX]],
@@ -59,6 +60,7 @@ return { grebe = {
       name                    = [[Grenade Launcher]],
       accuracy                = 200,
       areaOfEffect            = 96,
+      collideFriendly         = false, -- has a tendency to spawn projectiles in allies aside it
       craterBoost             = 1,
       craterMult              = 2,
 
@@ -84,6 +86,7 @@ return { grebe = {
       soundTrigger            = true,
       sprayangle              = 512,
       turret                  = true,
+      waterWeapon             = true,
       weaponType              = [[Cannon]],
       weaponVelocity          = 400,
     },

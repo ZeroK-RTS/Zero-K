@@ -1,0 +1,16 @@
+[GRAV_BLAST]
+{
+  name=GravBlastWeapon;
+  areaofeffect=480;
+  craterboost=1;
+  cratermult=3.5;
+  explosiongenerator=custom:NUKE_150;
+  explosionSpeed     = 100000;
+  impulseBoost       = 100;
+  impulseFactor      = -10;
+  soundhit=explosion/mini_nuke;
+  [DAMAGE]
+  {
+    default=2400;
+  }
+}
