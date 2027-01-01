@@ -435,9 +435,11 @@ local function GetMagAoE(dmg, capacity, first)
 end
 
 local AOE_SAME_SPOT = (AOE_MIN + AOE_MAX) / 2
+local HIT_MAX_DMG_RATIO = 0.55
 
 local function DoAddShieldHitData(unitData, hitFrame, dmg, theta, phi)
 	local hitData = unitData.hitData
+	local maxVisualDmg = unitData.capacity * HIT_MAX_DMG_RATIO
 	local found = false
 	--Spring.Echo(unitData.unitID, "#hitData", #hitData)
 	--Spring.Utilities.TableEcho(hitData)
@@ -449,7 +451,7 @@ local function DoAddShieldHitData(unitData, hitFrame, dmg, theta, phi)
 				found = true
 				hitInfo.theta = (theta * dmg + hitInfo.theta * hitInfo.dmg)/(dmg + hitInfo.dmg)
 				hitInfo.phi = (phi * dmg + hitInfo.phi * hitInfo.dmg)/(dmg + hitInfo.dmg)
-				hitInfo.dmg = dmg + hitInfo.dmg
+				hitInfo.dmg = math.min(dmg + hitInfo.dmg, maxVisualDmg)
 
 				--Spring.Echo("AOE_SAME_SPOT", unitData.unitID, hitInfo.dmg)
 
@@ -464,12 +466,13 @@ local function DoAddShieldHitData(unitData, hitFrame, dmg, theta, phi)
 	end
 
 	if not found then
-		local mag, aoe = GetMagAoE(dmg, unitData.capacity)
+		local visDmg = math.min(dmg, maxVisualDmg)
+		local mag, aoe = GetMagAoE(visDmg, unitData.capacity)
 		--Spring.Echo("DoAddShieldHitData", dmg, aoe, mag)
 		local dx, dy, dz = spherical2cart(unitData.radius, theta, phi)
 		table.insert(hitData, {
 			hitFrame = hitFrame,
-			dmg = dmg,
+			dmg = visDmg,
 			theta = theta,
 			phi = phi,
 			mag = mag,
@@ -494,11 +497,13 @@ local function ProcessHitTable(unitData, gameFrame)
 	unitData.needsUpdate = false
 	local hitData = unitData.hitData
 
-	--apply decay over time first
+	--apply decay over time first (high-damage hits decay faster at peak AoE so Lance/Crab hits don't linger)
 	for i = #hitData, 1, -1 do
 		local hitInfo = hitData[i]
 		if hitInfo then
-			local mult = math.exp(-unitData.decayFactor*(gameFrame - hitInfo.hitFrame))
+			local aoeFrac = math.max(0, (hitInfo.aoe or 0) / AOE_MAX)
+			local effDecay = unitData.decayFactor * (1.0 + 1.35 * aoeFrac)
+			local mult = math.exp(-effDecay * (gameFrame - hitInfo.hitFrame))
 			--Spring.Echo(gameFrame, hitInfo.dmg, mult, hitInfo.dmg * mult)
 			hitInfo.dmg = hitInfo.dmg * mult
 			hitInfo.hitFrame = gameFrame

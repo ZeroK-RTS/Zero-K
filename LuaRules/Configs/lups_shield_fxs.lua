@@ -178,7 +178,6 @@ for unitDefID = 1, #UnitDefs do
 			else
 				if myShield.rechargeDelay > 0 or myShield.shieldNoise then
 					myShield.isPlasma = true
-					myShield.noFuse = true
 				end
 				mainClass = "ShieldSphereColorHQHex"
 			end

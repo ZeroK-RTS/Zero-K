@@ -137,7 +137,7 @@ local VARIANT_POP      = 6
 local LAST_VARIANT     = 11
 
 local MAX_POINTS       = 8    -- hit points: (dx, dy, dz, mag, aoe) each
-local MAX_NEIGHBORS    = 16   -- must equal 4 * number of nbrM* uniforms in fsCode
+local MAX_NEIGHBORS    = 32   -- must equal 4 * number of nbrM* uniforms in fsCode
 local MAX_HOTSPOTS     = 8    -- (cosA, sinA, breath) each
 local UNIFORM_FLOAT    = 2    -- gl.UniformArray type id for float arrays
 local CHARGE_ALPHA_REF = 0.22 -- colormap alpha that counts as fully charged
@@ -558,11 +558,12 @@ local function UpdateHotspots(e)
 	end
 end
 
--- Fills fuseState.nbrCand with overlapping shields, deepest-containing first; returns capped count
+-- Fills fuseState.nbrCand with overlapping shields, ranked by buried surface fraction of e; returns capped count
 local function CollectNeighbors(e, allyList, selfIdx)
 	local cand, pool = fuseState.nbrCand, fuseState.nbrPool
 	local count = 0
 	local r = e.size
+	local fuseBlend = math.max(5.0, math.min(22.0, r * 0.045))
 	for j = 1, #allyList do
 		local o = allyList[j]
 		if j ~= selfIdx and not o.noFuse then
@@ -570,11 +571,27 @@ local function CollectNeighbors(e, allyList, selfIdx)
 			local distSq = dx * dx + dy * dy + dz * dz
 			local sumR = r + o.size
 			if distSq < sumR * sumR then
+				local dist = math.sqrt(distSq)
+				-- Skip smaller shields strictly inside e (outside fuseBlend of e's shell):
+				-- they can never bury or intersect e, so keeping them out prevents clusters of
+				-- small mobile shields from evicting actual overlapping large domes.
+				local strictlyInside = (r > o.size) and (dist + o.size <= r - fuseBlend)
 				-- Coincident shields would hide each other; the larger (or lower unitID) one stays visible
 				local skipCoincident = (distSq < 4.0) and (
 					o.size < r - 1.0 or (math.abs(o.size - r) <= 1.0 and o.unit > e.unit)
 				)
-				if not skipCoincident then
+				if not strictlyInside and not skipCoincident then
+					local score
+					if dist + r <= o.size then
+						-- o completely encloses e: highest priority
+						score = 2.0 + (o.size - dist - r) * 0.001
+					elseif dist + o.size > r then
+						-- Exact spherical-cap fraction of e's surface buried inside o, in (0, 1)
+						score = (o.size * o.size - (r - dist) * (r - dist)) / (4.0 * r * dist)
+					else
+						-- Non-protruding shield grazing e's inner wall within fuseBlend: lowest priority
+						score = -(r - dist - o.size) / fuseBlend
+					end
 					count = count + 1
 					local c = pool[count]
 					if not c then
@@ -582,7 +599,7 @@ local function CollectNeighbors(e, allyList, selfIdx)
 						pool[count] = c
 					end
 					c.o = o
-					c.score = o.size - math.sqrt(distSq)
+					c.score = score
 					cand[count] = c
 				end
 			end
@@ -610,7 +627,7 @@ local function PackNeighbors(e, allyList, selfIdx)
 	local cand = fuseState.nbrCand
 	local nbrM = e.nbrM
 	if not nbrM then
-		nbrM = { {}, {}, {}, {} }
+		nbrM = { {}, {}, {}, {}, {}, {}, {}, {} }
 		e.nbrM = nbrM
 	end
 	e.nbrBlocks = math.ceil(count / 4)
@@ -1430,6 +1447,10 @@ ____FS_CODE_DEFS_____
 	uniform mat4 nbrM1;
 	uniform mat4 nbrM2;
 	uniform mat4 nbrM3;
+	uniform mat4 nbrM4;
+	uniform mat4 nbrM5;
+	uniform mat4 nbrM6;
+	uniform mat4 nbrM7;
 
 	uniform sampler2D mapDepthTex;
 	uniform sampler2D modelDepthTex;
@@ -1495,6 +1516,7 @@ ____FS_CODE_DEFS_____
 		float radMult  = max(HIT_RADIUS_MULT, 0.1);
 		float decPow   = max(HIT_DECAY_POW, 0.25);
 		float warpGain = max(HIT_WARP_GAIN, 0.0);
+		float invPeriod = 1.0 / max(HIT_RIPPLE_PERIOD, 0.25);
 		for (int i = 0; i < MAX_POINTS; ++i) {
 			if (i >= hitPointCount) {
 				break;
@@ -1513,7 +1535,7 @@ ____FS_CODE_DEFS_____
 					float magMult = 1.0 - smoothstep(0.0, 1.0, u);
 					float magNorm = clamp(mag * 0.333, 0.0, 1.35);
 					// Positive +tSec makes wave crests travel inward toward impDir; +tangDir pulls the sampled grid inward
-					float wave = 0.5 + 0.5 * sin(angDist * 26.0 + tSec * 12.0);
+					float wave = 0.5 + 0.5 * sin((angDist * 26.0 + tSec * 12.0) * invPeriod);
 					vec3 tang = N - impDir * cosA;
 					float tangLen = length(tang);
 					if (tangLen > 1e-4 && warpGain > 0.001) {
@@ -1570,7 +1592,7 @@ ____FS_CODE_DEFS_____
 		float joinProx;
 	};
 
-	FuseSample EvalFusion(vec3 P, vec3 N, vec3 dPdx, vec3 dPdy, float fragLinZ, float fuseBlend, float seamScale, float tSec) {
+	FuseSample EvalFusion(vec3 P, vec3 N, vec3 dPdx, vec3 dPdy, float fragLinZ, float fuseBlend, float seamScale, float joinHeight, float tSec) {
 		FuseSample r = FuseSample(1e6, 1.0, 0.0, 0.0, 0.0, 0.0);
 		if (nbrBlocks <= 0) {
 			return r;
@@ -1578,21 +1600,30 @@ ____FS_CODE_DEFS_____
 
 		// Once buried deeper than satD, every consumer of minSd is saturated and later blocks
 		// cannot change the result. satD stays >= the join range (90 * seamScale) and
-		// >= 4 * fuseBlend (the warpDetail LOD in main). Lua sorts deepest neighbors first.
+		// >= 4 * fuseBlend (the warpDetail LOD in main). Lua sorts highest-coverage neighbors first.
 		float satD = max(4.0 * fuseBlend, 90.0 * seamScale);
 		vec3 winC = vec3(0.0);
 		EvalNbrBlock(nbrM0, P, r.minSd, winC);
 		if (nbrBlocks > 1 && r.minSd >= -satD) { EvalNbrBlock(nbrM1, P, r.minSd, winC); }
 		if (nbrBlocks > 2 && r.minSd >= -satD) { EvalNbrBlock(nbrM2, P, r.minSd, winC); }
 		if (nbrBlocks > 3 && r.minSd >= -satD) { EvalNbrBlock(nbrM3, P, r.minSd, winC); }
+		if (nbrBlocks > 4 && r.minSd >= -satD) { EvalNbrBlock(nbrM4, P, r.minSd, winC); }
+		if (nbrBlocks > 5 && r.minSd >= -satD) { EvalNbrBlock(nbrM5, P, r.minSd, winC); }
+		if (nbrBlocks > 6 && r.minSd >= -satD) { EvalNbrBlock(nbrM6, P, r.minSd, winC); }
+		if (nbrBlocks > 7 && r.minSd >= -satD) { EvalNbrBlock(nbrM7, P, r.minSd, winC); }
 
 		r.extMask = smoothstep(-fuseBlend, fuseBlend, r.minSd);
 
 		// Interior walls (minSd < 0) drop junction seam strength rapidly to 0 so buried domes sitting
 		// near an outer shield wall stay at internal-shield strength instead of lighting up as a weld.
 		float joinExtMask = smoothstep(-fuseBlend * 0.30, 0.5, r.minSd);
+		#if SURF_PLASMA || SURF_ORGANIC
+		float joinGainCfg = FUSE_ALT_JOIN_GAIN;
+		#else
+		float joinGainCfg = FUSE_JOIN_GAIN;
+		#endif
 		float sdAbs = abs(r.minSd);
-		if (joinExtMask > 0.002 && sdAbs < 90.0 * seamScale && FUSE_JOIN_GAIN > 0.001) {
+		if (joinExtMask > 0.002 && sdAbs < 90.0 * seamScale && joinGainCfg > 0.001) {
 			// Analytic gradient: dFdx(minSd) would be undefined after the early returns in main
 			float elmoPerPx = ElmoPerPx(fragLinZ);
 			vec3 winN = normalize(P - winC);
@@ -1600,7 +1631,9 @@ ____FS_CODE_DEFS_____
 			float cosAng = abs(dot(N, winN));
 			float sinAng = sqrt(max(1.0 - cosAng * cosAng, 0.0));
 			float angleFade = smoothstep(0.24, 0.62, sinAng);
-			float jScale = FUSE_JOIN_GAIN * joinExtMask * angleFade;
+			float heightT = smoothstep(0.0, max(FUSE_JOIN_HEIGHT_RANGE, 10.0), joinHeight);
+			float heightFade = mix(1.0, 1.0 - clamp(FUSE_JOIN_HEIGHT_FADE, 0.0, 1.0), heightT);
+			float jScale = joinGainCfg * joinExtMask * angleFade * heightFade;
 			if (jScale > 0.001) {
 				float rawSdGrad = length(vec2(dot(winN, dPdx), dot(winN, dPdy)));
 				float sdGrad = clamp(rawSdGrad, elmoPerPx * 0.55, elmoPerPx * 3.5);
@@ -1960,16 +1993,19 @@ ____FS_CODE_DEFS_____
 		vec3 pFlow = dir * (PLASMA_SCALE * 0.88 * VNOISE_FREQ) + vec3(seed * 7.1, -tPl * 0.22, seed * 13.7);
 		vec3 flowWarp = vec3(vnoise2(pFlow), vnoise1(pFlow + vec3(2.1, 7.4, 4.3)));
 
-		// Turbulent disruption warp (zero when calm; kinks & breaks up smooth ribbons when recharge is disrupted)
+		// Turbulent disruption warp (zero when calm; roils & crackles in place with zero upward drift)
 		vec3 turbWarp = vec3(0.0);
 		float hfStatic = 0.0;
 		if (dAmt > 0.01) {
 			float turbScale = PLASMA_DISRUPT_FREQ * 0.624 * VNOISE_FREQ;
-			vec3 pTurb = dir * turbScale + vec3(seed * 19.3, -tPl * 1.75, tPl * 0.88);
-			turbWarp = vec3(vnoise2(pTurb), vnoise1(pTurb + vec3(2.6, 8.3, 6.2)));
-			float hf1 = 1.0 - abs(vnoise1((dir * PLASMA_DISRUPT_FREQ + turbWarp * 0.70 + vec3(0.0, -tPl * 2.5, seed * 23.0)) * VNOISE_FREQ));
-			float hf2 = vnoise1((dir * (PLASMA_DISRUPT_FREQ * 1.6) + vec3(tPl * 3.0, -tPl * 2.2, seed * 5.7)) * VNOISE_FREQ);
-			float buzz = 0.84 + 0.16 * sin(tPl * 26.0 + dir.y * 14.0 + seed * 41.0);
+			vec3 pTurbA = dir * turbScale + vec3(seed * 19.3 + sin(tPl * 1.15) * 1.25, cos(tPl * 0.93) * 0.55, seed * 7.3 + cos(tPl * 1.07) * 1.25);
+			vec3 pTurbB = dir * turbScale + vec3(2.6 - sin(tPl * 0.97) * 1.10, 8.3 - cos(tPl * 1.11) * 0.55, 6.2 + sin(tPl * 0.89) * 1.10);
+			turbWarp = vec3(vnoise2(pTurbA), vnoise1(pTurbB));
+			vec3 pHf1 = (dir * PLASMA_DISRUPT_FREQ + turbWarp * 0.70 + vec3(tPl * 0.85, sin(tPl * 1.40) * 0.35, -tPl * 0.75 + seed * 23.0)) * VNOISE_FREQ;
+			vec3 pHf2 = (dir * (PLASMA_DISRUPT_FREQ * 1.6) + vec3(-tPl * 0.95, cos(tPl * 1.25) * 0.35, tPl * 0.80 + seed * 5.7)) * VNOISE_FREQ;
+			float hf1 = 1.0 - abs(vnoise1(pHf1));
+			float hf2 = vnoise1(pHf2);
+			float buzz = 0.84 + 0.16 * sin(tPl * 22.0 + hf2 * 5.0 + seed * 41.0);
 			hfStatic = (pow(clamp(hf1, 0.0001, 1.0), 4.0) * (0.72 + 0.40 * hf2) + max(hf2, 0.0) * 0.16) * buzz * clamp(dAmt, 0.0, 1.0);
 		}
 
@@ -2327,17 +2363,31 @@ ____FS_CODE_DEFS_____
 
 		// 2. True 3D semi-fusion FIRST (enables buried seam/conduction gating & buried hex warp LOD)
 		float fuseBlend = clamp(size * 0.045, 5.0, 22.0);
-		FuseSample fuse = EvalFusion(P, N, dPdx, dPdy, fragLinZ, fuseBlend, seamScale, tSec);
+		float joinHeight = hasScene ? max(signedDiff, 0.0) * max(V.y, 0.15) : max(P.y - uCenter.y, 0.0);
+		FuseSample fuse = EvalFusion(P, N, dPdx, dPdy, fragLinZ, fuseBlend, seamScale, joinHeight, tSec);
 
+		#if SURF_PLASMA || SURF_ORGANIC
+		float seamCoreMask     = mix(FUSE_ALT_SEAM_INT,      1.0, fuse.extMask);
+		float seamGlowMask     = mix(FUSE_ALT_SEAM_INT,      1.0, fuse.extMask);
+		float hexFuseMask      = mix(FUSE_ALT_SURF_INT,      1.0, fuse.extMask);
+		float hazeFuseMask     = mix(FUSE_ALT_HAZE_INT,      1.0, fuse.extMask);
+		float rimTightFuseMask = mix(FUSE_ALT_RIM_TIGHT_INT, 1.0, fuse.extMask);
+		float rimWideFuseMask  = mix(FUSE_ALT_RIM_WIDE_INT,  1.0, fuse.extMask);
+		#else
 		float seamCoreMask     = mix(FUSE_SEAM_CORE_INT, 1.0, fuse.extMask);
 		float seamGlowMask     = mix(FUSE_SEAM_GLOW_INT, 1.0, fuse.extMask);
 		float hexFuseMask      = mix(FUSE_HEX_INT,       1.0, fuse.extMask);
 		float hazeFuseMask     = mix(FUSE_HAZE_INT,      1.0, fuse.extMask);
 		float rimTightFuseMask = mix(FUSE_RIM_TIGHT_INT, 1.0, fuse.extMask);
-		#if SURF_ORGANIC
-		float rimWideFuseMask  = mix(FUSE_RIM_WIDE_INT * 0.58, 1.0, fuse.extMask);
-		#else
 		float rimWideFuseMask  = mix(FUSE_RIM_WIDE_INT,  1.0, fuse.extMask);
+		#endif
+
+		float groundHexProx = 0.0;
+		#if !SURF_PLASMA && !SURF_ORGANIC
+		if (hasScene && signedDiff > -4.0 && fuse.extMask > 0.002 && GROUND_HEX_GAIN > 0.001) {
+			float gHexRange = max(GROUND_HEX_RANGE, 4.0) * seamScale;
+			groundHexProx = exp(-max(signedDiff, 0.0) / gHexRange) * fuse.extMask;
+		}
 		#endif
 
 		// 3. Gated Rim Noise, Azimuth atan, Hotspots & Buried-Aware Ground Seam
@@ -2674,15 +2724,19 @@ ____FS_CODE_DEFS_____
 		{
 			float backGain = BACK_HEX_GAIN * mix(BACK_HEX_FRES_MIN, BACK_HEX_FRES_MAX, fresnel) * hexFuseMask;
 			#if SURF_PLASMA
-			vec3 backHexRgb = mix(edgeCol, hexLineCol, 0.55) * (backGain * hexPattern * PLASMA_BACK_GAIN) + vec3(1.0) * (plasmaStatic * 0.19 * fresnel);
+			vec3 backHexRgb = mix(edgeCol, hexLineCol, 0.55) * (backGain * hexPattern * PLASMA_BACK_GAIN) + vec3(1.0) * (plasmaStatic * 0.19 * fresnel * hexFuseMask);
 			#elif SURF_ORGANIC
 			vec3 backHexRgb = hexLineCol * (backGain * hexPattern * 1.25) + orgNodeCol * (backGain * hexVert * 0.65 * orgSapPulse);
 			#else
-			vec3 backHexRgb = hexLineCol * (backGain * hexPattern);
+			vec3 backHexRgb = hexLineCol * ((backGain + GROUND_HEX_GAIN * 0.65 * groundHexProx) * hexPattern);
 			#endif
 			float backCond = hexLine * hexConduct * 0.40;
 
+			#if SURF_PLASMA || SURF_ORGANIC
+			float backJoinMask = FUSE_ALT_RIM_TIGHT_INT;
+			#else
 			float backJoinMask = FUSE_RIM_TIGHT_INT;
+			#endif
 			vec3 seamRgb = rimWideCol * (rimWideMod * 0.08) + rimTightCol * (rimTightMod * 0.06)
 			             + vividTint * (seamAura * 0.72 + seamMid * 0.75 + hexEdgeGlow * hexConduct * 0.22 + splitGlow * 0.62 + fuse.joinAura * 0.26 * backJoinMask)
 			             + edgeCol * (seamAura * 0.32 + seamMid * 0.60 + backCond * 0.55 + splitGlow * 0.34 + (fuse.joinMid * 0.34 + hexLine * fuse.joinProx * 0.28) * backJoinMask)
@@ -2711,13 +2765,13 @@ ____FS_CODE_DEFS_____
 
 			float frontGain = FRONT_HEX_GAIN * mix(FRONT_HEX_FRES_MIN, FRONT_HEX_FRES_MAX, fresnel) * hexFuseMask;
 			#if SURF_PLASMA
-			vec3 frontHexRgb = mix(bodyCol, hexLineCol, 0.45) * (frontGain * hexPattern * PLASMA_FRONT_GAIN) + hotCore * (plasmaStatic * (0.22 + 0.30 * fresnel));
+			vec3 frontHexRgb = mix(bodyCol, hexLineCol, 0.45) * (frontGain * hexPattern * PLASMA_FRONT_GAIN) + hotCore * (plasmaStatic * (0.22 + 0.30 * fresnel) * hexFuseMask);
 			#elif SURF_ORGANIC
 			vec3 frontHexRgb = hexLineCol * (frontGain * hexPattern * 1.45)
 			                 + orgNodeCol * (frontGain * hexVert * 0.95 * orgSapPulse)
 			                 + vividTint  * (orgCellRim * 0.055 * mix(0.45, 1.0, fresnel) * hazeFuseMask);
 			#else
-			vec3 frontHexRgb = hexLineCol * (frontGain * hexPattern);
+			vec3 frontHexRgb = hexLineCol * ((frontGain + GROUND_HEX_GAIN * groundHexProx) * hexPattern);
 			#endif
 
 			vec3 hazeCol = mix(vividTint, vec3(0.93, 0.96, 0.95), HAZE_COLOR_WHITE_MIX);
@@ -3065,6 +3119,10 @@ local function CompileShieldVariant(baseVsHeader, baseFsHeader, isBack, isPlasma
 				GetLoc(prog, 'nbrM1'),
 				GetLoc(prog, 'nbrM2'),
 				GetLoc(prog, 'nbrM3'),
+				GetLoc(prog, 'nbrM4'),
+				GetLoc(prog, 'nbrM5'),
+				GetLoc(prog, 'nbrM6'),
+				GetLoc(prog, 'nbrM7'),
 			},
 			uCfg             = GetLoc(prog, 'uCfg'),
 		},
