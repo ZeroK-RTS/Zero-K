@@ -173,6 +173,25 @@ local function UpdateFeatureVisibility()
 	end
 end
 
+local function ClearHighlights()
+	if not handledFeatureMap then
+		return
+	end
+	for i = 1, #handledFeatureList do
+		if WG.StopHighlightUnitGL4 and handledFeatureApiIDs[handledFeatureList[i]] then
+			WG.StopHighlightUnitGL4(handledFeatureApiIDs[handledFeatureList[i]])
+			--Spring.Utilities.FeatureEcho(featureID, "REMOVE __2")
+		end
+		if WG.HighlightFeatureCus then
+			WG.HighlightFeatureCus(handledFeatureList[i], 0)
+		end
+	end
+	handledFeatureList = false
+	handledFeatureMap = false
+	handledFeatureCheck = false
+	handledFeatureApiIDs = false
+end
+
 local function SetInternalEnableState(state)
 	internalEnabled = state
 	if state then
@@ -214,21 +233,7 @@ function widget:Update(dt)
 	if enableCondNew ~= enableCondOld or minMetalShownNew ~= minMetalShownOld then
 		minMetalShownOld = minMetalShownNew
 		enableCondOld = enableCondNew
-		if handledFeatureMap then
-			for i = 1, #handledFeatureList do
-				if WG.StopHighlightUnitGL4 and handledFeatureApiIDs[handledFeatureList[i]] then
-					WG.StopHighlightUnitGL4(handledFeatureApiIDs[handledFeatureList[i]])
-					--Spring.Utilities.FeatureEcho(featureID, "REMOVE __2")
-				end
-				if WG.HighlightFeatureCus then
-					WG.HighlightFeatureCus(handledFeatureList[i], 0)
-				end
-			end
-			handledFeatureList = false
-			handledFeatureMap = false
-			handledFeatureCheck = false
-			handledFeatureApiIDs = false
-		end
+		ClearHighlights()
 		if enableCondNew then
 			handledFeatureList = {}
 			handledFeatureMap = {}
@@ -249,6 +254,10 @@ function widget:Update(dt)
 	else
 		UpdateFeatureVisibility()
 	end
+end
+
+function widget:Shutdown()
+	ClearHighlights()
 end
 
 function widget:SelectionChanged(units)
