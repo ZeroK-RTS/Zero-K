@@ -9,16 +9,17 @@
 -- map/model depth buffers, with an asymmetric tone curve, cool-shadow /
 -- warm-sun balance, smart vibrance, and emissive protection.
 --
--- Standalone settings under Settings/Graphics/Effects/Color Grading act as the
--- default for maps without color grading settings. Maps or the Sun and
--- Atmosphere Handler can override parameters via WG.ColorGrading.
+-- By default ("Map Default"), uses per-map defaults from MapSettingsOverride /
+-- mapconfig/extraMapSettings.lua when present, falling back to Global Default.
+-- Any user selection (Off, Global Default, or Custom slider edits) overrides
+-- map defaults immediately.
 --------------------------------------------------------------------------------
 
 local widgetName = "Color Grading"
 function widget:GetInfo()
 	return {
 		name      = widgetName,
-		version   = 1.3,
+		version   = 1.4,
 		desc      = "Improves shadow depth, highlight rolloff, and color balance for the 3D world without affecting UI.",
 		author    = "Zero-K",
 		date      = "2026",
@@ -67,17 +68,17 @@ local GL_RGBA8         = 0x8058
 local mathAbs = math.abs
 
 --------------------------------------------------------------------------------
--- Parameter Specs, Presets & State
+-- Parameter Specs, Defaults & State
 --------------------------------------------------------------------------------
-local PRESET_OFF      = defs.PRESET_OFF
-local PRESET_BALANCED = defs.PRESET_BALANCED
-local PRESET_STRONG   = defs.PRESET_STRONG
-local PRESET_CUSTOM   = defs.PRESET_CUSTOM
-local PARAM_SPECS     = defs.PARAM_SPECS
-local SPEC_BY_KEY     = defs.SPEC_BY_KEY
-local PRESETS         = defs.PRESETS
-local Clamp           = defs.Clamp
-local ClampAndSnap    = defs.ClampAndSnap
+local PRESET_OFF            = defs.PRESET_OFF
+local PRESET_MAP_DEFAULT    = defs.PRESET_MAP_DEFAULT
+local PRESET_GLOBAL_DEFAULT = defs.PRESET_GLOBAL_DEFAULT
+local PRESET_CUSTOM         = defs.PRESET_CUSTOM
+local PARAM_SPECS           = defs.PARAM_SPECS
+local SPEC_BY_KEY           = defs.SPEC_BY_KEY
+local GLOBAL_DEFAULT        = defs.GLOBAL_DEFAULT
+local Clamp                 = defs.Clamp
+local ClampAndSnap          = defs.ClampAndSnap
 
 local EPS = 1e-4
 
@@ -89,32 +90,12 @@ local function CopyTable(src)
 	return dst
 end
 
-local function MatchesPreset(values, preset)
-	for i = 1, #PARAM_SPECS do
-		local key = PARAM_SPECS[i].key
-		if mathAbs((values[key] or 0) - preset[key]) > EPS then
-			return false
-		end
-	end
-	return true
-end
-
-local function FindMatchingPreset(values)
-	if MatchesPreset(values, PRESETS[PRESET_BALANCED]) then
-		return PRESET_BALANCED
-	elseif MatchesPreset(values, PRESETS[PRESET_STRONG]) then
-		return PRESET_STRONG
-	end
-	return PRESET_CUSTOM
-end
-
-local cfgPreset = PRESET_BALANCED
+local cfgPreset = PRESET_MAP_DEFAULT
 local cfgEnabled = true
-local cfg = CopyTable(PRESETS[PRESET_BALANCED])       -- standalone user defaults
-local activeCfg = CopyTable(PRESETS[PRESET_BALANCED]) -- effective params (cfg + mapOverrides)
-local mapOverrides = nil
-local mapOverrideSource = nil
-local mapOverrideCount = 0
+local cfg = CopyTable(GLOBAL_DEFAULT) -- active shader & slider values
+local mapDefaults = nil               -- per-map defaults (nil when map defines none)
+local mapDefaultSource = nil
+local mapDefaultCount = 0
 local applyingPreset = false
 local remakingMenu = false
 
@@ -125,41 +106,41 @@ local sceneTex = nil
 local gradeShader = nil
 local screenVAO = nil
 
-local function RebuildActiveCfg()
-	for i = 1, #PARAM_SPECS do
-		local key = PARAM_SPECS[i].key
-		if mapOverrides and mapOverrides[key] ~= nil then
-			activeCfg[key] = mapOverrides[key]
-		else
-			activeCfg[key] = cfg[key]
+local function GetResolvedMapValue(key)
+	if mapDefaults and mapDefaults[key] ~= nil then
+		return mapDefaults[key]
+	end
+	return GLOBAL_DEFAULT[key]
+end
+
+local function FormatMapPresetLabel()
+	if mapDefaultCount > 0 then
+		return "Map Default"
+	end
+	return "\255\145\145\145Map Default (Unavailable)\008"
+end
+
+local function SyncMenuLabels()
+	local changed = false
+	local presetOpt = options and options.grade_preset
+	if presetOpt and presetOpt.items then
+		local newMapLabel = FormatMapPresetLabel()
+		for i = 1, #presetOpt.items do
+			local item = presetOpt.items[i]
+			if item.key == PRESET_MAP_DEFAULT then
+				if item.name ~= newMapLabel then
+					item.name = newMapLabel
+					changed = true
+				end
+				break
+			end
 		end
 	end
+	return changed
 end
 
-local function FormatOverrideStatus()
-	if mapOverrideCount <= 0 then
-		return "Map Override: None (using settings below)"
-	end
-	local src = mapOverrideSource or "map"
-	if not cfgEnabled then
-		return string.format("Map Override: Present (%s) - disabled while Preset is Off", src)
-	end
-	if mapOverrideCount >= #PARAM_SPECS then
-		return string.format("Map Override: Active (%s) - settings below are defaults for other maps", src)
-	end
-	return string.format("Map Override: Partial (%d/%d params from %s)", mapOverrideCount, #PARAM_SPECS, src)
-end
-
-local function UpdateOverrideStatusLabel(allowRemake)
-	local opt = options and options.map_override_status
-	if not opt then return end
-	local text = FormatOverrideStatus()
-	if opt.value == text and opt.name == text then
-		return
-	end
-	opt.value = text
-	opt.name = text
-	if allowRemake and initialized and not remakingMenu and WG and WG.RemakeEpicMenu then
+local function RemakeMenuSafe()
+	if initialized and not remakingMenu and WG and WG.RemakeEpicMenu then
 		remakingMenu = true
 		WG.RemakeEpicMenu()
 		remakingMenu = false
@@ -258,7 +239,26 @@ local function ApplyEnabledState(state)
 	end
 end
 
-local function ApplyPreset(presetKey)
+local function ApplyValuesFromResolver(resolverFn)
+	local slidersChanged = false
+	for i = 1, #PARAM_SPECS do
+		local spec = PARAM_SPECS[i]
+		local val = resolverFn(spec.key)
+		if mathAbs(cfg[spec.key] - val) > EPS then
+			slidersChanged = true
+		end
+		cfg[spec.key] = val
+		if options[spec.optKey] then
+			if mathAbs((options[spec.optKey].value or 0) - val) > EPS then
+				slidersChanged = true
+			end
+			options[spec.optKey].value = val
+		end
+	end
+	return slidersChanged
+end
+
+local function ApplyPreset(presetKey, allowRemake)
 	if applyingPreset then return end
 	applyingPreset = true
 
@@ -269,22 +269,18 @@ local function ApplyPreset(presetKey)
 			options.grade_preset.value = PRESET_OFF
 		end
 		ApplyEnabledState(false)
-	elseif PRESETS[presetKey] then
-		cfgPreset = presetKey
-		local p = PRESETS[presetKey]
-		for i = 1, #PARAM_SPECS do
-			local spec = PARAM_SPECS[i]
-			local val = ClampAndSnap(p[spec.key], spec)
-			if mathAbs(cfg[spec.key] - val) > EPS then
-				slidersChanged = true
-			end
-			cfg[spec.key] = val
-			if options[spec.optKey] then
-				options[spec.optKey].value = val
-			end
-		end
+	elseif presetKey == PRESET_MAP_DEFAULT then
+		cfgPreset = PRESET_MAP_DEFAULT
+		slidersChanged = ApplyValuesFromResolver(GetResolvedMapValue)
 		if options.grade_preset then
-			options.grade_preset.value = presetKey
+			options.grade_preset.value = PRESET_MAP_DEFAULT
+		end
+		ApplyEnabledState(true)
+	elseif presetKey == PRESET_GLOBAL_DEFAULT then
+		cfgPreset = PRESET_GLOBAL_DEFAULT
+		slidersChanged = ApplyValuesFromResolver(function(k) return GLOBAL_DEFAULT[k] end)
+		if options.grade_preset then
+			options.grade_preset.value = PRESET_GLOBAL_DEFAULT
 		end
 		ApplyEnabledState(true)
 	else
@@ -295,21 +291,12 @@ local function ApplyPreset(presetKey)
 		ApplyEnabledState(true)
 	end
 
-	RebuildActiveCfg()
-	local statusOpt = options and options.map_override_status
-	local newStatus = FormatOverrideStatus()
-	local statusChanged = statusOpt and (statusOpt.value ~= newStatus)
-	if statusOpt then
-		statusOpt.value = newStatus
-		statusOpt.name = newStatus
-	end
+	local labelsChanged = SyncMenuLabels()
 
 	-- EpicMenu redraws radioButton menus before calling OnChange, so rebuild the
-	-- submenu after updating slider values so the trackbars visually snap to the preset.
-	if initialized and (slidersChanged or statusChanged) and not remakingMenu and WG and WG.RemakeEpicMenu then
-		remakingMenu = true
-		WG.RemakeEpicMenu()
-		remakingMenu = false
+	-- submenu after updating slider values or labels so trackbars visually snap.
+	if allowRemake ~= false and (slidersChanged or labelsChanged) then
+		RemakeMenuSafe()
 	end
 
 	applyingPreset = false
@@ -320,9 +307,9 @@ local function SetParam(key, value)
 	if not spec or type(value) ~= "number" then return end
 	local snapped = ClampAndSnap(value, spec)
 
-	-- Ignore no-op OnChange calls fired by Chili Trackbar:New() during EpicMenu rebuilds
-	-- or by EpicMenu Reset after ApplyPreset already restored defaults.
-	if mathAbs(snapped - cfg[key]) <= EPS then
+	-- Ignore no-op OnChange calls fired by Chili Trackbar:New() during EpicMenu rebuilds.
+	-- Compare against the snapped current value so non-step map floats never flip Map Default -> Custom.
+	if mathAbs(snapped - ClampAndSnap(cfg[key], spec)) <= EPS then
 		return
 	end
 
@@ -332,37 +319,60 @@ local function SetParam(key, value)
 	end
 
 	if initialized and not applyingPreset then
-		local matched = FindMatchingPreset(cfg)
-		cfgPreset = matched
-		if options.grade_preset then
-			options.grade_preset.value = matched
-		end
+		local presetChanged = (cfgPreset ~= PRESET_CUSTOM)
+		cfgPreset = PRESET_CUSTOM
 		if not cfgEnabled then
 			ApplyEnabledState(true)
 		end
+		if presetChanged then
+			-- Persist Custom mode and all current slider values into EpicMenu's config table
+			applyingPreset = true
+			for i = 1, #PARAM_SPECS do
+				local s = PARAM_SPECS[i]
+				local o = options[s.optKey]
+				if o and o.OnChange then
+					o.OnChange({ value = cfg[s.key] })
+				end
+			end
+			SyncMenuLabels()
+			if options.grade_preset and options.grade_preset.OnChange then
+				options.grade_preset.OnChange({ value = PRESET_CUSTOM })
+			elseif options.grade_preset then
+				options.grade_preset.value = PRESET_CUSTOM
+			end
+			applyingPreset = false
+		else
+			if SyncMenuLabels() then
+				RemakeMenuSafe()
+			end
+		end
 	end
-
-	RebuildActiveCfg()
-	UpdateOverrideStatusLabel(true)
 end
 
 --------------------------------------------------------------------------------
--- WG Per-Map Override API
+-- WG Per-Map Defaults API
 --------------------------------------------------------------------------------
-local function ClearMapOverride()
-	if mapOverrideCount == 0 and not mapOverrides then
+local function ClearMapDefaults()
+	local hadDefaults = (mapDefaultCount > 0 or mapDefaults ~= nil)
+	mapDefaults = nil
+	mapDefaultSource = nil
+	mapDefaultCount = 0
+	if not hadDefaults then
 		return
 	end
-	mapOverrides = nil
-	mapOverrideSource = nil
-	mapOverrideCount = 0
-	RebuildActiveCfg()
-	UpdateOverrideStatusLabel(true)
+	local slidersChanged = false
+	if cfgPreset == PRESET_MAP_DEFAULT then
+		slidersChanged = ApplyValuesFromResolver(GetResolvedMapValue)
+	end
+	local labelsChanged = SyncMenuLabels()
+	if slidersChanged or labelsChanged then
+		RemakeMenuSafe()
+	end
 end
 
-local function SetMapOverride(params, source)
+local function SetMapDefaults(params, source, activatePreview)
 	if type(params) ~= "table" then
-		ClearMapOverride()
+		ClearMapDefaults()
 		return
 	end
 	local filtered = {}
@@ -376,51 +386,42 @@ local function SetMapOverride(params, source)
 		end
 	end
 	if count == 0 then
-		ClearMapOverride()
+		ClearMapDefaults()
 		return
 	end
-	mapOverrides = filtered
-	mapOverrideSource = (type(source) == "string" and source ~= "") and source or "map"
-	mapOverrideCount = count
-	RebuildActiveCfg()
-	UpdateOverrideStatusLabel(true)
-end
+	mapDefaults = filtered
+	mapDefaultSource = (type(source) == "string" and source ~= "") and source or "map config"
+	mapDefaultCount = count
 
-local function SetMapParam(key, value, source)
-	local spec = SPEC_BY_KEY[key]
-	if not spec or type(value) ~= "number" then
+	if activatePreview and cfgPreset ~= PRESET_MAP_DEFAULT then
+		ApplyPreset(PRESET_MAP_DEFAULT, true)
 		return
 	end
-	if not mapOverrides then
-		mapOverrides = {}
+
+	local slidersChanged = false
+	if cfgPreset == PRESET_MAP_DEFAULT then
+		slidersChanged = ApplyValuesFromResolver(GetResolvedMapValue)
 	end
-	if mapOverrides[key] == nil then
-		mapOverrideCount = mapOverrideCount + 1
+	local labelsChanged = SyncMenuLabels()
+	if slidersChanged or labelsChanged then
+		RemakeMenuSafe()
 	end
-	mapOverrides[key] = Clamp(value, spec)
-	if type(source) == "string" and source ~= "" then
-		mapOverrideSource = source
-	elseif not mapOverrideSource then
-		mapOverrideSource = "map"
-	end
-	RebuildActiveCfg()
-	UpdateOverrideStatusLabel(true)
 end
 
-local function HasMapOverride()
-	return mapOverrideCount > 0, mapOverrideSource, mapOverrideCount
+local function HasMapDefaults()
+	return mapDefaultCount > 0, mapDefaultSource, mapDefaultCount
 end
 
-local function GetMapOverride()
-	return mapOverrides and CopyTable(mapOverrides) or nil
+local function GetMapDefaults()
+	return mapDefaults and CopyTable(mapDefaults) or nil
 end
 
-local function GetEffectiveParams()
-	return CopyTable(activeCfg)
-end
-
-local function GetDefaultParams()
+local function GetActiveParams()
 	return CopyTable(cfg)
+end
+
+local function GetGlobalDefaults()
+	return CopyTable(GLOBAL_DEFAULT)
 end
 
 local function GetParamSpecs()
@@ -428,43 +429,42 @@ local function GetParamSpecs()
 end
 
 local colorGradingAPI = {
-	SetMapOverride   = SetMapOverride,
-	SetMapParam      = SetMapParam,
-	ClearMapOverride = ClearMapOverride,
-	HasMapOverride   = HasMapOverride,
-	GetMapOverride   = GetMapOverride,
-	GetParams        = GetEffectiveParams,
-	GetDefaultParams = GetDefaultParams,
-	GetParamSpecs    = GetParamSpecs,
+	SetMapDefaults    = SetMapDefaults,
+	ClearMapDefaults  = ClearMapDefaults,
+	HasMapDefaults    = HasMapDefaults,
+	GetMapDefaults    = GetMapDefaults,
+	-- Compatibility aliases
+	SetMapOverride    = SetMapDefaults,
+	ClearMapOverride  = ClearMapDefaults,
+	HasMapOverride    = HasMapDefaults,
+	GetMapOverride    = GetMapDefaults,
+	GetParams         = GetActiveParams,
+	GetGlobalDefaults = GetGlobalDefaults,
+	GetDefaultParams  = GetGlobalDefaults,
+	GetParamSpecs     = GetParamSpecs,
 }
 
 --------------------------------------------------------------------------------
 -- Menu Options (Settings -> Graphics -> Effects -> Color Grading)
 --------------------------------------------------------------------------------
 options_path = 'Settings/Graphics/Effects/Color Grading'
-options_order = { 'grade_preset', 'map_override_status' }
+options_order = { 'grade_preset' }
 options = {
 	grade_preset = {
-		name  = 'Preset',
-		desc  = 'Deepens washed-out shadows and improves contrast and color balance across terrain and units (UI is unaffected). Acts as the default on maps without per-map color grading.',
+		name  = '',
+		desc  = 'Map Default uses this map\'s color grading if provided (otherwise Global Default). Selecting Global Default, Off, or editing sliders overrides map defaults. Reset returns to Map Default.',
 		type  = 'radioButton',
-		value = PRESET_BALANCED,
+		value = PRESET_MAP_DEFAULT,
 		noHotkey = true,
 		items = {
-			{ key = PRESET_OFF,      name = 'Off' },
-			{ key = PRESET_BALANCED, name = 'Balanced (Default)' },
-			{ key = PRESET_STRONG,   name = 'Strong' },
-			{ key = PRESET_CUSTOM,   name = 'Custom' },
+			{ key = PRESET_OFF,            name = 'Off',                  desc = 'Disables Color Grading.' },
+			{ key = PRESET_MAP_DEFAULT,    name = FormatMapPresetLabel(), desc = 'Uses this map\'s color grading defaults when available, otherwise falls back to Global Default.' },
+			{ key = PRESET_GLOBAL_DEFAULT, name = 'Global Default',       desc = 'Uses Zero-K\'s global defaults, ignoring any map-specific defaults.' },
+			{ key = PRESET_CUSTOM,         name = 'Custom',               desc = 'Uses your custom slider values below, overriding map and global defaults.' },
 		},
 		OnChange = function(self)
-			ApplyPreset(self.value)
+			ApplyPreset(self.value, true)
 		end,
-	},
-	map_override_status = {
-		name   = FormatOverrideStatus(),
-		value  = FormatOverrideStatus(),
-		type   = 'label',
-		noSave = true,
 	},
 	terrain_header = {
 		name     = 'Terrain',
@@ -498,6 +498,7 @@ for i = 1, #PARAM_SPECS do
 		step  = spec.step,
 		advanced = true,
 		noHotkey = true,
+		ignoreReset = true, -- Mode radioButton handles Reset cleanly (back to Map Default)
 		update_on_the_fly = true,
 		tooltipFunction = function(self)
 			return string.format("Current: %.2f\n%s", self.value, spec.desc)
@@ -524,34 +525,56 @@ function widget:Initialize()
 	initialized = true
 	WG.ColorGrading = colorGradingAPI
 
-	-- Sync standalone user defaults from saved options
+	-- Sync saved mode (fall back to Map Default for unrecognized/removed values)
 	local savedPreset = options.grade_preset and options.grade_preset.value
-	if savedPreset == PRESET_OFF or savedPreset == PRESET_BALANCED or savedPreset == PRESET_STRONG or savedPreset == PRESET_CUSTOM then
+	if savedPreset == PRESET_OFF or savedPreset == PRESET_MAP_DEFAULT or savedPreset == PRESET_GLOBAL_DEFAULT or savedPreset == PRESET_CUSTOM then
 		cfgPreset = savedPreset
 	else
-		cfgPreset = PRESET_BALANCED
+		cfgPreset = PRESET_MAP_DEFAULT
+		if options.grade_preset then
+			options.grade_preset.value = PRESET_MAP_DEFAULT
+		end
 	end
 
-	for i = 1, #PARAM_SPECS do
-		local spec = PARAM_SPECS[i]
-		local opt = options[spec.optKey]
-		if opt and type(opt.value) == "number" then
-			cfg[spec.key] = ClampAndSnap(opt.value, spec)
+	-- Pull any per-map defaults already loaded by Sun and Atmosphere Handler
+	if WG.GetMapColorGradingOverride then
+		local mapConf, mapSrc = WG.GetMapColorGradingOverride()
+		if type(mapConf) == "table" then
+			local filtered = {}
+			local count = 0
+			for i = 1, #PARAM_SPECS do
+				local spec = PARAM_SPECS[i]
+				local v = mapConf[spec.key]
+				if type(v) == "number" then
+					filtered[spec.key] = Clamp(v, spec)
+					count = count + 1
+				end
+			end
+			if count > 0 then
+				mapDefaults = filtered
+				mapDefaultSource = (type(mapSrc) == "string" and mapSrc ~= "") and mapSrc or "map config"
+				mapDefaultCount = count
+			end
+		end
+	end
+
+	-- Resolve active slider values cleanly per mode so one map's defaults never leak onto another
+	if cfgPreset == PRESET_MAP_DEFAULT then
+		ApplyValuesFromResolver(GetResolvedMapValue)
+	elseif cfgPreset == PRESET_GLOBAL_DEFAULT then
+		ApplyValuesFromResolver(function(k) return GLOBAL_DEFAULT[k] end)
+	else
+		for i = 1, #PARAM_SPECS do
+			local spec = PARAM_SPECS[i]
+			local opt = options[spec.optKey]
+			if opt and type(opt.value) == "number" then
+				cfg[spec.key] = ClampAndSnap(opt.value, spec)
+			end
 		end
 	end
 
 	cfgEnabled = (cfgPreset ~= PRESET_OFF)
-
-	-- Pull any per-map override already loaded by Sun and Atmosphere Handler
-	if WG.GetMapColorGradingOverride then
-		local mapConf, mapSrc = WG.GetMapColorGradingOverride()
-		if type(mapConf) == "table" then
-			SetMapOverride(mapConf, mapSrc)
-		end
-	end
-
-	RebuildActiveCfg()
-	UpdateOverrideStatusLabel(false)
+	SyncMenuLabels()
 
 	if cfgEnabled then
 		if not EnableRendering() then
@@ -604,11 +627,11 @@ function widget:DrawWorld()
 	glTexture(3, "$map_gbuffer_zvaltex")
 
 	gradeShader:Activate()
-	gradeShader:SetUniform("uTerrainGradeParams", activeCfg.terrainShadowContrast, activeCfg.terrainHighlightGain, activeCfg.terrainShadowDepth, activeCfg.terrainSplitTone)
-	gradeShader:SetUniform("uTerrainToneParams",  activeCfg.terrainVibrance, activeCfg.terrainShoulderStrength, activeCfg.terrainDarkFloor, 0.0)
-	gradeShader:SetUniform("uModelGradeParams",   activeCfg.modelShadowContrast, activeCfg.modelHighlightGain, activeCfg.modelShadowDepth, activeCfg.modelSplitTone)
-	gradeShader:SetUniform("uModelToneParams",    activeCfg.modelVibrance, activeCfg.modelShoulderStrength, activeCfg.modelEmitBoost, activeCfg.modelHighlightDesat)
-	gradeShader:SetUniform("uModelExtraParams",   activeCfg.modelDarkFloor, 0.0, 0.0, 0.0)
+	gradeShader:SetUniform("uTerrainGradeParams", cfg.terrainShadowContrast, cfg.terrainHighlightGain, cfg.terrainShadowDepth, cfg.terrainSplitTone)
+	gradeShader:SetUniform("uTerrainToneParams",  cfg.terrainVibrance, cfg.terrainShoulderStrength, cfg.terrainDarkFloor, 0.0)
+	gradeShader:SetUniform("uModelGradeParams",   cfg.modelShadowContrast, cfg.modelHighlightGain, cfg.modelShadowDepth, cfg.modelSplitTone)
+	gradeShader:SetUniform("uModelToneParams",    cfg.modelVibrance, cfg.modelShoulderStrength, cfg.modelEmitBoost, cfg.modelHighlightDesat)
+	gradeShader:SetUniform("uModelExtraParams",   cfg.modelDarkFloor, 0.0, 0.0, 0.0)
 
 	screenVAO:DrawArrays(GL_TRIANGLES, 3)
 	gradeShader:Deactivate()

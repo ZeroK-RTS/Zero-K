@@ -166,8 +166,8 @@ local function SyncColorGradingSliders(valuesTable)
 	if not colorGradingDefs then
 		return
 	end
-	local fallback = (WG.ColorGrading and WG.ColorGrading.GetDefaultParams and WG.ColorGrading.GetDefaultParams())
-		or colorGradingDefs.PRESETS[colorGradingDefs.PRESET_BALANCED]
+	local fallback = (WG.ColorGrading and WG.ColorGrading.GetGlobalDefaults and WG.ColorGrading.GetGlobalDefaults())
+		or colorGradingDefs.GLOBAL_DEFAULT
 	local specs = colorGradingDefs.PARAM_SPECS
 	for i = 1, #specs do
 		local key = specs[i].key
@@ -199,8 +199,8 @@ local function UpdateColorGradingValue(name, value)
 	end
 	activeColorGrading[name] = value
 	activeColorGradingSource = "Sun, Fog & Water"
-	if WG.ColorGrading and WG.ColorGrading.SetMapOverride then
-		WG.ColorGrading.SetMapOverride(activeColorGrading, activeColorGradingSource)
+	if WG.ColorGrading and WG.ColorGrading.SetMapDefaults then
+		WG.ColorGrading.SetMapDefaults(activeColorGrading, activeColorGradingSource, true)
 	end
 end
 
@@ -208,8 +208,8 @@ local function ClearColorGradingOverride()
 	colorGradingSettingsChanged = false
 	activeColorGrading = nil
 	activeColorGradingSource = nil
-	if WG.ColorGrading and WG.ColorGrading.ClearMapOverride then
-		WG.ColorGrading.ClearMapOverride()
+	if WG.ColorGrading and WG.ColorGrading.ClearMapDefaults then
+		WG.ColorGrading.ClearMapDefaults()
 	end
 	SyncColorGradingSliders(nil)
 	if WG.RemakeEpicMenu then
@@ -454,16 +454,16 @@ local function LoadSunAndFogSettings()
 		activeColorGradingSource = cgSource
 		colorGradingSettingsChanged = true
 		SyncColorGradingSliders(activeColorGrading)
-		if WG.ColorGrading and WG.ColorGrading.SetMapOverride then
-			WG.ColorGrading.SetMapOverride(activeColorGrading, activeColorGradingSource)
+		if WG.ColorGrading and WG.ColorGrading.SetMapDefaults then
+			WG.ColorGrading.SetMapDefaults(activeColorGrading, activeColorGradingSource, false)
 		end
 	else
 		activeColorGrading = nil
 		activeColorGradingSource = nil
 		colorGradingSettingsChanged = false
 		SyncColorGradingSliders(nil)
-		if WG.ColorGrading and WG.ColorGrading.ClearMapOverride then
-			WG.ColorGrading.ClearMapOverride()
+		if WG.ColorGrading and WG.ColorGrading.ClearMapDefaults then
+			WG.ColorGrading.ClearMapDefaults()
 		end
 	end
 end
@@ -691,7 +691,7 @@ local function GetOptions()
 -- Color Grading
 ---------------------------------------
 	if colorGradingDefs then
-		local cgDefaults = colorGradingDefs.PRESETS[colorGradingDefs.PRESET_BALANCED]
+		local cgDefaults = colorGradingDefs.GLOBAL_DEFAULT
 		local cgSpecs = colorGradingDefs.PARAM_SPECS
 		local addedSection = {}
 		for i = 1, #cgSpecs do
@@ -793,8 +793,8 @@ end
 
 function widget:Shutdown()
 	WG.GetMapColorGradingOverride = nil
-	if WG.ColorGrading and WG.ColorGrading.ClearMapOverride then
-		WG.ColorGrading.ClearMapOverride()
+	if WG.ColorGrading and WG.ColorGrading.ClearMapDefaults then
+		WG.ColorGrading.ClearMapDefaults()
 	end
 end
 
