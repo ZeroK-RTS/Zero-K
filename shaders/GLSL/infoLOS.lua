@@ -6,9 +6,6 @@ local fogStripeStrength = math.max(0, math.min(5, Spring.GetConfigFloat("LOS_fog
 local stripeMoveSpeed = math.max(0, math.min(5, Spring.GetConfigFloat("LOS_fogStripeSpeed", 0) or 0))
 
 return {
-	definitions = {
-		Spring.GetConfigInt("HighResInfoTexture") and "#define HIGH_QUALITY" or "",
-	},
 	vertex = [[
 	#version 130
 	varying vec2 texCoord;
@@ -19,10 +16,8 @@ return {
 	]],
 	fragment = [[
 	#version 130
-	#ifdef HIGH_QUALITY
-		#extension GL_ARB_texture_query_lod : enable
-		#extension GL_EXT_gpu_shader4_1 : enable
-	#endif
+	#extension GL_ARB_texture_query_lod : enable
+	#extension GL_EXT_gpu_shader4_1 : enable
 
 	uniform float time;
 	uniform vec4 alwaysColor;
@@ -36,38 +31,34 @@ return {
 	uniform sampler2D tex3;  // Heightmap?
 	varying vec2 texCoord;
 
-	#ifdef HIGH_QUALITY
-		#if GL_ARB_texture_query_lod == 1
-			#define GET_TEXLOD(tex, p) (int(textureQueryLOD(tex, p).x))
-		#elif GL_EXT_gpu_shader4_1 == 1
-			#define GET_TEXLOD(tex, p) (int(textureQueryLod(tex, p).x))
-		#else
-			#define GET_TEXLOD(tex, p) (0)
-		#endif
-
-		#define HASHSCALE1 443.8975
-		float rand(vec2 p) {
-			vec3 p3  = fract(vec3(p.xyx) * HASHSCALE1);
-			p3 += dot(p3, p3.yzx + 19.19);
-			return fract((p3.x + p3.y) * p3.z);
-		}
-
-		//! source: http://www.iquilezles.org/www/articles/texture/texture.htm
-		vec4 getTexel(in sampler2D tex, in vec2 p) {
-			int lod = GET_TEXLOD(tex, p);
-			vec2 texSize = vec2(textureSize(tex, lod));
-			vec2 off = vec2(time);
-			vec4 c = vec4(0.0);
-			for (int i = 0; i < 4; i++) {
-				off = (vec2(rand(p.st + off.st), rand(p.ts - off.ts)) * 2.0 - 1.0) / texSize;
-				c += texture2D(tex, p + off);
-			}
-			c *= 0.25;
-			return smoothstep(0.5, 1.0, c);
-		}
+	#if GL_ARB_texture_query_lod == 1
+		#define GET_TEXLOD(tex, p) (int(textureQueryLOD(tex, p).x))
+	#elif GL_EXT_gpu_shader4_1 == 1
+		#define GET_TEXLOD(tex, p) (int(textureQueryLod(tex, p).x))
 	#else
-		#define getTexel texture2D
+		#define GET_TEXLOD(tex, p) (0)
 	#endif
+
+	#define HASHSCALE1 443.8975
+	float rand(vec2 p) {
+		vec3 p3  = fract(vec3(p.xyx) * HASHSCALE1);
+		p3 += dot(p3, p3.yzx + 19.19);
+		return fract((p3.x + p3.y) * p3.z);
+	}
+
+	//! source: http://www.iquilezles.org/www/articles/texture/texture.htm
+	vec4 getTexel(in sampler2D tex, in vec2 p) {
+		int lod = GET_TEXLOD(tex, p);
+		vec2 texSize = vec2(textureSize(tex, lod));
+		vec2 off = vec2(time);
+		vec4 c = vec4(0.0);
+		for (int i = 0; i < 4; i++) {
+			off = (vec2(rand(p.st + off.st), rand(p.ts - off.ts)) * 2.0 - 1.0) / texSize;
+			c += texture2D(tex, p + off);
+		}
+		c *= 0.25;
+		return smoothstep(0.5, 1.0, c);
+	}
 
 	const mat2 m = mat2(0.707107, -0.707107, 0.707107, 0.707107);
 
