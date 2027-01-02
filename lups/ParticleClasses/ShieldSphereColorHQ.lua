@@ -81,6 +81,16 @@ local PACE = 13.33
 
 local lastTexture = ""
 
+-- Per-fragment Air LOS masking state ($info:airlos, enemy shields only)
+local airLosState = {
+	invMapX = 1.0, invMapZ = 1.0,
+	invMapSizeLoc = nil, maskLoc = nil,
+	fullView = false, myAllyTeam = -1,
+	getSpec = Spring.GetSpectatingState,
+	getMyAlly = Spring.GetMyAllyTeamID,
+	getUnitAlly = Spring.GetUnitAllyTeam,
+}
+
 function ShieldSphereColorHQParticle:BeginDraw()
 	--gl.Clear(GL.STENCIL_BUFFER_BIT, 0)
 	gl.DepthMask(false)
@@ -88,6 +98,15 @@ function ShieldSphereColorHQParticle:BeginDraw()
 
 	gl.Uniform(timerUniform, Spring.GetGameSecondsInterpolated() / PACE)
 	gl.UniformMatrix(viewInvUniform, "viewinverse")
+
+	local _, fullView = airLosState.getSpec()
+	airLosState.fullView = fullView and true or false
+	airLosState.myAllyTeam = airLosState.getMyAlly() or -1
+	-- $info:los instead of $info:airlos (see ShieldSphereColorHQHex.lua; avoids 1-frame/sec Recoil $info:airlos blackout)
+	gl.Texture(1, "$info:los")
+	if airLosState.invMapSizeLoc then
+		gl.Uniform(airLosState.invMapSizeLoc, airLosState.invMapX, airLosState.invMapZ)
+	end
 end
 
 function ShieldSphereColorHQParticle:EndDraw()
@@ -95,6 +114,7 @@ function ShieldSphereColorHQParticle:EndDraw()
 	gl.UseShader(0)
 
 	gl.Texture(0, false)
+	gl.Texture(1, false)
 	lastTexture = ""
 
 	gl.Culling(false)
@@ -164,6 +184,14 @@ function ShieldSphereColorHQParticle:Draw()
 	gl.Uniform(marginUniform, self.marginHQ)
 	gl.Uniform(uvMulUniform, self.uvMul)
 	gl.UniformInt(unitIdUniform, self.unit)
+	if airLosState.maskLoc then
+		local maskEnemy = false
+		if not airLosState.fullView and self.unit then
+			local unitAlly = airLosState.getUnitAlly(self.unit)
+			maskEnemy = (unitAlly ~= airLosState.myAllyTeam)
+		end
+		gl.Uniform(airLosState.maskLoc, maskEnemy and 1.0 or 0.0)
+	end
 
 	if hitTable then
 		local hitPointCount = math.min(#hitTable, MAX_POINTS)
@@ -206,6 +234,7 @@ ____VS_CODE_DEFS_____
 	uniform vec4 pos;
 	uniform float margin;
 	uniform float size;
+	uniform mat4 viewMatrixI;
 
 	uniform float uvMul;
 
@@ -216,6 +245,7 @@ ____VS_CODE_DEFS_____
 	varying float opac;
 
 	varying vec3 normal;
+	varying vec2 vWorldXZ;
 
 	#define DRIFT_FREQ 25.0
 
@@ -237,7 +267,9 @@ ____VS_CODE_DEFS_____
 		myVertex = vec4(r * sin(theta) * cos(phi), r * sin(theta) * sin(phi), r * cos(theta), 1.0f);
 
 		vec4 size4 = vec4(size, size, size, 1.0f);
-		gl_Position = gl_ModelViewProjectionMatrix * (myVertex * size4 + pos);
+		vec4 viewPos4 = gl_ModelViewMatrix * (myVertex * size4 + pos);
+		gl_Position = gl_ProjectionMatrix * viewPos4;
+		vWorldXZ = (viewMatrixI * viewPos4).xz;
 
 		normal = normalize(gl_NormalMatrix * gl_Normal);
 
@@ -251,10 +283,13 @@ local fsCode = [[
 ____FS_CODE_DEFS_____
 	varying float opac;
 	varying vec3 normal;
+	varying vec2 vWorldXZ;
 
 	uniform float timer;
 
 	uniform mat4 viewMatrixI;
+	uniform vec2 invMapSize;
+	uniform float useAirLosMask;
 
 	uniform vec4 color1;
 	uniform vec4 color2;
@@ -274,6 +309,7 @@ ____FS_CODE_DEFS_____
 	uniform float hitPoints[5 * MAX_POINTS];
 
 	uniform sampler2D tex0;
+	uniform sampler2D airLosTex;
 
 	uniform int method;
 
@@ -439,6 +475,16 @@ ____FS_CODE_DEFS_____
 
 	void main(void)
 	{
+		float airLosMask = 1.0;
+		if (useAirLosMask > 0.5) {
+			vec2 airLosUV = clamp(vWorldXZ * invMapSize, vec2(0.0), vec2(1.0));
+			float airLos = texture2D(airLosTex, airLosUV).r;
+			airLosMask = smoothstep(0.05, 0.75, airLos);
+			if (airLosMask < 0.002) {
+				discard;
+			}
+		}
+
 		vec2 uvMulS = vec2(1.0, 0.5) * uvMul;
 		vec2 uv = RadialCoords(normal) * uvMulS;
 
@@ -506,7 +552,7 @@ ____FS_CODE_DEFS_____
 		gl_FragColor = mix(color1TexM, color2M, opac);
 		//gl_FragColor = mix(color1Tex, color2M, opac);
 		//gl_FragColor = texel;
-		gl_FragColor.a += alphaAdd;
+		gl_FragColor.a = (gl_FragColor.a + alphaAdd) * airLosMask;
 	}
 ]]
 
@@ -537,6 +583,7 @@ function ShieldSphereColorHQParticle:Initialize()
 		fragment = fsCodeEff,
 		uniformInt = {
 			tex0 = 0,
+			airLosTex = 1,
 		},
 	})
 
@@ -570,6 +617,11 @@ function ShieldSphereColorHQParticle:Initialize()
 
 	hitPointCountUniform = gl.GetUniformLocation(shieldShader, 'hitPointCount')
 	hitPointsUniform = gl.GetUniformLocation(shieldShader, 'hitPoints')
+
+	airLosState.invMapSizeLoc = gl.GetUniformLocation(shieldShader, 'invMapSize')
+	airLosState.maskLoc = gl.GetUniformLocation(shieldShader, 'useAirLosMask')
+	airLosState.invMapX = 1.0 / math.max((Game and Game.mapSizeX) or 1, 1)
+	airLosState.invMapZ = 1.0 / math.max((Game and Game.mapSizeZ) or 1, 1)
 
 	sphereList = {
 		huge = gl.CreateList(DrawSphere, 0, 0, 0, 1, 140),
