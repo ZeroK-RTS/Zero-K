@@ -70,7 +70,7 @@ local thread_wrap = {
 	--"QueryBuildInfo",
 	--"QueryWeapon",
 	--"AimFromWeapon",
-	"FireWeapon",
+	--"FireWeapon",
 	--"EndBurst",
 	--"Shot",
 	--"BlockShot",
@@ -311,7 +311,7 @@ local function AnimFinished(waitingForAnim, piece, axis)
 	local wthread = nil
 
 	if wthreads then
-		waitingForAnim[index] = {}
+		waitingForAnim[index] = nil
 
 		while (#wthreads > 0) do
 			wthread = wthreads[#wthreads]
