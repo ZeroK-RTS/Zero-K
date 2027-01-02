@@ -1,0 +1,46 @@
+<rml>
+<head>
+	<title>Menu bar</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		.slider {
+			display: block;
+			position: relative;
+			width: 100%;
+			height: 20dp;
+			pointer-events: auto;
+			drag: drag;
+			decorator: ninepatch(trackbar, trackbar-inner);
+		}
+		.track { position: absolute; left: 4dp; right: 5dp; top: 0; bottom: 0; }
+		.step { position: absolute; top: 0; width: 4dp; height: 100%; margin-left: -2dp; }
+		.thumb { position: absolute; top: 0; width: 5dp; height: 100%; margin-left: -2.5dp; decorator: image(trackbar-thumb fill); }
+		.slider:hover .thumb { image-color: rgb(240, 128, 59); }
+		#background { position: absolute; left: 0; top: 0; right: 0; bottom: 0; box-sizing: border-box; image-color: white; }
+		#content { position: absolute; right: 3.5dp; top: 0; bottom: 7dp; display: flex; align-items: center; }
+		#content.one-row { right: 2.5dp; align-items: flex-start; }
+		.item { position: relative; margin: 0 2.5dp; }
+		.clock { position: relative; top: 0.5dp; height: 20dp; line-height: 13dp; white-space: nowrap; }
+		.clock texture { position: absolute; left: 8dp; top: 0; width: 20dp; height: 20dp; }
+		.clock span { position: absolute; left: 42dp; top: 3dp; }
+		.one-row .clock texture { left: 3dp; top: 5dp; }
+		.one-row .clock span { left: 28dp; top: 9dp; }
+		.one-row .yellow texture { left: 7dp; }
+		.one-row .yellow span { left: 40dp; }
+		.one-row .volume-icon { margin: 4dp 0 0 0; }
+		.one-row #flag { margin-top: 7dp; }
+		.yellow { color: rgb(255, 255, 0); }
+		.volume-icon { display: block; width: 18dp; height: 18dp; margin: 0 0 3dp 0; pointer-events: auto; }
+		.item .slider { top: 3.5dp; height: 15dp; margin: 0 0 7dp 0; }
+		.item .thumb { width: 4dp; margin-left: -2dp; }
+		.one-row .slider { top: 0; height: 12dp; margin: 0 0 -1dp 0; }
+		.one-row .thumb { width: 3dp; margin-left: -1.5dp; }
+		#flag { display: block; width: 16dp; height: 11dp; pointer-events: auto; cursor: pointer; }
+		.item .zk-button { width: 100%; padding: 0; }
+	</style>
+</head>
+<body>
+	<div id="background"></div>
+	<div id="content"></div>
+</body>
+</rml>

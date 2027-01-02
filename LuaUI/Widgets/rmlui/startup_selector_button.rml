@@ -1,0 +1,13 @@
+<rml>
+<head>
+	<title>Open the commander selector</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#open { position: absolute; left: 0; top: 0; width: 64dp; height: 64dp; padding: 0; }
+		texture { position: absolute; left: 10dp; top: 10dp; width: 44dp; height: 44dp; }
+	</style>
+</head>
+<body>
+	<button class="zk-button zk-button-overlay" id="open"><texture src="LuaUI/Images/startup_info_selector/selecticon.png"/></button>
+</body>
+</rml>

@@ -109,6 +109,9 @@ local allyTeams = {
 local frame = 0 -- options.updateFrequency.value
 local doUpdate = false
 
+local deadUnits = {} -- in spec mode UnitDestroyed would sometimes be called twice for the same unit, so we need to prevent it from counting twice
+local capturedUnits = {} -- UnitTaken doesn't seem to have the luxury of reading capture_controller when unit is returned to owner
+
 
 ------------------------------------------------------------------------------------------------------------------------------------
 --------------- local functions
@@ -244,6 +247,42 @@ local function UpdateRates()
 	enemyTeam.rate = friendTeam.lostMetal / enemyTeam.lostMetal
 end
 
+-- The Chili and the RmlUi version of this widget pass this on when one replaces the other.
+local function SaveCounts()
+	WG.AttritionCounts = {
+		drawFrame = Spring.GetDrawFrame(),
+		teams = teams,
+		allyTeams = allyTeams,
+		deadUnits = deadUnits,
+		capturedUnits = capturedUnits,
+		isHidden = window_main and not window_main.visible,
+	}
+end
+
+local function LoadCounts()
+	local counts = WG.AttritionCounts
+	WG.AttritionCounts = nil
+	if not counts or counts.drawFrame ~= Spring.GetDrawFrame() then
+		return
+	end
+	for teamID, team in pairs(counts.teams) do
+		teams[teamID].lostUnits, teams[teamID].lostMetal = team.lostUnits, team.lostMetal
+	end
+	local hasLosses = false
+	for allyTeamID, allyTeam in pairs(counts.allyTeams) do
+		allyTeams[allyTeamID].lostUnits, allyTeams[allyTeamID].lostMetal = allyTeam.lostUnits, allyTeam.lostMetal
+		hasLosses = hasLosses or allyTeam.lostUnits > 0
+	end
+	deadUnits, capturedUnits = counts.deadUnits, counts.capturedUnits
+	if counts.isHidden then
+		window_main:SetVisibility(false)
+	end
+	if hasLosses then
+		UpdateRates()
+		UpdateCounters()
+	end
+end
+
 
 ------------------------------------------------------------------------------------------------------------------------------------
 --------------- widget: functions
@@ -325,6 +364,7 @@ function widget:Initialize()
 	end
 	
 	CreateWindow()
+	LoadCounts()
 	UpdateTooltips()
 	
 	if not allyTeams[myAllyTeam].name:find("\n") then
@@ -340,7 +380,10 @@ end
 
 
 function widget:Shutdown()
-	if window_main then window_main:Dispose() end
+	if window_main then
+		SaveCounts()
+		window_main:Dispose()
+	end
 end
 
 
@@ -355,9 +398,6 @@ function widget:GameFrame(n)
 	end
 end
 
-
-local deadUnits = {} -- in spec mode UnitDestroyed would sometimes be called twice for the same unit, so we need to prevent it from counting twice
-local capturedUnits = {} -- UnitTaken doesn't seem to have the luxury of reading capture_controller when unit is returned to owner
 
 local function UnitTransfered(unitID, unitDefID, oldTeamID, newTeamID)
 	-- check if transfer is due to mind control

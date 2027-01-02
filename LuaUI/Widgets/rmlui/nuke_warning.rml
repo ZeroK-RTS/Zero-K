@@ -1,0 +1,39 @@
+<rml>
+<head>
+	<title>Nuke warning</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#warning {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 100%;
+			margin-top: -0.05em;
+			line-height: 1em;
+			text-align: center;
+			color: rgb(255, 51, 0);
+			font-effect: outline(3px rgb(77, 26, 0));
+		}
+		#warning.second-color {
+			color: rgb(230, 153, 26);
+			font-effect: outline(3px rgb(64, 38, 0));
+		}
+		/* Chili scales the outline, a font effect ignores units. */
+		@media (min-resolution: 1.4x) {
+			#warning { font-effect: outline(4px rgb(77, 26, 0)); }
+			#warning.second-color { font-effect: outline(4px rgb(64, 38, 0)); }
+		}
+		@media (min-resolution: 1.9x) {
+			#warning { font-effect: outline(5px rgb(77, 26, 0)); }
+			#warning.second-color { font-effect: outline(5px rgb(64, 38, 0)); }
+		}
+		#warning.huge {
+			top: 50%;
+			transform: translateY(-50%);
+		}
+	</style>
+</head>
+<body>
+	<div id="warning"></div>
+</body>
+</rml>

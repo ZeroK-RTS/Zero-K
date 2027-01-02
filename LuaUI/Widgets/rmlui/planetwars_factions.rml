@@ -1,0 +1,25 @@
+<rml>
+<head>
+	<title>PlanetWars factions</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#planet { position: absolute; left: 10dp; top: 11dp; right: 10dp; font-size: 16dp; line-height: 16dp; text-align: center; white-space: nowrap; overflow: hidden; }
+		.faction { position: absolute; left: 20dp; right: 10dp; height: 36dp; overflow: hidden; }
+		#attacker { top: 26dp; }
+		#defender { top: 66dp; }
+		.faction texture { display: none; position: absolute; left: 0; top: 0; width: 36dp; height: 36dp; }
+		.name { position: absolute; left: 46dp; top: 7dp; font-size: 14dp; line-height: 14dp; white-space: nowrap; }
+	</style>
+</head>
+<body class="zk-main-window-small">
+	<div id="planet"></div>
+	<div class="faction" id="attacker">
+		<texture id="attacker-icon"/>
+		<div class="name" id="attacker-name"></div>
+	</div>
+	<div class="faction" id="defender">
+		<texture id="defender-icon"/>
+		<div class="name" id="defender-name"></div>
+	</div>
+</body>
+</rml>

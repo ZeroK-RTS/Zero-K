@@ -4,7 +4,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Chili Highlight",
-		desc      = "Draws colored circles around specified Chili elements",
+		desc      = "Draws colored circles around specified Chili or RmlUi elements",
 		author    = "KingRaptor",
 		date      = "2017.01.15",
 		license   = "GNU GPL, v2 or later",
@@ -34,7 +34,7 @@ local uiScale = 1
 --------------------------------------------------------------------------------
 -- NOTE: drawArrow can be a number to force an angle
 local function AddControl(name, color, drawArrow, lineWidth)
-	controls[name] = {control = Chili.Screen0:GetObjectByName(name), color = color, drawArrow = drawArrow, lineWidth = lineWidth}
+	controls[name] = {control = Chili.Screen0:GetObjectByName(name), name = name, color = color, drawArrow = drawArrow, lineWidth = lineWidth}
 end
 
 local function AddControlFunc(name, func, color, drawArrow, lineWidth)
@@ -157,6 +157,28 @@ local function DrawCircle(x, y, width, height, color, lineWidth, drawArrow)
 	end
 end
 
+-- An RmlUi window by its name, or an element inside one by its id.
+local function GetRmlElement(name)
+	local windows = WG.RmlWindows
+	if windows[name] then
+		return windows[name].shown and windows[name].document
+	end
+	for _, window in pairs(windows) do
+		local element = window.shown and window.document:GetElementById(name)
+		if element then
+			return element
+		end
+	end
+end
+
+local function DrawCircleForElement(element, color, lineWidth, drawArrow)
+	local width, height = element.offset_width/uiScale, element.offset_height/uiScale
+	if width > 0 and height > 0 then
+		DrawCircle(element.absolute_left/uiScale + width/2, element.absolute_top/uiScale + height/2,
+			width, height, color, lineWidth, drawArrow)
+	end
+end
+
 local function DrawCircleForControl(control, color, lineWidth, drawArrow)
 	local x, y = control:LocalToScreen(0, 0)
 	y = y + control.height/2
@@ -174,7 +196,27 @@ function widget:ViewResize(viewSizeX, viewSizeY)
 	sMidY = viewSizeY * 0.5
 end
 
-function widget:DrawScreen()
+local function HasRmlWindows()
+	return WG.RmlWindows and next(WG.RmlWindows)
+end
+
+-- Chili controls may be replaced by RmlUi windows and the other way round, so both are
+-- looked up again every time.
+local function DrawNamed(data)
+	local color, lineWidth = data.color or DEFAULT_COLOR, data.width or 4
+	local element = GetRmlElement(data.name)
+	if element then
+		DrawCircleForElement(element, color, lineWidth, data.drawArrow)
+		return
+	end
+	local control = Chili.Screen0:GetObjectByName(data.name)
+	if control and control:IsVisibleOnScreen() then
+		DrawCircleForControl(control, color, lineWidth, data.drawArrow)
+	end
+end
+
+local function DrawHighlights()
+	local withRmlUi = HasRmlWindows()
 	for name, data in pairs(controls) do
 		if data.func then
 			local pos = data.func()
@@ -184,6 +226,8 @@ function widget:DrawScreen()
 					DrawCircle(x, y, w, h, data.color or DEFAULT_COLOR, data.width or 4, data.drawArrow)
 				end
 			end
+		elseif withRmlUi then
+			DrawNamed(data)
 		else
 			local control = data.control
 			if control and (not control.disposed) then
@@ -197,6 +241,19 @@ function widget:DrawScreen()
 	end
 	gl.LineWidth(1)
 	gl.Color(1,1,1,1)
+end
+
+function widget:DrawScreen()
+	if not HasRmlWindows() then
+		DrawHighlights()
+	end
+end
+
+-- RmlUi windows are drawn after DrawScreen.
+function widget:DrawScreenPost()
+	if HasRmlWindows() and not Spring.IsGUIHidden() then
+		DrawHighlights()
+	end
 end
 
 function widget:Update(dt)

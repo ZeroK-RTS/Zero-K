@@ -1,0 +1,15 @@
+<rml>
+<head>
+	<title>Commander module selection</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		.zk-window { padding: 0; image-color: rgba(255, 255, 255, 204); }
+		#modules > .zk-button { display: none; position: absolute; width: 55dp; height: 55dp; padding: 0; }
+		.zk-tint-bk { image-color: rgba(128, 128, 128, 26); }
+		texture { position: absolute; left: 0; top: 0; width: 55dp; height: 55dp; }
+	</style>
+</head>
+<body class="zk-window">
+	<div id="modules"></div>
+</body>
+</rml>

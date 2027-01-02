@@ -14,6 +14,22 @@ end
 
 ----------------------------------------------------
 ----------------------------------------------------
+-- The RmlUi version of a panel takes the place of the Chili one while it is switched on.
+
+local function GetActiveName(name)
+	return (WG.GetActiveWidgetName and WG.GetActiveWidgetName(name)) or name
+end
+
+local function EnableWidget(name)
+	return widgetHandler:EnableWidget(GetActiveName(name))
+end
+
+local function DisableWidget(name)
+	return widgetHandler:DisableWidget(GetActiveName(name))
+end
+
+----------------------------------------------------
+----------------------------------------------------
 -- Widget option functions
 
 local CHAT_PADDING = 100
@@ -266,24 +282,32 @@ end
 ----------------------------------------------------
 -- Default Preset
 ----------------------------------------------------
+local function GetPlayerList()
+	if WG.GetWindowByName then
+		return WG.GetWindowByName("Player List")
+	end
+	-- a player's own older docking widget
+	return (WG.RmlWindows and WG.RmlWindows["Player List"]) or WG.Chili.Screen0:GetChildByName("Player List")
+end
+
 local function SetupDefaultPreset()
 	-- Disable
-	widgetHandler:DisableWidget("Chili Chat 2.2")
-	widgetHandler:DisableWidget("Chili Deluxe Player List - Alpha 2.02")
-	widgetHandler:DisableWidget("Chili Chat Bubbles")
-	widgetHandler:DisableWidget("Chili Keyboard Menu")
-	widgetHandler:DisableWidget("Chili Radial Build Menu")
-	widgetHandler:DisableWidget("Chili Resource Bars Classic")
-	widgetHandler:DisableWidget("Chili Global Commands")
+	DisableWidget("Chili Chat 2.2")
+	DisableWidget("Chili Deluxe Player List - Alpha 2.02")
+	DisableWidget("Chili Chat Bubbles")
+	DisableWidget("Chili Keyboard Menu")
+	DisableWidget("Chili Radial Build Menu")
+	DisableWidget("Chili Resource Bars Classic")
+	DisableWidget("Chili Global Commands")
 	
 	-- Enable
-	widgetHandler:EnableWidget("Chili Minimap")
-	widgetHandler:EnableWidget("Chili Crude Player List")
-	widgetHandler:EnableWidget("Chili Integral Menu")
-	widgetHandler:EnableWidget("Chili Pro Console")
-	widgetHandler:EnableWidget("Chili Economy Panel Default")
-	widgetHandler:EnableWidget("Chili Core Selector")
-	widgetHandler:EnableWidget("Chili Selections & CursorTip v2")
+	EnableWidget("Chili Minimap")
+	EnableWidget("Chili Crude Player List")
+	EnableWidget("Chili Integral Menu")
+	EnableWidget("Chili Pro Console")
+	EnableWidget("Chili Economy Panel Default")
+	EnableWidget("Chili Core Selector")
+	EnableWidget("Chili Selections & CursorTip v2")
 	
 	Spring.SendCommands("resbar 0")
 	
@@ -403,21 +427,21 @@ end
 ----------------------------------------------------
 local function SetupNewPreset()
 	-- Disable
-	widgetHandler:DisableWidget("Chili Chat 2.2")
-	widgetHandler:DisableWidget("Chili Chat Bubbles")
-	widgetHandler:DisableWidget("Chili Keyboard Menu")
-	widgetHandler:DisableWidget("Chili Radial Build Menu")
-	widgetHandler:DisableWidget("Chili Resource Bars Classic")
+	DisableWidget("Chili Chat 2.2")
+	DisableWidget("Chili Chat Bubbles")
+	DisableWidget("Chili Keyboard Menu")
+	DisableWidget("Chili Radial Build Menu")
+	DisableWidget("Chili Resource Bars Classic")
 	
 	-- Enable
-	widgetHandler:EnableWidget("Chili Minimap")
-	widgetHandler:EnableWidget("Chili Crude Player List")
-	widgetHandler:EnableWidget("Chili Integral Menu")
-	widgetHandler:EnableWidget("Chili Pro Console")
-	widgetHandler:EnableWidget("Chili Economy Panel Default")
-	widgetHandler:EnableWidget("Chili Core Selector")
-	widgetHandler:EnableWidget("Chili Selections & CursorTip v2")
-	widgetHandler:EnableWidget("Chili Global Commands")
+	EnableWidget("Chili Minimap")
+	EnableWidget("Chili Crude Player List")
+	EnableWidget("Chili Integral Menu")
+	EnableWidget("Chili Pro Console")
+	EnableWidget("Chili Economy Panel Default")
+	EnableWidget("Chili Core Selector")
+	EnableWidget("Chili Selections & CursorTip v2")
+	EnableWidget("Chili Global Commands")
 	
 	Spring.SendCommands("resbar 0")
 	
@@ -609,23 +633,23 @@ end
 
 local function SetupNewWidgets()
 	-- Disable
-	widgetHandler:DisableWidget("Chili Chat 2.2")
-	widgetHandler:DisableWidget("Chili Chat Bubbles")
-	widgetHandler:DisableWidget("Chili Keyboard Menu")
-	widgetHandler:DisableWidget("Chili Radial Build Menu")
-	widgetHandler:DisableWidget("Chili Resource Bars Classic")
+	DisableWidget("Chili Chat 2.2")
+	DisableWidget("Chili Chat Bubbles")
+	DisableWidget("Chili Keyboard Menu")
+	DisableWidget("Chili Radial Build Menu")
+	DisableWidget("Chili Resource Bars Classic")
 	
 	-- Enable
-	widgetHandler:EnableWidget("Chili Minimap")
-	widgetHandler:EnableWidget("Chili Integral Menu")
-	widgetHandler:EnableWidget("Chili Pro Console")
-	widgetHandler:EnableWidget("Chili Economy Panel Default")
-	widgetHandler:EnableWidget("Chili Core Selector")
-	widgetHandler:EnableWidget("Chili Selections & CursorTip v2")
-	widgetHandler:EnableWidget("Chili Global Commands")
+	EnableWidget("Chili Minimap")
+	EnableWidget("Chili Integral Menu")
+	EnableWidget("Chili Pro Console")
+	EnableWidget("Chili Economy Panel Default")
+	EnableWidget("Chili Core Selector")
+	EnableWidget("Chili Selections & CursorTip v2")
+	EnableWidget("Chili Global Commands")
 
-	if not WG.Chili.Screen0:GetChildByName("Player List") then
-		widgetHandler:EnableWidget("Chili Crude Player List")
+	if not GetPlayerList() then
+		EnableWidget("Chili Crude Player List")
 	end
 	
 	Spring.SendCommands("resbar 0")
@@ -710,7 +734,7 @@ local function GetBottomSizes(screenWidth, screenHeight, parity)
 		-- Player List
 	local playerlistWidth = 310
 	local playerlistHeight = screenHeight/2
-	local playerListControl = WG.Chili.Screen0:GetChildByName("Player List")
+	local playerListControl = GetPlayerList()
 	if playerListControl then
 		playerlistWidth = playerListControl.minWidth
 	end
@@ -1028,22 +1052,22 @@ end
 ----------------------------------------------------
 local function SetupCraftyPreset()
 	-- Disable
-	widgetHandler:DisableWidget("Chili Chat 2.2")
-	widgetHandler:DisableWidget("Chili Deluxe Player List - Alpha 2.02")
-	widgetHandler:DisableWidget("Chili Chat Bubbles")
-	widgetHandler:DisableWidget("Chili Keyboard Menu")
-	widgetHandler:DisableWidget("Chili Radial Build Menu")
-	widgetHandler:DisableWidget("Chili Resource Bars Classic")
-	widgetHandler:DisableWidget("Chili Global Commands")
+	DisableWidget("Chili Chat 2.2")
+	DisableWidget("Chili Deluxe Player List - Alpha 2.02")
+	DisableWidget("Chili Chat Bubbles")
+	DisableWidget("Chili Keyboard Menu")
+	DisableWidget("Chili Radial Build Menu")
+	DisableWidget("Chili Resource Bars Classic")
+	DisableWidget("Chili Global Commands")
 	
 	-- Enable
-	widgetHandler:EnableWidget("Chili Minimap")
-	widgetHandler:EnableWidget("Chili Crude Player List")
-	widgetHandler:EnableWidget("Chili Integral Menu")
-	widgetHandler:EnableWidget("Chili Pro Console")
-	widgetHandler:EnableWidget("Chili Economy Panel Default")
-	widgetHandler:EnableWidget("Chili Core Selector")
-	widgetHandler:EnableWidget("Chili Selections & CursorTip v2")
+	EnableWidget("Chili Minimap")
+	EnableWidget("Chili Crude Player List")
+	EnableWidget("Chili Integral Menu")
+	EnableWidget("Chili Pro Console")
+	EnableWidget("Chili Economy Panel Default")
+	EnableWidget("Chili Core Selector")
+	EnableWidget("Chili Selections & CursorTip v2")
 	
 	Spring.SendCommands("resbar 0")
 	
@@ -1156,22 +1180,22 @@ end
 ----------------------------------------------------
 local function SetupEnsemblePreset()
 	-- Disable
-	widgetHandler:DisableWidget("Chili Chat 2.2")
-	widgetHandler:DisableWidget("Chili Deluxe Player List - Alpha 2.02")
-	widgetHandler:DisableWidget("Chili Chat Bubbles")
-	widgetHandler:DisableWidget("Chili Keyboard Menu")
-	widgetHandler:DisableWidget("Chili Radial Build Menu")
-	widgetHandler:DisableWidget("Chili Resource Bars Classic")
-	widgetHandler:DisableWidget("Chili Global Commands")
+	DisableWidget("Chili Chat 2.2")
+	DisableWidget("Chili Deluxe Player List - Alpha 2.02")
+	DisableWidget("Chili Chat Bubbles")
+	DisableWidget("Chili Keyboard Menu")
+	DisableWidget("Chili Radial Build Menu")
+	DisableWidget("Chili Resource Bars Classic")
+	DisableWidget("Chili Global Commands")
 	
 	-- Enable
-	widgetHandler:EnableWidget("Chili Minimap")
-	widgetHandler:EnableWidget("Chili Crude Player List")
-	widgetHandler:EnableWidget("Chili Integral Menu")
-	widgetHandler:EnableWidget("Chili Pro Console")
-	widgetHandler:EnableWidget("Chili Economy Panel Default")
-	widgetHandler:EnableWidget("Chili Core Selector")
-	widgetHandler:EnableWidget("Chili Selections & CursorTip v2")
+	EnableWidget("Chili Minimap")
+	EnableWidget("Chili Crude Player List")
+	EnableWidget("Chili Integral Menu")
+	EnableWidget("Chili Pro Console")
+	EnableWidget("Chili Economy Panel Default")
+	EnableWidget("Chili Core Selector")
+	EnableWidget("Chili Selections & CursorTip v2")
 	
 	Spring.SendCommands("resbar 0")
 	
@@ -1283,22 +1307,22 @@ end
 ----------------------------------------------------
 local function SetupWestwoodPreset()
 	-- Disable
-	widgetHandler:DisableWidget("Chili Chat 2.2")
-	widgetHandler:DisableWidget("Chili Deluxe Player List - Alpha 2.02")
-	widgetHandler:DisableWidget("Chili Chat Bubbles")
-	widgetHandler:DisableWidget("Chili Keyboard Menu")
-	widgetHandler:DisableWidget("Chili Radial Build Menu")
-	widgetHandler:DisableWidget("Chili Resource Bars Classic")
-	widgetHandler:DisableWidget("Chili Global Commands")
+	DisableWidget("Chili Chat 2.2")
+	DisableWidget("Chili Deluxe Player List - Alpha 2.02")
+	DisableWidget("Chili Chat Bubbles")
+	DisableWidget("Chili Keyboard Menu")
+	DisableWidget("Chili Radial Build Menu")
+	DisableWidget("Chili Resource Bars Classic")
+	DisableWidget("Chili Global Commands")
 	
 	-- Enable
-	widgetHandler:EnableWidget("Chili Minimap")
-	widgetHandler:EnableWidget("Chili Crude Player List")
-	widgetHandler:EnableWidget("Chili Integral Menu")
-	widgetHandler:EnableWidget("Chili Pro Console")
-	widgetHandler:EnableWidget("Chili Economy Panel Default")
-	widgetHandler:EnableWidget("Chili Core Selector")
-	widgetHandler:EnableWidget("Chili Selections & CursorTip v2")
+	EnableWidget("Chili Minimap")
+	EnableWidget("Chili Crude Player List")
+	EnableWidget("Chili Integral Menu")
+	EnableWidget("Chili Pro Console")
+	EnableWidget("Chili Economy Panel Default")
+	EnableWidget("Chili Core Selector")
+	EnableWidget("Chili Selections & CursorTip v2")
 	
 	Spring.SendCommands("resbar 0")
 	
@@ -1504,11 +1528,11 @@ You must untick 'Stay up to date' above to select this option.]],},
 ----------------------------------------------------
 
 function WG.HudEnableWidget(widgetName)
-	widgetHandler:EnableWidget(widgetName)
+	EnableWidget(widgetName)
 end
 
 function WG.HudDisableWidget(widgetName)
-	widgetHandler:DisableWidget(widgetName)
+	DisableWidget(widgetName)
 end
 
 function WG.IsWidgetEnabled(widgetName)

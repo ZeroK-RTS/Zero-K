@@ -1,0 +1,30 @@
+<rml>
+<head>
+	<title>Quick selection bar</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#holder { position: absolute; left: -1dp; top: 0; right: -1dp; bottom: -1dp; }
+		#background { box-sizing: border-box; position: absolute; left: 0; bottom: 0; }
+		#buttons { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+		#buttons > .zk-button { position: absolute; padding: 0; }
+		#buttons > .tint-85 > .zk-tint-border { decorator: none; }
+		#buttons > .tint-85 > .zk-tint-bk { decorator: ninepatch(button-tint-85, button-tint-85-inner); }
+		.content { position: absolute; left: 1dp; top: 1dp; right: 1dp; bottom: 1dp; }
+		.image { position: absolute; left: 5%; top: 5%; right: 5%; bottom: 5%; }
+		.fill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+		.build-progress { display: none; position: absolute; left: 8%; top: 8%; width: 85%; height: 85%; background-color: rgba(255, 255, 255, 3); }
+		.build-progress div { height: 100%; transform-origin: 0 0; background-color: rgba(178, 178, 102, 153); }
+		.repeat { display: none; position: absolute; left: 55%; top: 10%; width: auto; max-width: 40%; height: 40%; }
+		.health { display: none; position: absolute; left: 0; top: 85%; width: 100%; height: 15%; overflow: hidden; }
+		.health > .zk-progressbar { height: 10dp; padding: 3dp; }
+		.bottom-label { line-height: 1em; position: absolute; right: 5dp; bottom: 1dp; text-align: right; }
+		.hotkey { line-height: 1em; position: absolute; left: 2dp; top: 4dp; right: 0; text-align: left; white-space: pre-line; word-break: break-word; }
+	</style>
+</head>
+<body>
+	<div id="holder">
+		<div id="background"></div>
+		<div id="buttons"></div>
+	</div>
+</body>
+</rml>

@@ -1,0 +1,16 @@
+<rml>
+<head>
+	<title>Inactivity win</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		body { font-size: 20dp; }
+		.text { position: absolute; white-space: pre-wrap; pointer-events: none; }
+		#win { position: absolute; left: 151dp; top: 88dp; width: 56dp; height: 34dp; line-height: 33dp; padding: 0; }
+	</style>
+</head>
+<body class="zk-main-window-small">
+	<div class="text" style="left: 36dp; top: 30dp; right: 20dp;">Connection problems detected for opponent</div>
+	<div class="text" style="left: 68dp; top: 95dp; right: 30dp;">Wait  or</div>
+	<button class="zk-button zk-button-action" id="win" tooltip="Stop waiting for dropped players and declare yourself the winner.">Win</button>
+</body>
+</rml>

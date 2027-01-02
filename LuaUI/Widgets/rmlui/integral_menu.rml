@@ -1,0 +1,88 @@
+<rml>
+<head>
+	<title>Command menu</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		/* Below all other windows. */
+		body { z-index: -1; }
+		#content { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+		#tab-area { position: absolute; top: 0; height: 15%; }
+		#tabs { position: absolute; left: 2dp; top: 3dp; right: 2dp; bottom: -2dp; display: flex; }
+		#background { box-sizing: border-box; position: absolute; left: 0; top: 15%; right: 0; bottom: 0; }
+		#button-area { position: absolute; top: 14.2857%; bottom: 0; }
+		#panels { position: absolute; left: 0; right: 0; bottom: 0; }
+		#command-area { position: absolute; left: 0; top: 0; width: 74%; height: 100%; }
+		#state-area { position: absolute; left: 74%; top: 0; width: 26%; height: 100%; }
+		#command-area > .panel { display: none; position: absolute; left: 4dp; top: 6dp; right: 0; bottom: 4dp; }
+		#state-area > .panel { display: none; position: absolute; left: 0; top: 6dp; right: 3dp; bottom: 4dp; }
+		.queue { position: absolute; left: 0; top: 66.666%; width: 100%; height: 33.3333%; }
+
+		.back, .glow { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+
+		/* The two layers of a Chili button have their own colours. The -fg images already have the usual opacity of the glow. */
+		.tab { display: none; flex: 1 1 0; position: relative; white-space: nowrap; pointer-events: auto; drag: block; }
+		.tab { decorator: ninepatch(menu-tab, menu-tab-inner); }
+		.tab.selected { decorator: ninepatch(menu-tab-selected, menu-tab-selected-inner); }
+		.tab:hover, .tab.selected:hover { decorator: ninepatch(menu-tab-hover, menu-tab-hover-inner); }
+		.tab:active { decorator: ninepatch(menu-tab-active, menu-tab-active-inner); }
+		.tab.selected:active { decorator: ninepatch(menu-tab-selected-active, menu-tab-selected-active-inner); }
+		.tab.disabled, .tab.disabled:hover, .tab.disabled:active { decorator: ninepatch(menu-tab, menu-tab-inner); }
+		.tab.selected.disabled, .tab.selected.disabled:hover, .tab.selected.disabled:active { decorator: ninepatch(menu-tab-selected, menu-tab-selected-inner); }
+		.tab.disabled { color: rgb(153, 153, 153); }
+		.tab-caption { position: absolute; left: -50%; top: 50%; width: 200%; margin-top: -0.5em; line-height: 1em; text-align: center; pointer-events: none; }
+
+		.panel .zk-button { display: block; position: absolute; padding: 0; }
+		.panel .zk-button.queue-button { drag: drag; }
+		.panel .zk-button.invisible, .panel .zk-button.invisible:hover, .panel .zk-button.invisible:active,
+		.panel .zk-button.selected, .panel .zk-button.selected:hover, .panel .zk-button.selected:active,
+		.panel .zk-button.disabled, .panel .zk-button.disabled:hover, .panel .zk-button.disabled:active { decorator: none; }
+		.zk-button > .back { display: none; decorator: ninepatch(button-bk, button-bk-inner); }
+		.zk-button > .glow { display: none; decorator: ninepatch(button-fg, button-fg-inner); }
+		.selected > .back, .selected > .glow, .disabled > .back, .disabled > .glow { display: block; }
+		.zk-button.selected > .back { image-color: rgba(250, 122, 66, 217); }
+		.zk-button.selected > .glow { image-color: rgba(51, 107, 128, 242); }
+		.panel .zk-button.selected:hover { decorator: ninepatch(button-action-hover, button-action-hover-inner); image-color: rgba(255, 255, 255, 241); }
+		.zk-button.selected:hover > .back, .zk-button.selected:hover > .glow { visibility: hidden; }
+		.panel .zk-button.selected:active { decorator: none; }
+		.zk-button.selected:active > .back, .zk-button.selected:active > .glow { visibility: visible; }
+		.zk-button.selected:active > .glow { image-color: rgba(20, 43, 51, 242); }
+		.zk-button.disabled > .back { image-color: rgba(26, 26, 26, 217); }
+		.zk-button.disabled > .glow { image-color: rgb(26, 26, 26); }
+		.zk-button.selected:active > .back, .zk-button.disabled:active > .back { image-color: rgba(36, 93, 107, 217); }
+		.zk-button.invisible.disabled > .back, .zk-button.invisible.disabled > .glow { display: none; }
+		.zk-button.disabled .picture > texture { image-color: rgb(77, 77, 77); }
+
+		.caption { position: absolute; left: 0; top: 50%; width: 100%; margin-top: -0.5em; font-size: 14dp; line-height: 1em; text-align: center; }
+		.picture { position: absolute; }
+		.picture texture { display: none; position: absolute; }
+		.fill { left: 0; top: 0; width: 100%; height: 100%; }
+		/* The largest size that keeps the shape, in the middle. */
+		.fit { left: 0; top: 0; right: 0; bottom: 0; margin: auto; max-width: 100%; max-height: 100%; }
+		.radar-icon { position: absolute; right: 0; top: 0; }
+		.progress { position: absolute; left: 5%; top: 5%; right: 5%; bottom: 5%; background-color: rgba(255, 255, 255, 3); }
+		.progress > div { height: 100%; transform-origin: 0 0; transform: scaleX(0); background-color: rgba(178, 178, 102, 153); }
+		/* The padding puts the text where Chili's labels have it. */
+		.text { position: absolute; padding: 1.2dp 0; text-align: left; line-height: 1em; white-space: nowrap; pointer-events: none; }
+		.text-queue { padding: 2.6dp 3.2dp 2.6dp 0; }
+
+		#drag-icon { display: none; position: absolute; pointer-events: none; }
+		#drag-icon > texture { position: absolute; image-color: rgba(255, 255, 255, 128); }
+		#drag-icon-count { position: absolute; left: 9%; top: 20%; font-size: 14dp; line-height: 1em; }
+	</style>
+</head>
+<body>
+	<div id="content">
+		<div id="tab-area"><div id="tabs"></div></div>
+		<div id="background"></div>
+		<div id="button-area"><div id="panels">
+			<div id="command-area"></div>
+			<div id="state-area"></div>
+		</div></div>
+	</div>
+	<div id="drag-icon">
+		<texture class="fill" id="drag-icon-frame"/>
+		<texture class="fill" id="drag-icon-image"/>
+		<div id="drag-icon-count"></div>
+	</div>
+</body>
+</rml>

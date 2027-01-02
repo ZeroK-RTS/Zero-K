@@ -1,0 +1,14 @@
+<rml>
+<head>
+	<title>Set a HotKey</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#caption { position: absolute; left: 0; right: 0; top: 5dp; line-height: 16dp; text-align: center; color: rgba(255, 255, 255, 115); }
+		#text { position: absolute; left: 18dp; top: 23dp; line-height: 18dp; }
+	</style>
+</head>
+<body class="zk-window zk-main-window-small-flat">
+	<div id="caption">Set a HotKey</div>
+	<div id="text">Press a key combo<br/>(Hit "Escape" to clear keybinding)</div>
+</body>
+</rml>

@@ -1,0 +1,30 @@
+<rml>
+<head>
+	<title>Console</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		.text { position: relative; top: -0.15em; min-height: 10dp; }
+		.long { word-break: break-word; }
+		#background {
+			position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+			decorator: ninepatch(window, window-inner);
+			image-color: transparent;
+		}
+		#console-view, #console-border { position: absolute; left: 5dp; top: 5dp; right: 5dp; bottom: 5dp; }
+		#console-view { overflow-x: hidden; pointer-events: none; }
+		#console { padding: 4dp 10dp 4dp 5dp; }
+		#console .line { padding: 2dp; }
+		#console-border {
+			decorator: ninepatch(scrollpanel-border, scrollpanel-border-inner), ninepatch(scrollpanel, scrollpanel-inner);
+			image-color: transparent;
+		}
+	</style>
+</head>
+<body class="zk-outline">
+	<div id="background"/>
+	<div id="console-border"/>
+	<div id="console-view" class="zk-scroll">
+		<div id="console"></div>
+	</div>
+</body>
+</rml>

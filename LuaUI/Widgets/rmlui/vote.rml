@@ -1,0 +1,84 @@
+<rml>
+<head>
+	<title>Vote</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#title {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 100%;
+			text-align: center;
+			white-space: pre;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			padding-bottom: 3dp;
+		}
+		.vote-row {
+			position: absolute;
+			left: 0;
+			width: 100%;
+			height: 40%;
+		}
+		#row1 { top: 15%; }
+		#row2 { top: 55%; }
+		.vote-row .zk-progressbar {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 80%;
+			height: 100%;
+		}
+		.vote-row button {
+			position: absolute;
+			left: 80%;
+			top: 0;
+			width: 20%;
+			height: 100%;
+		}
+		.caption {
+			position: absolute;
+			left: 0;
+			top: 50%;
+			width: 100%;
+			margin-top: -8dp;
+			line-height: 16dp;
+			text-align: center;
+		}
+		#row1 .zk-progressbar-fill { image-color: rgb(51, 230, 77); }
+		#row2 .zk-progressbar-fill { image-color: rgb(230, 38, 51); }
+		#hide {
+			position: absolute;
+			right: 0;
+			top: 0;
+			width: 20dp;
+			height: 20dp;
+		}
+		#hide texture {
+			position: absolute;
+			left: 2dp;
+			top: 2dp;
+			width: 16dp;
+			height: 16dp;
+		}
+	</style>
+</head>
+<body data-model="zk_vote">
+	<div id="title">{{title}}</div>
+	<div class="vote-row" id="row1">
+		<div class="zk-progressbar">
+			<div class="zk-progressbar-fill" data-style-width="progress1"/>
+			<div class="caption">{{votes1}}</div>
+		</div>
+		<button class="zk-button zk-button-overlay" id="vote1" data-visible="canVote"><div class="caption">Yes</div></button>
+	</div>
+	<div class="vote-row" id="row2">
+		<div class="zk-progressbar">
+			<div class="zk-progressbar-fill" data-style-width="progress2"/>
+			<div class="caption">{{votes2}}</div>
+		</div>
+		<button class="zk-button zk-button-overlay" id="vote2" data-visible="canVote"><div class="caption">No</div></button>
+	</div>
+	<button class="zk-button zk-button-overlay-tiny" id="hide" tooltip="Hide this vote"><texture src="LuaUI/Images/closex_16.png"/></button>
+</body>
+</rml>

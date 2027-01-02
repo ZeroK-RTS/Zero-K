@@ -1,0 +1,39 @@
+<rml>
+<head>
+	<title>Music player</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#panel {
+			position: absolute;
+			left: 0;
+			top: -1dp;
+			right: 0;
+			bottom: 0;
+			padding: 0;
+		}
+		#track {
+			position: absolute;
+			left: 14dp;
+			top: 6dp;
+			right: 14dp;
+			bottom: 8dp;
+			line-height: 13dp;
+			overflow: hidden;
+			word-break: break-word;
+		}
+		#progress {
+			position: absolute;
+			right: 14dp;
+			bottom: 7dp;
+			line-height: 16dp;
+			white-space: nowrap;
+		}
+	</style>
+</head>
+<body>
+	<div id="panel" class="zk-main-window-small-very-flat">
+		<div id="track"></div>
+		<div id="progress"></div>
+	</div>
+</body>
+</rml>

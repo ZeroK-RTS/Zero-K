@@ -1,0 +1,17 @@
+<rml>
+<head>
+	<title>Confirm</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#question { position: absolute; left: 10dp; right: 10dp; top: 10dp; line-height: 13dp; text-align: center; white-space: nowrap; }
+		.zk-button { position: absolute; bottom: 10dp; width: 140dp; height: 32dp; line-height: 31dp; }
+		#yes { left: 14dp; }
+		#no { right: 14dp; }
+	</style>
+</head>
+<body class="zk-window zk-main-window-small-flat">
+	<div id="question"></div>
+	<button class="zk-button" id="yes">Yes</button>
+	<button class="zk-button" id="no">No</button>
+</body>
+</rml>

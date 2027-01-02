@@ -1,0 +1,22 @@
+<rml>
+<head>
+	<title>Economy panel extra</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#content { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; clip: always; }
+		#title { position: absolute; left: 5%; top: 10dp; width: 90%; text-align: center; }
+		.value { position: absolute; left: 10%; height: 30dp; line-height: 30dp; text-align: center; white-space: nowrap; }
+		#value1 { top: 30dp; }
+		#value2 { top: 65dp; }
+		#value3 { top: 100dp; }
+	</style>
+</head>
+<body class="zk-main-window-small-tall">
+	<div id="content">
+		<div class="zk-label" id="title"></div>
+		<div class="value zk-outline" id="value1"></div>
+		<div class="value zk-outline" id="value2"></div>
+		<div class="value zk-outline" id="value3"></div>
+	</div>
+</body>
+</rml>

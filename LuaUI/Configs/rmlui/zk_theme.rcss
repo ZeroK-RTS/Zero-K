@@ -1,0 +1,716 @@
+/* Zero-K theme for RmlUi documents: the look of Chili's Evolved skin.
+   1dp is one Chili unit. Alpha values are 0-255.
+   The last part is generated; its colours and tiles are tables in make_skin.py.
+   The pictures in zk_skin.png come from the Evolved skin by jK (GNU GPL, v2 or later). */
+
+/* Basic elements. RmlUi has no built-in styles. */
+
+body, div, p, h1, h2, h3, h4, form, ul, ol, li, pre, header, footer, section {
+	display: block;
+}
+
+button, input, select, textarea {
+	display: inline-block;
+	box-sizing: border-box;
+}
+
+b, strong {
+	font-weight: bold;
+}
+
+table {
+	display: table;
+	box-sizing: border-box;
+}
+
+tr {
+	display: table-row;
+	box-sizing: border-box;
+}
+
+td {
+	display: table-cell;
+	box-sizing: border-box;
+}
+
+pre {
+	white-space: pre;
+}
+
+body {
+	font-family: FreeSans;
+	font-weight: bold;
+	font-size: 13dp;
+	font-effect: glow(1dp 1dp 1dp 1dp rgba(13, 13, 13, 210));
+	line-height: 1;
+	color: white;
+	background-color: transparent;
+}
+
+/* Windows */
+
+.zk-window {
+	position: absolute;
+	box-sizing: border-box;
+	padding: 13dp;
+	pointer-events: auto;
+	decorator: ninepatch(window, window-inner);
+	image-color: rgba(255, 255, 255, 178);
+}
+
+.zk-main-window, .zk-main-window-tall, .zk-main-window-small, .zk-main-window-small-tall,
+.zk-main-window-small-flat, .zk-main-window-small-very-flat {
+	box-sizing: border-box;
+	padding: 6dp 10dp;
+	image-color: white;
+}
+
+.zk-main-window { decorator: ninepatch(main-window, main-window-inner); }
+.zk-main-window-tall { decorator: ninepatch(main-window-tall, main-window-tall-inner); }
+.zk-main-window-small { decorator: ninepatch(main-window-small, main-window-small-inner); }
+.zk-main-window-small-tall { decorator: ninepatch(main-window-small-tall, main-window-small-tall-inner); }
+.zk-main-window-small-flat { decorator: ninepatch(main-window-small-flat, main-window-small-flat-inner); }
+.zk-main-window-small-very-flat { decorator: ninepatch(main-window-small-very-flat, main-window-small-very-flat-inner); }
+
+/* Has a tooltip and space + click, but other clicks go to the game. */
+.zk-pass-clicks {
+	pointer-events: none;
+}
+
+.zk-space .zk-pass-clicks {
+	pointer-events: auto;
+}
+
+/* The window helper adds these two to every document. */
+
+.zk-window-tweak {
+	display: none;
+	position: absolute;
+	top: 0dp;
+	left: 0dp;
+	right: 0dp;
+	bottom: 0dp;
+	z-index: 1000;
+	pointer-events: auto;
+	decorator: ninepatch(tweak, tweak-inner);
+	image-color: rgba(153, 255, 153, 166);
+}
+
+.zk-window-tweak.zk-resizable {
+	decorator: ninepatch(tweak-resizable, tweak-resizable-inner);
+}
+
+.zk-window-resize {
+	display: none;
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	padding: 0 9dp 9dp 0; /* the corner outside the picture also resizes */
+	width: 12dp;
+	height: 12dp;
+	z-index: 1001;
+	pointer-events: auto;
+	drag: drag;
+	cursor: nwse-resize;
+	decorator: image(resize-grip fill) content-box;
+}
+
+.zk-main-window > .zk-window-resize, .zk-main-window-tall > .zk-window-resize,
+.zk-main-window-small > .zk-window-resize, .zk-main-window-small-tall > .zk-window-resize,
+.zk-main-window-small-flat > .zk-window-resize, .zk-main-window-small-very-flat > .zk-window-resize {
+	padding: 0 11dp 7dp 0;
+}
+
+.zk-tooltip {
+	position: absolute;
+	box-sizing: border-box;
+	max-width: 237dp;
+	padding: 4dp 6dp 2dp 6dp;
+	z-index: 10000;
+	pointer-events: none;
+	drag: none;
+	white-space: pre-line;
+	decorator: ninepatch(window, window-inner);
+	image-color: rgba(255, 255, 255, 235);
+}
+
+/* Panels */
+
+.zk-panel, .zk-panel-button-rounded {
+	box-sizing: border-box;
+	padding: 5dp;
+}
+
+.zk-panel {
+	decorator: ninepatch(window, window-inner);
+	image-color: rgba(255, 255, 255, 178);
+}
+
+.zk-panel-button-rounded {
+	padding: 10dp;
+	decorator: ninepatch(panel-button-rounded, panel-button-rounded-inner);
+}
+
+/* Buttons. A one-line caption is where Chili puts it when line-height is 1dp less than height. */
+
+.zk-button {
+	display: inline-block;
+	box-sizing: border-box;
+	padding: 0dp 6dp 0dp 5dp;
+	line-height: 23dp;
+	text-align: center;
+	vertical-align: middle;
+	white-space: nowrap;
+	pointer-events: auto;
+	drag: block;
+}
+
+/* A button whose colour changes at run time: the child zk-tint-bk takes the image-color. It
+   also colours the glow of the border. Where that shows, put a zk-tint-border directly before
+   it: the glow then keeps its own colour, as in Chili. */
+
+.zk-button.zk-tint {
+	position: relative;
+	z-index: 0;
+}
+
+.zk-tint-bk, .zk-tint-border {
+	position: absolute;
+	top: 0dp;
+	left: 0dp;
+	right: 0dp;
+	bottom: 0dp;
+	z-index: -1;
+	pointer-events: none;
+}
+
+.zk-tint-border + .zk-tint-bk {
+	z-index: -2;
+}
+
+.zk-tint:hover > .zk-tint-bk, .zk-tint:active > .zk-tint-bk,
+.zk-tint:hover > .zk-tint-border, .zk-tint:active > .zk-tint-border {
+	visibility: hidden;
+}
+
+.zk-tint.zk-static:hover > .zk-tint-bk, .zk-tint.zk-static:active > .zk-tint-bk,
+.zk-tint.zk-static:hover > .zk-tint-border, .zk-tint.zk-static:active > .zk-tint-border {
+	visibility: visible;
+}
+
+
+/* Check boxes and radio buttons */
+
+input.checkbox, input.radio {
+	width: 13dp;
+	height: 13dp;
+	vertical-align: middle;
+	pointer-events: auto;
+	drag: block;
+}
+
+input.checkbox { decorator: ninepatch(checkbox, checkbox-inner); }
+input.checkbox:checked { decorator: ninepatch(checkbox-arrow, checkbox-arrow-inner), ninepatch(checkbox, checkbox-inner); }
+input.radio { decorator: ninepatch(radio, radio-inner); }
+input.radio:checked { decorator: ninepatch(radio-checked, radio-checked-inner), ninepatch(radio, radio-inner); }
+
+input.checkbox:hover, input.radio:hover, .zk-checkbox:hover input {
+	image-color: rgb(240, 128, 59);
+}
+
+.zk-checkbox {
+	display: block;
+	position: relative;
+	box-sizing: border-box;
+	height: 18dp;
+	line-height: 17dp;
+	white-space: nowrap;
+	pointer-events: auto;
+	drag: block;
+}
+
+.zk-checkbox input {
+	position: absolute;
+	top: 50%;
+	right: 0dp;
+	margin-top: -6.5dp;
+}
+
+/* Slider */
+
+input.range {
+	width: 90dp;
+	height: 20dp;
+	pointer-events: auto;
+	drag: block;
+	decorator: ninepatch(trackbar, trackbar-inner);
+}
+
+input.range slidertrack {
+	margin-left: 1dp;
+	margin-right: 3dp;
+}
+
+input.range sliderbar {
+	width: 5dp;
+	decorator: image(trackbar-thumb fill);
+}
+
+input.range:hover sliderbar {
+	image-color: rgb(240, 128, 59);
+}
+
+/* Text input. Only these elements take the keyboard. */
+
+input.text, input.password, textarea {
+	height: 20dp;
+	line-height: 20dp;
+	padding: 0dp 3dp;
+	tab-index: auto;
+	pointer-events: auto;
+	drag: block;
+	cursor: text;
+	caret-color: rgba(255, 179, 26, 204);
+	decorator: ninepatch(editbox, editbox-inner);
+	image-color: rgba(255, 255, 255, 153);
+}
+
+textarea {
+	height: 60dp;
+	line-height: 1;
+	padding: 3dp;
+}
+
+input.text:hover, input.password:hover, textarea:hover,
+input.text:focus, input.password:focus, textarea:focus {
+	image-color: white;
+}
+
+selection {
+	color: white;
+	background-color: rgba(0, 255, 255, 77);
+}
+
+/* Combo box */
+
+select {
+	height: 22dp;
+	line-height: 21dp;
+	text-align: center;
+	pointer-events: auto;
+	drag: block;
+}
+
+selectvalue {
+	box-sizing: border-box;
+	width: auto;
+	padding-right: 2dp;
+	height: 100%;
+	white-space: nowrap;
+	decorator: ninepatch(combobox, combobox-inner);
+}
+
+select:hover selectvalue { decorator: ninepatch(combobox-hover, combobox-hover-inner); }
+select:active selectvalue, selectvalue:checked { decorator: ninepatch(combobox-active, combobox-active-inner); }
+
+/* Above selectvalue and below selectbox, whose z-index is always 1. */
+selectarrow {
+	z-index: 0.5;
+	width: 24dp;
+	height: 100%;
+	decorator: image(combobox-arrow contain);
+}
+
+selectarrow:checked {
+	image-color: rgb(240, 128, 59);
+}
+
+selectbox {
+	box-sizing: border-box;
+	width: 100%;
+	max-height: 200dp;
+	padding: 3dp 3dp 4dp 4dp;
+	decorator: ninepatch(combobox-window, combobox-window-inner);
+	image-color: rgba(255, 255, 255, 178);
+}
+
+selectbox option {
+	display: block;
+	box-sizing: border-box;
+	height: 20dp;
+	line-height: 19dp;
+	text-align: center;
+	white-space: nowrap;
+	decorator: ninepatch(button-item-low, button-item-low-inner);
+}
+
+selectbox option:hover { decorator: ninepatch(button-item-low-hover, button-item-low-hover-inner); }
+selectbox option:active { decorator: ninepatch(button-item-low-active, button-item-low-active-inner); }
+
+/* Scroll bars and panels */
+
+scrollbarvertical, scrollbarhorizontal, scrollbarcorner, selectbox {
+	pointer-events: auto;
+	drag: block;
+}
+
+scrollbarvertical {
+	width: 11dp;
+}
+
+scrollbarhorizontal {
+	height: 11dp;
+}
+
+scrollbarvertical slidertrack, scrollbarhorizontal slidertrack {
+	decorator: ninepatch(scrollbar, scrollbar-inner);
+	image-color: rgba(204, 204, 255, 102);
+}
+
+scrollbarvertical sliderbar {
+	width: 11dp;
+	min-height: 11dp;
+}
+
+scrollbarhorizontal sliderbar {
+	height: 11dp;
+	min-width: 11dp;
+}
+
+scrollbarvertical sliderbar { decorator: ninepatch(scrollbar-knob, scrollbar-knob-inner); }
+scrollbarhorizontal sliderbar { decorator: ninepatch(scrollbar-knob-horizontal, scrollbar-knob-horizontal-inner); }
+
+scrollbarvertical sliderbar:hover, scrollbarhorizontal sliderbar:hover,
+scrollbarvertical sliderbar:active, scrollbarhorizontal sliderbar:active {
+	image-color: rgba(255, 179, 26, 204);
+}
+
+.zk-scroll, .zk-scrollpanel {
+	display: block;
+	box-sizing: border-box;
+	overflow: auto;
+	pointer-events: auto;
+}
+
+.zk-scrollpanel {
+	padding: 5dp 5dp 0dp 5dp;
+	decorator: ninepatch(scrollpanel-border, scrollpanel-border-inner), ninepatch(scrollpanel-tinted, scrollpanel-tinted-inner);
+}
+
+.zk-scroll > scrollbarvertical slidertrack, .zk-scroll > scrollbarhorizontal slidertrack {
+	decorator: none;
+}
+
+/* Progress bar. The fill's width is a percentage; its colour is image-color. */
+
+.zk-progressbar {
+	display: block;
+	position: relative;
+	box-sizing: border-box;
+	padding: 3dp 4dp;
+	vertical-align: middle;
+	decorator: ninepatch(progressbar, progressbar-inner);
+}
+
+.zk-progressbar-fill {
+	display: block;
+	width: 0%;
+	height: 100%;
+	decorator: ninepatch(progressbar-fill, progressbar-fill-inner);
+}
+
+/* For bars lower than 14dp. */
+
+.zk-progressbar.zk-low { decorator: ninepatch(progressbar-low, progressbar-low-inner); }
+.zk-progressbar.zk-low > .zk-progressbar-fill { decorator: ninepatch(progressbar-fill-low, progressbar-fill-low-inner); }
+
+.zk-progressbar-caption {
+	position: absolute;
+	top: 0dp;
+	left: 0dp;
+	right: 0dp;
+	bottom: 0dp;
+	line-height: 15dp;
+	text-align: center;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+/* The selected row of a tree view. */
+
+.zk-node-selected {
+	decorator: ninepatch(node-selected, node-selected-inner);
+}
+
+/* Lines and text */
+
+.zk-line {
+	display: block;
+	box-sizing: border-box;
+	height: 10dp;
+	padding: 3dp 0dp;
+	decorator: image(line fill) content-box;
+}
+
+.zk-label {
+	display: block;
+	line-height: 20dp;
+	white-space: nowrap;
+}
+
+.zk-text {
+	display: block;
+	line-height: 1;
+}
+
+.zk-outline {
+	font-effect: outline(1dp black);
+}
+
+/* Widths of font effects are pixels, whatever their unit. */
+@media (min-resolution: 1.5x) {
+	body {
+		font-effect: glow(2px 2px 2px 2px rgba(13, 13, 13, 210));
+	}
+
+	.zk-outline {
+		font-effect: outline(2px black);
+	}
+}
+
+/* Generated by make_skin.py: begin */
+
+@spritesheet zk-skin {
+	src: zk_skin.png;
+	button: 148px 324px 44px 30px;
+	button-inner: 168px 338px 4px 2px;
+	button-low: 1764px 324px 34px 22px;
+	button-low-inner: 1779px 334px 4px 2px;
+	button-hover: 720px 324px 44px 30px;
+	button-hover-inner: 740px 338px 4px 2px;
+	button-low-hover: 1984px 324px 34px 22px;
+	button-low-hover-inner: 1999px 334px 4px 2px;
+	button-active: 356px 324px 44px 30px;
+	button-active-inner: 376px 338px 4px 2px;
+	button-low-active: 1808px 324px 34px 22px;
+	button-low-active-inner: 1823px 334px 4px 2px;
+	button-tiny: 1324px 324px 24px 24px;
+	button-tiny-inner: 1336px 336px 0px 0px;
+	button-tiny-hover: 1420px 324px 24px 24px;
+	button-tiny-hover-inner: 1432px 336px 0px 0px;
+	button-tiny-active: 1356px 324px 24px 24px;
+	button-tiny-active-inner: 1368px 336px 0px 0px;
+	button-overlay: 980px 324px 44px 30px;
+	button-overlay-inner: 1000px 338px 4px 2px;
+	button-overlay-hover: 1084px 324px 44px 30px;
+	button-overlay-hover-inner: 1104px 338px 4px 2px;
+	button-overlay-active: 1032px 324px 44px 30px;
+	button-overlay-active-inner: 1052px 338px 4px 2px;
+	button-overlay-tiny: 1228px 324px 24px 24px;
+	button-overlay-tiny-inner: 1240px 336px 0px 0px;
+	button-overlay-tiny-hover: 1292px 324px 24px 24px;
+	button-overlay-tiny-hover-inner: 1304px 336px 0px 0px;
+	button-overlay-tiny-active: 1260px 324px 24px 24px;
+	button-overlay-tiny-active-inner: 1272px 336px 0px 0px;
+	button-action: 200px 324px 44px 30px;
+	button-action-inner: 220px 338px 4px 2px;
+	button-action-hover: 304px 324px 44px 30px;
+	button-action-hover-inner: 324px 338px 4px 2px;
+	button-action-active: 252px 324px 44px 30px;
+	button-action-active-inner: 272px 338px 4px 2px;
+	button-disabled: 512px 324px 44px 30px;
+	button-disabled-inner: 532px 338px 4px 2px;
+	button-disabled-hover: 616px 324px 44px 30px;
+	button-disabled-hover-inner: 636px 338px 4px 2px;
+	button-disabled-active: 564px 324px 44px 30px;
+	button-disabled-active-inner: 584px 338px 4px 2px;
+	button-item: 772px 324px 44px 30px;
+	button-item-inner: 792px 338px 4px 2px;
+	button-item-low: 1632px 324px 34px 22px;
+	button-item-low-inner: 1647px 334px 4px 2px;
+	button-item-hover: 876px 324px 44px 30px;
+	button-item-hover-inner: 896px 338px 4px 2px;
+	button-item-low-hover: 1720px 324px 34px 22px;
+	button-item-low-hover-inner: 1735px 334px 4px 2px;
+	button-item-active: 824px 324px 44px 30px;
+	button-item-active-inner: 844px 338px 4px 2px;
+	button-item-low-active: 1676px 324px 34px 22px;
+	button-item-low-active-inner: 1691px 334px 4px 2px;
+	button-bk: 408px 324px 44px 30px;
+	button-bk-inner: 428px 338px 4px 2px;
+	button-low-bk: 1852px 324px 34px 22px;
+	button-low-bk-inner: 1867px 334px 4px 2px;
+	button-fg: 668px 324px 44px 30px;
+	button-fg-inner: 688px 338px 4px 2px;
+	button-low-fg: 1940px 324px 34px 22px;
+	button-low-fg-inner: 1955px 334px 4px 2px;
+	button-border: 460px 324px 44px 30px;
+	button-border-inner: 480px 338px 4px 2px;
+	button-low-border: 1896px 324px 34px 22px;
+	button-low-border-inner: 1911px 334px 4px 2px;
+	button-tint-85: 1136px 324px 44px 30px;
+	button-tint-85-inner: 1156px 338px 4px 2px;
+	menu-tab: 288px 364px 24px 12px;
+	menu-tab-inner: 298px 374px 4px 2px;
+	menu-tab-active: 320px 364px 24px 12px;
+	menu-tab-active-inner: 330px 374px 4px 2px;
+	menu-tab-selected: 384px 364px 24px 12px;
+	menu-tab-selected-inner: 394px 374px 4px 2px;
+	menu-tab-selected-active: 416px 364px 24px 12px;
+	menu-tab-selected-active-inner: 426px 374px 4px 2px;
+	menu-tab-hover: 352px 364px 24px 12px;
+	menu-tab-hover-inner: 362px 374px 4px 2px;
+	button-tiny-bk: 1388px 324px 24px 24px;
+	button-tiny-bk-inner: 1400px 336px 0px 0px;
+	button-item-selected: 928px 324px 44px 30px;
+	button-item-selected-inner: 948px 338px 4px 2px;
+	combobox: 1452px 324px 51px 22px;
+	combobox-inner: 1463px 334px 16px 2px;
+	combobox-hover: 1572px 324px 51px 22px;
+	combobox-hover-inner: 1583px 334px 16px 2px;
+	combobox-active: 1512px 324px 51px 22px;
+	combobox-active-inner: 1523px 334px 16px 2px;
+	window: 580px 364px 8px 8px;
+	window-inner: 582px 366px 4px 4px;
+	main-window: 4px 4px 416px 160px;
+	main-window-inner: 180px 68px 64px 32px;
+	main-window-tall: 652px 4px 216px 112px;
+	main-window-tall-inner: 728px 44px 64px 32px;
+	main-window-small: 428px 4px 216px 112px;
+	main-window-small-inner: 504px 44px 64px 32px;
+	main-window-small-tall: 876px 4px 128px 112px;
+	main-window-small-tall-inner: 916px 44px 48px 32px;
+	main-window-small-flat: 1012px 4px 216px 72px;
+	main-window-small-flat-inner: 1088px 34px 64px 12px;
+	main-window-small-very-flat: 796px 252px 216px 62px;
+	main-window-small-very-flat-inner: 872px 282px 64px 2px;
+	panel-button-rounded: 580px 252px 64px 64px;
+	panel-button-rounded-inner: 612px 284px 0px 0px;
+	checkbox: 148px 364px 16px 16px;
+	checkbox-inner: 151px 367px 10px 10px;
+	checkbox-arrow: 172px 364px 16px 16px;
+	checkbox-arrow-inner: 175px 367px 10px 10px;
+	radio: 220px 364px 16px 16px;
+	radio-inner: 223px 367px 10px 10px;
+	radio-checked: 244px 364px 16px 16px;
+	radio-checked-inner: 247px 367px 10px 10px;
+	combobox-window: 532px 364px 8px 8px;
+	combobox-window-inner: 534px 366px 4px 4px;
+	combobox-arrow: 196px 364px 16px 16px;
+	editbox: 548px 364px 8px 8px;
+	editbox-inner: 550px 366px 4px 4px;
+	scrollpanel: 4px 324px 64px 32px;
+	scrollpanel-inner: 18px 338px 36px 4px;
+	scrollpanel-border: 564px 364px 8px 8px;
+	scrollpanel-border-inner: 567px 367px 2px 2px;
+	scrollbar: 468px 364px 11px 11px;
+	scrollbar-inner: 473px 369px 1px 1px;
+	scrollbar-knob: 268px 364px 11px 14px;
+	scrollbar-knob-inner: 273px 371px 1px 0px;
+	scrollbar-knob-horizontal: 488px 364px 9px 10px;
+	scrollbar-knob-horizontal-inner: 492px 369px 1px 0px;
+	trackbar: 4px 364px 40px 20px;
+	trackbar-inner: 14px 374px 20px 0px;
+	trackbar-thumb: 52px 364px 5px 20px;
+	progressbar: 68px 364px 32px 18px;
+	progressbar-inner: 82px 372px 4px 2px;
+	progressbar-fill: 108px 364px 32px 18px;
+	progressbar-fill-inner: 122px 372px 4px 2px;
+	progressbar-low: 508px 364px 16px 9px;
+	progressbar-low-inner: 515px 368px 2px 1px;
+	progressbar-fill-low: 596px 364px 10px 5px;
+	progressbar-fill-low-inner: 600px 366px 2px 1px;
+	node-selected: 1188px 324px 29px 29px;
+	node-selected-inner: 1197px 333px 11px 11px;
+	bubble: 508px 252px 64px 64px;
+	bubble-inner: 528px 272px 24px 24px;
+	line: 616px 364px 30px 4px;
+	tweak: 652px 252px 64px 64px;
+	tweak-inner: 683px 283px 2px 2px;
+	tweak-resizable: 724px 252px 64px 64px;
+	tweak-resizable-inner: 755px 283px 2px 2px;
+	panel-0100: 1020px 252px 64px 41px;
+	panel-0100-inner: 1050px 260px 4px 32px;
+	panel-0110: 964px 172px 221px 69px;
+	panel-0110-inner: 1120px 208px 64px 32px;
+	panel-1100: 1196px 172px 221px 69px;
+	panel-1100-inner: 1197px 208px 64px 32px;
+	panel-0120: 1236px 4px 488px 69px;
+	panel-0120-inner: 1448px 40px 64px 32px;
+	panel-2100: 4px 172px 488px 69px;
+	panel-2100-inner: 216px 208px 64px 32px;
+	panel-1011: 1596px 172px 408px 64px;
+	panel-1011-inner: 1768px 173px 64px 26px;
+	panel-2011: 256px 252px 244px 64px;
+	panel-2011-inner: 428px 253px 64px 26px;
+	panel-1021: 4px 252px 244px 64px;
+	panel-1021-inner: 12px 253px 64px 26px;
+	panel-0011-small: 1092px 252px 341px 32px;
+	panel-0011-small-inner: 1267px 253px 64px 21px;
+	panel-1001-small: 1444px 252px 341px 32px;
+	panel-1001-small-inner: 1546px 253px 64px 21px;
+	panel-0110-small: 1428px 172px 76px 69px;
+	panel-0110-small-inner: 1486px 208px 17px 32px;
+	panel-1100-small: 1512px 172px 76px 69px;
+	panel-1100-small-inner: 1513px 208px 17px 32px;
+	panel-0120-small: 500px 172px 224px 69px;
+	panel-0120-small-inner: 580px 208px 64px 32px;
+	panel-2100-small: 732px 172px 224px 69px;
+	panel-2100-small-inner: 812px 208px 64px 32px;
+	panel-0001-small: 1796px 252px 248px 32px;
+	panel-0001-small-inner: 1888px 253px 64px 21px;
+	scrollpanel-tinted: 76px 324px 64px 32px;
+	scrollpanel-tinted-inner: 90px 338px 36px 4px;
+	resize-grip: 448px 364px 12px 12px;
+}
+
+.zk-button { decorator: ninepatch(button, button-inner); }
+.zk-button:hover { decorator: ninepatch(button-hover, button-hover-inner); }
+.zk-button:active { decorator: ninepatch(button-active, button-active-inner); }
+.zk-button.zk-tint, .zk-button.zk-tint.zk-static, .zk-button.zk-tint.zk-static:hover, .zk-button.zk-tint.zk-static:active { decorator: none; }
+.zk-button.zk-tint:hover { decorator: ninepatch(button-hover, button-hover-inner); }
+.zk-button.zk-tint:active { decorator: ninepatch(button-active, button-active-inner); }
+.zk-button > .zk-tint-bk { decorator: ninepatch(button-fg, button-fg-inner), ninepatch(button-bk, button-bk-inner); }
+.zk-button > .zk-tint-border { decorator: ninepatch(button-border, button-border-inner); }
+.zk-button > .zk-tint-border + .zk-tint-bk { decorator: ninepatch(button-bk, button-bk-inner); }
+.zk-button-tiny { decorator: ninepatch(button-tiny, button-tiny-inner); }
+.zk-button-tiny:hover { decorator: ninepatch(button-tiny-hover, button-tiny-hover-inner); }
+.zk-button-tiny:active { decorator: ninepatch(button-tiny-active, button-tiny-active-inner); }
+.zk-button-overlay { decorator: ninepatch(button-overlay, button-overlay-inner); }
+.zk-button-overlay:hover { decorator: ninepatch(button-overlay-hover, button-overlay-hover-inner); }
+.zk-button-overlay:active { decorator: ninepatch(button-overlay-active, button-overlay-active-inner); }
+.zk-button-overlay-tiny { decorator: ninepatch(button-overlay-tiny, button-overlay-tiny-inner); }
+.zk-button-overlay-tiny:hover { decorator: ninepatch(button-overlay-tiny-hover, button-overlay-tiny-hover-inner); }
+.zk-button-overlay-tiny:active { decorator: ninepatch(button-overlay-tiny-active, button-overlay-tiny-active-inner); }
+.zk-button-action { decorator: ninepatch(button-action, button-action-inner); }
+.zk-button-action:hover { decorator: ninepatch(button-action-hover, button-action-hover-inner); }
+.zk-button-action:active { decorator: ninepatch(button-action-active, button-action-active-inner); }
+.zk-button-disabled { decorator: ninepatch(button-disabled, button-disabled-inner); }
+.zk-button-disabled:hover { decorator: ninepatch(button-disabled-hover, button-disabled-hover-inner); }
+.zk-button-disabled:active { decorator: ninepatch(button-disabled-active, button-disabled-active-inner); }
+.zk-button.zk-low { decorator: ninepatch(button-low, button-low-inner); }
+.zk-button.zk-low:hover { decorator: ninepatch(button-low-hover, button-low-hover-inner); }
+.zk-button.zk-low:active { decorator: ninepatch(button-low-active, button-low-active-inner); }
+.zk-button.zk-low.zk-tint, .zk-button.zk-low.zk-tint.zk-static, .zk-button.zk-low.zk-tint.zk-static:hover, .zk-button.zk-low.zk-tint.zk-static:active { decorator: none; }
+.zk-button.zk-low.zk-tint:hover { decorator: ninepatch(button-low-hover, button-low-hover-inner); }
+.zk-button.zk-low.zk-tint:active { decorator: ninepatch(button-low-active, button-low-active-inner); }
+.zk-button.zk-low > .zk-tint-bk { decorator: ninepatch(button-low-fg, button-low-fg-inner), ninepatch(button-low-bk, button-low-bk-inner); }
+.zk-button.zk-low > .zk-tint-border { decorator: ninepatch(button-low-border, button-low-border-inner); }
+.zk-button.zk-low > .zk-tint-border + .zk-tint-bk { decorator: ninepatch(button-low-bk, button-low-bk-inner); }
+.zk-panel-0100 { box-sizing: border-box; decorator: ninepatch(panel-0100, panel-0100-inner); padding: 4dp 0dp 0dp 0dp; }
+.zk-panel-0110 { box-sizing: border-box; decorator: ninepatch(panel-0110, panel-0110-inner); padding: 10dp 0dp 0dp 0dp; }
+.zk-panel-1100 { box-sizing: border-box; decorator: ninepatch(panel-1100, panel-1100-inner); padding: 10dp 0dp 0dp 0dp; }
+.zk-panel-0120 { box-sizing: border-box; decorator: ninepatch(panel-0120, panel-0120-inner); padding: 16dp 0dp 0dp 6dp; }
+.zk-panel-2100 { box-sizing: border-box; decorator: ninepatch(panel-2100, panel-2100-inner); padding: 16dp 6dp 0dp 0dp; }
+.zk-panel-1011 { box-sizing: border-box; decorator: ninepatch(panel-1011, panel-1011-inner); padding: 0dp 8dp 4dp 8dp; }
+.zk-panel-2011 { box-sizing: border-box; decorator: ninepatch(panel-2011, panel-2011-inner); padding: 0dp 8dp 4dp 4dp; }
+.zk-panel-1021 { box-sizing: border-box; decorator: ninepatch(panel-1021, panel-1021-inner); padding: 0dp 4dp 4dp 8dp; }
+.zk-panel-0011-small { box-sizing: border-box; decorator: ninepatch(panel-0011-small, panel-0011-small-inner); padding: 0dp 0dp 6dp 12dp; }
+.zk-panel-1001-small { box-sizing: border-box; decorator: ninepatch(panel-1001-small, panel-1001-small-inner); padding: 0dp 12dp 6dp 0dp; }
+.zk-panel-0110-small { box-sizing: border-box; decorator: ninepatch(panel-0110-small, panel-0110-small-inner); padding: 4dp 0dp 0dp 12dp; }
+.zk-panel-1100-small { box-sizing: border-box; decorator: ninepatch(panel-1100-small, panel-1100-small-inner); padding: 4dp 12dp 0dp 0dp; }
+.zk-panel-0120-small { box-sizing: border-box; decorator: ninepatch(panel-0120-small, panel-0120-small-inner); padding: 10dp 0dp 0dp 0dp; }
+.zk-panel-2100-small { box-sizing: border-box; decorator: ninepatch(panel-2100-small, panel-2100-small-inner); padding: 10dp 0dp 0dp 0dp; }
+.zk-panel-0001-small { box-sizing: border-box; decorator: ninepatch(panel-0001-small, panel-0001-small-inner); padding: 0dp 0dp 6dp 0dp; }
+
+/* Generated by make_skin.py: end */

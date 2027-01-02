@@ -1,0 +1,16 @@
+<rml>
+<head>
+	<title>Clippy Comments</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		body { pointer-events: none; z-index: -1; }
+		.tip { position: absolute; padding: 0; overflow: hidden; clip: always; }
+		.tip texture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+		.text { position: absolute; left: 9dp; top: 7dp; font-size: 12dp; line-height: 1em; white-space: nowrap; }
+		.cartoon .text { left: 4dp; top: 2dp; font-family: Komika Text; font-weight: normal; color: black; font-effect: none; }
+	</style>
+</head>
+<body>
+	<div id="tips"/>
+</body>
+</rml>

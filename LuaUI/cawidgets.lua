@@ -67,6 +67,16 @@ CheckLUAFileAndBackup(CONFIG_FILENAME)
 local HANDLER_BASENAME = "cawidgets.lua"
 local SELECTOR_BASENAME = 'selector.lua'
 
+local finishedRmlUiPorts, rmlUiViews, rmlUiFiles = VFS.Include(LUAUI_DIRNAME .. "Configs/rmlui/finished_ports.lua")
+local originalOfPort = {}
+for original, port in pairs(finishedRmlUiPorts) do
+	originalOfPort[port] = original
+end
+local rmlUiWidgetOfFile = {}
+for name, basename in pairs(rmlUiFiles) do
+	rmlUiWidgetOfFile[basename] = name
+end
+
 local lastTime = PROFILE_INIT and Spring.GetTimer()
 local function TimeLoad(name)
 	if PROFILE_INIT then
@@ -153,6 +163,7 @@ widgetHandler = {
 
 	configData = {},
 	orderList = {},
+	orderAtNextStart = {}, -- [widget name] = order, set by RmlUi Switch
 
 	knownWidgets = {},
 	knownCount = 0,
@@ -444,7 +455,29 @@ function widgetHandler:SaveOrderList()
 	for i, w in ipairs(self.widgets) do
 		self.orderList[w.whInfo.name] = count - i + 1
 	end
+	for name, order in pairs(self.orderAtNextStart) do
+		self.orderList[name] = order
+	end
+	if self.holdOrderFile then
+		self.orderFileOutdated = true
+		return
+	end
 	table.save(self.orderList, ORDER_FILENAME, '-- Widget Order List  (0 disables a widget)')
+end
+
+-- For changes to many widgets. The order file is written once at the end, so a game that dies
+-- in between does not leave widgets turned off.
+function widgetHandler:ChangeWidgets(func)
+	self.holdOrderFile = true
+	self.orderFileOutdated = false
+	local ok, err = pcall(func)
+	self.holdOrderFile = false
+	if self.orderFileOutdated then
+		self:SaveOrderList()
+	end
+	if not ok then
+		error(err, 0)
+	end
 end
 
 
@@ -567,7 +600,7 @@ function widgetHandler:Initialize()
 	end
 	local wantYield = Spring.Yield and Spring.Yield()
 	for k, wf in ipairs(widgetFiles) do
-		local widget = self:LoadWidget(wf)
+		local widget = not self:SkipRmlUiWidget(wf) and self:LoadWidget(wf)
 		TimeLoad("LoadWidget " .. wf)
 		if (widget) then
 			table.insert(unsortedWidgets, widget)
@@ -651,6 +684,51 @@ for i = 1, #restrictedFunctions do
 	Spring[funcName] = nil
 end
 
+local function IsFromZip(filename, mode)
+	if mode == VFS.ZIP then
+		return true
+	elseif mode == VFS.RAW_FIRST then
+		return not VFS.FileExists(filename, VFS.RAW_ONLY)
+	end
+	return VFS.FileExists(filename, VFS.ZIP_ONLY)
+end
+
+-- The files of RmlUi widgets that are off are not read at the start, because that takes long.
+-- They are only made known, EnableWidget loads them. Returns whether the file is one of them.
+function widgetHandler:SkipRmlUiWidget(filename)
+	local basename = Basename(filename)
+	local name = rmlUiWidgetOfFile[basename]
+	if not name then
+		return false
+	end
+	if not self.knownWidgets[name] then
+		self.knownWidgets[name] = {
+			desc = "",
+			author = "",
+			basename = basename,
+			filename = filename,
+			fromZip = IsFromZip(filename, VFSMODE),
+			replaces = originalOfPort[name],
+			active = false,
+		}
+		self.knownCount = self.knownCount + 1
+		self.knownChanged = true
+	end
+	if RmlUi and (self.orderList[name] or 0) > 0 and not self:IsUnwantedPort(name) then
+		return false
+	end
+	self.orderList[name] = 0
+	return true
+end
+
+-- RmlUi Switch starts the original again when its replacement could not be loaded.
+local function SetLoadFailed(basename)
+	local known = widgetHandler.knownWidgets[rmlUiWidgetOfFile[basename]]
+	if known then
+		known.failed = true
+	end
+end
+
 function widgetHandler:LoadWidget(filename, _VFSMODE)
 	local kbytes = 0
 	if MEMORY_DEBUG then
@@ -662,24 +740,19 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	_VFSMODE = _VFSMODE or VFSMODE
 	local basename = Basename(filename)
 
-	local fromZip
-	if _VFSMODE == VFS.ZIP then
-		fromZip = true
-	elseif _VFSMODE == VFS.RAW_FIRST then
-		fromZip = not VFS.FileExists(filename, VFS.RAW_ONLY)
-	else
-		fromZip = VFS.FileExists(filename, VFS.ZIP_ONLY)
-	end
+	local fromZip = IsFromZip(filename, _VFSMODE)
 
 	local text = VFS.LoadFile(filename, _VFSMODE)
 
 	if (text == nil) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Failed to load: ' .. basename .. '  (missing file: ' .. filename ..')')
+		SetLoadFailed(basename)
 		return nil
 	end
 	local chunk, err = loadstring(text, filename)
 	if (chunk == nil) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Failed to load: ' .. basename, err)
+		SetLoadFailed(basename)
 		return nil
 	end
 
@@ -690,6 +763,7 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	local success, err = pcall(chunk)
 	if (not success) then
 		Spring.Echo('Failed to load: ' .. basename, err)
+		SetLoadFailed(basename)
 		return nil
 	end
 	if (err == false) then
@@ -710,6 +784,7 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 	err = self:ValidateWidget(widget)
 	if (err) then
 		Spring.Echo('Failed to load: ' .. basename .. '  (' .. err .. ')')
+		SetLoadFailed(basename)
 		return nil
 	end
 
@@ -727,12 +802,17 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 		knownInfo.basename = widget.whInfo.basename
 		knownInfo.filename = widget.whInfo.filename
 		knownInfo.alwaysStart = widget.whInfo.alwaysStart
+		knownInfo.replaces = widget.whInfo.replaces
 		knownInfo.fromZip  = fromZip
 		self.knownWidgets[name] = knownInfo
 		self.knownCount = self.knownCount + 1
 		self.knownChanged = true
 	end
 	knownInfo.active = true
+	knownInfo.failed = nil
+	if self.WG.RmlUiFailed then
+		self.WG.RmlUiFailed[name] = nil
+	end
 
 	if (widget.GetInfo == nil) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Failed to load: ' .. basename .. '  (no GetInfo() call)')
@@ -761,7 +841,12 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 		else
 			self.orderList[name] = order
 		end
-	else
+		if self:IsReplaced(name) then
+			self.knownWidgets[name].active = false
+			return nil
+		end
+	end
+	if not enabled or self:IsUnwantedPort(name) then
 		self.orderList[name] = 0
 		self.knownWidgets[name].active = false
 		return nil
@@ -779,6 +864,38 @@ function widgetHandler:LoadWidget(filename, _VFSMODE)
 		Spring.Echo("LoadWidget\t" .. filename .. "\t" .. (gcinfo() - kbytes) .. "\t" .. gcinfo())
 	end
 	return widget
+end
+
+-- Of a panel and its RmlUi version only one runs. The order of the original tells whether the
+-- player wants the panel at all. So it stays while the other one runs, and game versions
+-- without RmlUi panels, which use the same file, still start the original.
+
+-- Whether the RmlUi version of a widget is turned on in its place.
+function widgetHandler:IsReplaced(name)
+	local port = finishedRmlUiPorts[name]
+	return port and RmlUi and (self.orderList[port] or 0) > 0
+end
+
+-- Whether this is the RmlUi version of a panel that is turned off or runs as the original.
+function widgetHandler:IsUnwantedPort(name)
+	local original = originalOfPort[name]
+	return original and (not RmlUi or self.orderList[original] == 0 or self:IsWidgetActive(original))
+end
+
+function widgetHandler:IsWidgetActive(name)
+	local known = self.knownWidgets[name]
+	return known and known.active
+end
+
+-- These widgets are turned on by the option of RmlUi Switch, not one by one.
+function widgetHandler:IsRmlUiVersion(name)
+	for i = 1, #rmlUiViews do
+		if rmlUiViews[i] == name then
+			return true
+		end
+	end
+	local known = self.knownWidgets[name]
+	return known and known.replaces
 end
 
 function widgetHandler:NewWidget(exposeRestricted)
@@ -931,6 +1048,7 @@ local function HandleError(widget, funcName, status, ...)
 	end
 
 	if (funcName ~= 'Shutdown') then
+		widgetHandler.knownWidgets[widget.whInfo.name].failed = true
 		widgetHandler:RemoveWidget(widget)
 	else
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Error in Shutdown()')
@@ -961,6 +1079,7 @@ local function SafeWrapFuncGL(func, funcName)
 			return r2, r3
 		else
 			if (funcName ~= 'Shutdown') then
+				widgetHandler.knownWidgets[w.whInfo.name].failed = true
 				widgetHandler:RemoveWidget(w)
 			else
 				Spring.Log(HANDLER_BASENAME, LOG.ERROR, 'Error in Shutdown()')
@@ -1098,6 +1217,7 @@ function widgetHandler:RemoveWidget(widget)
 		if not ok then Spring.Log(HANDLER_BASENAME, LOG.ERROR, "Failed to GetConfigData: " .. name.." ("..err..")") end
 	end
 	self.knownWidgets[name].active = false
+	widget.isRemoved = true
 	if (widget.Shutdown) then
 		widget:Shutdown()
 	end
@@ -1185,6 +1305,12 @@ function widgetHandler:EnableWidget(name)
 		return false
 	end
 	if (not ki.active) then
+		local original, port = originalOfPort[name], finishedRmlUiPorts[name]
+		if original and (self.orderList[original] or 0) <= 0 then
+			self.orderList[original] = 1
+		elseif port and not self:IsWidgetActive(port) then
+			self.orderList[port] = 0
+		end
 		Spring.Echo('Loading:  '..ki.filename)
 		local order = widgetHandler.orderList[name]
 		if (not order or (order <= 0)) then
@@ -1200,6 +1326,10 @@ end
 
 
 function widgetHandler:DisableWidget(name)
+	local port = finishedRmlUiPorts[name]
+	if port and self:IsWidgetActive(port) then
+		name = port
+	end
 	local ki = self.knownWidgets[name]
 	if (not ki) then
 		Spring.Log(HANDLER_BASENAME, LOG.ERROR, "DisableWidget(), could not find widget: " .. tostring(name))
@@ -1211,6 +1341,9 @@ function widgetHandler:DisableWidget(name)
 		Spring.Echo('Removed:  '..ki.filename)
 		self:RemoveWidget(w)     -- deactivate
 		self.orderList[name] = 0 -- disable
+		if originalOfPort[name] then
+			self.orderList[originalOfPort[name]] = 0
+		end
 		self:SaveOrderList()
 	end
 	return true
@@ -1230,6 +1363,9 @@ function widgetHandler:ToggleWidget(name)
 	else
 		-- the widget is not active, but enabled; disable it
 		self.orderList[name] = 0
+		if originalOfPort[name] then
+			self.orderList[originalOfPort[name]] = 0
+		end
 		self:SaveOrderList()
 	end
 	return true
@@ -1433,6 +1569,13 @@ function widgetHandler:Update()
 	tracy.ZoneEnd()
 end
 
+-- The RmlUi version of a widget answers to the name of the original while it is in use, and
+-- the original to the name of the RmlUi version otherwise.
+local function GetActiveWidgetName(name)
+	name = originalOfPort[name] or name
+	return (WG.GetActiveWidgetName and WG.GetActiveWidgetName(name)) or name
+end
+
 function widgetHandler:ConfigureLayout(command)
 	if (command == 'tweakgui') then
 		self.tweakMode = true
@@ -1452,13 +1595,13 @@ function widgetHandler:ConfigureLayout(command)
 		self:RaiseWidget(sw)
 		return true
 	elseif (string.find(command, 'togglewidget') == 1) then
-		self:ToggleWidget(string.sub(command, 14))
+		self:ToggleWidget(GetActiveWidgetName(string.sub(command, 14)))
 		return true
 	elseif (string.find(command, 'enablewidget') == 1) then
-		self:EnableWidget(string.sub(command, 14))
+		self:EnableWidget(GetActiveWidgetName(string.sub(command, 14)))
 		return true
 	elseif (string.find(command, 'disablewidget') == 1) then
-		self:DisableWidget(string.sub(command, 15))
+		self:DisableWidget(GetActiveWidgetName(string.sub(command, 15)))
 		return true
 	end
 

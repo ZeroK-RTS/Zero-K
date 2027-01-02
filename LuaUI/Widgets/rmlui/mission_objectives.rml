@@ -1,0 +1,53 @@
+<rml>
+<head>
+	<title>Objectives</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		body.zk-window { padding: 0; }
+		.zk-panel, #scroll { position: absolute; }
+		.zk-panel { left: 0; top: 0; right: 0; bottom: 0; }
+		#scroll {
+			left: 4dp;
+			top: 6dp;
+			width: 446dp;
+			height: 228dp;
+			decorator: ninepatch(scrollpanel-border, scrollpanel-border-inner);
+		}
+		#scroll scrollbarvertical, #scroll sliderbar { width: 8dp; }
+		#list { padding: 3dp 7dp 1dp 7.5dp; }
+		#list > .zk-button {
+			display: block;
+			position: relative;
+			height: 36dp;
+			margin-bottom: 2dp;
+			padding: 0;
+			text-align: left;
+			white-space: pre-line;
+		}
+		.status { position: absolute; left: 4dp; top: 3dp; width: 30dp; height: 30dp; }
+		.title {
+			position: absolute;
+			left: 38dp;
+			top: 0;
+			right: 0;
+			height: 36dp;
+			display: flex;
+			align-items: center;
+			font-size: 16dp;
+			line-height: 18dp;
+		}
+		.title > div { width: 100%; max-height: 36dp; overflow: hidden; word-break: break-word; }
+		#close { position: absolute; right: 4dp; top: 4dp; width: 26dp; height: 26dp; padding: 0; }
+		#close > .zk-tint-bk { decorator: ninepatch(button-fg, button-fg-inner); image-color: rgba(51, 107, 128, 242); }
+		#close texture { position: absolute; left: 2dp; top: 2dp; width: 22dp; height: 22dp; }
+	</style>
+</head>
+<body class="zk-window">
+	<div class="zk-panel"/>
+	<div class="zk-scroll" id="scroll"><div id="list"/></div>
+	<button class="zk-button zk-tint" id="close" tooltip="Hide objectives">
+		<div class="zk-tint-bk"/>
+		<texture src="LuaUI/Images/closex_16.png"/>
+	</button>
+</body>
+</rml>

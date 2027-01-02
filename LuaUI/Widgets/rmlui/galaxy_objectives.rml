@@ -1,0 +1,26 @@
+<rml>
+<head>
+	<title>Mission objectives</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#content { padding: 4dp 0 3dp 0; font-size: 14dp; line-height: 14dp; }
+		#bonus { padding-top: 8dp; }
+		.header { box-sizing: border-box; height: 28dp; padding: 4dp 0 0 8dp; font-size: 18dp; line-height: 18dp; }
+		.objective { position: relative; top: -2dp; padding: 0 4dp 2dp 22dp; word-break: break-word; }
+		.objective texture { position: absolute; left: 4dp; top: -1dp; width: 16dp; height: 16dp; }
+		.zk-button-tiny { position: absolute; top: 9dp; width: 25dp; height: 25dp; padding: 0; }
+		#briefing { right: 13dp; }
+		#toggle-bonus { right: 40dp; }
+		#briefing texture { position: absolute; left: 2dp; top: 2dp; width: 21dp; height: 21dp; }
+		#toggle-bonus texture { position: absolute; left: 0; top: 0; width: 25dp; height: 25dp; }
+	</style>
+</head>
+<body class="zk-window zk-main-window-small" id="window">
+	<div id="content">
+		<div id="main"><div class="header" id="main-header"></div></div>
+		<div id="bonus"><div class="header" id="bonus-header"></div></div>
+	</div>
+	<button class="zk-button zk-button-tiny" id="toggle-bonus" tooltip="Toggle bonus objectives"><texture src="LuaUI/Images/plus_green.png"/></button>
+	<button class="zk-button zk-button-tiny" id="briefing" tooltip="Show briefing"><texture src="LuaUI/Images/advplayerslist/random.png"/></button>
+</body>
+</rml>

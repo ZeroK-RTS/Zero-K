@@ -1,0 +1,27 @@
+<rml>
+<head>
+	<title>Chat bubbles</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		.bubble {
+			position: absolute;
+			visibility: hidden;
+			box-sizing: border-box;
+			padding: 12dp;
+			decorator: ninepatch(bubble, bubble-inner);
+		}
+		.bubble texture { position: absolute; left: 12dp; top: 12dp; }
+		.text { position: relative; top: -0.15em; padding-top: 2dp; }
+		.long { word-break: break-word; }
+		.dark-name { font-effect: glow(1dp 1dp 1dp 1dp rgba(242, 242, 242, 204)); }
+		.point { pointer-events: auto; }
+		.warning .text { top: 0; padding-top: 0; white-space: nowrap; color: rgb(255, 128, 0); }
+		@media (min-resolution: 1.5x) {
+			.dark-name { font-effect: glow(2px 2px 2px 2px rgba(242, 242, 242, 204)); }
+		}
+	</style>
+</head>
+<body>
+	<div id="bubbles"></div>
+</body>
+</rml>

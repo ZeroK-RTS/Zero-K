@@ -1,0 +1,35 @@
+<rml>
+<head>
+	<title>Defence ranges</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#content { position: absolute; left: 12dp; top: 12dp; right: 12dp; bottom: 12dp; pointer-events: none; }
+		texture { position: absolute; width: 24dp; height: 24dp; }
+		.zk-checkbox { position: absolute; width: 16dp; }
+		#content input.checkbox { pointer-events: none; }
+	</style>
+</head>
+<body class="zk-main-window-small-tall">
+	<div id="content">
+		<texture style="left: 0dp; top: 24dp;" src="LuaUI/Images/defense_ranges/ground.png"/>
+		<texture style="left: 0dp; top: 48dp;" src="LuaUI/Images/defense_ranges/air.png"/>
+		<texture style="left: 0dp; top: 72dp;" src="LuaUI/Images/defense_ranges/nuke.png"/>
+		<texture style="left: 0dp; top: 96dp;" src="LuaUI/Images/defense_ranges/shield.png"/>
+		<texture style="left: 0dp; top: 120dp;" src="LuaUI/Images/defense_ranges/radar.png"/>
+		<texture style="left: 24dp; top: 0dp;" src="LuaUI/Images/defense_ranges/defense_ally.png"/>
+		<texture style="left: 48dp; top: 0dp;" src="LuaUI/Images/defense_ranges/defense_enemy.png"/>
+		<texture style="left: 72dp; top: 0dp;" src="LuaUI/Images/dynamic_comm_menu/eye.png"/>
+		<div class="zk-checkbox" id="allyground" style="left: 26dp; top: 28dp;"><input type="checkbox" id="allyground-box"/></div>
+		<div class="zk-checkbox" id="enemyground" style="left: 50dp; top: 28dp;"><input type="checkbox" id="enemyground-box"/></div>
+		<div class="zk-checkbox" id="specground" style="left: 74dp; top: 28dp;"><input type="checkbox" id="specground-box"/></div>
+		<div class="zk-checkbox" id="allyair" style="left: 26dp; top: 52dp;"><input type="checkbox" id="allyair-box"/></div>
+		<div class="zk-checkbox" id="enemyair" style="left: 50dp; top: 52dp;"><input type="checkbox" id="enemyair-box"/></div>
+		<div class="zk-checkbox" id="specair" style="left: 74dp; top: 52dp;"><input type="checkbox" id="specair-box"/></div>
+		<div class="zk-checkbox" id="allynuke" style="left: 26dp; top: 76dp;"><input type="checkbox" id="allynuke-box"/></div>
+		<div class="zk-checkbox" id="enemynuke" style="left: 50dp; top: 76dp;"><input type="checkbox" id="enemynuke-box"/></div>
+		<div class="zk-checkbox" id="specnuke" style="left: 74dp; top: 76dp;"><input type="checkbox" id="specnuke-box"/></div>
+		<div class="zk-checkbox" id="enemyshield" style="left: 50dp; top: 100dp;"><input type="checkbox" id="enemyshield-box"/></div>
+		<div class="zk-checkbox" id="enemyradar" style="left: 50dp; top: 124dp;"><input type="checkbox" id="enemyradar-box"/></div>
+	</div>
+</body>
+</rml>

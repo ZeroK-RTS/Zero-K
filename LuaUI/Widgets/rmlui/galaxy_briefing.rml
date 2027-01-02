@@ -1,0 +1,33 @@
+<rml>
+<head>
+	<title>Mission briefing</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#content { position: absolute; left: 10dp; top: 6dp; right: 10dp; bottom: 6dp; }
+		#title { position: absolute; left: 0; top: 13dp; width: 708dp; font-size: 44dp; line-height: 44dp; text-align: center; white-space: nowrap; }
+		.zk-scrollpanel { position: absolute; overflow-x: hidden; overflow-y: auto; font-size: 14dp; line-height: 14dp; }
+		#main-panel { left: 4%; top: 70dp; width: 44%; height: 170dp; }
+		#bonus-panel { right: 4%; top: 70dp; width: 44%; height: 170dp; }
+		/* No scroll bar until the window has its size. */
+		#text-panel { left: 4%; top: 262dp; right: 4%; bottom: 80dp; overflow-y: hidden; }
+		.header { box-sizing: border-box; height: 28dp; padding: 4dp 0 0 8dp; font-size: 18dp; line-height: 18dp; }
+		.objective { position: relative; top: -2dp; padding: 0 4dp 2dp 22dp; word-break: break-word; }
+		.objective texture { position: absolute; left: 4dp; top: -1dp; width: 16dp; height: 16dp; }
+		.entry { position: relative; box-sizing: border-box; padding: 4dp 4dp 20dp 4dp; word-break: break-word; }
+		.entry.with-image { min-height: 86dp; padding-left: 74dp; }
+		.entry:last-child { padding-bottom: 9dp; }
+		.entry.with-image:last-child { min-height: 75dp; }
+		.entry texture { position: absolute; }
+		#continue { position: absolute; left: 38%; width: 166dp; bottom: 10dp; height: 60dp; font-size: 26dp; line-height: 59dp; }
+	</style>
+</head>
+<body class="zk-window zk-main-window">
+	<div id="content">
+		<div id="title"></div>
+		<div class="zk-scrollpanel" id="main-panel"><div id="main"><div class="header" id="main-header"></div></div></div>
+		<div class="zk-scrollpanel" id="bonus-panel"><div id="bonus"><div class="header" id="bonus-header"></div></div></div>
+		<div class="zk-scrollpanel" id="text-panel"><div id="text"></div></div>
+		<button class="zk-button" id="continue">Continue</button>
+	</div>
+</body>
+</rml>

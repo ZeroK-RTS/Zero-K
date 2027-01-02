@@ -91,6 +91,7 @@ local function CheckForVoteSpam (currentTime) --// function return "true" if not
 end
 
 local function RemoveWindow()
+	WG.lastPoll = nil
 	pollActive = false
 	screen0:RemoveChild(window)
 	for i=1,2 do
@@ -125,6 +126,7 @@ function widget:AddConsoleMessage(msg)
 			screen0:AddChild(window)
 		end
 		if not hidePoll then -- only draw when X button was not pressed
+			WG.lastPoll = {text = line, msgtype = msg.msgtype} -- for the RmlUi version of this window
 			local indexStart = select(2, line:find(string_titleStart))
 			local indexEnd = line:find(string_titleEnd)
 			if not (indexStart and indexEnd) then
@@ -176,6 +178,13 @@ end
 --]]
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+
+-- The version of this window that takes over in the same frame shows the vote again.
+function widget:Shutdown()
+	if WG.lastPoll then
+		WG.lastPoll.lastFrame = Spring.GetDrawFrame()
+	end
+end
 
 function widget:Initialize()
 	-- setup Chili
@@ -310,6 +319,7 @@ function widget:Initialize()
 		OnClick = {function()
 				screen0:RemoveChild(window)
 				hidePoll = true
+				WG.lastPoll = nil
 			end}
 	}
 	button_end_image = Image:New {
@@ -321,6 +331,11 @@ function widget:Initialize()
 		file = "LuaUI/Images/closex_16.png";
 		parent = button_end;
 	}
+	local poll = WG.lastPoll
+	WG.lastPoll = nil
+	if poll and poll.lastFrame == Spring.GetDrawFrame() then
+		widget:AddConsoleMessage(poll)
+	end
 end
 
 --------------------------------------------------------------------------------

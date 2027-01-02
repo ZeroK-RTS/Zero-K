@@ -1,0 +1,33 @@
+<rml>
+<head>
+	<title>RoI Tracker</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		body { line-height: 16dp; }
+		body.zk-main-window-small { image-color: rgba(255, 255, 255, 178); }
+		#header { position: absolute; left: 0; top: 11dp; right: 10dp; height: 16dp; overflow: hidden; white-space: nowrap; pointer-events: none; }
+		#header div { position: absolute; top: 0; }
+		/* Only the scroll bar takes the mouse, so that the window can be dragged by the table. */
+		#rows { position: absolute; left: 5dp; top: 25dp; right: 10dp; bottom: 5dp; padding: 6dp 2dp 2dp 5dp; overflow-x: hidden; overflow-y: auto; pointer-events: none; }
+		#rows scrollbarvertical, #rows sliderbar { width: 10dp; }
+		#rows scrollbarvertical { margin-bottom: 15dp; } /* room for the resize grip */
+		.row { position: relative; height: 16dp; }
+		.row div { position: absolute; top: 0; white-space: nowrap; }
+		.row .name { left: 5dp; width: 100dp; overflow: hidden; text-overflow: ".."; }
+		.roi { left: 112dp; color: rgb(255, 204, 0); }
+		.base { left: 170dp; color: rgb(166, 166, 166); }
+		.od-income { left: 225dp; color: rgb(26, 204, 26); }
+		.base-income { left: 300dp; color: rgb(26, 204, 26); }
+	</style>
+</head>
+<body class="zk-main-window-small">
+	<div id="header">
+		<div style="left: 15dp;">Player</div>
+		<div style="left: 89.5dp;">Due: OD</div>
+		<div style="left: 165dp;">Base</div>
+		<div style="left: 213dp;">Income: OD</div>
+		<div style="left: 301dp;">Base</div>
+	</div>
+	<div id="rows" class="zk-scroll"></div>
+</body>
+</rml>

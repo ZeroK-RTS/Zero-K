@@ -1,0 +1,61 @@
+<rml>
+<head>
+	<title>Commander upgrade</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#content { position: absolute; left: 10dp; top: 6dp; right: 10dp; bottom: 6dp; }
+		#title {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 100%;
+			line-height: 38dp;
+			font-size: 20dp;
+			text-align: center;
+			color: rgba(204, 204, 204, 230);
+		}
+		#slots { position: absolute; left: 5dp; top: 38dp; right: 8dp; }
+		#slots .zk-button { position: relative; display: block; width: 100%; height: 55dp; margin-bottom: 4dp; padding: 0; }
+		.slot-image { position: absolute; left: 4.5dp; top: 0; width: 55dp; height: 55dp; }
+		.slot-name {
+			position: absolute;
+			left: 64dp;
+			top: 8dp;
+			right: 2dp;
+			font-size: 16dp;
+			line-height: 16dp;
+			text-align: left;
+			white-space: normal;
+			color: rgba(204, 204, 204, 230);
+		}
+		.icon { position: absolute; bottom: 75dp; width: 24dp; height: 24dp; }
+		.number { position: absolute; bottom: 76dp; font-size: 24dp; line-height: 26dp; color: #00ffff; }
+		#content > .zk-button { position: absolute; bottom: 5dp; width: 55dp; height: 55dp; padding: 0; }
+		#content > .zk-button texture { position: absolute; left: 2dp; top: 2dp; width: 51dp; height: 51dp; }
+		.zk-tint-bk { image-color: rgba(128, 128, 128, 128); }
+		#content .zk-outline { font-effect: outline(1px rgba(0, 0, 0, 128)); }
+		@media (min-resolution: 1.5x) {
+			#content .zk-outline { font-effect: outline(2px rgba(0, 0, 0, 128)); }
+		}
+	</style>
+</head>
+<body class="zk-window zk-main-window-small-tall">
+	<div id="content">
+		<div id="title" class="zk-outline">Modules</div>
+		<div id="slots"></div>
+		<texture class="icon" style="left: 15dp;" src="LuaUI/Images/clock.png"/>
+		<div class="number zk-outline" style="left: 42dp;" id="time"></div>
+		<texture class="icon" style="left: 92dp;" src="LuaUI/Images/costIcon.png"/>
+		<div class="number zk-outline" style="left: 118dp;" id="cost"></div>
+		<button class="zk-button zk-tint" style="left: 4dp;" id="accept" tooltip="Start upgrade">
+			<div class="zk-tint-border"></div><div class="zk-tint-bk"></div><texture src="LuaUI/Images/dynamic_comm_menu/tick.png"/>
+		</button>
+		<button class="zk-button zk-tint" style="left: 63dp;" id="owned" tooltip="View current modules">
+			<div class="zk-tint-border"></div><div class="zk-tint-bk" id="owned-tint"></div><texture src="LuaUI/Images/dynamic_comm_menu/eye.png"/>
+		</button>
+		<button class="zk-button zk-tint" style="left: 121dp;" id="cancel" tooltip="Cancel module selection">
+			<div class="zk-tint-border"></div><div class="zk-tint-bk"></div><texture src="LuaUI/Images/commands/Bold/cancel.png"/>
+		</button>
+	</div>
+</body>
+</rml>

@@ -11,6 +11,7 @@ function widget:GetInfo()
 end
 
 VFS.Include("LuaRules/Configs/customcmds.h.lua")
+local GlobalCommandButtons = VFS.Include("LuaUI/Headers/global_command_buttons.lua")
 
 local BUTTON_Y = 0
 local BUTTON_SIZE = 25
@@ -425,24 +426,30 @@ local function MakeDropdownButtons(parent, position, overlays)
 	return externalFunctions
 end
 
-local function AddCommand(imageFile, tooltip, onClick)
-	local button = MakeCommandButton(contentHolder, commandButtonOffset, imageFile, {desc = tooltip}, nil, onClick)
-	commandButtonOffset = commandButtonOffset + 1
-	addedButtons[#addedButtons + 1] = button
-	return button
+local function RemoveButton(index)
+	local button = table.remove(addedButtons, index)
+	button:Dispose()
+	for i = index, #addedButtons do
+		addedButtons[i]:SetPos(addedButtons[i].x - BUTTON_PLACE_SPACE)
+	end
+	commandButtonOffset = commandButtonOffset - 1
 end
 
-local function RemoveCommand(button)
-	for i = 1, #addedButtons do
-		if addedButtons[i] == button then
-			table.remove(addedButtons, i)
-			button:Dispose()
-			for j = i, #addedButtons do
-				addedButtons[j]:SetPos(addedButtons[j].x - BUTTON_PLACE_SPACE)
-			end
-			commandButtonOffset = commandButtonOffset - 1
-			return
+local function UpdateAddedButtons()
+	local commands = GlobalCommandButtons.GetButtons()
+	for i = #addedButtons, 1, -1 do
+		if addedButtons[i].command.removed then
+			RemoveButton(i)
 		end
+	end
+	for i, command in ipairs(commands) do
+		if not addedButtons[i] then
+			addedButtons[i] = MakeCommandButton(contentHolder, commandButtonOffset, command.image, {}, nil, function() command:Click() end)
+			addedButtons[i].command = command
+			commandButtonOffset = commandButtonOffset + 1
+		end
+		addedButtons[i].tooltip = command.tooltip
+		addedButtons[i]:SetVisibility(command.visible)
 	end
 end
 
@@ -544,16 +551,17 @@ end
 
 function widget:Update()
 	mapOverlay.UpdateOverlayImage()
+	UpdateAddedButtons()
 end
 
 local GlobalCommandBar = {}
 
 function GlobalCommandBar.AddCommand(imageFile, tooltip, onClick)
-	return AddCommand(imageFile, tooltip, onClick)
+	return GlobalCommandButtons.AddButton(imageFile, tooltip, onClick)
 end
 
 function GlobalCommandBar.RemoveCommand(button)
-	RemoveCommand(button)
+	GlobalCommandButtons.RemoveButton(button)
 end
 
 function widget:Initialize()

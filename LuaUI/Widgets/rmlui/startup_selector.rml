@@ -1,0 +1,49 @@
+<rml>
+<head>
+	<title>Commander selector</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#title {
+			position: absolute;
+			left: 0;
+			top: 5.5dp;
+			width: 100%;
+			line-height: 16dp;
+			text-align: center;
+			color: rgba(255, 255, 255, 115);
+		}
+		#content { position: absolute; left: 10dp; top: 6dp; right: 10dp; bottom: 6dp; }
+		#commanders { position: absolute; left: 0; top: 3dp; right: 0; bottom: 38dp; }
+		#commanders .zk-button { position: absolute; padding: 0; }
+		#commanders texture { position: absolute; }
+		.name {
+			position: absolute;
+			left: 5dp;
+			right: 5dp;
+			bottom: 9dp;
+			font-size: 14dp;
+			line-height: 20dp;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.zk-checkbox { position: absolute; bottom: 5dp; }
+		.zk-checkbox input { pointer-events: none; }
+		#show-modules { left: 16dp; width: 115dp; }
+		#hide-trainers { left: 160dp; width: 180dp; }
+		#close { position: absolute; bottom: 5dp; height: 30dp; line-height: 29dp; }
+	</style>
+</head>
+<body class="zk-window zk-main-window" data-model="zk_startup_selector">
+	<div id="title"></div>
+	<div id="content">
+		<div id="commanders"></div>
+		<div class="zk-checkbox" id="show-modules">
+			<span id="show-modules-text"></span><input type="checkbox" class="checkbox" data-checked="showModules"/>
+		</div>
+		<div class="zk-checkbox" id="hide-trainers">
+			<span id="hide-trainers-text"></span><input type="checkbox" class="checkbox" data-checked="hideTrainers"/>
+		</div>
+		<button class="zk-button" id="close"></button>
+	</div>
+</body>
+</rml>

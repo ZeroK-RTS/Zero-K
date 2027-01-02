@@ -112,6 +112,8 @@ local window_flags
 local window_help
 local window_getkey
 local lbl_gtime, lbl_fps, lbl_clock, img_flag
+local view -- a widget that draws the windows instead of Chili, see SetView
+local pathToOpen -- the page that was open before SetView
 local cmsettings_index = -1
 local window_sub_cur
 local filterUserInsertedTerm = "" --the term used to search the button list
@@ -648,6 +650,14 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+local function CloseWindow(window)
+	if view then
+		window:Hide()
+	else
+		window:Dispose()
+	end
+end
+
 -- Kill submenu window
 local function KillSubWindow(makingNew)
 	if window_sub_cur then
@@ -656,7 +666,7 @@ local function KillSubWindow(makingNew)
 		
 		settings.subwindow_height = window_sub_cur.height
 		
-		window_sub_cur:Dispose()
+		CloseWindow(window_sub_cur)
 		window_sub_cur = nil
 		curPath = ''
 		if not makingNew and AllowPauseOnMenuChange(false) then
@@ -690,6 +700,11 @@ end
 
 --Make language chooser window
 local function MakeFlags()
+
+	if view then
+		view.ShowFlags()
+		return
+	end
 
 	if window_flags then return end
 
@@ -1343,6 +1358,11 @@ local function RemOption(path, option)
 end
 
 
+-- A widget that replaces another one keeps its settings and hotkeys.
+local function GetOptionsWidgetName(w)
+	return w.whInfo.replaces or w.whInfo.name
+end
+
 -- sets key and wname for each option so that GetOptionHotkey can work before widget initialization completes
 local function PreIntegrateWidget(w)
 	
@@ -1351,7 +1371,7 @@ local function PreIntegrateWidget(w)
 		return
 	end
 	
-	local wname = w.whInfo.name
+	local wname = GetOptionsWidgetName(w)
 	local defaultpath = w.options_path or ('Settings/Misc/' .. wname)
 	
 	if w.options.order then
@@ -1390,7 +1410,7 @@ local function IntegrateWidget(w, addoptions, index)
 		return
 	end
 	
-	local wname = w.whInfo.name
+	local wname = GetOptionsWidgetName(w)
 	local defaultpath =  w.options_path or ('Settings/Misc/' .. wname)
 	
 	
@@ -1556,7 +1576,7 @@ local function MakeKeybindWindow( path, option, hotkeyButton, optionControl, opt
 	--otset( keybounditems, kb_action, nil )
 	otset( keybounditems, kb_action, 'None' )
 		
-	window_getkey = Window:New{
+	window_getkey = view and view.ShowKeybindWindow() or Window:New{
 		caption = 'Set a HotKey',
 		x = (scrW-window_width)/2,
 		y = (scrH-window_height)/2,
@@ -1927,6 +1947,17 @@ MakeSubWindow = function(path, pause, labelScroll, preserveView)
 		--if Search term is being used then remake the Search window instead of normal window
 		parent_path = path --User go "back" (back button) to HERE if we go "back" after searching
 		searchedElement, tree_children = SearchElement(filterUserInsertedTerm, path)
+	end
+	
+	if view then
+		local keepScroll = preserveView and window_sub_cur
+		KillSubWindow(true)
+		curPath = path
+		window_sub_cur = view.ShowSubWindow(path, parent_path, searchedElement, tree_children, labelScroll, keepScroll)
+		if pause and AllowPauseOnMenuChange(true) then
+			spSendCommands("pause 1")
+		end
+		return
 	end
 	
 	local listOfElements = searchedElement or pathoptions[path] --show search result or show all
@@ -2369,17 +2400,27 @@ MakeSubWindow = function(path, pause, labelScroll, preserveView)
 	end
 end
 
+local function SetWindowShown(window, shown)
+	if view then
+		window:SetVisibility(shown)
+	elseif shown then
+		screen0:AddChild(window)
+	else
+		screen0:RemoveChild(window)
+	end
+end
+
 -- Show or hide menubar
 local function ShowHideCrudeMenu(dontChangePause)
 	--WG.crude.visible = settings.show_crudemenu -- HACK set it to wg to signal to player list
 	if settings.show_crudemenu then
 		if window_crude then
-			screen0:AddChild(window_crude)
+			SetWindowShown(window_crude, true)
 			--WG.chat.showConsole()
 			--window_crude:UpdateClientArea()
 		end
 		if window_sub_cur then
-			screen0:AddChild(window_sub_cur)
+			SetWindowShown(window_sub_cur, true)
 			if (not dontChangePause) and AllowPauseOnMenuChange(true) then
 				if (not window_exit_confirm) then
 					spSendCommands("pause 1")
@@ -2388,11 +2429,11 @@ local function ShowHideCrudeMenu(dontChangePause)
 		end
 	else
 		if window_crude then
-			screen0:RemoveChild(window_crude)
+			SetWindowShown(window_crude, false)
 			--WG.chat.hideConsole()
 		end
 		if window_sub_cur then
-			screen0:RemoveChild(window_sub_cur)
+			SetWindowShown(window_sub_cur, false)
 			if (not dontChangePause) and AllowPauseOnMenuChange(true) then
 				if (not window_exit_confirm) then
 					spSendCommands("pause 1")
@@ -2408,7 +2449,7 @@ end
 
 local function DisposeExitConfirmWindow()
 	if window_exit_confirm then
-		window_exit_confirm:Dispose()
+		CloseWindow(window_exit_confirm)
 		window_exit_confirm = nil
 	end
 end
@@ -2431,6 +2472,25 @@ local function MakeExitConfirmWindow(text, action, height, unpauseOnYes, unpause
 	local menu_height = height or 64
 
 	LeaveExitConfirmWindow()
+	
+	local function OnYes()
+		action()
+		LeaveExitConfirmWindow()
+		if unpauseOnYes then
+			UnpauseFromExitConfirmWindow()
+		end
+	end
+	local function OnNo()
+		LeaveExitConfirmWindow()
+		if unpauseOnNo then
+			UnpauseFromExitConfirmWindow()
+		end
+	end
+	
+	if view then
+		window_exit_confirm = view.ShowConfirmWindow(text, menu_height, OnYes, OnNo)
+		return
+	end
 	
 	window_exit_confirm = Window:New{
 		name = 'exitwindow_confirm',
@@ -2461,15 +2521,7 @@ local function MakeExitConfirmWindow(text, action, height, unpauseOnYes, unpause
 		parent = window_exit_confirm,
 		caption = "Yes",
 		objectOverrideFont = WG.GetFont(),
-		OnClick = {
-			function()
-				action()
-				LeaveExitConfirmWindow()
-				if unpauseOnYes then
-					UnpauseFromExitConfirmWindow()
-				end
-			end
-		},
+		OnClick = {OnYes},
 		height = 32,
 		x = 4,
 		right = "55%",
@@ -2480,14 +2532,7 @@ local function MakeExitConfirmWindow(text, action, height, unpauseOnYes, unpause
 		parent = window_exit_confirm,
 		caption = "No",
 		objectOverrideFont = WG.GetFont(),
-		OnClick = {
-			function()
-				LeaveExitConfirmWindow()
-				if unpauseOnNo then
-					UnpauseFromExitConfirmWindow()
-				end
-			end
-		},
+		OnClick = {OnNo},
 		height = 32,
 		x = "55%",
 		right = 4,
@@ -3080,6 +3125,85 @@ function widget:ViewResize(vsx, vsy)
 	scrH = vsy/(WG.uiScale or 1)
 end
 
+-- newView draws the windows until SetView(nil). It has
+--   bar, gameTime, clock, flag, masterVolume, musicVolume   in place of the Chili controls
+--   ShowSubWindow, ShowConfirmWindow, ShowKeybindWindow     return a window of Headers/rmlui/window.lua
+--   ShowFlags, SetBarSkin
+local function SetView(newView)
+	pathToOpen = window_sub_cur and curPath
+	local gameTime, clockTime = lbl_gtime.caption, lbl_clock.caption
+	local x, y, width, height = window_crude.x, window_crude.y, window_crude.width, window_crude.height
+	KillSubWindow(true)
+	if window_exit_confirm then
+		DisposeExitConfirmWindow()
+		UnpauseFromExitConfirmWindow()
+	end
+	if get_key then
+		get_key = false
+		CloseWindow(window_getkey)
+	end
+	if window_flags then
+		window_flags:Dispose()
+		window_flags = nil
+	end
+	if not view then
+		window_crude:Dispose()
+		panel_crude, panel_background = nil, nil
+		oldWidth, oldHeight = nil, nil
+	end
+	
+	view = newView
+	if view then
+		window_crude = view.bar
+		lbl_gtime, lbl_clock, img_flag = view.gameTime, view.clock, view.flag
+		masterVolumeTrackbar, musicTrackbar = view.masterVolume, view.musicVolume
+		local skin = Chili.SkinHandler.GetSkin(Chili.theme.skin.general.skinName)
+		view.SetBarSkin(skin[settings.menuClassname] and settings.menuClassname or "panel")
+		window_crude:SetVisibility(settings.show_crudemenu)
+	else
+		local shown = settings.show_crudemenu
+		MakeMenuBar()
+		-- Docking does not notice a new window with an old name, it would save the default size.
+		window_crude:Resize(width, height)
+		window_crude:SetPos(x, y)
+		if not shown then
+			settings.show_crudemenu = false
+			SetWindowShown(window_crude, false)
+		end
+	end
+	lbl_gtime:SetCaption(gameTime)
+	lbl_clock:SetCaption(clockTime)
+end
+
+-- For the widget that calls SetView.
+local function OfferView()
+	WG.EpicMenu = {
+		settings = settings,
+		pathoptions = pathoptions,
+		SetView = SetView,
+		MakeSubWindow = MakeSubWindow,
+		KillSubWindow = KillSubWindow,
+		RemakeEpicMenu = RemakeEpicMenu,
+		ClearSearch = function()
+			filterUserInsertedTerm = ''
+		end,
+		GetHotkeyData = GetHotkeyData,
+		-- hotkeyButton needs SetCaption
+		ChangeHotkey = function(path, option, hotkeyButton)
+			if not get_key then
+				MakeKeybindWindow(path, option, hotkeyButton, nil, option)
+			end
+		end,
+		HasSettingsToReset = HasSettingsToReset,
+		ResetWinSettings = ResetWinSettings,
+		ResetWinHotkeys = ResetWinHotkeys,
+		MakeFlags = MakeFlags,
+		SetLang = SetLang,
+		ActionSubmenu = ActionSubmenu,
+		ViewLobby = ViewLobby,
+	}
+end
+
 function widget:Initialize()
 	if (not WG.Chili) then
 		widgetHandler:RemoveWidget(widget)
@@ -3315,6 +3439,10 @@ function widget:Initialize()
 			newClass = skin.panel
 			newClassName = "panel"
 		end
+		if view then
+			view.SetBarSkin(newClassName)
+			return
+		end
 		panel_background.classname = newClassName
 		
 		panel_background.tiles = newClass.tiles
@@ -3356,7 +3484,11 @@ function widget:Initialize()
 		
 		local ret = self:OriginalInsertWidget(widget)
 		
-		if type(widget) == 'table' and type(widget.options) == 'table' then
+		-- A replacement that could not start must not take the options of the original.
+		local info = type(widget) == 'table' and widget.whInfo
+		local failed = info and info.replaces and (self.knownWidgets[info.name].failed or (WG.RmlUiFailed and WG.RmlUiFailed[info.name]))
+		
+		if type(widget) == 'table' and type(widget.options) == 'table' and not failed then
 			IntegrateWidget(widget, true)
 			if not (init) then
 				RemakeEpicMenu()
@@ -3429,10 +3561,14 @@ function widget:Initialize()
 		end
 	end
 
+	OfferView()
+
 	WG.InitializeTranslation (LanguageChanged, GetInfo().name)
 end
 
 function widget:Shutdown()
+	WG.EpicMenu = nil
+
 	-- Restore widgethandler functions to original states
 	if widgetHandler.OriginalRemoveWidget then
 		widgetHandler.InsertWidget = widgetHandler.OriginalInsertWidget
@@ -3447,10 +3583,10 @@ function widget:Shutdown()
 	
 
   if window_crude then
-	screen0:RemoveChild(window_crude)
+	SetWindowShown(window_crude, false)
   end
   if window_sub_cur then
-	screen0:RemoveChild(window_sub_cur)
+	SetWindowShown(window_sub_cur, false)
   end
 
   RemoveAction("crudemenu")
@@ -3532,6 +3668,11 @@ function widget:Update()
 		wantToReapplyBinding = false
 	end
 	
+	if pathToOpen then
+		MakeSubWindow(pathToOpen, false)
+		pathToOpen = nil
+	end
+	
 	HandleScroll()
 end
 
@@ -3580,7 +3721,7 @@ function widget:KeyPress(key, modifier, isRepeat, label)
 	--Set a keybinding
 	if get_key then
 		get_key = false
-		window_getkey:Dispose()
+		CloseWindow(window_getkey)
 		if get_key_bind_mod or get_key_bind_without_mod or get_key_bind_with_any then
 			-- get_key_bind_mod allows mod keys to be directly bound to an action.
 			-- get_key_bind_without_mod gets the key bind without any modifiers.

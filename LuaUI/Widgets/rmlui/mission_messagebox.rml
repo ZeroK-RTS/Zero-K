@@ -1,0 +1,32 @@
+<rml>
+<head>
+	<title>Mission message</title>
+	<link type="text/rcss" href="/LuaUI/Configs/rmlui/zk_theme.rcss"/>
+	<style>
+		#background { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+		#background.flash { image-color: black; }
+		#image-box { position: absolute; left: 11dp; top: 10dp; width: 96dp; height: 96dp; display: flex; align-items: center; justify-content: center; }
+		#image { display: none; }
+		#scroll { position: absolute; left: 7dp; top: 8dp; right: 10dp; bottom: 32dp; padding: 0; overflow-x: hidden; overflow-y: auto; pointer-events: none; }
+		#scroll.with-image { left: 108dp; }
+		#scroll scrollbarvertical, #scroll sliderbar { width: 6dp; }
+		#text { padding: 8dp 10dp 7dp 10dp; font-size: 12dp; line-height: 1em; word-break: break-word; }
+		#bar { position: absolute; left: 6dp; right: 6dp; bottom: 10dp; height: 20dp; display: flex; justify-content: space-around; }
+		#bar.with-next { right: 78dp; }
+		#bar button { width: 32dp; height: 20dp; padding: 0; line-height: 19dp; }
+		#count { line-height: 20dp; white-space: nowrap; }
+		#next { display: none; position: absolute; right: 10dp; bottom: 8dp; width: 64dp; height: 24dp; padding: 0; font-size: 14dp; }
+	</style>
+</head>
+<body>
+	<div class="zk-window" id="background"></div>
+	<div id="image-box"><texture id="image"/></div>
+	<div class="zk-scrollpanel" id="scroll"><div id="text"></div></div>
+	<div id="bar">
+		<button class="zk-button zk-low" id="prev">&lt;</button>
+		<div id="count"></div>
+		<button class="zk-button zk-low" id="following">&gt;</button>
+	</div>
+	<button class="zk-button zk-low" id="next">Next</button>
+</body>
+</rml>

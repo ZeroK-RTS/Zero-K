@@ -190,6 +190,9 @@ local function UpdateMusicProgress(seconds, trackLength)
 end
 
 local function InitMusicPanel()
+	if WG.RmlUiMusicPlayer then -- it draws the box
+		return
+	end
 	musicTrackWindow = WG.Chili.Window:New{
 		parent = WG.Chili.Screen0,
 		noFont = true,
@@ -683,6 +686,18 @@ function widget:Initialize()
 	WG.Music.SetPeaceThreshold = SetPeaceThreshold
 	WG.Music.GetMusicType = GetMusicType
 	WG.Music.PlayGameOverMusic = PlayGameOverMusic
+	WG.Music.GetTrack = function()
+		return currentTrackName
+	end
+	WG.Music.UpdateBox = function()
+		if musicTrackWindow then
+			musicTrackWindow:Dispose()
+			musicTrackWindow = false
+		end
+		if options.show_music.value and WG.Chili then -- it can be gone when LuaUI shuts down
+			InitMusicPanel()
+		end
+	end
 	
 	for i = 1, 30, 1 do
 		dethklok[i]=0
