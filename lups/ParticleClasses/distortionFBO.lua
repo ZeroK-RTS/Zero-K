@@ -161,13 +161,14 @@ function PostDistortion:BeginDraw()
 end
 
 function PostDistortion:EndDraw()
+	if not (jitterTex and screenCopyTex) then
+		return
+	end
 	glCallList(enterIdentity);
 	if (pd.texRectangle) then glUniform(screenSizeLoc,vsx,vsy) end
-	if jitterTex and screenCopyTex then
-		glTexture(0,jitterTex);
-		glTexture(1,screenCopyTex);
-		glCallList(postDrawAndLeaveIdentity);
-	end
+	glTexture(0,jitterTex);
+	glTexture(1,screenCopyTex);
+	glCallList(postDrawAndLeaveIdentity);
 end
 
 -----------------------------------------------------------------------------------------------------------------
