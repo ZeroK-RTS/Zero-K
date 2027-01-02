@@ -179,7 +179,7 @@ for i = 1, #UnitDefs do
 
 	local energyIncome = tonumber(cp.income_energy) or 0
 	if energyIncome > 0 then
-		econStructureDefs[i] = {cost = ud.metalCost, income = energyIncome}
+		econStructureDefs[i] = {cost = GetUnitCost(false, i), income = energyIncome}
 	end
 	if cp.windgen then
 		econStructureDefs[i] = econStructureDefs[i] or {}
@@ -188,7 +188,7 @@ for i = 1, #UnitDefs do
 
 	local mexMult = tonumber(cp.metal_extractor_mult) or 0
 	if mexMult > 0 then
-		econStructureDefs[i] = {cost = ud.metalCost, mex = mexMult}
+		econStructureDefs[i] = {cost = GetUnitCost(false, i), mex = mexMult}
 	end
 end
 
