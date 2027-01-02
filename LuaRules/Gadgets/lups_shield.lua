@@ -417,21 +417,30 @@ local function spherical2cart(r, theta, phi)
 end
 
 local AOE_MIN = 0.04
-local AOE_MAX = 0.15
+local AOE_FLOOR = 0.038
+local AOE_MAX = 0.145
 
 local LOG10 = math.log(10)
 
-local BIASLOG = 2.5
-local LOGMUL = AOE_MAX / BIASLOG
+local HIT_LOG_MIN = -2.8
+local HIT_LOG_MAX = -0.26 -- log10(0.55)
+local HIT_MIN_DUR_FRAMES = 13.0
+local HIT_MAX_DUR_FRAMES = 27.0
 
-local function GetMagAoE(dmg, capacity, first)
-	local ratio = dmg / capacity
-	local aoe = (BIASLOG + math.log(ratio)/LOG10) * LOGMUL
-	aoe = math.max(0, aoe)
-
-	local mag = 3.0
-
-	return mag, aoe
+local function GetHitVisualMetrics(dmg, capacity, decayFactor)
+	local ratio = math.max(dmg / math.max(capacity, 1), 1e-6)
+	local logR = math.log(ratio) / LOG10
+	local t = (logR - HIT_LOG_MIN) / (HIT_LOG_MAX - HIT_LOG_MIN)
+	if t < 0 then
+		t = 0
+	elseif t > 1 then
+		t = 1
+	end
+	local peakAoE = AOE_FLOOR + t * (AOE_MAX - AOE_FLOOR)
+	local peakMag = 2.25 + t * 1.15
+	local decayScale = 0.1 / math.max(decayFactor or 0.1, 0.01)
+	local durFrames = (HIT_MIN_DUR_FRAMES + t * (HIT_MAX_DUR_FRAMES - HIT_MIN_DUR_FRAMES)) * decayScale
+	return peakMag, peakAoE, durFrames
 end
 
 local AOE_SAME_SPOT = (AOE_MIN + AOE_MAX) / 2
@@ -449,14 +458,26 @@ local function DoAddShieldHitData(unitData, hitFrame, dmg, theta, phi)
 			--Spring.Echo("dist", dist, AOE_SAME_SPOT)
 			if dist <= AOE_SAME_SPOT then
 				found = true
-				hitInfo.theta = (theta * dmg + hitInfo.theta * hitInfo.dmg)/(dmg + hitInfo.dmg)
-				hitInfo.phi = (phi * dmg + hitInfo.phi * hitInfo.dmg)/(dmg + hitInfo.dmg)
-				hitInfo.dmg = math.min(dmg + hitInfo.dmg, maxVisualDmg)
+				local prevDur = math.max(hitInfo.durationFrames or HIT_MIN_DUR_FRAMES, 1.0)
+				local prevAge = math.max(0.0, hitFrame - (hitInfo.hitFrame or hitFrame))
+				local prevLife = math.max(0.0, 1.0 - prevAge / prevDur)
+				local remDmg = (hitInfo.peakDmg or hitInfo.dmg or 0) * prevLife * prevLife
+				local wSum = dmg + remDmg
+				if wSum > 0 then
+					hitInfo.theta = (theta * dmg + hitInfo.theta * remDmg) / wSum
+					hitInfo.phi = (phi * dmg + hitInfo.phi * remDmg) / wSum
+				end
+				local totalDmg = math.min(dmg + remDmg, maxVisualDmg)
+				hitInfo.hitFrame = hitFrame
+				hitInfo.peakDmg = totalDmg
+				hitInfo.dmg = totalDmg
 
-				--Spring.Echo("AOE_SAME_SPOT", unitData.unitID, hitInfo.dmg)
-
-				local mag, aoe = GetMagAoE(hitInfo.dmg, unitData.capacity)
-				hitInfo.mag, hitInfo.aoe = mag, aoe
+				local peakMag, peakAoE, durFrames = GetHitVisualMetrics(totalDmg, unitData.capacity, unitData.decayFactor)
+				hitInfo.peakMag = peakMag
+				hitInfo.peakAoE = peakAoE
+				hitInfo.durationFrames = durFrames
+				hitInfo.mag = peakMag
+				hitInfo.aoe = peakAoE
 
 				local dx, dy, dz = spherical2cart(unitData.radius, hitInfo.theta, hitInfo.phi)
 				hitInfo.dx, hitInfo.dy, hitInfo.dz = dx, dy, dz
@@ -467,16 +488,20 @@ local function DoAddShieldHitData(unitData, hitFrame, dmg, theta, phi)
 
 	if not found then
 		local visDmg = math.min(dmg, maxVisualDmg)
-		local mag, aoe = GetMagAoE(visDmg, unitData.capacity)
-		--Spring.Echo("DoAddShieldHitData", dmg, aoe, mag)
+		local peakMag, peakAoE, durFrames = GetHitVisualMetrics(visDmg, unitData.capacity, unitData.decayFactor)
+		--Spring.Echo("DoAddShieldHitData", dmg, peakAoE, peakMag)
 		local dx, dy, dz = spherical2cart(unitData.radius, theta, phi)
 		table.insert(hitData, {
 			hitFrame = hitFrame,
+			peakDmg = visDmg,
 			dmg = visDmg,
 			theta = theta,
 			phi = phi,
-			mag = mag,
-			aoe = aoe,
+			peakMag = peakMag,
+			peakAoE = peakAoE,
+			durationFrames = durFrames,
+			mag = peakMag,
+			aoe = peakAoE,
 			dx = dx,
 			dy = dy,
 			dz = dz,
@@ -485,8 +510,6 @@ local function DoAddShieldHitData(unitData, hitFrame, dmg, theta, phi)
 	hitUpdateNeeded = true
 	unitData.needsUpdate = true
 end
-
-local MIN_DAMAGE = 1
 
 local function GetShieldHitPositions(unitID)
 	local unitData = IterableMap.Get(shieldUnits, unitID)
@@ -497,28 +520,20 @@ local function ProcessHitTable(unitData, gameFrame)
 	unitData.needsUpdate = false
 	local hitData = unitData.hitData
 
-	--apply decay over time first (high-damage hits decay faster at peak AoE so Lance/Crab hits don't linger)
+	-- Keep hitInfo.mag / aoe / dmg updated for sorting & legacy HQ fallback, while
+	-- ShieldSphereColorHQHex evaluates continuous interpolated decay per render frame.
 	for i = #hitData, 1, -1 do
 		local hitInfo = hitData[i]
 		if hitInfo then
-			local aoeFrac = math.max(0, (hitInfo.aoe or 0) / AOE_MAX)
-			local effDecay = unitData.decayFactor * (1.0 + 1.35 * aoeFrac)
-			local mult = math.exp(-effDecay * (gameFrame - hitInfo.hitFrame))
-			--Spring.Echo(gameFrame, hitInfo.dmg, mult, hitInfo.dmg * mult)
-			hitInfo.dmg = hitInfo.dmg * mult
-			hitInfo.hitFrame = gameFrame
-
-			local mag, aoe = GetMagAoE(hitInfo.dmg, unitData.capacity)
-
-			hitInfo.mag = mag
-			hitInfo.aoe = aoe
-
-			if hitInfo.dmg <= MIN_DAMAGE then
-			--if hitInfo.aoe <= 0 then
-				--Spring.Echo("MIN_DAMAGE", tostring(unitData), i, hitInfo.dmg)
+			local dur = math.max(hitInfo.durationFrames or HIT_MIN_DUR_FRAMES, 1.0)
+			local age = math.max(0.0, gameFrame - (hitInfo.hitFrame or gameFrame))
+			if age >= dur + 2.0 then
 				table.remove(hitData, i)
-				hitInfo = nil
 			else
+				local life = math.max(0.0, 1.0 - age / dur)
+				hitInfo.dmg = (hitInfo.peakDmg or hitInfo.dmg or 0) * life * life
+				hitInfo.mag = (hitInfo.peakMag or hitInfo.mag or 0) * life
+				hitInfo.aoe = (hitInfo.peakAoE or hitInfo.aoe or 0) * (0.18 + 0.82 * (life ^ 0.72))
 				unitData.needsUpdate = true
 			end
 		end
@@ -553,7 +568,7 @@ local function TriggerShieldPop(_, unitID)
 	if not (highEnoughQuality and Lups and LupsAddParticles) then
 		return
 	end
-	local popEnabled, popDur = true, 0.95
+	local popEnabled, popDur = true, 0.50
 	if GG and GG.GetShieldHexPopConfig then
 		popEnabled, popDur = GG.GetShieldHexPopConfig()
 	end

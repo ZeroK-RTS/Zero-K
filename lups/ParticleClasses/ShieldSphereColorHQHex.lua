@@ -84,7 +84,7 @@ end
 
 local function GetShieldHexPopConfig()
 	local enabled  = CfgValue("POP_ENABLED", 1) >= 0.5
-	local duration = CfgValue("POP_DURATION", 0.95)
+	local duration = CfgValue("POP_DURATION", 0.50)
 	return enabled, duration
 end
 
@@ -119,7 +119,7 @@ ShieldSphereColorHQHexParticle.Default = {
 	noFuse               = false,
 	isPop                = false,
 	popStartSec          = 0,
-	popDuration          = 0.95,
+	popDuration          = 0.50,
 	colormap1            = { {0, 0, 0, 0} },
 	colormap2            = { {0, 0, 0, 0} },
 	repeatEffect         = false,
@@ -734,21 +734,47 @@ local function DrawShieldSinglePass(v, e, isBack)
 
 	if loc.hitCount then
 		local hitTable = e.hitTable
-		if hitTable then
-			local hitPointCount = math.min(#hitTable, MAX_POINTS)
-			gl.UniformInt(loc.hitCount, hitPointCount)
-			if hitPointCount > 0 and loc.hitPoints then
-				local hitArr = fuseState.hitArr
-				local hLen = 0
-				for i = 1, hitPointCount do
-					local h = hitTable[i]
+		if hitTable and #hitTable > 0 then
+			local hitArr = fuseState.hitArr
+			local hLen = 0
+			local activeCount = 0
+			local nowFrame = frameState.simFrame
+			for i = 1, #hitTable do
+				if activeCount >= MAX_POINTS then
+					break
+				end
+				local h = hitTable[i]
+				local mag, aoe
+				local dur = h.durationFrames
+				if dur and dur > 0 then
+					local age = nowFrame - (h.hitFrame or nowFrame)
+					if age < 0 then
+						age = 0
+					end
+					local life = 1.0 - age / dur
+					if life > 0 then
+						mag = (h.peakMag or h.mag or 0) * life
+						aoe = (h.peakAoE or h.aoe or 0) * (0.18 + 0.82 * (life ^ 0.72))
+					else
+						mag = 0
+						aoe = 0
+					end
+				else
+					mag = h.mag or 0
+					aoe = h.aoe or 0
+				end
+				if mag > 0.001 and aoe > 0.001 then
 					hitArr[hLen + 1] = h.dx
 					hitArr[hLen + 2] = h.dy
 					hitArr[hLen + 3] = h.dz
-					hitArr[hLen + 4] = h.mag
-					hitArr[hLen + 5] = h.aoe
+					hitArr[hLen + 4] = mag
+					hitArr[hLen + 5] = aoe
 					hLen = hLen + 5
+					activeCount = activeCount + 1
 				end
+			end
+			gl.UniformInt(loc.hitCount, activeCount)
+			if activeCount > 0 and loc.hitPoints then
 				for i = #hitArr, hLen + 1, -1 do
 					hitArr[i] = nil
 				end
@@ -1068,6 +1094,7 @@ function ShieldSphereColorHQHexParticle:BeginDraw()
 	frameState.useFbo = deferredDepthOK and fboState.compShader ~= nil and fboState.vpx == 0 and fboState.vpy == 0
 		and EnsureShieldFBO(vsx or 0, vsy or 0)
 	frameState.timeSec = spGetGameSecondsInterpolated()
+	frameState.simFrame = frameState.timeSec * (Game.gameSpeed or 30)
 
 	local _, fullView = airLosState.getSpec()
 	airLosState.fullView = fullView and true or false
@@ -1533,17 +1560,17 @@ ____FS_CODE_DEFS_____
 				if (angDist < aoeRad) {
 					float u = angDist / aoeRad;
 					float magMult = 1.0 - smoothstep(0.0, 1.0, u);
-					float magNorm = clamp(mag * 0.333, 0.0, 1.35);
+					float magNorm = clamp(mag * 0.333333, 0.0, 1.35);
 					// Positive +tSec makes wave crests travel inward toward impDir; +tangDir pulls the sampled grid inward
 					float wave = 0.5 + 0.5 * sin((angDist * 26.0 + tSec * 12.0) * invPeriod);
 					vec3 tang = N - impDir * cosA;
 					float tangLen = length(tang);
 					if (tangLen > 1e-4 && warpGain > 0.001) {
-						float disp = (u * magMult) * (0.25 + 0.75 * wave) * aoeRad * 1.15 * warpGain * magNorm;
+						float warpStr = pow(max(magNorm, 0.0001), 0.75);
+						float disp = (u * magMult) * (0.25 + 0.75 * wave) * aoeRad * 1.15 * warpGain * warpStr;
 						r.warp += (tang / tangLen) * min(disp, 0.36);
 					}
-					float aNorm = clamp(rawAoe / 0.105, 0.0, 1.45);
-					float strength = pow(max(aNorm, 0.0001), decPow) * magNorm;
+					float strength = pow(max(magNorm, 0.0001), decPow);
 					float env = magMult * (0.68 + 0.32 * wave);
 					float coreSpot = exp(-(u * u) / (2.0 * 0.24 * 0.24)) * magMult;
 					r.hex    += env * strength;
@@ -2371,15 +2398,27 @@ ____FS_CODE_DEFS_____
 		float seamGlowMask     = mix(FUSE_ALT_SEAM_INT,      1.0, fuse.extMask);
 		float hexFuseMask      = mix(FUSE_ALT_SURF_INT,      1.0, fuse.extMask);
 		float hazeFuseMask     = mix(FUSE_ALT_HAZE_INT,      1.0, fuse.extMask);
+		float glassFuseMask    = mix(FUSE_ALT_GLASS_INT,     1.0, fuse.extMask);
 		float rimTightFuseMask = mix(FUSE_ALT_RIM_TIGHT_INT, 1.0, fuse.extMask);
 		float rimWideFuseMask  = mix(FUSE_ALT_RIM_WIDE_INT,  1.0, fuse.extMask);
 		#else
-		float seamCoreMask     = mix(FUSE_SEAM_CORE_INT, 1.0, fuse.extMask);
-		float seamGlowMask     = mix(FUSE_SEAM_GLOW_INT, 1.0, fuse.extMask);
-		float hexFuseMask      = mix(FUSE_HEX_INT,       1.0, fuse.extMask);
-		float hazeFuseMask     = mix(FUSE_HAZE_INT,      1.0, fuse.extMask);
-		float rimTightFuseMask = mix(FUSE_RIM_TIGHT_INT, 1.0, fuse.extMask);
-		float rimWideFuseMask  = mix(FUSE_RIM_WIDE_INT,  1.0, fuse.extMask);
+		// Small mobile shields (Thug, Convict, Felon, Comm) can keep stronger internal edge, ground,
+		// and glass sheen visibility when nested inside large area domes without cluttering large stacks.
+		float smallMask   = 1.0 - smoothstep(130.0, 240.0, size);
+		float smallBoost  = smallMask * clamp(FUSE_SMALL_INT_BOOST, 0.0, 1.0);
+		float intSeamCore = mix(FUSE_SEAM_CORE_INT, 1.0,  smallBoost * 0.55);
+		float intSeamGlow = mix(FUSE_SEAM_GLOW_INT, 1.0,  smallBoost * 0.55);
+		float intRimTight = mix(FUSE_RIM_TIGHT_INT, 1.0,  smallBoost * 0.55);
+		float intRimWide  = mix(FUSE_RIM_WIDE_INT,  1.0,  smallBoost * 0.35);
+		float intGlass    = mix(FUSE_GLASS_INT,     0.65, smallBoost * 0.50);
+
+		float seamCoreMask     = mix(intSeamCore,   1.0, fuse.extMask);
+		float seamGlowMask     = mix(intSeamGlow,   1.0, fuse.extMask);
+		float hexFuseMask      = mix(FUSE_HEX_INT,  1.0, fuse.extMask);
+		float hazeFuseMask     = mix(FUSE_HAZE_INT, 1.0, fuse.extMask);
+		float glassFuseMask    = mix(intGlass,      1.0, fuse.extMask);
+		float rimTightFuseMask = mix(intRimTight,   1.0, fuse.extMask);
+		float rimWideFuseMask  = mix(intRimWide,    1.0, fuse.extMask);
 		#endif
 
 		float groundHexProx = 0.0;
@@ -2570,37 +2609,42 @@ ____FS_CODE_DEFS_____
 		}
 		#endif
 
-		// 5. Multi-spot containment-failure tear (compiled only into HAS_POP variants)
+		// 5. Top-down containment-failure tear (compiled only into HAS_POP variants)
 		float popShellKeep = 1.0;
 		vec3  popAddRgb    = vec3(0.0);
 		#if HAS_POP
 		{
-			float tailFade  = 1.0 - smoothstep(0.84, 0.99, popT);
-			float ripActive = smoothstep(0.0, 0.08, popT) * tailFade;
-			vec3  energyHue = mix(vividTint, vec3(1.0), 0.18);
+			float tClamp      = clamp(popT, 0.0, 1.0);
+			float tailFade    = 1.0 - smoothstep(0.82, 0.99, tClamp);
+			// Progressive transparency across the collapse so the dying dome fades gently instead of staying opaque
+			float ageFade     = pow(max(1.0 - tClamp, 0.0001), 1.15) * tailFade;
+			float seamFade    = smoothstep(0.0, 0.07, tClamp) * pow(max(1.0 - tClamp, 0.0001), 0.90) * tailFade;
+			// Scale seam brightness by live dome visibility so faint shields (e.g. Pavise) stay subtle
+			float popVisScale = clamp(chargeVis, 0.25, 1.0);
+			vec3  energyHue   = mix(vividTint, vec3(1.0), 0.14);
 
 			#if SURF_PLASMA
 			{
 				// Top-down plasma collapse: opens at the crown and cascades downward with roiling drapery noise
 				float heightField = 1.0 - clamp(N.y, -0.25, 1.0);
 				float lopsided = (N.x * cos(seed * 6.28318) + N.z * sin(seed * 6.28318)) * 0.07;
-				float tearAngle = mix(-0.18, 1.46, smoothstep(0.0, 0.94, popT));
-				float ripN = vnoise1(vec3(N.x * 4.5, N.y * 2.2 + popT * 1.4, N.z * 4.5) * VNOISE_FREQ + vec3(seed * 7.1, 0.0, 3.1)) * 0.19
-				           + vnoise1(vec3(N.x * 11.0, N.y * 5.0 + popT * 2.6, N.z * 11.0) * VNOISE_FREQ + vec3(4.1, 0.0, 1.7)) * 0.06;
+				float tearAngle = mix(-0.18, 1.46, smoothstep(0.0, 0.94, tClamp));
+				float ripN = vnoise1(vec3(N.x * 4.5, N.y * 2.2 + tClamp * 1.4, N.z * 4.5) * VNOISE_FREQ + vec3(seed * 7.1, 0.0, 3.1)) * 0.19
+				           + vnoise1(vec3(N.x * 11.0, N.y * 5.0 + tClamp * 2.6, N.z * 11.0) * VNOISE_FREQ + vec3(4.1, 0.0, 1.7)) * 0.06;
 				float dTear = (heightField + lopsided + ripN) - tearAngle;
 				if (dTear < -0.26) {
 					gl_FragColor = vec4(0.0);
 					return;
 				}
-				popShellKeep = smoothstep(-0.015, 0.045, dTear) * tailFade;
+				popShellKeep = smoothstep(-0.015, 0.045, dTear) * ageFade;
 				float coreDist = dTear - 0.020;
-				float lipCore  = exp(-(coreDist * coreDist) / (2.0 * 0.026 * 0.026)) * ripActive;
-				float lipHalo  = exp(-abs(dTear - 0.015) / 0.11) * smoothstep(-0.09, 0.02, dTear) * ripActive;
-				float wakeN    = 0.5 + 0.5 * vnoise1(N * (15.0 * VNOISE_FREQ) + vec3(0.0, -popT * 5.0, 2.3));
+				float lipCore  = exp(-(coreDist * coreDist) / (2.0 * 0.026 * 0.026));
+				float lipHalo  = exp(-abs(dTear - 0.015) / 0.11) * smoothstep(-0.09, 0.02, dTear);
+				float wakeN    = 0.5 + 0.5 * vnoise1(N * (15.0 * VNOISE_FREQ) + vec3(0.0, -tClamp * 5.0, 2.3));
 				float wake     = smoothstep(-0.24, -0.01, dTear) * (1.0 - smoothstep(-0.01, 0.04, dTear))
-				               * pow(wakeN, 1.6) * ripActive;
-				float lipEnergy = (lipCore * 2.4 + lipHalo * 0.85 + hexLine * lipHalo * 0.95 + wake * 0.72) * POP_SEAM_GAIN;
-				popAddRgb = EnergyGlow(lipEnergy, energyHue) * (0.95 + 0.25 * lipCore);
+				               * pow(wakeN, 1.6);
+				float lipEnergy = (lipCore * 0.52 + lipHalo * 0.20 + hexLine * lipHalo * 0.22 + wake * 0.18) * POP_SEAM_GAIN * popVisScale;
+				popAddRgb = EnergyGlow(lipEnergy, energyHue) * (0.85 + 0.15 * lipCore) * seamFade;
 			}
 			#elif SURF_ORGANIC
 			{
@@ -2608,14 +2652,14 @@ ____FS_CODE_DEFS_____
 				// and sloughs downward in ragged hanging curtains, broken vein strands, and falling droplets
 				float heightField = 1.0 - clamp(N.y, -0.25, 1.0);
 				// Vertically stretched drapery noise -> uneven hanging lobes & sagging shreds (zero pole seam)
-				float drape1 = vnoise1(vec3(N.x * 4.2, N.y * 1.6 + popT * 0.85, N.z * 4.2) * VNOISE_FREQ + vec3(seed * 7.1, 0.0, seed * 13.3));
-				float drape2 = vnoise1(vec3(N.x * 9.8, N.y * 3.0 + popT * 1.45, N.z * 9.8) * VNOISE_FREQ + vec3(3.1, 1.7, 8.7));
+				float drape1 = vnoise1(vec3(N.x * 4.2, N.y * 1.6 + tClamp * 0.85, N.z * 4.2) * VNOISE_FREQ + vec3(seed * 7.1, 0.0, seed * 13.3));
+				float drape2 = vnoise1(vec3(N.x * 9.8, N.y * 3.0 + tClamp * 1.45, N.z * 9.8) * VNOISE_FREQ + vec3(3.1, 1.7, 8.7));
 				float lopsided = (N.x * cos(seed * 6.28318) + N.z * sin(seed * 6.28318)) * 0.06;
 				float cellWeak = (hexCell - 0.5) * 0.17;
 				float veinResist = clamp(hexLine * 0.75 + hexEdgeGlow * 0.35 + hexVert * 0.45, 0.0, 1.0) * 0.15;
 
 				// Starts immediately at the crown and cascades naturally down to the ground
-				float fallCurve = smoothstep(0.0, 0.95, popT);
+				float fallCurve = smoothstep(0.0, 0.95, tClamp);
 				float tearSweep = mix(-0.22, 1.52, fallCurve);
 				float dFilm = (heightField + drape1 * 0.21 + drape2 * 0.075 + cellWeak + veinResist + lopsided) - tearSweep;
 
@@ -2624,38 +2668,36 @@ ____FS_CODE_DEFS_____
 					return;
 				}
 
-				// Dying membrane loses internal glow gently as it sloughs off
-				float vitality = mix(1.0, 0.56, smoothstep(0.10, 0.88, popT));
-				popShellKeep = smoothstep(-0.020, 0.055, dFilm) * tailFade * vitality;
+				popShellKeep = smoothstep(-0.020, 0.055, dFilm) * ageFade;
 
 				// Crisp delicate wet-membrane curled edge (no pre-tear glow blobs, no plasma burn)
 				float rimDist = dFilm - 0.012;
-				float wetEdge = exp(-(rimDist * rimDist) / (2.0 * 0.018 * 0.018)) * smoothstep(0.055, 0.010, dFilm) * ripActive;
-				float wetHalo = exp(-abs(dFilm - 0.008) / 0.055) * smoothstep(-0.05, 0.015, dFilm) * smoothstep(0.08, 0.01, dFilm) * ripActive;
+				float wetEdge = exp(-(rimDist * rimDist) / (2.0 * 0.018 * 0.018)) * smoothstep(0.055, 0.010, dFilm);
+				float wetHalo = exp(-abs(dFilm - 0.008) / 0.055) * smoothstep(-0.05, 0.015, dFilm) * smoothstep(0.08, 0.01, dFilm);
 
 				// Tattered cellular vein skeleton & falling sap/mucus droplets breaking apart behind the tear
-				float wakeMask   = smoothstep(-0.40, -0.005, dFilm) * (1.0 - smoothstep(-0.005, 0.045, dFilm)) * ripActive;
-				float shredN     = 0.5 + 0.5 * vnoise1(vec3(N.x * 11.0, N.y * 5.5 + popT * 4.2, N.z * 11.0) * VNOISE_FREQ + vec3(seed * 5.3, 1.9, 7.1));
+				float wakeMask   = smoothstep(-0.40, -0.005, dFilm) * (1.0 - smoothstep(-0.005, 0.045, dFilm));
+				float shredN     = 0.5 + 0.5 * vnoise1(vec3(N.x * 11.0, N.y * 5.5 + tClamp * 4.2, N.z * 11.0) * VNOISE_FREQ + vec3(seed * 5.3, 1.9, 7.1));
 				float strandKeep = smoothstep(0.16, 0.66, shredN + (dFilm + 0.22) * 1.1);
 				float veinStrands = wakeMask * strandKeep * (hexLine * 0.95 + hexVert * 1.15 + hexHalo * 0.24);
 
 				// Tiny bioluminescent droplets drifting downward (+popT on Y moves 3D noise downward)
-				float dropField = 0.5 + 0.5 * vnoise1(vec3(N.x * 22.0, N.y * 13.0 + popT * 7.8, N.z * 22.0) * VNOISE_FREQ + vec3(2.3, 0.0, 9.7));
-				float droplets  = wakeMask * pow(clamp(dropField, 0.0001, 1.0), 4.6) * 1.05;
+				float dropField = 0.5 + 0.5 * vnoise1(vec3(N.x * 22.0, N.y * 13.0 + tClamp * 7.8, N.z * 22.0) * VNOISE_FREQ + vec3(2.3, 0.0, 9.7));
+				float droplets  = wakeMask * pow(clamp(dropField, 0.0001, 1.0), 4.6) * 0.95;
 
 				// Soft olive-chartreuse wet tissue hue (organic & subdued, never blinding white)
 				vec3 tissueHue = mix(vividTint, vec3(0.86, 0.96, 0.52), 0.32);
 				vec3 dropHue   = mix(vividTint, vec3(0.95, 1.00, 0.72), 0.56);
-				float edgeAmt  = (wetEdge * 0.48 + wetHalo * 0.16) * POP_SEAM_GAIN;
-				popAddRgb = (tissueHue * (edgeAmt + veinStrands * 0.95) + dropHue * droplets) * vitality;
+				float edgeAmt  = (wetEdge * 0.42 + wetHalo * 0.14) * POP_SEAM_GAIN * popVisScale;
+				popAddRgb = (tissueHue * (edgeAmt + veinStrands * 0.85) + dropHue * droplets) * seamFade;
 			}
 			#else
 			{
 				bool alive = (hexDCell >= 0.0);
-				float crackle = 0.82 + 0.26 * (0.5 + 0.5 * vnoise1(N * (24.0 * VNOISE_FREQ) + vec3(0.0, popT * 10.0, 3.7)));
-				float seamCoreHex = exp(-(hexSeamDistPx * hexSeamDistPx) / (2.0 * 2.1 * 2.1)) * crackle * ripActive;
-				float seamMidHex  = exp(-hexSeamDist / 0.095) * crackle * ripActive;
-				float seamHaloHex = exp(-hexSeamDist / 0.24)  * ripActive;
+				float crackle = 0.82 + 0.26 * (0.5 + 0.5 * vnoise1(N * (24.0 * VNOISE_FREQ) + vec3(0.0, tClamp * 10.0, 3.7)));
+				float seamCoreHex = exp(-(hexSeamDistPx * hexSeamDistPx) / (2.0 * 2.1 * 2.1)) * crackle;
+				float seamMidHex  = exp(-hexSeamDist / 0.095) * crackle;
+				float seamHaloHex = exp(-hexSeamDist / 0.24);
 
 				if (!alive) {
 					if (hexSeamDist > 0.42 && hexDCell < -0.10) {
@@ -2663,23 +2705,23 @@ ____FS_CODE_DEFS_____
 						return;
 					}
 					popShellKeep = 0.0;
-					float outerE    = seamCoreHex * 2.3 + seamMidHex * 1.15 + seamHaloHex * 0.42;
-					float trailFade = smoothstep(-0.10, 0.0, hexDCell) * ripActive;
-					float trailWire = (hexLine * 0.95 + hexEdgeGlow * 0.35) * trailFade * 0.55;
-					float totalOut  = (outerE + trailWire) * POP_SEAM_GAIN;
-					if (totalOut < 0.008) {
+					float outerE    = seamCoreHex * 0.65 + seamMidHex * 0.32 + seamHaloHex * 0.12;
+					float trailFade = smoothstep(-0.10, 0.0, hexDCell);
+					float trailWire = (hexLine * 0.50 + hexEdgeGlow * 0.20) * trailFade * 0.45;
+					float totalOut  = (outerE + trailWire) * POP_SEAM_GAIN * popVisScale;
+					if (totalOut * seamFade < 0.004) {
 						gl_FragColor = vec4(0.0);
 						return;
 					}
-					popAddRgb = EnergyGlow(totalOut, energyHue) * (0.98 + 0.22 * seamCoreHex);
+					popAddRgb = EnergyGlow(totalOut, energyHue) * (0.88 + 0.12 * seamCoreHex) * seamFade;
 				} else {
-					popShellKeep = tailFade;
-					float edgeEnergy = seamCoreHex * 2.7 + seamMidHex * 1.25 + seamHaloHex * 0.48;
-					float nearFront  = exp(-hexDCell / 0.14) * ripActive;
-					float frontEdges = nearFront * (hexLine * 1.55 + hexEdgeGlow * 0.65);
-					float preUnzip   = exp(-hexDCell / 0.045) * 0.32 * ripActive;
-					float totalIn    = (edgeEnergy + frontEdges + preUnzip) * POP_SEAM_GAIN;
-					popAddRgb = EnergyGlow(totalIn, energyHue) * (0.98 + 0.24 * seamCoreHex);
+					popShellKeep = ageFade;
+					float edgeEnergy = seamCoreHex * 0.72 + seamMidHex * 0.36 + seamHaloHex * 0.14;
+					float nearFront  = exp(-hexDCell / 0.14);
+					float frontEdges = nearFront * (hexLine * 0.55 + hexEdgeGlow * 0.22);
+					float preUnzip   = exp(-hexDCell / 0.045) * 0.10;
+					float totalIn    = (edgeEnergy + frontEdges + preUnzip) * POP_SEAM_GAIN * popVisScale;
+					popAddRgb = EnergyGlow(totalIn, energyHue) * (0.88 + 0.12 * seamCoreHex) * seamFade;
 				}
 			}
 			#endif
@@ -2710,12 +2752,12 @@ ____FS_CODE_DEFS_____
 
 		#if SURF_ORGANIC
 		vec3 rimWideCol  = mix(vividTint, vec3(0.94, 1.00, 0.74), 0.16) * 0.96;
-		vec3 rimTightCol = mix(rimWideCol, vec3(0.98, 1.00, 0.86), smoothstep(0.75, 0.99, fresnel) * fuse.extMask);
+		vec3 rimTightCol = mix(rimWideCol, vec3(0.98, 1.00, 0.86), smoothstep(0.75, 0.99, fresnel) * mix(0.50, 1.0, fuse.extMask));
 		vec3 hexLineCol  = mix(vividTint, vec3(0.95, 1.00, 0.68), 0.46);
 		vec3 orgNodeCol  = mix(vividTint, vec3(1.00, 1.00, 0.82), 0.72);
 		#else
 		vec3 rimWideCol  = mix(vividTint, vec3(0.92, 0.88, 1.00), 0.16) * 0.96;
-		vec3 rimTightCol = mix(rimWideCol, vec3(1.0), smoothstep(0.75, 0.99, fresnel) * fuse.extMask);
+		vec3 rimTightCol = mix(rimWideCol, vec3(1.0), smoothstep(0.75, 0.99, fresnel) * mix(0.50, 1.0, fuse.extMask));
 		vec3 hexLineCol  = mix(vividTint, vec3(0.93, 0.94, 0.95), HEX_COLOR_WHITE_MIX);
 		#endif
 
@@ -2753,7 +2795,7 @@ ____FS_CODE_DEFS_____
 			seamRgb = seamRgb / (1.0 + 0.22 * max(seamRgb - vec3(1.15), vec3(0.0)));
 			float seamA = clamp((rimWideMod * 0.06 + seamAura * 0.12 + seamMid * 0.16 + splitGlow * 0.08 + fuse.joinMid * 0.06 * backJoinMask + hit.fill * 0.08 * HIT_CORE_GAIN) * chargeVis, 0.0, 0.30) * popShellKeep * airLosMask;
 
-			vec3 rgb = ((seamRgb + backHexRgb) * chargeVis * popShellKeep + popAddRgb * 0.88) * airLosMask;
+			vec3 rgb = ((seamRgb + backHexRgb) * chargeVis * popShellKeep + popAddRgb * 0.48) * airLosMask;
 			float a  = (useFBO > 0.5) ? seamA : max(seamA, step(0.002, max(rgb.r, max(rgb.g, rgb.b))) * 0.005);
 			gl_FragColor = vec4(rgb, a);
 		}
@@ -2804,7 +2846,7 @@ ____FS_CODE_DEFS_____
 			vec3 rgb = (baseRgb + frontHexRgb + hazeRgb) * chargeVis * popShellKeep + popAddRgb;
 
 			// Static procedural curved-glass sky reflection (or pillowed wet bio-sheen for organic chicken shields)
-			if (fuse.extMask > 0.002 && popShellKeep > 0.002 && (GLASS_SHEEN_GAIN > 0.001 || GLASS_SPEC_GAIN > 0.001)) {
+			if (glassFuseMask > 0.002 && popShellKeep > 0.002 && (GLASS_SHEEN_GAIN > 0.001 || GLASS_SPEC_GAIN > 0.001)) {
 				float botStart   = clamp(GLASS_BOT_START, 0.0, 0.82);
 				float heightFade = smoothstep(botStart, min(botStart + 0.16, 1.0), clamp(N.y, 0.0, 1.0));
 				if (heightFade > 0.002) {
@@ -2827,7 +2869,7 @@ ____FS_CODE_DEFS_____
 					vec3  iridTint = mix(mix(vividTint, vec3(0.95, 1.00, 0.65), 0.45),
 					                     vec3(0.36, 0.98, 0.82), iridWave * 0.46 * healthyG);
 					vec3  wetCol   = mix(iridTint, vec3(0.98, 1.00, 0.92), clamp(wetSharp * 1.15 + 0.28, 0.0, 0.94));
-					float wetW     = clamp((wetFres * 0.44 * GLASS_SHEEN_GAIN + (wetSharp + wetBroad) * (0.45 + 0.55 * wetFres) * GLASS_SPEC_GAIN) * chargeVis * heightFade * fuse.extMask * popShellKeep, 0.0, 0.72);
+					float wetW     = clamp((wetFres * 0.44 * GLASS_SHEEN_GAIN + (wetSharp + wetBroad) * (0.45 + 0.55 * wetFres) * GLASS_SPEC_GAIN) * chargeVis * heightFade * glassFuseMask * popShellKeep, 0.0, 0.72);
 					rgb   += wetCol * (wetW * (1.0 - alpha));
 					alpha += wetW   * 0.52 * (1.0 - alpha);
 					#else
@@ -2857,7 +2899,7 @@ ____FS_CODE_DEFS_____
 					float nh4 = nh2 * nh2;
 					float nh8 = nh4 * nh4;
 					float specLobe = (nh8 * nh8 * nh8) * 0.45 + nh8 * 0.18;
-					float reflW = clamp((schlick * GLASS_SHEEN_GAIN + specLobe * (0.35 + 0.65 * schlick) * GLASS_SPEC_GAIN) * chargeVis * heightFade * fuse.extMask * popShellKeep, 0.0, 0.78);
+					float reflW = clamp((schlick * GLASS_SHEEN_GAIN + specLobe * (0.35 + 0.65 * schlick) * GLASS_SPEC_GAIN) * chargeVis * heightFade * glassFuseMask * popShellKeep, 0.0, 0.78);
 
 					rgb   += envCol * (reflW * (1.0 - alpha));
 					alpha += reflW  * (1.0 - alpha);
