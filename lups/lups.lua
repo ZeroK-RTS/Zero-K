@@ -60,7 +60,6 @@ end
 --// locals
 
 local push = table.insert
-local pop  = table.remove
 local StrToLower = string.lower
 
 local pairs  = pairs
@@ -343,8 +342,10 @@ function AddParticles(Class,Options   ,__id)
 
 		local space = ((not newParticles.worldspace) and newParticles.unit) or (-1)
 		local fxTable = CreateSubTables(RenderSequence,{newParticles.layer,particleClass,space})
+		local idx = #fxTable + 1
+		fxTable[idx] = newParticles
 		newParticles.fxTable = fxTable
-		fxTable[#fxTable+1] = newParticles
+		newParticles.fxTableIdx = idx
 
 		return newParticles.id;
 	else
@@ -377,35 +378,47 @@ end
 function RemoveParticles(particlesID)
 	local fx = particles[particlesID]
 	if (fx) then
-		if (type(fx.fxTable)=="table") then
-			for j,w in pairs(fx.fxTable) do
-				if (w.id==particlesID) then
-					pop(fx.fxTable,j)
+		local fxTable = fx.fxTable
+		if (type(fxTable)=="table") then
+			local idx = fx.fxTableIdx
+			if (not idx or fxTable[idx] ~= fx) then
+				idx = nil
+				for j = #fxTable, 1, -1 do
+					local w = fxTable[j]
+					if (w and w.id == particlesID) then
+						idx = j
+						break
+					end
 				end
+			end
+			if (idx) then
+				local n = #fxTable
+				if (idx ~= n) then
+					local lastFx = fxTable[n]
+					fxTable[idx] = lastFx
+					if (lastFx) then
+						lastFx.fxTableIdx = idx
+					end
+				end
+				fxTable[n] = nil
 			end
 		end
-		fx:Destroy()
+		fx.fxTable = nil
+		fx.fxTableIdx = nil
 		particles[particlesID] = nil
-		particlesCount = particlesCount-1;
+		particlesCount = particlesCount-1
+		fx:Destroy()
 		return
-	else
-		local status,err = pcall(function()
---//FIXME
-			for i=1,#effectsInDelay do
-				if (effectsInDelay[i].id==particlesID) then
-					table.remove(effectsInDelay,i)
-					return
-				end
-			end
---//
-		end)
+	end
 
-		if (not status) then
-			Spring.Echo("Error (Lups) - "..(#effectsInDelay).." :"..err)
-			for i=1,#effectsInDelay do
-				Spring.Echo("->",effectsInDelay[i],type(effectsInDelay[i]))
-			end
-			effectsInDelay = {}
+	if (not particlesID or particlesID <= 0 or not effectsInDelay[1]) then
+		return
+	end
+	for i = #effectsInDelay, 1, -1 do
+		local delayed = effectsInDelay[i]
+		if (delayed and delayed.id == particlesID) then
+			table.remove(effectsInDelay, i)
+			return
 		end
 	end
 end
@@ -530,8 +543,7 @@ local function Draw(extension,layer,water)
 	for partClass,Units in pairs(FxLayer) do
 		local beginDraw = partClass[BeginDrawPass]
 		if (beginDraw) then
-
-			beginDraw()
+			local begun = false
 			local drawfunc = partClass[DrawPass]
 
 			if (not next(Units)) then
@@ -547,44 +559,58 @@ local function Draw(extension,layer,water)
 							or spIsUnitVisible(unitID, first.unitDrawRadius) or not Spring.IsUnitInLos(unitID) then
 
 						if (unitID>-1) then
-
-							------------------------------------------------------------------------------------
-							-- render in unit/piece space ------------------------------------------------------
-							------------------------------------------------------------------------------------
-							glPushMatrix()
-							if gadget and not IsUnitPositionKnown(unitID) then
-								local x, y, z = Spring.GetUnitPosition(unitID)
-								local a11, a12, a13, a14, a21, a22, a23, a24, a31, a32, a33, a34, a41, a42, a43, a44 = Spring.GetUnitTransformMatrix(unitID)
-								if a11 then
-									gl.MultMatrix(a11, a12, a13, a14, a21, a22, a23, a24, a31, a32, a33, a34, x, y, z , a44)
-								else
-									glUnitMultMatrix(unitID)
-								end
-							else
-								glUnitMultMatrix(unitID)
-							end
-							
-
-							--// render effects
+							local firstVisibleIdx
 							for i=1,#UnitEffects do
 								local fx = UnitEffects[i]
 								if (fx.alwaysVisible or fx.visible) and (not water or not fx.nowater) then
-									if (fx.piecenum) then
-										--// enter piece space
-										glPushMatrix()
-											glUnitPieceMultMatrix(unitID,fx.piecenum)
-											glScale(1,1,-1)
-											drawfunc(fx)
-										glPopMatrix()
-										--// leave piece space
-									else
-										fx[DrawPass](fx)
-									end
+									firstVisibleIdx = i
+									break
 								end
 							end
 
-							--// leave unit space
-							glPopMatrix()
+							if firstVisibleIdx then
+								if not begun then
+									beginDraw()
+									begun = true
+								end
+
+								------------------------------------------------------------------------------------
+								-- render in unit/piece space ------------------------------------------------------
+								------------------------------------------------------------------------------------
+								glPushMatrix()
+								if gadget and not IsUnitPositionKnown(unitID) then
+									local x, y, z = Spring.GetUnitPosition(unitID)
+									local a11, a12, a13, a14, a21, a22, a23, a24, a31, a32, a33, a34, a41, a42, a43, a44 = Spring.GetUnitTransformMatrix(unitID)
+									if a11 then
+										gl.MultMatrix(a11, a12, a13, a14, a21, a22, a23, a24, a31, a32, a33, a34, x, y, z , a44)
+									else
+										glUnitMultMatrix(unitID)
+									end
+								else
+									glUnitMultMatrix(unitID)
+								end
+
+								--// render effects
+								for i=firstVisibleIdx,#UnitEffects do
+									local fx = UnitEffects[i]
+									if (fx.alwaysVisible or fx.visible) and (not water or not fx.nowater) then
+										if (fx.piecenum) then
+											--// enter piece space
+											glPushMatrix()
+												glUnitPieceMultMatrix(unitID,fx.piecenum)
+												glScale(1,1,-1)
+												drawfunc(fx)
+											glPopMatrix()
+											--// leave piece space
+										else
+											fx[DrawPass](fx)
+										end
+									end
+								end
+
+								--// leave unit space
+								glPopMatrix()
+							end
 
 						else
 
@@ -594,6 +620,10 @@ local function Draw(extension,layer,water)
 							for i=1,#UnitEffects do
 								local fx = UnitEffects[i]
 								if (fx.alwaysVisible or fx.visible) and (not water or not fx.nowater) then
+									if not begun then
+										beginDraw()
+										begun = true
+									end
 									glPushMatrix()
 									if fx.projectile and not fx.worldspace then
 										local x,y,z = spGetProjectilePosition(fx.projectile)
@@ -608,7 +638,9 @@ local function Draw(extension,layer,water)
 				end  --for
 			end
 
-			partClass[EndDrawPass]()
+			if begun then
+				partClass[EndDrawPass]()
+			end
 
 		end
 	end
