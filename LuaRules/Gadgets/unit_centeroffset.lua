@@ -25,6 +25,7 @@ local spGetUnitHealth          = Spring.GetUnitHealth
 local spValidUnitID            = Spring.ValidUnitID
 local spSetUnitCollisionVolumeData = Spring.SetUnitCollisionVolumeData
 local spGetUnitCollisionVolumeData = Spring.GetUnitCollisionVolumeData
+local spSetUnitSelectionVolumeData = Spring.SetUnitSelectionVolumeData
 
 local max = math.max
 local min = math.min
@@ -247,12 +248,13 @@ local function UpdateUnitCollisionData(unitID, unitDefID, scales, force)
 		spSetUnitRadiusAndHeight(unitID, mr.radius, mr.height)
 	end
 	
-	if noGrowUnitDefs[unitDefID] and not scales and not force then
+	local hasColvolOverride = (origColvolOverride[unitID] ~= nil)
+	if noGrowUnitDefs[unitDefID] and not scales and not force and not hasColvolOverride then
 		return
 	end
 	
 	local buildProgress = select(5, spGetUnitHealth(unitID))
-	if buildProgress > FULL_GROW and not postCompleteGrowDefs[unitDefID] and not scales and not force then
+	if buildProgress > FULL_GROW and not postCompleteGrowDefs[unitDefID] and not scales and not force and not hasColvolOverride then
 		return
 	end
 	
@@ -294,9 +296,9 @@ local function UpdateUnitCollisionData(unitID, unitDefID, scales, force)
 	-- ground they shoot over an ellipsoid that only shows 2 elmos.
 	local isEllipsoid = (volumeType == 0)
 	local scaleOff = scaleY - volumeBelow - ((isSphere and 8) or (isEllipsoid and 4) or 2)
-	local growScale = GetUnitGrowth(unitID, unitDefID, buildProgress)
+	local growScale = (buildProgress >= 1) and 1 or GetUnitGrowth(unitID, unitDefID, buildProgress)
 	
-	growUnit[unitID] = {
+	local data = {
 		mid = mid,
 		aim = aim,
 		aimOff = aimOff,
@@ -311,16 +313,26 @@ local function UpdateUnitCollisionData(unitID, unitDefID, scales, force)
 		dynamicColvol = postCompleteGrowDefs[unitDefID],
 		unitDefID = unitDefID,
 	}
+	if buildProgress < 1 then
+		growUnit[unitID] = data
+	elseif data.dynamicColvol then
+		completeGrowUnit[unitID] = data
+	end
 	
 	local luaSelectionScale = ud.customParams.lua_selection_scale
-	if Spring.SetUnitSelectionVolumeData and luaSelectionScale then
-		Spring.SetUnitSelectionVolumeData(unitID,
-			scaleX*luaSelectionScale, scaleY*luaSelectionScale, scaleZ*luaSelectionScale,
-			0, 0, 0,
+	if spSetUnitSelectionVolumeData and (luaSelectionScale or hasColvolOverride) then
+		local selScale = tonumber(luaSelectionScale) or 1
+		local selOffX, selOffY, selOffZ = 0, 0, 0
+		if hasColvolOverride then
+			selOffX, selOffY, selOffZ = offsetX, offsetY, offsetZ
+		end
+		spSetUnitSelectionVolumeData(unitID,
+			scaleX*selScale, scaleY*selScale, scaleZ*selScale,
+			selOffX, selOffY, selOffZ,
 			volumeType, testType, primaryAxis)
 	end
 	
-	UpdateUnitGrow(unitID, growUnit[unitID], growScale)
+	UpdateUnitGrow(unitID, data, growScale)
 end
 
 local function CheckRecentBuilderTimeout(unitID, builderID)
