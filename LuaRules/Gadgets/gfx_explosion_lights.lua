@@ -27,12 +27,12 @@ if gadgetHandler:IsSyncedCode() then
 	
 	local function ProcessWeapon(wdid, weaponLightConfig, weaponDistortConfig)
 		local watchProjectile = wdid and (
-			weaponLightConfig and (weaponLightConfig.muzzleFlashLights[wdid] or weaponLightConfig.projectileDefLights[wdid]) or
-			weaponDistortConfig and (weaponDistortConfig.muzzleFlashDistortions[wdid] or weaponDistortConfig.muzzleFlashDistortions[wdid])
+			(weaponLightConfig and weaponLightConfig.muzzleFlashLights[wdid]) or
+			(weaponDistortConfig and weaponDistortConfig.muzzleFlashDistortions[wdid])
 		)
 		local watchExplode = wdid and (
-			weaponLightConfig and (weaponLightConfig.explosionLights[wdid] or weaponLightConfig.explosionLights[wdid]) or
-			weaponDistortConfig and (weaponDistortConfig.explosionDistortions[wdid] or weaponDistortConfig.explosionDistortions[wdid])
+			(weaponLightConfig and weaponLightConfig.explosionLights[wdid]) or
+			(weaponDistortConfig and weaponDistortConfig.explosionDistortions[wdid])
 		)
 		if watchProjectile then
 			muzzleProjectiles[wdid] = true
@@ -113,7 +113,7 @@ else -- Unsynced
 	end
 
 	function gadget:Shutdown()
-		gadgetHandler.RemoveSyncAction("explosion_light")
-		gadgetHandler.RemoveSyncAction("barrelfire_light")
+		gadgetHandler:RemoveSyncAction("explosion_light")
+		gadgetHandler:RemoveSyncAction("barrelfire_light")
 	end
 end
