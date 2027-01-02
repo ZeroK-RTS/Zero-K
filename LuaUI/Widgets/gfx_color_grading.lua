@@ -8,13 +8,17 @@
 -- Supports separate tuning for Terrain and Units & Features via the deferred
 -- map/model depth buffers, with an asymmetric tone curve, cool-shadow /
 -- warm-sun balance, smart vibrance, and emissive protection.
+--
+-- Standalone settings under Settings/Graphics/Effects/Color Grading act as the
+-- default for maps without color grading settings. Maps or the Sun and
+-- Atmosphere Handler can override parameters via WG.ColorGrading.
 --------------------------------------------------------------------------------
 
 local widgetName = "Color Grading"
 function widget:GetInfo()
 	return {
 		name      = widgetName,
-		version   = 1.2,
+		version   = 1.3,
 		desc      = "Improves shadow depth, highlight rolloff, and color balance for the 3D world without affecting UI.",
 		author    = "Zero-K",
 		date      = "2026",
@@ -32,6 +36,12 @@ end
 local LuaShader = VFS.Include("LuaUI/Widgets/Include/LuaShader.lua", nil, VFS.GAME)
 if not LuaShader then
 	Spring.Echo(widgetName .. ": LuaShader library missing, disabling.")
+	return
+end
+
+local defs = VFS.Include("LuaUI/Configs/color_grading_defs.lua", nil, VFS.GAME)
+if not defs then
+	Spring.Echo(widgetName .. ": color_grading_defs.lua missing, disabling.")
 	return
 end
 
@@ -54,87 +64,22 @@ local GL_LINEAR        = GL.LINEAR
 local GL_CLAMP_TO_EDGE = GL.CLAMP_TO_EDGE or 0x812F
 local GL_RGBA8         = 0x8058
 
-local mathFloor = math.floor
-local mathAbs   = math.abs
+local mathAbs = math.abs
 
 --------------------------------------------------------------------------------
 -- Parameter Specs, Presets & State
 --------------------------------------------------------------------------------
-local PRESET_OFF      = 0
-local PRESET_BALANCED = 1
-local PRESET_STRONG   = 2
-local PRESET_CUSTOM   = 3
+local PRESET_OFF      = defs.PRESET_OFF
+local PRESET_BALANCED = defs.PRESET_BALANCED
+local PRESET_STRONG   = defs.PRESET_STRONG
+local PRESET_CUSTOM   = defs.PRESET_CUSTOM
+local PARAM_SPECS     = defs.PARAM_SPECS
+local SPEC_BY_KEY     = defs.SPEC_BY_KEY
+local PRESETS         = defs.PRESETS
+local Clamp           = defs.Clamp
+local ClampAndSnap    = defs.ClampAndSnap
 
 local EPS = 1e-4
-
-local PARAM_SPECS = {
-	-- Terrain
-	{ section = "terrain", key = "terrainShadowContrast",   optKey = "terrain_shadow_contrast",   label = "Terrain Shadow Contrast",      desc = "Deepens flat ambient terrain shadows while keeping midtones controlled.",            min = 1.00,  max = 1.60, step = 0.02 },
-	{ section = "terrain", key = "terrainShadowDepth",      optKey = "terrain_shadow_depth",      label = "Terrain Shadow Depth",         desc = "Extra darkening in the lifted mid-shadow band on terrain.",                         min = 0.00,  max = 1.00, step = 0.05 },
-	{ section = "terrain", key = "terrainDarkFloor",        optKey = "terrain_dark_floor",        label = "Terrain Dark Floor",           desc = "Minimum fraction of original luminance retained in deep terrain shadows.",          min = 0.20,  max = 0.80, step = 0.05 },
-	{ section = "terrain", key = "terrainHighlightGain",    optKey = "terrain_highlight_gain",    label = "Terrain Highlight Brightness", desc = "Controls sunlit terrain brightness.",                                               min = 0.90,  max = 1.20, step = 0.01 },
-	{ section = "terrain", key = "terrainShoulderStrength", optKey = "terrain_shoulder_strength", label = "Terrain Highlight Roll-off",   desc = "Softly compresses bright terrain peaks to prevent flat clipping.",                  min = 0.00,  max = 1.00, step = 0.05 },
-	{ section = "terrain", key = "terrainSplitTone",        optKey = "terrain_split_tone",        label = "Terrain Cool/Warm Split Tone", desc = "Cooler shadows and warmer sunlight on terrain to counter muddy ambient haze.",      min = 0.00,  max = 1.20, step = 0.05 },
-	{ section = "terrain", key = "terrainVibrance",         optKey = "terrain_vibrance",          label = "Terrain Vibrance",             desc = "Enriches muted terrain without oversaturating bright colors.",                      min = -0.20, max = 0.36, step = 0.02 },
-
-	-- Units & Features
-	{ section = "model",   key = "modelShadowContrast",     optKey = "model_shadow_contrast",     label = "Units Shadow Contrast",        desc = "Deepens shadows on units and features while keeping armor readable.",               min = 1.00,  max = 1.60, step = 0.02 },
-	{ section = "model",   key = "modelShadowDepth",        optKey = "model_shadow_depth",        label = "Units Shadow Depth",           desc = "Extra darkening in the lifted mid-shadow band on units and features.",              min = 0.00,  max = 1.00, step = 0.05 },
-	{ section = "model",   key = "modelDarkFloor",          optKey = "model_dark_floor",          label = "Units Dark Floor",             desc = "Minimum fraction of original luminance retained on dark unit armor.",               min = 0.20,  max = 0.80, step = 0.05 },
-	{ section = "model",   key = "modelHighlightGain",      optKey = "model_highlight_gain",      label = "Units Highlight Brightness",   desc = "Controls sunlit unit armor and bright surface punch.",                              min = 0.90,  max = 1.20, step = 0.01 },
-	{ section = "model",   key = "modelShoulderStrength",   optKey = "model_shoulder_strength",   label = "Units Highlight Roll-off",     desc = "Softly compresses bright armor peaks to prevent flat white clipping.",              min = 0.00,  max = 1.00, step = 0.05 },
-	{ section = "model",   key = "modelHighlightDesat",     optKey = "model_highlight_desat",     label = "Units Highlight Desat",        desc = "Slightly desaturates very bright sunlit armor so curved bevels show shading.",      min = 0.00,  max = 0.40, step = 0.02 },
-	{ section = "model",   key = "modelSplitTone",          optKey = "model_split_tone",          label = "Units Cool/Warm Split Tone",   desc = "Cooler shadows and warmer sunlight on units and features.",                         min = 0.00,  max = 1.20, step = 0.05 },
-	{ section = "model",   key = "modelVibrance",           optKey = "model_vibrance",            label = "Units Vibrance",               desc = "Enriches unit colors without oversaturating bright team colors.",                   min = -0.20, max = 0.36, step = 0.02 },
-	{ section = "model",   key = "modelEmitBoost",          optKey = "model_emit_boost",          label = "Units Emissive Boost",         desc = "Boosts unit glowing cores, visors, and lamps.",                                     min = 0.00,  max = 0.60, step = 0.05 },
-}
-
-local SPEC_BY_KEY = {}
-for i = 1, #PARAM_SPECS do
-	SPEC_BY_KEY[PARAM_SPECS[i].key] = PARAM_SPECS[i]
-end
-
--- All preset values are exact multiples of their slider step to match Chili Trackbar snapping.
-local PRESETS = {
-	[PRESET_BALANCED] = { -- Balanced (Default)
-		terrainShadowContrast   = 1.10,
-		terrainShadowDepth      = 0.20,
-		terrainDarkFloor        = 0.45,
-		terrainHighlightGain    = 1.03,
-		terrainShoulderStrength = 0.70,
-		terrainSplitTone        = 0.50,
-		terrainVibrance         = 0.12,
-
-		modelShadowContrast     = 1.10,
-		modelShadowDepth        = 0.20,
-		modelDarkFloor          = 0.50,
-		modelHighlightGain      = 1.04,
-		modelShoulderStrength   = 0.80,
-		modelHighlightDesat     = 0.20,
-		modelSplitTone          = 0.50,
-		modelVibrance           = 0.10,
-		modelEmitBoost          = 0.25,
-	},
-	[PRESET_STRONG] = { -- Strong
-		terrainShadowContrast   = 1.24,
-		terrainShadowDepth      = 0.45,
-		terrainDarkFloor        = 0.35,
-		terrainHighlightGain    = 1.06,
-		terrainShoulderStrength = 0.85,
-		terrainSplitTone        = 0.75,
-		terrainVibrance         = 0.16,
-
-		modelShadowContrast     = 1.20,
-		modelShadowDepth        = 0.35,
-		modelDarkFloor          = 0.45,
-		modelHighlightGain      = 1.07,
-		modelShoulderStrength   = 0.90,
-		modelHighlightDesat     = 0.24,
-		modelSplitTone          = 0.75,
-		modelVibrance           = 0.14,
-		modelEmitBoost          = 0.35,
-	},
-}
 
 local function CopyTable(src)
 	local dst = {}
@@ -142,15 +87,6 @@ local function CopyTable(src)
 		dst[k] = v
 	end
 	return dst
-end
-
-local function ClampAndSnap(v, spec)
-	if spec.step and spec.step > 0 then
-		v = mathFloor((v / spec.step) + 0.5) * spec.step
-	end
-	if v < spec.min then return spec.min end
-	if v > spec.max then return spec.max end
-	return v
 end
 
 local function MatchesPreset(values, preset)
@@ -174,8 +110,13 @@ end
 
 local cfgPreset = PRESET_BALANCED
 local cfgEnabled = true
-local cfg = CopyTable(PRESETS[PRESET_BALANCED])
+local cfg = CopyTable(PRESETS[PRESET_BALANCED])       -- standalone user defaults
+local activeCfg = CopyTable(PRESETS[PRESET_BALANCED]) -- effective params (cfg + mapOverrides)
+local mapOverrides = nil
+local mapOverrideSource = nil
+local mapOverrideCount = 0
 local applyingPreset = false
+local remakingMenu = false
 
 local initialized = false
 local deferredReady = false
@@ -183,6 +124,47 @@ local vsx, vsy, vpx, vpy = 0, 0, 0, 0
 local sceneTex = nil
 local gradeShader = nil
 local screenVAO = nil
+
+local function RebuildActiveCfg()
+	for i = 1, #PARAM_SPECS do
+		local key = PARAM_SPECS[i].key
+		if mapOverrides and mapOverrides[key] ~= nil then
+			activeCfg[key] = mapOverrides[key]
+		else
+			activeCfg[key] = cfg[key]
+		end
+	end
+end
+
+local function FormatOverrideStatus()
+	if mapOverrideCount <= 0 then
+		return "Map Override: None (using settings below)"
+	end
+	local src = mapOverrideSource or "map"
+	if not cfgEnabled then
+		return string.format("Map Override: Present (%s) - disabled while Preset is Off", src)
+	end
+	if mapOverrideCount >= #PARAM_SPECS then
+		return string.format("Map Override: Active (%s) - settings below are defaults for other maps", src)
+	end
+	return string.format("Map Override: Partial (%d/%d params from %s)", mapOverrideCount, #PARAM_SPECS, src)
+end
+
+local function UpdateOverrideStatusLabel(allowRemake)
+	local opt = options and options.map_override_status
+	if not opt then return end
+	local text = FormatOverrideStatus()
+	if opt.value == text and opt.name == text then
+		return
+	end
+	opt.value = text
+	opt.name = text
+	if allowRemake and initialized and not remakingMenu and WG and WG.RemakeEpicMenu then
+		remakingMenu = true
+		WG.RemakeEpicMenu()
+		remakingMenu = false
+	end
+end
 
 --------------------------------------------------------------------------------
 -- GPU Resource Lifecycle
@@ -313,10 +295,21 @@ local function ApplyPreset(presetKey)
 		ApplyEnabledState(true)
 	end
 
+	RebuildActiveCfg()
+	local statusOpt = options and options.map_override_status
+	local newStatus = FormatOverrideStatus()
+	local statusChanged = statusOpt and (statusOpt.value ~= newStatus)
+	if statusOpt then
+		statusOpt.value = newStatus
+		statusOpt.name = newStatus
+	end
+
 	-- EpicMenu redraws radioButton menus before calling OnChange, so rebuild the
 	-- submenu after updating slider values so the trackbars visually snap to the preset.
-	if initialized and slidersChanged and WG and WG.RemakeEpicMenu then
+	if initialized and (slidersChanged or statusChanged) and not remakingMenu and WG and WG.RemakeEpicMenu then
+		remakingMenu = true
 		WG.RemakeEpicMenu()
+		remakingMenu = false
 	end
 
 	applyingPreset = false
@@ -348,17 +341,112 @@ local function SetParam(key, value)
 			ApplyEnabledState(true)
 		end
 	end
+
+	RebuildActiveCfg()
+	UpdateOverrideStatusLabel(true)
 end
+
+--------------------------------------------------------------------------------
+-- WG Per-Map Override API
+--------------------------------------------------------------------------------
+local function ClearMapOverride()
+	if mapOverrideCount == 0 and not mapOverrides then
+		return
+	end
+	mapOverrides = nil
+	mapOverrideSource = nil
+	mapOverrideCount = 0
+	RebuildActiveCfg()
+	UpdateOverrideStatusLabel(true)
+end
+
+local function SetMapOverride(params, source)
+	if type(params) ~= "table" then
+		ClearMapOverride()
+		return
+	end
+	local filtered = {}
+	local count = 0
+	for i = 1, #PARAM_SPECS do
+		local spec = PARAM_SPECS[i]
+		local v = params[spec.key]
+		if type(v) == "number" then
+			filtered[spec.key] = Clamp(v, spec)
+			count = count + 1
+		end
+	end
+	if count == 0 then
+		ClearMapOverride()
+		return
+	end
+	mapOverrides = filtered
+	mapOverrideSource = (type(source) == "string" and source ~= "") and source or "map"
+	mapOverrideCount = count
+	RebuildActiveCfg()
+	UpdateOverrideStatusLabel(true)
+end
+
+local function SetMapParam(key, value, source)
+	local spec = SPEC_BY_KEY[key]
+	if not spec or type(value) ~= "number" then
+		return
+	end
+	if not mapOverrides then
+		mapOverrides = {}
+	end
+	if mapOverrides[key] == nil then
+		mapOverrideCount = mapOverrideCount + 1
+	end
+	mapOverrides[key] = Clamp(value, spec)
+	if type(source) == "string" and source ~= "" then
+		mapOverrideSource = source
+	elseif not mapOverrideSource then
+		mapOverrideSource = "map"
+	end
+	RebuildActiveCfg()
+	UpdateOverrideStatusLabel(true)
+end
+
+local function HasMapOverride()
+	return mapOverrideCount > 0, mapOverrideSource, mapOverrideCount
+end
+
+local function GetMapOverride()
+	return mapOverrides and CopyTable(mapOverrides) or nil
+end
+
+local function GetEffectiveParams()
+	return CopyTable(activeCfg)
+end
+
+local function GetDefaultParams()
+	return CopyTable(cfg)
+end
+
+local function GetParamSpecs()
+	return PARAM_SPECS
+end
+
+local colorGradingAPI = {
+	SetMapOverride   = SetMapOverride,
+	SetMapParam      = SetMapParam,
+	ClearMapOverride = ClearMapOverride,
+	HasMapOverride   = HasMapOverride,
+	GetMapOverride   = GetMapOverride,
+	GetParams        = GetEffectiveParams,
+	GetDefaultParams = GetDefaultParams,
+	GetParamSpecs    = GetParamSpecs,
+}
 
 --------------------------------------------------------------------------------
 -- Menu Options (Settings -> Graphics -> Effects -> Color Grading)
 --------------------------------------------------------------------------------
 options_path = 'Settings/Graphics/Effects/Color Grading'
-options_order = { 'grade_preset' }
+options_order = { 'grade_preset', 'map_override_status' }
 options = {
 	grade_preset = {
 		name  = 'Preset',
-		desc  = 'Deepens washed-out shadows and improves contrast and color balance across terrain and units (UI is unaffected).',
+		desc  = 'Deepens washed-out shadows and improves contrast and color balance across terrain and units (UI is unaffected). Acts as the default on maps without per-map color grading.',
 		type  = 'radioButton',
 		value = PRESET_BALANCED,
 		noHotkey = true,
@@ -371,6 +459,12 @@ options = {
 		OnChange = function(self)
 			ApplyPreset(self.value)
 		end,
+	},
+	map_override_status = {
+		name   = FormatOverrideStatus(),
+		value  = FormatOverrideStatus(),
+		type   = 'label',
+		noSave = true,
 	},
 	terrain_header = {
 		name     = 'Terrain',
@@ -428,8 +522,9 @@ function widget:Initialize()
 
 	deferredReady = true
 	initialized = true
+	WG.ColorGrading = colorGradingAPI
 
-	-- Sync state from saved options
+	-- Sync standalone user defaults from saved options
 	local savedPreset = options.grade_preset and options.grade_preset.value
 	if savedPreset == PRESET_OFF or savedPreset == PRESET_BALANCED or savedPreset == PRESET_STRONG or savedPreset == PRESET_CUSTOM then
 		cfgPreset = savedPreset
@@ -446,6 +541,17 @@ function widget:Initialize()
 	end
 
 	cfgEnabled = (cfgPreset ~= PRESET_OFF)
+
+	-- Pull any per-map override already loaded by Sun and Atmosphere Handler
+	if WG.GetMapColorGradingOverride then
+		local mapConf, mapSrc = WG.GetMapColorGradingOverride()
+		if type(mapConf) == "table" then
+			SetMapOverride(mapConf, mapSrc)
+		end
+	end
+
+	RebuildActiveCfg()
+	UpdateOverrideStatusLabel(false)
 
 	if cfgEnabled then
 		if not EnableRendering() then
@@ -467,6 +573,9 @@ end
 
 function widget:Shutdown()
 	initialized = false
+	if WG and WG.ColorGrading == colorGradingAPI then
+		WG.ColorGrading = nil
+	end
 	DeleteTextures()
 	if gradeShader then
 		gradeShader:Finalize()
@@ -495,11 +604,11 @@ function widget:DrawWorld()
 	glTexture(3, "$map_gbuffer_zvaltex")
 
 	gradeShader:Activate()
-	gradeShader:SetUniform("uTerrainGradeParams", cfg.terrainShadowContrast, cfg.terrainHighlightGain, cfg.terrainShadowDepth, cfg.terrainSplitTone)
-	gradeShader:SetUniform("uTerrainToneParams",  cfg.terrainVibrance, cfg.terrainShoulderStrength, cfg.terrainDarkFloor, 0.0)
-	gradeShader:SetUniform("uModelGradeParams",   cfg.modelShadowContrast, cfg.modelHighlightGain, cfg.modelShadowDepth, cfg.modelSplitTone)
-	gradeShader:SetUniform("uModelToneParams",    cfg.modelVibrance, cfg.modelShoulderStrength, cfg.modelEmitBoost, cfg.modelHighlightDesat)
-	gradeShader:SetUniform("uModelExtraParams",   cfg.modelDarkFloor, 0.0, 0.0, 0.0)
+	gradeShader:SetUniform("uTerrainGradeParams", activeCfg.terrainShadowContrast, activeCfg.terrainHighlightGain, activeCfg.terrainShadowDepth, activeCfg.terrainSplitTone)
+	gradeShader:SetUniform("uTerrainToneParams",  activeCfg.terrainVibrance, activeCfg.terrainShoulderStrength, activeCfg.terrainDarkFloor, 0.0)
+	gradeShader:SetUniform("uModelGradeParams",   activeCfg.modelShadowContrast, activeCfg.modelHighlightGain, activeCfg.modelShadowDepth, activeCfg.modelSplitTone)
+	gradeShader:SetUniform("uModelToneParams",    activeCfg.modelVibrance, activeCfg.modelShoulderStrength, activeCfg.modelEmitBoost, activeCfg.modelHighlightDesat)
+	gradeShader:SetUniform("uModelExtraParams",   activeCfg.modelDarkFloor, 0.0, 0.0, 0.0)
 
 	screenVAO:DrawArrays(GL_TRIANGLES, 3)
 	gradeShader:Deactivate()
