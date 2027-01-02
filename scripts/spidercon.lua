@@ -83,11 +83,15 @@ function script.StopMoving()
 	StartThread(RestoreLegs)
 end
 
+local building = false
 function script.StartBuilding(heading, pitch)
-	if GetUnitValue(COB.INBUILDSTANCE) == 0 then
+	if not building then
 		Signal(SIG_STOPBUILD)
-		SetUnitValue(COB.INBUILDSTANCE, 1)
+		building = true
 		SetSignalMask(SIG_BUILD)
+		if (Spring.GetUnitCurrentCommand(unitID) or 0) >= 0 then
+			SetUnitValue(COB.INBUILDSTANCE, 1) -- only a new nanoframe waits for the animation
+		end
 		
 		Move(elevator,y_axis, 4.5, 15)
 		Move(elevator2,y_axis, 4.5, 15)
@@ -98,11 +102,15 @@ function script.StartBuilding(heading, pitch)
 		Turn(panel_l,y_axis,math.rad(-80), math.rad(250))
 		WaitForMove(gun, y_axis)
 		Turn(platform,y_axis,heading,math.rad(140))
+		WaitForTurn(cover_r, z_axis)
+		WaitForTurn(platform, y_axis)
+		SetUnitValue(COB.INBUILDSTANCE, 1)
 	end
 end
 
 function script.StopBuilding()
-	if GetUnitValue(COB.INBUILDSTANCE) == 1 then
+	if building then
+		building = false
 		Signal(SIG_BUILD)
 		SetUnitValue(COB.INBUILDSTANCE, 0)
 		SetSignalMask(SIG_STOPBUILD)

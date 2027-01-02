@@ -64,11 +64,13 @@ end
 
 function script.StartBuilding(heading)
 	Signal(SIG_BUILD)
+	SetSignalMask(SIG_BUILD)
 	BuildAnim (heading)
 	Spring.SetUnitCOBValue(unitID, COB.INBUILDSTANCE, 1)
 end
 
 function script.StopBuilding()
+	Signal(SIG_BUILD)
 	Spring.SetUnitCOBValue(unitID, COB.INBUILDSTANCE, 0)
 	SetSignalMask (SIG_BUILD)
 	Sleep (5000)

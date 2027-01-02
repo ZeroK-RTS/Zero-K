@@ -24,6 +24,7 @@ local LEG_Y_SPEED = 1000 * LEG_RAISE_DISPLACEMENT/PERIOD * 2
 
 local SIG_WALK = 1
 local SIG_CURL = 2
+local SIG_BUILD = 4
 local SIG_RESTORE = 8
 
 local moving = false
@@ -137,11 +138,17 @@ local function RestoreAfterDelay()
 end
 
 function script.StopBuilding()
+	Signal(SIG_BUILD)
 	SetUnitValue(COB.INBUILDSTANCE, 0)
 	StartThread(RestoreAfterDelay)
 end
 
 function script.StartBuilding(heading, pitch)
+	Signal(SIG_BUILD)
+	SetSignalMask(SIG_BUILD)
+	if (Spring.GetUnitCurrentCommand(unitID) or 0) >= 0 then
+		SetUnitValue(COB.INBUILDSTANCE, 1) -- only a new nanoframe waits for the animation
+	end
 	building = true
 	StartThread(UnCurl)
 	
@@ -152,9 +159,12 @@ function script.StartBuilding(heading, pitch)
 	Turn(lnozzle, y_axis, math.rad(-180), math.rad(180))
 	Turn(rnozzle, y_axis, math.rad(180), math.rad(180))
 	
-	WaitForMove(ldoor, x_axis)
+	WaitForTurn(ldoor, y_axis)
 	Turn(lnozzle, x_axis, - pitch, math.rad(180))
 	Turn(rnozzle, x_axis, - pitch, math.rad(180))
+	WaitForTurn(torso, y_axis)
+	WaitForTurn(lnozzle, y_axis)
+	WaitForTurn(lnozzle, x_axis)
 	SetUnitValue(COB.INBUILDSTANCE, 1)
 end
 

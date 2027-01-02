@@ -51,17 +51,19 @@ end
 
 function script.StartBuilding(heading, pitch)
 	Signal(SIG_Build)
+	SetSignalMask(SIG_Build)
 	Turn (arm1, x_axis, math.rad(135), math.rad(405))
 	Turn (arm2, x_axis, math.rad(-135), math.rad(405))
 	Turn (claw1, x_axis, math.rad( 30), math.rad(90))
 	Turn (claw2, x_axis, math.rad(-30), math.rad(90))
 	Turn (turret, y_axis, heading, math.rad(180))
 	WaitForTurn (turret, y_axis)
-	WaitForTurn (arm1, y_axis)
+	WaitForTurn (arm1, x_axis)
 	Spring.SetUnitCOBValue(unitID, COB.INBUILDSTANCE, 1)
 end
 
 function script.StopBuilding()
+	Signal(SIG_Build)
 	SetUnitValue(COB.INBUILDSTANCE, 0)
 	SetSignalMask (SIG_Build)
 	Sleep (5000)

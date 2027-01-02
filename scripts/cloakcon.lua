@@ -23,6 +23,7 @@ local foot = {lfoot, rfoot}
 -- Signal definitions
 local SIG_IDLE = 1
 local SIG_WALK = 2
+local SIG_BUILD = 4
 
 local moving = false
 
@@ -37,15 +38,13 @@ local function GetSpeedMod()
 	return math.max(0.05, GG.att_MoveChange[unitID] or 1)
 end
 
-local function IsBuilding()
-	return GetUnitValue(COB.INBUILDSTANCE) == 1
-end
+local building = false
 
 local function Idle()
 	Signal(SIG_IDLE)
 	SetSignalMask(SIG_IDLE)
 
-	if moving or IsBuilding() then return end
+	if moving or building then return end
 
 	Sleep(3000)
 
@@ -90,7 +89,7 @@ local function Walk()
 
 		Turn(hips, z_axis, math.rad(-2)*sway, truespeed*math.rad(5))
 
-		if not IsBuilding() then
+		if not building then
 			Turn(head, y_axis, math.rad(8)*sway, truespeed*math.rad(23))
 			Turn(chest, y_axis, math.rad(-8)*sway, truespeed*math.rad(23))
 			Turn(larm, x_axis, math.rad(35)*sway, truespeed*math.rad(80))
@@ -137,7 +136,7 @@ local function StopWalk ()
 	Turn(lfoot, z_axis, math.rad(-3), math.rad(130))
 	Turn(rfoot, z_axis, math.rad(3), math.rad(130))
 
-	if not IsBuilding() then
+	if not building then
 		Turn(chest, y_axis, 0, math.rad(120))
 		Turn(larm, x_axis, 0, math.rad(80))
 		Turn(rshoulder, x_axis, 0, math.rad(60))
@@ -162,7 +161,12 @@ end
 
 function script.StartBuilding(heading, pitch)
 	Signal(SIG_IDLE)
-	SetUnitValue(COB.INBUILDSTANCE, 1)
+	Signal(SIG_BUILD)
+	SetSignalMask(SIG_BUILD)
+	if (Spring.GetUnitCurrentCommand(unitID) or 0) >= 0 then
+		SetUnitValue(COB.INBUILDSTANCE, 1) -- only a new nanoframe waits for the animation
+	end
+	building = true
 	Turn(head, y_axis, 0, math.rad(115))
 	Turn(chest, y_axis, heading, math.rad(150))
 	Turn(larm, x_axis, 0, math.rad(80))
@@ -171,9 +175,15 @@ function script.StartBuilding(heading, pitch)
 	Spin(rforearm, y_axis, math.rad(180))
 	Turn(claw1, x_axis, math.rad(-30), math.rad(150))
 	Turn(claw2, x_axis, math.rad(30), math.rad(150))
+	WaitForTurn(chest, y_axis)
+	WaitForTurn(rshoulder, x_axis)
+	WaitForTurn(claw2, x_axis)
+	SetUnitValue(COB.INBUILDSTANCE, 1)
 end
 
 function script.StopBuilding()
+	Signal(SIG_BUILD)
+	building = false
 	SetUnitValue(COB.INBUILDSTANCE, 0)
 	Turn(rshoulder, x_axis, 0, math.rad(150))
 	Turn(rforearm, x_axis, 0, math.rad(150))
