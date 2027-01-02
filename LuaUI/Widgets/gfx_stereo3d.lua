@@ -36,7 +36,6 @@ local abs						= math.abs
 local glClear				= gl.Clear
 local glColorMask			= gl.ColorMask
 local glBlending			= gl.Blending
-local glLoadIdentity		= glLoadIdentity
 local glMatrixMode			= gl.MatrixMode
 local glPushMatrix			= gl.PushMatrix
 local glPopMatrix			= gl.PopMatrix
@@ -418,7 +417,11 @@ end
 local function CopyEyeToTex()
 	if left then
 		local cs = spGetCameraState()
-		nx,ny,nz = cross(cs.dx, cs.dy, cs.dz, 0,1,0)
+		local dx, dy, dz = cs.dx, cs.dy, cs.dz
+		if not dx then
+			dx, dy, dz = spGetCameraDirection()
+		end
+		nx,ny,nz = cross(dx, dy, dz, 0,1,0)
 		cs.px = cs.px + nx*sep
 		cs.py = cs.py + ny*sep
 		cs.pz = cs.pz + nz*sep
@@ -436,9 +439,9 @@ local function CopyEyeToTex()
 			ly = cy -20
 			lz = cz -20
 		else
-			lx = cs.px - cs.dx*sep
-			ly = cs.py - cs.dy*sep - 20
-			lz = cs.pz - cs.dz*sep
+			lx = cs.px - dx*sep
+			ly = cs.py - dy*sep - 20
+			lz = cs.pz - dz*sep
 		end
 		
 	else --if right
@@ -456,6 +459,7 @@ local function CopyEyeToTex()
 end
 
 function widget:DrawScreenEffectsAnaglyphNoShader()
+	if not (lefttext and righttext) then return end
 	CopyEyeToTex()
 	glTexture(false)
 	gl.Blending(false)
@@ -478,14 +482,17 @@ function widget:DrawScreenEffectsAnaglyphNoShader()
 end
 
 function widget:DrawScreenEffectsShader()
+	if not (selected_stereoShader and lefttext and righttext) then return end
 	CopyEyeToTex()
 	glTexture(false)
 	gl.Blending(false)
 
 	glUseShader(selected_stereoShader)
-		glTexture(0,lefttext);  glTexture(0,false)
-		glTexture(1,righttext); glTexture(1,false)
+		glTexture(0,lefttext)
+		glTexture(1,righttext)
 		glTexRect(0,vsy,vsx,0)
+		glTexture(0,false)
+		glTexture(1,false)
 	glUseShader(0)
 
 	gl.Blending(true)
@@ -505,157 +512,197 @@ function Mode(_,_,words)
 	widget:UpdateCallIns()
 end
 
-function widget:Initialize()
-	if (canShader) then
-		stereoShader = gl.CreateShader({
-			fragment = [[
-				uniform mat3 colorleft;
-				uniform mat3 colorright;
+local function CleanTextures()
+	if (lefttext) then
+		gl.DeleteTexture(lefttext)
+		lefttext = nil
+	end
+	if (righttext) then
+		gl.DeleteTexture(righttext)
+		righttext = nil
+	end
+end
 
-				uniform sampler2D texLeft;
-				uniform sampler2D texRight;
-				void main(void)
-				{
-					gl_FragColor.rgb  = colorleft * texture2D(texLeft, gl_TexCoord[0].xy).rgb;
-					gl_FragColor.rgb += colorright * texture2D(texRight, gl_TexCoord[0].xy).rgb;
-					gl_FragColor.a = 1.0;
-				}
-			]],
-			uniformInt = { texLeft= 0, texRight= 1,	}
-		})
+local function CreateTextures()
+	CleanTextures()
+	lefttext = gl.CreateTexture(vsx, vsy, {
+		border = false,
+		min_filter = GL.NEAREST, mag_filter = GL.NEAREST,
+		wrap_s = GL.CLAMP_TO_EDGE, wrap_t = GL.CLAMP_TO_EDGE,
+	})
+	righttext = gl.CreateTexture(vsx, vsy, {
+		border = false,
+		min_filter = GL.NEAREST, mag_filter = GL.NEAREST,
+		wrap_s = GL.CLAMP_TO_EDGE, wrap_t = GL.CLAMP_TO_EDGE,
+	})
+end
 
-		if (not stereoShader) then
-			Spring.Log(widget:GetInfo().name, LOG.ERROR, "Stereo3D widget: shader0 error:" .. gl.GetShaderLog())
-			widgetHandler:RemoveWidget()
-			return;
+local function CleanShaders()
+	if (gl.DeleteShader) then
+		if (stereoShader) then
+			gl.DeleteShader(stereoShader)
 		end
-
-		colorMatrixLeftLoc  = gl.GetUniformLocation(stereoShader, "colorleft")
-		colorMatrixRightLoc = gl.GetUniformLocation(stereoShader, "colorright")
-
-		stereoShaderPara = gl.CreateShader({
-			fragment = [[
-				uniform sampler2D texLeft;
-				uniform sampler2D texRight;
-				void main(void)
-				{
-					if(gl_TexCoord[0].x>0.5) {
-						gl_FragColor = texture2D(texLeft, gl_TexCoord[0].xy * vec2(2.0,1.0));
-					} else {
-						gl_FragColor = texture2D(texRight, (gl_TexCoord[0].xy - vec2(0.5,0.0)) * vec2(2.0,1.0));
-					}
-				}
-			]],
-			uniformInt = { texLeft= 0, texRight= 1,	}
-		})
-
-		if (not stereoShaderPara) then
-			Spring.Log(widget:GetInfo().name, LOG.ERROR, "Stereo3D widget: shader1 error:" .. gl.GetShaderLog())
-			widgetHandler:RemoveWidget()
-			return;
+		if (stereoShaderPara) then
+			gl.DeleteShader(stereoShaderPara)
 		end
-
-		stereoShaderInt = gl.CreateShader({
-			fragment = [[
-				uniform sampler2D texLeft;
-				uniform sampler2D texRight;
-				void main(void)
-				{
-					if(mod(floor(gl_FragCoord.y),2.0)>=1.0) {
-						gl_FragColor = texture2D(texLeft, gl_TexCoord[0].xy);
-					} else {
-						gl_FragColor = texture2D(texRight, gl_TexCoord[0].xy);
-					}
-				}
-			]],
-			uniformInt = { texLeft= 0, texRight= 1,	}
-		})
-
-		if (not stereoShaderInt) then
-			Spring.Log(widget:GetInfo().name, LOG.ERROR, "Stereo3D widget: shader2 error:" .. gl.GetShaderLog())
-			widgetHandler:RemoveWidget()
-			return;
+		if (stereoShaderInt) then
+			gl.DeleteShader(stereoShaderInt)
 		end
 	end
+	stereoShader = nil
+	stereoShaderPara = nil
+	stereoShaderInt = nil
+	selected_stereoShader = nil
+	colorMatrixLeftLoc = nil
+	colorMatrixRightLoc = nil
+end
 
-	widget:ViewResize(widgetHandler:GetViewSizes())
+local function CreateShaders()
+	stereoShader = gl.CreateShader({
+		fragment = [[
+			uniform mat3 colorleft;
+			uniform mat3 colorright;
+
+			uniform sampler2D texLeft;
+			uniform sampler2D texRight;
+			void main(void)
+			{
+				gl_FragColor.rgb  = colorleft * texture2D(texLeft, gl_TexCoord[0].xy).rgb;
+				gl_FragColor.rgb += colorright * texture2D(texRight, gl_TexCoord[0].xy).rgb;
+				gl_FragColor.a = 1.0;
+			}
+		]],
+		uniformInt = { texLeft= 0, texRight= 1,	}
+	})
+
+	if (not stereoShader) then
+		Spring.Log(widget:GetInfo().name, LOG.ERROR, "Stereo3D widget: shader0 error:" .. gl.GetShaderLog())
+		CleanShaders()
+		return false
+	end
+
+	colorMatrixLeftLoc  = gl.GetUniformLocation(stereoShader, "colorleft")
+	colorMatrixRightLoc = gl.GetUniformLocation(stereoShader, "colorright")
+
+	stereoShaderPara = gl.CreateShader({
+		fragment = [[
+			uniform sampler2D texLeft;
+			uniform sampler2D texRight;
+			void main(void)
+			{
+				if(gl_TexCoord[0].x>0.5) {
+					gl_FragColor = texture2D(texLeft, gl_TexCoord[0].xy * vec2(2.0,1.0));
+				} else {
+					gl_FragColor = texture2D(texRight, (gl_TexCoord[0].xy - vec2(0.5,0.0)) * vec2(2.0,1.0));
+				}
+			}
+		]],
+		uniformInt = { texLeft= 0, texRight= 1,	}
+	})
+
+	if (not stereoShaderPara) then
+		Spring.Log(widget:GetInfo().name, LOG.ERROR, "Stereo3D widget: shader1 error:" .. gl.GetShaderLog())
+		CleanShaders()
+		return false
+	end
+
+	stereoShaderInt = gl.CreateShader({
+		fragment = [[
+			uniform sampler2D texLeft;
+			uniform sampler2D texRight;
+			void main(void)
+			{
+				if(mod(floor(gl_FragCoord.y),2.0)>=1.0) {
+					gl_FragColor = texture2D(texLeft, gl_TexCoord[0].xy);
+				} else {
+					gl_FragColor = texture2D(texRight, gl_TexCoord[0].xy);
+				}
+			}
+		]],
+		uniformInt = { texLeft= 0, texRight= 1,	}
+	})
+
+	if (not stereoShaderInt) then
+		Spring.Log(widget:GetInfo().name, LOG.ERROR, "Stereo3D widget: shader2 error:" .. gl.GetShaderLog())
+		CleanShaders()
+		return false
+	end
+
+	return true
+end
+
+function widget:Initialize()
+	vsx, vsy = widgetHandler:GetViewSizes()
 	init = true
 	widget:UpdateCallIns()
 
 	widgetHandler:AddAction("stereo3d_toggle3d", ToggleStereo3D, nil, "t")
 	widgetHandler:AddAction("stereo3d_mode", Mode, nil, "t")
-	
 end
 
 function widget:Shutdown()
-	if (lefttext) then
-		gl.DeleteTexture(lefttext)
-	end
-	if (righttext) then
-		gl.DeleteTexture(righttext)
-	end
-	if (stereoShader) then
-		gl.DeleteShader(stereoShader)
-	end
-	if (stereoShaderParallel) then
-		gl.DeleteShader(stereoShaderParallel)
-	end
+	CleanTextures()
+	CleanShaders()
+	widgetHandler:RemoveAction("stereo3d_toggle3d", "t")
+	widgetHandler:RemoveAction("stereo3d_mode", "t")
 end
 
 function widget:UpdateCallIns()
-	if not init then return end --crash if called before init, due to stereoShader
-	--self:ViewResize(vsx, vsy)
+	if not init then return end
 	
 	if not options.toggle3d.value then
-		self.DrawWorld = function() end
-		self.DrawScreen = function() end
-		self.DrawScreenEffects = function() end
+		CleanTextures()
+		self.DrawWorld = nil
+		self.DrawScreen = nil
+		self.DrawScreenEffects = nil
+		widgetHandler:RemoveCallIn("DrawWorld")
+		widgetHandler:RemoveCallIn("DrawScreen")
+		widgetHandler:RemoveCallIn("DrawScreenEffects")
+		widgetHandler:RemoveCallIn("Update")
 		return
 	end
-	self.DrawWorld = DrawWorld3D
-	self.DrawScreen = DrawScreen3D
+
+	if not (lefttext and righttext) then
+		CreateTextures()
+	end
+	if mode ~= 'anaglyph2' and canShader and not stereoShader then
+		CreateShaders()
+	end
+
+	self.DrawWorld = self.DrawWorld3D
+	self.DrawScreen = self.DrawScreen3D
 	
-	self.DrawScreenEffects = DrawScreenEffectsShader
-	if (mode == 'anaglyph2')or(not canShader) then
-		self.DrawScreenEffects = DrawScreenEffectsAnaglyphNoShader
-	elseif (mode == 'interlaced') then
-		selected_stereoShader = stereoShaderInt
-	elseif (mode == 'parallel') then
-		selected_stereoShader = stereoShaderPara
+	if (mode == 'anaglyph2') or (not canShader) or (not stereoShader) then
+		self.DrawScreenEffects = self.DrawScreenEffectsAnaglyphNoShader
 	else
-		selected_stereoShader = stereoShader
-		gl.ActiveShader(stereoShader, function()
-			gl.UniformMatrix(colorMatrixLeftLoc, unpack(ColorMatrices[mode].left))
-			gl.UniformMatrix(colorMatrixRightLoc,unpack(ColorMatrices[mode].right))
-		end)
+		self.DrawScreenEffects = self.DrawScreenEffectsShader
+		if (mode == 'interlaced') then
+			selected_stereoShader = stereoShaderInt
+		elseif (mode == 'parallel') then
+			selected_stereoShader = stereoShaderPara
+		else
+			local mat = ColorMatrices[mode] or ColorMatrices.anaglyph
+			selected_stereoShader = stereoShader
+			gl.ActiveShader(stereoShader, function()
+				gl.UniformMatrix(colorMatrixLeftLoc, unpack(mat.left))
+				gl.UniformMatrix(colorMatrixRightLoc, unpack(mat.right))
+			end)
+		end
 	end
 	widgetHandler:UpdateCallIn("DrawScreenEffects")
-	widgetHandler:UpdateCallIn("DrawScreenEffects") --bug need to call it twice!
-	widgetHandler:UpdateCallIn("DrawWorld")
 	widgetHandler:UpdateCallIn("DrawWorld")
 	widgetHandler:UpdateCallIn("DrawScreen")
-	widgetHandler:UpdateCallIn("DrawScreen")
+	widgetHandler:UpdateCallIn("Update")
 end
 
 function widget:ViewResize(viewSizeX, viewSizeY)
 	vsx = viewSizeX
 	vsy = viewSizeY
 
-	if (lefttext) then
-		gl.DeleteTexture(lefttext)
+	CleanTextures()
+	if options.toggle3d.value then
+		CreateTextures()
 	end
-	if (righttext) then
-		gl.DeleteTexture(righttext)
-	end
-
-	lefttext = gl.CreateTexture(vsx, vsy, {
-		border = false,
-		min_filter = GL.NEAREST, mag_filter = GL.NEAREST,
-	})
-	righttext = gl.CreateTexture(vsx, vsy, {
-		border = false,
-		min_filter = GL.NEAREST, mag_filter = GL.NEAREST,
-	})
 end
 
 function widget:Update()
