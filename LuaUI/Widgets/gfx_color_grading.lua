@@ -113,11 +113,21 @@ local function GetResolvedMapValue(key)
 	return GLOBAL_DEFAULT[key]
 end
 
+local GREY_PREFIX = "\255\145\145\145"
+local GREY_SUFFIX = "\008"
+
+local function FormatDisabledLabel(text)
+	if not cfgEnabled then
+		return GREY_PREFIX .. text .. GREY_SUFFIX
+	end
+	return text
+end
+
 local function FormatMapPresetLabel()
 	if mapDefaultCount > 0 then
 		return "Map Default"
 	end
-	return "\255\145\145\145Map Default (Unavailable)\008"
+	return GREY_PREFIX .. "Map Default (Unavailable)" .. GREY_SUFFIX
 end
 
 local function SyncMenuLabels()
@@ -133,6 +143,37 @@ local function SyncMenuLabels()
 					changed = true
 				end
 				break
+			end
+		end
+	end
+	if options then
+		local terrainHeader = options.terrain_header
+		if terrainHeader then
+			local newText = FormatDisabledLabel("Terrain")
+			if terrainHeader.value ~= newText or terrainHeader.name ~= newText then
+				terrainHeader.value = newText
+				terrainHeader.name = newText
+				changed = true
+			end
+		end
+		local modelHeader = options.model_header
+		if modelHeader then
+			local newText = FormatDisabledLabel("Units & Features")
+			if modelHeader.value ~= newText or modelHeader.name ~= newText then
+				modelHeader.value = newText
+				modelHeader.name = newText
+				changed = true
+			end
+		end
+		for i = 1, #PARAM_SPECS do
+			local spec = PARAM_SPECS[i]
+			local opt = options[spec.optKey]
+			if opt then
+				local newLabel = FormatDisabledLabel(spec.label)
+				if opt.name ~= newLabel then
+					opt.name = newLabel
+					changed = true
+				end
 			end
 		end
 	end
@@ -258,10 +299,24 @@ local function ApplyValuesFromResolver(resolverFn)
 	return slidersChanged
 end
 
+local function SyncDisplayedPreset()
+	if not (options and options.grade_preset) then return false end
+	local displayVal = cfgPreset
+	if cfgPreset == PRESET_MAP_DEFAULT and mapDefaultCount <= 0 then
+		displayVal = PRESET_GLOBAL_DEFAULT
+	end
+	if options.grade_preset.value ~= displayVal then
+		options.grade_preset.value = displayVal
+		return true
+	end
+	return false
+end
+
 local function ApplyPreset(presetKey, allowRemake)
 	if applyingPreset then return end
 	applyingPreset = true
 
+	local presetChanged = (cfgPreset ~= presetKey)
 	local slidersChanged = false
 	if presetKey == PRESET_OFF then
 		cfgPreset = PRESET_OFF
@@ -272,9 +327,6 @@ local function ApplyPreset(presetKey, allowRemake)
 	elseif presetKey == PRESET_MAP_DEFAULT then
 		cfgPreset = PRESET_MAP_DEFAULT
 		slidersChanged = ApplyValuesFromResolver(GetResolvedMapValue)
-		if options.grade_preset then
-			options.grade_preset.value = PRESET_MAP_DEFAULT
-		end
 		ApplyEnabledState(true)
 	elseif presetKey == PRESET_GLOBAL_DEFAULT then
 		cfgPreset = PRESET_GLOBAL_DEFAULT
@@ -291,11 +343,12 @@ local function ApplyPreset(presetKey, allowRemake)
 		ApplyEnabledState(true)
 	end
 
+	local displayChanged = SyncDisplayedPreset()
 	local labelsChanged = SyncMenuLabels()
 
 	-- EpicMenu redraws radioButton menus before calling OnChange, so rebuild the
-	-- submenu after updating slider values or labels so trackbars visually snap.
-	if allowRemake ~= false and (slidersChanged or labelsChanged) then
+	-- submenu after updating slider values, selection, or labels so visuals snap.
+	if allowRemake ~= false and (presetChanged or displayChanged or slidersChanged or labelsChanged) then
 		RemakeMenuSafe()
 	end
 
@@ -364,8 +417,9 @@ local function ClearMapDefaults()
 	if cfgPreset == PRESET_MAP_DEFAULT then
 		slidersChanged = ApplyValuesFromResolver(GetResolvedMapValue)
 	end
+	local displayChanged = SyncDisplayedPreset()
 	local labelsChanged = SyncMenuLabels()
-	if slidersChanged or labelsChanged then
+	if displayChanged or slidersChanged or labelsChanged then
 		RemakeMenuSafe()
 	end
 end
@@ -402,8 +456,9 @@ local function SetMapDefaults(params, source, activatePreview)
 	if cfgPreset == PRESET_MAP_DEFAULT then
 		slidersChanged = ApplyValuesFromResolver(GetResolvedMapValue)
 	end
+	local displayChanged = SyncDisplayedPreset()
 	local labelsChanged = SyncMenuLabels()
-	if slidersChanged or labelsChanged then
+	if displayChanged or slidersChanged or labelsChanged then
 		RemakeMenuSafe()
 	end
 end
@@ -442,6 +497,8 @@ local colorGradingAPI = {
 	GetGlobalDefaults = GetGlobalDefaults,
 	GetDefaultParams  = GetGlobalDefaults,
 	GetParamSpecs     = GetParamSpecs,
+	GetMode           = function() return cfgPreset end,
+	SetMode           = function(mode) ApplyPreset(mode, true) end,
 }
 
 --------------------------------------------------------------------------------
@@ -471,12 +528,14 @@ options = {
 		value    = 'Terrain',
 		type     = 'label',
 		advanced = true,
+		noSave   = true,
 	},
 	model_header = {
 		name     = 'Units & Features',
 		value    = 'Units & Features',
 		type     = 'label',
 		advanced = true,
+		noSave   = true,
 	},
 }
 
@@ -574,6 +633,7 @@ function widget:Initialize()
 	end
 
 	cfgEnabled = (cfgPreset ~= PRESET_OFF)
+	SyncDisplayedPreset()
 	SyncMenuLabels()
 
 	if cfgEnabled then
