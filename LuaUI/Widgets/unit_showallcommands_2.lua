@@ -33,9 +33,6 @@ local glLineWidth   = gl.LineWidth
 local glColor       = gl.Color
 local glBeginEnd    = gl.BeginEnd
 local glPopAttrib   = gl.PopAttrib
-local glCreateList  = gl.CreateList
-local glCallList    = gl.CallList
-local glDeleteList  = gl.DeleteList
 local GL_LINES      = GL.LINES
 
 -- Constans
@@ -194,7 +191,23 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- Drawing
-local drawList = 0
+
+-- Set Target lines of this frame, six coordinates each. They are collected in Update because
+-- Spring.DrawUnitCommands has to be called there: the minimap draws its commands before DrawWorld.
+local orangeLines, orangeCount = {}, 0
+local yellowLines, yellowCount = {}, 0
+
+local function AddLine(lines, count, x1, y1, z1, x2, y2, z2)
+	lines[count + 1], lines[count + 2], lines[count + 3] = x1, y1, z1
+	lines[count + 4], lines[count + 5], lines[count + 6] = x2, y2, z2
+	return count + 6
+end
+
+local function DrawLines(lines, count)
+	for i = 1, count, 3 do
+		glVertex(lines[i], lines[i + 1], lines[i + 2])
+	end
+end
 
 local function GetDrawLevel()
 	local ahiftHeld = select(4,spGetModKeyState())
@@ -244,7 +257,7 @@ local function getTargetPosition(unitID)
 	return tx, ty, tz, fireTowards
 end
 
-local function drawUnitCommands(unitID)
+local function collectTargetLine(unitID)
 	if not unitID then
 		return
 	end
@@ -255,46 +268,26 @@ local function drawUnitCommands(unitID)
 		if fireTowards then
 			local dist = math.sqrt((x - tx)^2 + (y - ty)^2 + (z - tz)^2)
 			if dist < fireTowards then
-				glColor(1, 0.8, 0, setTargetAlpha)
-				glBeginEnd(GL.LINES,
-					function()
-						glVertex(x,y,z)
-						glVertex(tx, ty, tz)
-					end)
+				orangeCount = AddLine(orangeLines, orangeCount, x, y, z, tx, ty, tz)
 			else
 				local mult = fireTowards / dist
 				local mx, my, mz = (tx - x)*mult + x, (ty - y)*mult + y, (tz - z)*mult + z
-				glColor(1, 0.8, 0, setTargetAlpha)
-				glBeginEnd(GL.LINES,
-					function()
-						glVertex(x,y,z)
-						glVertex(mx, my, mz)
-					end)
-				glColor(1, 1, 0, setTargetAlpha)
-				glBeginEnd(GL.LINES,
-					function()
-						glVertex(tx, ty, tz)
-						glVertex(mx, my, mz)
-					end)
+				orangeCount = AddLine(orangeLines, orangeCount, x, y, z, mx, my, mz)
+				yellowCount = AddLine(yellowLines, yellowCount, tx, ty, tz, mx, my, mz)
 			end
 		else
-			glColor(1, 0.8, 0, setTargetAlpha)
-			glBeginEnd(GL.LINES,
-				function()
-					glVertex(x,y,z)
-					glVertex(tx,ty,tz)
-				end)
+			orangeCount = AddLine(orangeLines, orangeCount, x, y, z, tx, ty, tz)
 		end
 	end
 end
 
-local function updateDrawing()
+local function collectCommands()
 	local drawSelected, drawAll = GetDrawLevel()
 	if drawAll or (drawSelected and not options.includeallies.value) then
 		local count = drawAll and drawUnit.count or selectedUnitCount
 		local units = drawAll and drawUnit.data or selectedUnits
 		for i = 1, count do
-			drawUnitCommands(units[i])
+			collectTargetLine(units[i])
 		end
 		if drawAll or count > 0 then
 			spDrawUnitCommands(units)
@@ -306,17 +299,18 @@ local function updateDrawing()
 		local toDraw = {}
 		for i = 1, selectedUnitCount do
 			if sel[i] then
-				drawUnitCommands(sel[i])
+				collectTargetLine(sel[i])
 				alreadyDrawn[sel[i]] = true
 				toDraw[#toDraw + 1] = sel[i]
 			end
 		end
+		local allySelUnits = WG.allySelUnits or {}
 		local count = drawUnit.count
 		local units = drawUnit.data
 		for i = 1, count do
 			local unitID = units[i]
-			if unitID and WG.allySelUnits[unitID] and not alreadyDrawn[unitID] then
-				drawUnitCommands(unitID)
+			if unitID and allySelUnits[unitID] and not alreadyDrawn[unitID] then
+				collectTargetLine(unitID)
 				alreadyDrawn[unitID] = true
 				toDraw[#toDraw + 1] = unitID
 			end
@@ -328,23 +322,24 @@ local function updateDrawing()
 end
 
 function widget:Update()
-	if drawList ~= 0 then
-		glDeleteList(drawList)
-		drawList = 0
-	end
-	
+	orangeCount, yellowCount = 0, 0
 	if not spIsGUIHidden() then
-		drawList = glCreateList(updateDrawing)
+		collectCommands()
 	end
 end
 
 function widget:DrawWorld()
-	if drawList ~= 0 then
+	if orangeCount > 0 then
 		glPushAttrib(GL.LINE_BITS)
 		gl.LineStipple("springdefault")
 		glDepthTest(false)
 		glLineWidth(1)
-		glCallList(drawList)
+		glColor(1, 0.8, 0, setTargetAlpha)
+		glBeginEnd(GL_LINES, DrawLines, orangeLines, orangeCount)
+		if yellowCount > 0 then
+			glColor(1, 1, 0, setTargetAlpha)
+			glBeginEnd(GL_LINES, DrawLines, yellowLines, yellowCount)
+		end
 		glColor(1, 1, 1, 1)
 		glLineStipple(false)
 		glPopAttrib()
