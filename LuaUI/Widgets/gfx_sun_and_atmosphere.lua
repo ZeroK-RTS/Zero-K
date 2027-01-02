@@ -16,19 +16,21 @@ end
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local sunPath   = 'Settings/Graphics/Sun, Fog & Water/Sun'
-local fogPath   = 'Settings/Graphics/Sun, Fog & Water/Fog'
-local waterpath = 'Settings/Graphics/Sun, Fog & Water/Water'
+local sunPath          = 'Settings/Graphics/Sun, Fog & Water/Sun'
+local fogPath          = 'Settings/Graphics/Sun, Fog & Water/Fog'
+local waterpath        = 'Settings/Graphics/Sun, Fog & Water/Water'
+local colorGradingPath = 'Settings/Graphics/Sun, Fog & Water/Color Grading'
+
+local colorGradingDefs = VFS.Include("LuaUI/Configs/color_grading_defs.lua", nil, VFS.GAME)
 
 local OVERRIDE_DIR    = LUAUI_DIRNAME .. 'Configs/MapSettingsOverride/'
 local MAP_FILE        = (Game.mapName or "") .. ".lua"
-local MAPSIDE_FILE = "mapconfig/extraMapSettings.lua"
+local MAPSIDE_FILE    = "mapconfig/extraMapSettings.lua"
 
-local OVERRIDE_FILE   = OVERRIDE_DIR .. MAP_FILE
-local OVERRIDE_CONFIG = VFS.FileExists(OVERRIDE_FILE) and VFS.Include(OVERRIDE_FILE) or false
-if not OVERRIDE_CONFIG then
-	OVERRIDE_CONFIG = VFS.FileExists(MAPSIDE_FILE) and VFS.Include(MAPSIDE_FILE) or false
-end
+local OVERRIDE_FILE        = OVERRIDE_DIR .. MAP_FILE
+local GAME_OVERRIDE_CONFIG = VFS.FileExists(OVERRIDE_FILE) and VFS.Include(OVERRIDE_FILE) or false
+local MAPSIDE_CONFIG       = VFS.FileExists(MAPSIDE_FILE) and VFS.Include(MAPSIDE_FILE) or false
+local OVERRIDE_CONFIG      = GAME_OVERRIDE_CONFIG or MAPSIDE_CONFIG
 
 local sunSettingsList = {}
 local waterSettingsList = {}
@@ -39,11 +41,15 @@ local defaultFog = {
 	["fogEnd"] = 1,
 }
 
-local initialized              = false
-local sunSettingsChanged       = false
-local directionSettingsChanged = false
-local fogSettingsChanged       = false
-local waterSettingsChanged     = false
+local initialized                 = false
+local sunSettingsChanged          = false
+local directionSettingsChanged    = false
+local fogSettingsChanged          = false
+local waterSettingsChanged        = false
+local colorGradingSettingsChanged = false
+local activeColorGrading          = nil
+local activeColorGradingSource    = nil
+local colorGradingSliderValues    = {}
 
 local mapGroundShadowDensity
 local mapModelShadowDensity
@@ -54,6 +60,9 @@ local skip = {
 	["enable_fog"] = true,
 	["save_map_settings"] = true,
 	["load_map_settings"] = true,
+	["cg_terrain_header"] = true,
+	["cg_model_header"] = true,
+	["clear_color_grading_override"] = true,
 }
 
 local defaultWaterFixParams = {
@@ -153,6 +162,71 @@ local function UpdateWaterValue(name, value)
 	waterSettingsChanged = true
 end
 
+local function SyncColorGradingSliders(valuesTable)
+	if not colorGradingDefs then
+		return
+	end
+	local fallback = (WG.ColorGrading and WG.ColorGrading.GetGlobalDefaults and WG.ColorGrading.GetGlobalDefaults())
+		or colorGradingDefs.GLOBAL_DEFAULT
+	local specs = colorGradingDefs.PARAM_SPECS
+	for i = 1, #specs do
+		local key = specs[i].key
+		local val = (valuesTable and type(valuesTable[key]) == "number") and valuesTable[key] or fallback[key]
+		if options[key] then
+			options[key].value = val
+		end
+		colorGradingSliderValues[key] = val
+	end
+end
+
+local function UpdateColorGradingValue(name, value)
+	if type(value) ~= "number" then
+		return
+	end
+	-- Ignore Chili Trackbar:New() no-op OnChange calls when opening or rebuilding the submenu.
+	if colorGradingSliderValues[name] ~= nil and math.abs(value - colorGradingSliderValues[name]) <= 1e-4 then
+		return
+	end
+	colorGradingSliderValues[name] = value
+	colorGradingSettingsChanged = true
+	if not activeColorGrading then
+		activeColorGrading = {}
+	end
+	for k, v in pairs(colorGradingSliderValues) do
+		if activeColorGrading[k] == nil then
+			activeColorGrading[k] = v
+		end
+	end
+	activeColorGrading[name] = value
+	activeColorGradingSource = "Sun, Fog & Water"
+	if WG.ColorGrading and WG.ColorGrading.SetMapDefaults then
+		WG.ColorGrading.SetMapDefaults(activeColorGrading, activeColorGradingSource, true)
+	end
+end
+
+local function ClearColorGradingOverride()
+	colorGradingSettingsChanged = false
+	activeColorGrading = nil
+	activeColorGradingSource = nil
+	if WG.ColorGrading and WG.ColorGrading.ClearMapDefaults then
+		WG.ColorGrading.ClearMapDefaults()
+	end
+	SyncColorGradingSliders(nil)
+	if WG.RemakeEpicMenu then
+		WG.RemakeEpicMenu()
+	end
+end
+
+local function ResolveConfiguredColorGrading()
+	if GAME_OVERRIDE_CONFIG and type(GAME_OVERRIDE_CONFIG.colorGrading) == "table" then
+		return GAME_OVERRIDE_CONFIG.colorGrading, "map settings override"
+	end
+	if MAPSIDE_CONFIG and type(MAPSIDE_CONFIG.colorGrading) == "table" then
+		return MAPSIDE_CONFIG.colorGrading, "map config"
+	end
+	return nil, nil
+end
+
 local function GetSunMapSetting(thing, colType)
 	if colType == "shadowDensity" then
 		if thing == "unit" then
@@ -191,10 +265,11 @@ local function SaveSettings()
 		fixDefaultWater      = options.override_water_with_default.value,
 		defaultSunDir        = options.override_sun_direction.value,
 		skipShadowDensityFix = options.skip_override_shadow_density.value,
-		sun                  = sunSettingsChanged       and GetOptionsTable(sunPath, {sunDir = true, sunPitch = true}, false),
-		direction            = directionSettingsChanged and GetOptionsTable(sunPath, {sunDir = true, sunPitch = true}, true),
-		fog                  = fogSettingsChanged       and GetOptionsTable(fogPath),
-		water                = waterSettingsChanged     and GetOptionsTable(waterpath),
+		sun                  = sunSettingsChanged          and GetOptionsTable(sunPath, {sunDir = true, sunPitch = true}, false),
+		direction            = directionSettingsChanged    and GetOptionsTable(sunPath, {sunDir = true, sunPitch = true}, true),
+		fog                  = fogSettingsChanged          and GetOptionsTable(fogPath),
+		water                = waterSettingsChanged        and GetOptionsTable(waterpath),
+		colorGrading         = colorGradingSettingsChanged and GetOptionsTable(colorGradingPath),
 	}
 	if OVERRIDE_CONFIG and OVERRIDE_CONFIG.forceIsland ~= nil then
 		writeTable.forceIsland = OVERRIDE_CONFIG.forceIsland
@@ -204,6 +279,13 @@ local function SaveSettings()
 		for name, value in pairs(OVERRIDE_CONFIG.water) do
 			if writeTable.water[name] == nil then
 				writeTable.water[name] = value
+			end
+		end
+	end
+	if writeTable.colorGrading and OVERRIDE_CONFIG and type(OVERRIDE_CONFIG.colorGrading) == "table" then
+		for name, value in pairs(OVERRIDE_CONFIG.colorGrading) do
+			if writeTable.colorGrading[name] == nil then
+				writeTable.colorGrading[name] = value
 			end
 		end
 	end
@@ -360,6 +442,30 @@ local function LoadSunAndFogSettings()
 	else
 		ApplyShadowDensityAdjustment(false)
 	end
+
+	local cgConf, cgSource = ResolveConfiguredColorGrading()
+	if cgConf then
+		activeColorGrading = {}
+		for k, v in pairs(cgConf) do
+			if type(v) == "number" then
+				activeColorGrading[k] = v
+			end
+		end
+		activeColorGradingSource = cgSource
+		colorGradingSettingsChanged = true
+		SyncColorGradingSliders(activeColorGrading)
+		if WG.ColorGrading and WG.ColorGrading.SetMapDefaults then
+			WG.ColorGrading.SetMapDefaults(activeColorGrading, activeColorGradingSource, false)
+		end
+	else
+		activeColorGrading = nil
+		activeColorGradingSource = nil
+		colorGradingSettingsChanged = false
+		SyncColorGradingSliders(nil)
+		if WG.ColorGrading and WG.ColorGrading.ClearMapDefaults then
+			WG.ColorGrading.ClearMapDefaults()
+		end
+	end
 end
 
 local function LoadMinimapSettings()
@@ -465,12 +571,14 @@ local function GetOptions()
 		options_order[#options_order + 1] = name
 	end
 	
-	local function AddNumberOption(name, humanName, path, ApplyFunc, defaultVal, minVal, maxVal, extraFunc)
+	local function AddNumberOption(name, humanName, path, ApplyFunc, defaultVal, minVal, maxVal, extraFunc, stepVal, descVal, updateOnTheFly)
 		options[name] = {
 			name = humanName,
+			desc = descVal,
 			type = 'number',
 			value = defaultVal or 0,
-			min = minVal or -5, max = maxVal or 5, step = 0.01,
+			min = minVal or -5, max = maxVal or 5, step = stepVal or 0.01,
+			update_on_the_fly = updateOnTheFly,
 			OnChange = function (self)
 				if initialized then
 					ApplyFunc(name, self.value)
@@ -580,6 +688,43 @@ local function GetOptions()
 	end
 
 ---------------------------------------
+-- Color Grading
+---------------------------------------
+	if colorGradingDefs then
+		local cgDefaults = colorGradingDefs.GLOBAL_DEFAULT
+		local cgSpecs = colorGradingDefs.PARAM_SPECS
+		local addedSection = {}
+		for i = 1, #cgSpecs do
+			local spec = cgSpecs[i]
+			if not addedSection[spec.section] then
+				addedSection[spec.section] = true
+				local headerKey = (spec.section == "terrain") and "cg_terrain_header" or "cg_model_header"
+				local headerTitle = (spec.section == "terrain") and "Terrain" or "Units & Features"
+				AddOption(headerKey, {
+					name = headerTitle,
+					value = headerTitle,
+					type = 'label',
+					developmentOnly = true,
+					noSave = true,
+					path = colorGradingPath,
+				})
+			end
+			local defVal = cgDefaults[spec.key]
+			colorGradingSliderValues[spec.key] = defVal
+			AddNumberOption(spec.key, spec.label, colorGradingPath, UpdateColorGradingValue, defVal, spec.min, spec.max, nil, spec.step, spec.desc, true)
+		end
+		AddOption("clear_color_grading_override", {
+			name = 'Clear Map Color Grading Override',
+			desc = 'Clears the per-map color grading override and reverts to the Color Grading widget defaults.',
+			type = 'button',
+			developmentOnly = true,
+			noSave = true,
+			path = colorGradingPath,
+			OnChange = ClearColorGradingOverride,
+		})
+	end
+
+---------------------------------------
 -- Save/Load
 ---------------------------------------
 	AddOption("override_water_with_default", {
@@ -637,6 +782,20 @@ function WG.GetIslandOverride()
 		return true, OVERRIDE_CONFIG.forceIsland
 	end
 	return false
+end
+
+function WG.GetMapColorGradingOverride()
+	if activeColorGrading then
+		return activeColorGrading, activeColorGradingSource
+	end
+	return ResolveConfiguredColorGrading()
+end
+
+function widget:Shutdown()
+	WG.GetMapColorGradingOverride = nil
+	if WG.ColorGrading and WG.ColorGrading.ClearMapDefaults then
+		WG.ColorGrading.ClearMapDefaults()
+	end
 end
 
 function widget:Initialize()
