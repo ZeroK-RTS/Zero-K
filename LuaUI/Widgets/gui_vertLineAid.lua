@@ -159,7 +159,7 @@ local function UpdateShowSettings()
 end
 
 options_path = 'Settings/Interface/Height Indicator'
-options_order = { 'enable_high', 'high_fly_size', 'ally_high_alpha', 'enable_vertical_lines_air', 'enable_vertical_lines_water', 'enable_vertical_lines_ally' }
+options_order = { 'enable_high', 'high_fly_size', 'enable_vertical_lines_air', 'enable_vertical_lines_water', 'enable_vertical_lines_ally' }
 options = {
 	enable_high = {
 		name = 'Show for high up units',
@@ -179,12 +179,6 @@ options = {
 		type = 'number',
 		min = 10, max = 400, step = 5,
 		value = 45,
-	},
-	ally_high_alpha = {
-		name = 'Ally high unit opacity',
-		type = 'number',
-		min = 0, max = 1, step = 0.05,
-		value = 0.35,
 	},
 	enable_vertical_lines_air = {
 		name = 'Show for enemy aircraft',

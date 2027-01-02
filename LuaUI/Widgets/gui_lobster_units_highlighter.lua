@@ -392,6 +392,9 @@ function widget:SelectionChanged(sel)
 end
 
 function widget:Initialize(sel)
+	if not WG.HighlightUnitGL4 then
+		options.highlightStrength.hidden = true
+	end
 	if WG.SetHighlightPriority then
 		WG.SetHighlightPriority(HIGHLIGHT_KEY, 1.4)
 	end

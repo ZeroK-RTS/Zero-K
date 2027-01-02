@@ -640,7 +640,7 @@ end
 --------------------------------------------------------------------------------
 
 options_path = 'Settings/HUD Panels/Player List'
-options_order = {'text_height', 'backgroundOpacity', 'alignToTop'}
+options_order = {'text_height', 'alignToTop'}
 options = {
 	text_height = {
 		name = 'Font Size (10-18)',
@@ -649,16 +649,6 @@ options = {
 		min = 10, max = 18, step = 1,
 		OnChange = InitializePlayerlist,
 		advanced = true
-	},
-	backgroundOpacity = {
-		name = "Background opacity",
-		type = "number",
-		value = 0, min = 0, max = 1, step = 0.01,
-		OnChange = function(self)
-			playerlistWindow.backgroundColor = {1,1,1,self.value}
-			playerlistWindow.borderColor = {1,1,1,self.value}
-			playerlistWindow:Invalidate()
-		end,
 	},
 	alignToTop = {
 		name = "Align to top",

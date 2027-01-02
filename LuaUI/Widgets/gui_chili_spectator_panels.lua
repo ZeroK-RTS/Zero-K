@@ -137,11 +137,9 @@ options_order = {
 	'enablePlayerPanel',
 	'playerOpacity',
 	'playerMainFontSize',
-	'playerFontSize',
 	
 	'lable_economyPanels',
 	'enableEconomyPanels',
-	'resourceOpacity',
 	'resourceMainFontSize',
 	'resourceFontSize',
 	'flowAsArrows',
@@ -194,12 +192,6 @@ options = {
 		value = 25, min = 8, max = 60, step = 1,
 		OnChange = option_UpdateFonts,
 	},
-	playerFontSize = {
-		name  = "Font Size",
-		type  = "number",
-		value = 16, min = 8, max = 40, step = 1,
-		OnChange = option_UpdateFonts,
-	},
 	
 	lable_economyPanels = {type = 'label', name = 'Economy Panels',},
 	enableEconomyPanels = {
@@ -215,30 +207,6 @@ options = {
 		value = true,
 		noHotkey = true,
 		OnChange = option_UpdateFonts,
-	},
-	resourceOpacity = {
-		name  = "Opacity",
-		type  = "number",
-		value = 0.6, min = 0, max = 1, step = 0.01,
-		OnChange = function(self)
-				if economyWindowData then
-					economyWindowData[1].metalPanel.mainPanel.color = {1,1,1,self.value}
-					economyWindowData[1].metalPanel.mainPanel.backgroundColor = {1,1,1,self.value}
-					economyWindowData[1].metalPanel.mainPanel:Invalidate()
-					economyWindowData[1].energyPanel.mainPanel.color = {1,1,1,self.value}
-					economyWindowData[1].energyPanel.mainPanel.backgroundColor = {1,1,1,self.value}
-					economyWindowData[1].energyPanel.mainPanel:Invalidate()
-					economyWindowData[1].window:Invalidate()
-					
-					economyWindowData[2].metalPanel.mainPanel.color = {1,1,1,self.value}
-					economyWindowData[2].metalPanel.mainPanel.backgroundColor = {1,1,1,self.value}
-					economyWindowData[2].metalPanel.mainPanel:Invalidate()
-					economyWindowData[2].energyPanel.mainPanel.color = {1,1,1,self.value}
-					economyWindowData[2].energyPanel.mainPanel.backgroundColor = {1,1,1,self.value}
-					economyWindowData[2].energyPanel.mainPanel:Invalidate()
-					economyWindowData[2].window:Invalidate()
-				end
-			end,
 	},
 	resourceMainFontSize = {
 		name  = "Main Font Size",
@@ -545,8 +513,6 @@ local function CreateResourceWindowPanel(parentData, left, width, resourceColor,
 		y      = 0,
 		bottom = 0,
 		padding = {0,0,0,0},
-		backgroundColor = {1,1,1,options.resourceOpacity.value},
-		color = {1,1,1,options.resourceOpacity.value},
 		dockable = false;
 		draggable = false,
 		resizable = false,

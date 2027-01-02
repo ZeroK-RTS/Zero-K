@@ -41,7 +41,6 @@ local FPS_WORRY_TIME = 60
 local colorOverride = {1, 1, 1}
 local colorBrightness = 1
 local radiusOverride = 200
-local strengthMult = 1
 local overrideParam = {r = 1, g = 1, b = 1, radius = 200}
 local doOverride = false
 
@@ -66,11 +65,11 @@ end
 
 local function LoadParams(param)
 	options.light_radius.value = param.radius
-	options.light_brightness.value = math.max(param.r, param.g, param.b) * strengthMult
+	options.light_brightness.value = math.max(param.r, param.g, param.b)
 	options.light_color.value = {
-		param.r / options.light_brightness.value * strengthMult,
-		param.g / options.light_brightness.value * strengthMult,
-		param.b / options.light_brightness.value * strengthMult,
+		param.r / options.light_brightness.value,
+		param.g / options.light_brightness.value,
+		param.b / options.light_brightness.value,
 	}
 	
 	radiusOverride = options.light_radius.value
@@ -84,7 +83,7 @@ local function LoadParams(param)
 end
 
 options_path = 'Settings/Graphics/Lighting'
-options_order = {'light_projectile_enable', 'light_strength_mult', 'useLOD', 'projectileFade', 'light_override', 'light_radius', 'light_brightness', 'light_color', 'light_reload'}
+options_order = {'light_projectile_enable', 'useLOD', 'projectileFade', 'light_override', 'light_radius', 'light_brightness', 'light_color', 'light_reload'}
 options = {
 	light_projectile_enable = {
 		name = "Enable Projectile Lights",
@@ -94,16 +93,6 @@ options = {
 			lightsEnabled = self.value
 		end,
 		noHotkey = true,
-	},
-	light_strength_mult = {
-		name = 'Strength Multiplier',
-		type = 'number',
-		value = 1,
-		min = 0.01, max = 1.15, step = 0.01,
-		OnChange = function (self)
-			strengthMult = self.value
-			projectileLightTypes = GetLightsFromUnitDefs()
-		end,
 	},
 	useLOD = {
 		name = 'Use LOD',
@@ -416,6 +405,8 @@ end
 function widget:Initialize()
 	if WG['lightsgl4'] then
 		Spring.Echo('Removing projectile lights GL3 as it is handled by GL4.')
+		options = nil
+		options_order = nil
 		widgetHandler:RemoveWidget()
 		return
 	end
@@ -424,6 +415,8 @@ function widget:Initialize()
 		projectileLightTypes = GetLightsFromUnitDefs()
 	else
 		Spring.Echo('Projectile Lights (gfx_projectile_lights.lua) - Deferred rendering widget not found.')
+		options = nil
+		options_order = nil
 		widgetHandler:RemoveWidget()
 		return
 	end

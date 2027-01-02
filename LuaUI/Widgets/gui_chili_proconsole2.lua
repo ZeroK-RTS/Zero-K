@@ -192,8 +192,6 @@ options_order = {
 	--'highlight_surround',
 	'highlight_sound', 'color_highlight',
 	
-	--'highlighted_text_height',
-	
 	'dedupe_messages', 'dedupe_points', --'color_dup',
 }
 
@@ -202,7 +200,6 @@ local function onOptionsChanged()
 end
 
 options = {
-	lblAutohide = {name='Auto Hiding', type='label'},
 	lblGeneral = {name='General Settings', type='label'},
 	lblMisc = {name='Misc. Settings', type='label'},
 	
@@ -243,14 +240,6 @@ options = {
 		name = 'Log Text Size',
 		type = 'number',
 		value = 14,
-		min = 8, max = 30, step = 1,
-		OnChange = onOptionsChanged,
-	},
-	
-	highlighted_text_height = {
-		name = 'Highlighted Text Size',
-		type = 'number',
-		value = 16,
 		min = 8, max = 30, step = 1,
 		OnChange = onOptionsChanged,
 	},
