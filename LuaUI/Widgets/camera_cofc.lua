@@ -146,7 +146,6 @@ local TiltOverrideFunc
 
 options = {
 
-	lblblank1 = {name='', type='label'},
 	lblRotate = {name='Rotation Behaviour', type='label', path=rotatePath},
 	lblScroll = {name='Scroll Behaviour', type='label', path=scrollPath},
 	lblZoom = {name='Zoom Behaviour', type='label', path=zoomPath},

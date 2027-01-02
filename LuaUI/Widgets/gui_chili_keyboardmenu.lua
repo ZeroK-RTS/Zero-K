@@ -142,7 +142,6 @@ options_order = {
 	'goToCommands',
 	'goToSelections',
 	'opacity',
-	'old_menu_at_shutdown'
 }
 options = {
 
@@ -198,13 +197,6 @@ options = {
 		type = "number",
 		value = 0.4, min = 0, max = 1, step = 0.01,
 		OnChange = function(self) window_main.color = {1,1,1,self.value}; window_main:Invalidate() end,
-	},
-	old_menu_at_shutdown = {
-		name = 'Reenable Spring Menu at Shutdown',
-		desc = "Upon widget shutdown (manual or upon crash) reenable Spring's original command menu.",
-		type = 'bool',
-		advanced = true,
-		value = true,
 	},
 }
 

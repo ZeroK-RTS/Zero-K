@@ -213,8 +213,6 @@ options_order = {
 	'highlight_all_private', 'highlight_filter_allies', 'highlight_filter_enemies', 'highlight_filter_specs', 'highlight_filter_other',
 	'highlight_surround', 'highlight_sound', 'send_lobby_updates', 'sound_for_lobby', 'color_highlight', 'color_from_lobby',
 	
-	--'highlighted_text_height',
-	
 	'dedupe_messages', 'dedupe_points','color_dup',
 }
 
@@ -275,7 +273,6 @@ options = {
 	
 	--lblFilter = {name='Filtering', type='label', advanced = false},
 	--lblPointButtons = {name='Point Buttons', type='label', advanced = true},
-	lblAutohide = {name='Auto Hiding', type='label'},
 	--lblHilite = {name='Highlighting', type='label'},
 	--lblDedupe = {name='De-Duplication', type='label'},
 	lblGeneral = {name='General Settings', type='label'},
@@ -317,14 +314,6 @@ options = {
 		name = 'Log Text Size',
 		type = 'number',
 		value = 14,
-		min = 8, max = 30, step = 1,
-		OnChange = onOptionsChanged,
-	},
-	
-	highlighted_text_height = {
-		name = 'Highlighted Text Size',
-		type = 'number',
-		value = 16,
 		min = 8, max = 30, step = 1,
 		OnChange = onOptionsChanged,
 	},

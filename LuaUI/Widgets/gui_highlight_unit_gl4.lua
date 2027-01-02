@@ -248,11 +248,18 @@ end
 
 function widget:Initialize()
 	if not (WG.HighlightUnitGL4 or WG.HighlightUnitCus) then
+		options = nil
+		options_order = nil
 		widgetHandler:RemoveWidget()
 		return
 	end
-	WG.LocalColor.RegisterListener("HighlightUnitGl4", UpdateTeamColors)
-	UpdateTeamColors()
+	if WG.HighlightUnitGL4 then
+		WG.LocalColor.RegisterListener("HighlightUnitGl4", UpdateTeamColors)
+		UpdateTeamColors()
+	else
+		options.highlightSat.hidden = true
+		options.selfHoverSameAsAllies.hidden = true
+	end
 	if WG.SetHighlightPriority then
 		WG.SetHighlightPriority(HIGHLIGHT_KEY, 5)
 	end

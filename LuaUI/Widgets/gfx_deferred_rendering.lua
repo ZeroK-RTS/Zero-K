@@ -417,17 +417,23 @@ end
 function widget:Initialize()
 	if WG['lightsgl4'] then
 		Spring.Echo('Removing GL3 deferred rendering because GL4 is supported.')
+		options = nil
+		options_order = nil
 		widgetHandler:RemoveWidget()
 		return
 	end
 	if (glCreateShader == nil) then
 		Spring.Echo('Deferred Rendering requires shader support!')
+		options = nil
+		options_order = nil
 		widgetHandler:RemoveWidget()
 		return
 	end
 
 	if (Spring.GetConfigInt("AllowDeferredMapRendering") ~= 1 or Spring.GetConfigInt("AllowDeferredModelRendering") ~= 1) then
 		Spring.Echo('Deferred Rendering (gfx_deferred_rendering.lua) requires  AllowDeferredMapRendering and AllowDeferredModelRendering to be enabled in springsettings.cfg!')
+		options = nil
+		options_order = nil
 		widgetHandler:RemoveWidget()
 		return
 	end

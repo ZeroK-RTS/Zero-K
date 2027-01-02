@@ -55,15 +55,8 @@ local window_timeout = 10
 --]]
 --options_section = 'Interface'
 options_path = 'Settings/HUD Panels/Chat/Bubbles'
-options_order = {'setavatar','filterGlobalChat', 'filterAutohostMsg', 'text_height', 'window_margin', 'window_width', 'window_height', 'window_timeout', 'firstbubble_y',}
+options_order = {'filterGlobalChat', 'filterAutohostMsg', 'text_height', 'window_margin', 'window_width', 'window_height', 'window_timeout', 'firstbubble_y',}
 options = {
-	setavatar = {
-		name = 'Set An Avatar',
-		desc = 'Avatar to show next to your bubble. Requires the Avatar widget',
-		type = 'button',
-		OnChange = function() Spring.SendCommands{"luaui enablewidget Avatars", "setavatar"} end,
-		path = 'Settings/HUD Panels/Chat',
-	},
 	filterGlobalChat = {
 		name = 'Filter Global Chat',
 		desc = 'Filter out messages made in global chat',

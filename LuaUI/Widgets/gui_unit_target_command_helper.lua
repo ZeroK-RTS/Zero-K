@@ -23,7 +23,7 @@ local function SetCircleDragThreshold(value)
 end
 
 options_path = 'Settings/Interface/Commands'
-options_order = { 'circleDragThreshold', 'unitTargetHelper' }
+options_order = { 'circleDragThreshold' }
 options = {
 	circleDragThreshold = {
 		name = "Area command drag threshold",
@@ -35,13 +35,6 @@ options = {
 		OnChange = function (self)
 			SetCircleDragThreshold(self.value)
 		end
-	},
-	unitTargetHelper = {
-		name = "Speedy unit click helper",
-		desc = "When enabled, clicking on a unit will target it even if it is no longer under the mouse when the click is released.",
-		type = "bool",
-		value = true,
-		noHotkey = true,
 	},
 }
 

@@ -403,9 +403,6 @@ local waterNumberDefaults = {
 	{name = "perlinStartFreq", val = 8.0, minVal = 0, maxVal = 50},
 	{name = "perlinLacunarity", val = 3.0, minVal = 0, maxVal = 10},
 	{name = "perlinAmplitude", val = 0.9, minVal = 0, maxVal = 10},
-
-	{name = "repeatX", val = 0.0, minVal = 0, maxVal = 50},
-	{name = "repeatY", val = 0.0, minVal = 0, maxVal = 50},
 }
 
 local function GetAtmosphereMapSetting(name, defaultVal)

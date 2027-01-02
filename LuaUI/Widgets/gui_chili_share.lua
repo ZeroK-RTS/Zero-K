@@ -105,14 +105,6 @@ options = {
 		value = false,
 		noHotkey = true,
 	},
-	fixHotkeys = {
-		name  = "Fix hotkeys on start",
-		type  = "bool",
-		value = true,
-		desc = "Fixes old hotkey issues once and then disables.",
-		advanced = true,
-		noHotkey = true,
-	},
 	enableNumWHR = {
 		name  = "Show player rating",
 		type  = "bool",
@@ -1473,8 +1465,4 @@ function widget:Initialize()
 	chili = WG.Chili
 	color2incolor = chili.color2incolor
 	screen0 = chili.Screen0
-	if options.fixHotkeys.value then
-		WG.crude.SetHotkey("sharedialog","")
-		options.fixHotkeys.value = false
-	end
 end
