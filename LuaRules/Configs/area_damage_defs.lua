@@ -17,14 +17,14 @@ for id, data in pairs(WeaponDefs) do
 		elseif cp.area_damage_dps then
 			local damageUpdateRate = tonumber(cp.area_damage_update_mult or 1)*DAMAGE_PERIOD
 			array[id] = {
-				damage = tonumber(cp.area_damage_dps)*damageUpdateRate/30,
+				damage = tonumber(cp.area_damage_dps)*damageUpdateRate/Game.gameSpeed,
 				radius = tonumber(cp.area_damage_radius),
 				plateauRadius = tonumber(cp.area_damage_plateau_radius),
 				plateauFall = tonumber(cp.area_damage_plateau_fall),
 				dragFactor = tonumber(cp.area_damage_drag_factor),
 				impulse = (cp.area_damage_is_impulse == "1"),
 				slow = (cp.area_damage_is_slow == "1"),
-				duration = tonumber(cp.area_damage_duration) * 30,
+				duration = tonumber(cp.area_damage_duration) * Game.gameSpeed,
 				rangeFall = tonumber(cp.area_damage_range_falloff),
 				timeFall = tonumber(cp.area_damage_time_falloff),
 				heightMax = tonumber(cp.area_damage_height_max),

@@ -140,7 +140,7 @@ function script.BlockShot(num, targetID)
 		return true
 	end
 	
-	local reloadTime = Spring.GetUnitWeaponState(unitID, 1, "reloadTime")*30 -- Takes slow into account
+	local reloadTime = Spring.GetUnitWeaponState(unitID, 1, "reloadTime")*Game.gameSpeed -- Takes slow into account
 	local otherNum = 3 - num
 	local gameFrame = Spring.GetGameFrame()
 	Spring.SetUnitWeaponState(unitID, otherNum, "reloadFrame", gameFrame + reloadTime)

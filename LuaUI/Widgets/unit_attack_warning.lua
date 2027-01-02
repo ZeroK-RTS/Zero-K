@@ -12,7 +12,7 @@ end
 
 local spGetSpectatingState	= Spring.GetSpectatingState
 
-local warningDelay = 30 * 5 	--in frames
+local warningDelay = Game.gameSpeed * 5 	--in frames
 local lastWarning = 0			--in frames
 local localTeamID = Spring.GetLocalTeamID ()
 

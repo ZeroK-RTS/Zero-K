@@ -255,7 +255,7 @@ end
 function script.AimFromWeapon(num)
 	local _,_,_,speed = Spring.GetUnitVelocity(unitID)
 	if speed then
-		local range = (math.max(10, math.min(200, speed * 30 - 30)) / 200)*160
+		local range = (math.max(10, math.min(200, speed * Game.gameSpeed - 30)) / 200)*160
 		Spring.SetUnitWeaponState(unitID, WEAPON_NUM, "range", range)
 		Spring.SetUnitMaxRange(unitID, range)
 	end

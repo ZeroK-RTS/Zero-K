@@ -342,7 +342,7 @@ local function BuildTrailPointBuffer(now, nowWall)
 					vx, vy, vz = vx or 0, vy or 0, vz or 0
 					speed = speed or Length3(vx, vy, vz)
 
-					local speedRatio = Saturate((speed * 30) / mathMax(data.maxSpeed, 1))
+					local speedRatio = Saturate((speed * Game.gameSpeed) / mathMax(data.maxSpeed, 1))
 
 					local groundY = spGetGroundHeight(ux, uz)
 					local altitude = uy - groundY

@@ -1125,7 +1125,7 @@ do
 		if ci.reloadTime >= minReloadTime then
 			_, reloaded, reloadFrame = GetUnitWeaponState(unitID, ci.primaryWeapon)
 			if reloaded == false then
-				reload = 1 - ((reloadFrame-gameFrame) / 30) / ci.reloadTime
+				reload = 1 - ((reloadFrame-gameFrame) / Game.gameSpeed) / ci.reloadTime
 				if reload < 0 then reload = 0 end
 				
 				local infotext = ''

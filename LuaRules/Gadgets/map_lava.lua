@@ -14,7 +14,7 @@ local MAPSIDE_LAVACONF = "mapconfig/lava_config.lua"
 local GAMESIDE_LAVACONF = "LuaRules/Configs/LavaConf/" .. (Game.mapName or "") .. ".lua"
 
 local WATER_DAMAGE_WEAPONDEFID = -5
-local FRAME_LENGTH = 1/30
+local FRAME_LENGTH = 1/Game.gameSpeed
 local isHoverCache = {}
 
 -----------------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ function UpdateLava()
 	end
 	if (lavaGrow < 0 and lavaLevel < lavaDef.tideRhym[tideIndex].target)
 		or (lavaGrow > 0 and lavaLevel > lavaDef.tideRhym[tideIndex].target) then
-		tideContinueFrame = currentFrame + lavaDef.tideRhym[tideIndex].period*30
+		tideContinueFrame = currentFrame + lavaDef.tideRhym[tideIndex].period*Game.gameSpeed
 		lavaGrow = 0
 		--Spring.Echo ("Next LAVA LEVEL change in " .. (tideContinueFrame-currentFrame)/30 .. " seconds")
 	end
@@ -258,7 +258,7 @@ end
 
 function gadget:GameFrame(f)
 	currentFrame = f
-	_G.lavaLevel = lavaLevel+math.sin(f/30)*0.5
+	_G.lavaLevel = lavaLevel+math.sin(f/Game.gameSpeed)*0.5
 	_G.frame = f
 
 	if f % 10 == 0 then

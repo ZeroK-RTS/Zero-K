@@ -379,7 +379,7 @@ end
 -- used to generate eggs from burrows
 local function SpawnEggs(x, y, z)
 	local choices,choisesN = {},0
-	local now = spGetGameSeconds() + math.floor(gameFrameOffset/30)
+	local now = spGetGameSeconds() + math.floor(gameFrameOffset/Game.gameSpeed)
 
 	for name in pairs(chickenTypes) do
 		if (not chickenTypes[name].noegg and chickenTypes[name].time <= now) then
@@ -513,7 +513,7 @@ local function IsChickenTechAvailable(chickenName, chickenDef, time, techMod)
 end
 
 local function ChooseChicken(units, useTech)
-	local s = spGetGameSeconds() + math.floor(gameFrameOffset/30)
+	local s = spGetGameSeconds() + math.floor(gameFrameOffset/Game.gameSpeed)
 	units = units or chickenTypes
 	local choices,choisesN = {},0
 	local techMod = 0
@@ -781,7 +781,7 @@ end
 local function SetMorphFrame()
 	data.morphFrame = spGetGameFrame() + random(queenMorphTime[1], queenMorphTime[2])
 	--Spring.Echo("Morph frame set to: " .. data.morphFrame)
-	Spring.Echo("Next morph in: " .. math.ceil((data.morphFrame - spGetGameFrame())/30) .. " seconds")
+	Spring.Echo("Next morph in: " .. math.ceil((data.morphFrame - spGetGameFrame())/Game.gameSpeed) .. " seconds")
 end
 
 local function SpawnQueen()

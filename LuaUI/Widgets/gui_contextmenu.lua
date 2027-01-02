@@ -535,7 +535,7 @@ local function weapons2Table(cells, ws, unitID)
 				val = 0
 			end
 			if cp.timeslow_overslow_frames then
-				overslow = tonumber(wd.customParams.timeslow_overslow_frames) / 30
+				overslow = tonumber(wd.customParams.timeslow_overslow_frames) / Game.gameSpeed
 			end
 		end
 
@@ -669,7 +669,7 @@ local function weapons2Table(cells, ws, unitID)
 				cells[#cells+1] = ' - Lingers when blocked by obstacles'
 				cells[#cells+1] = ''
 				cells[#cells+1] = ' - Projectile life:'
-				cells[#cells+1] = numformat(tonumber(cp.thermite_frames)/30) .. "s"
+				cells[#cells+1] = numformat(tonumber(cp.thermite_frames)/Game.gameSpeed) .. "s"
 				if cp.thermite_dps_end then
 					cells[#cells+1] = ' - Damage increases over time'
 					cells[#cells+1] = ''
@@ -708,7 +708,7 @@ local function weapons2Table(cells, ws, unitID)
 		end
 		if cp.post_capture_reload then
 			cells[#cells+1] = ' - Reloadtime:'
-			cells[#cells+1] = numformat (tonumber(cp.post_capture_reload)/30) .. 's'
+			cells[#cells+1] = numformat (tonumber(cp.post_capture_reload)/Game.gameSpeed) .. 's'
 		elseif cp.reammoseconds then
 			if cp.shots_per_refuel then
 				cells[#cells+1] = ' - Must rearm after ' .. cp.shots_per_refuel .. ' shots'
@@ -750,7 +750,7 @@ local function weapons2Table(cells, ws, unitID)
 		if cp.setunitsonfire then
 			cells[#cells+1] = ' - Afterburn:'
 			local afterburn_frames = (cp.burntime or (450 * (wd.fireStarter or 0)))
-			cells[#cells+1] = color2incolor(colorFire) .. numformat(afterburn_frames/30) .. 's (15 DPS)\008'
+			cells[#cells+1] = color2incolor(colorFire) .. numformat(afterburn_frames/Game.gameSpeed) .. 's (15 DPS)\008'
 		end
 
 		if show_range then
@@ -769,7 +769,7 @@ local function weapons2Table(cells, ws, unitID)
 
 		if show_projectile_speed then
 			cells[#cells+1] = ' - Projectile speed:'
-			cells[#cells+1] = numformat(wd.projectilespeed * 30 * ((unitID and Spring.GetUnitRulesParam(unitID, "projectileSpeedMult")) or 1)) .. " elmo/s"
+			cells[#cells+1] = numformat(wd.projectilespeed * Game.gameSpeed * ((unitID and Spring.GetUnitRulesParam(unitID, "projectileSpeedMult")) or 1)) .. " elmo/s"
 		elseif hitscan[wd.type] then
 			cells[#cells+1] = ' - Instantly hits'
 			cells[#cells+1] = ''
@@ -809,13 +809,13 @@ local function weapons2Table(cells, ws, unitID)
 
 		if wd.tracks and wd.turnRate > 0 then
 			cells[#cells+1] = ' - Homing:'
-			local turnrate = wd.turnRate * 30 * 180 / math.pi
+			local turnrate = wd.turnRate * Game.gameSpeed * 180 / math.pi
 			cells[#cells+1] = numformat(turnrate) .. " deg/s"
 		end
 
 		if wd.wobble > 0 then
 			cells[#cells+1] = ' - Wobbly:'
-			local wobble = wd.wobble * 30 * 180 / math.pi
+			local wobble = wd.wobble * Game.gameSpeed * 180 / math.pi
 			cells[#cells+1] = "up to " .. numformat(wobble) .. " deg/s"
 		end
 
@@ -1098,7 +1098,7 @@ local function printAbilities(ud, unitID, isCommander)
 			cells[#cells+1] = tonumber(cp.jump_charges)
 		end
 		cells[#cells+1] = ' - Speed:'
-		cells[#cells+1] = numformat(30*tonumber(cp.jump_speed)) .. " elmo/s"
+		cells[#cells+1] = numformat(Game.gameSpeed*tonumber(cp.jump_speed)) .. " elmo/s"
 		cells[#cells+1] = ' - Midair jump:'
 		cells[#cells+1] = (tonumber(cp.jump_from_midair) == 0) and "No" or "Yes"
 		cells[#cells+1] = ''
@@ -1136,7 +1136,7 @@ local function printAbilities(ud, unitID, isCommander)
 				cells[#cells+1] = ' - Idle regen: '
 				cells[#cells+1] = numformat(cp.idle_regen) .. ' HP/s'
 				cells[#cells+1] = ' - Time to enable: '
-				cells[#cells+1] = numformat(ud.idleTime / 30) .. 's'
+				cells[#cells+1] = numformat(ud.idleTime / Game.gameSpeed) .. 's'
 			else
 				cells[#cells+1] = ' - Combat regen: '
 				local dynamic_regen = unitID and Spring.GetUnitRulesParam(unitID, "comm_autorepair_rate") or cp.idle_regen
@@ -1206,10 +1206,10 @@ local function printAbilities(ud, unitID, isCommander)
 			cells[#cells+1] = math.floor((tonumber(cp.boost_reload_speed_mult or "1")*100) + 0.5) .. "%"
 		end
 		cells[#cells+1] = ' - Duration: '
-		cells[#cells+1] = numformat(tonumber(cp.boost_duration)/30) .. 's'
+		cells[#cells+1] = numformat(tonumber(cp.boost_duration)/Game.gameSpeed) .. 's'
 		if cp.specialreloadtime then
 			cells[#cells+1] = ' - Reload: '
-			cells[#cells+1] = numformat(tonumber(cp.specialreloadtime)/30) .. 's'
+			cells[#cells+1] = numformat(tonumber(cp.specialreloadtime)/Game.gameSpeed) .. 's'
 		end
 		if cp.boost_distance then
 			cells[#cells+1] = ' - Distance: '
@@ -1233,7 +1233,7 @@ local function printAbilities(ud, unitID, isCommander)
 			cells[#cells+1] = math.floor(tonumber(cp.scan_radius_max or "1")) .. ' elmos'
 		end
 		cells[#cells+1] = ' - Duration: '
-		cells[#cells+1] = numformat(tonumber(cp.scan_frames)/30) .. 's'
+		cells[#cells+1] = numformat(tonumber(cp.scan_frames)/Game.gameSpeed) .. 's'
 		cells[#cells+1] = ' - Reveals cloaked and underwater units'
 		cells[#cells+1] = ''
 		cells[#cells+1] = ''
@@ -1812,7 +1812,7 @@ local function printunitinfo(ud, buttonWidth, unitID)
 					damageText = numformat(damageValue) .. " + " .. color2incolor(colorPurple) .. numformat(damageSlow) .. " (S)\008"
 				end
 				if wepCp.timeslow_overslow_frames then
-					slowTimer = tonumber(wepCp.timeslow_overslow_frames) / 30
+					slowTimer = tonumber(wepCp.timeslow_overslow_frames) / Game.gameSpeed
 				end
 			else
 				damageText = numformat(damageValue)
@@ -1851,7 +1851,7 @@ local function printunitinfo(ud, buttonWidth, unitID)
 		
 		if (weaponStats.customParams.setunitsonfire) then
 			statschildren[#statschildren+1] = Label:New{ caption = 'Afterburn: ', textColor = color.stats_fg, }
-			statschildren[#statschildren+1] = Label:New{ caption = numformat((weaponStats.customParams.burntime or 450)/30) .. "s (15 DPS)", textColor = colorFire, }
+			statschildren[#statschildren+1] = Label:New{ caption = numformat((weaponStats.customParams.burntime or 450)/Game.gameSpeed) .. "s (15 DPS)", textColor = colorFire, }
 		end
 
 		if wepCp.area_damage then

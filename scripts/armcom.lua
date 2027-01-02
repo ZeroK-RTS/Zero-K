@@ -39,7 +39,7 @@ local TORSO_SPEED_YAW = math.rad(300)
 local ARM_SPEED_PITCH = math.rad(180)
 
 local PACE = 2
-local BASE_VELOCITY = UnitDefNames.armcom1.speed or 1.375*30
+local BASE_VELOCITY = UnitDefNames.armcom1.speed or 41.25
 local VELOCITY = UnitDefs[unitDefID].speed or BASE_VELOCITY
 PACE = PACE * VELOCITY/BASE_VELOCITY
 

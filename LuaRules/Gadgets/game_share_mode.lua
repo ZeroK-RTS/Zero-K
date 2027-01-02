@@ -588,7 +588,7 @@ end
 ------------------ Callins ------------------
 	
 function gadget:GameFrame(frame)
-	if frame%30 == 0 then
+	if frame%Game.gameSpeed == 0 then
 		local invitecount
 		for player, playerInvites in pairs(invites) do
 			invitecount = 0

@@ -18,7 +18,7 @@ local isLoaded = {
 	true,
 }
 
-local RELOAD_TIME = 2.3 * 30
+local RELOAD_TIME = 2.3 * Game.gameSpeed
 
 local SIG_AIM = 1
 local SIG_MOVE = 2

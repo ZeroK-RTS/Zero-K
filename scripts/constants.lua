@@ -22,8 +22,8 @@ GG.Script.CRASHING = 97
 -- Maths
 
 GG.Script.toDegrees = 180/math.pi
-GG.Script.frameToMs = 1000/30
-GG.Script.msToFrame = 30/1000
+GG.Script.frameToMs = 1000/Game.gameSpeed
+GG.Script.msToFrame = Game.gameSpeed/1000
 
 GG.Script.headingToRad = 1/32768*math.pi
 

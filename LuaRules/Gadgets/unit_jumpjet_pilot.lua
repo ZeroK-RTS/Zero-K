@@ -199,7 +199,7 @@ end
 
 function gadget:GameFrame(frameNumber)
   -- clear the path cache every minute
-  if frameNumber % (30*60*1) == 0 then
+  if frameNumber % (Game.gameSpeed*60*1) == 0 then
     pathCache = {}
   end
   ResumeThreads()

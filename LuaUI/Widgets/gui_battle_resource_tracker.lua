@@ -110,7 +110,7 @@ local config = {
 	spatialHashCellSize = 500,
 
 	-- how often to check and remove old events (for performance optimization)
-	eventTimeoutCheckPeriod = 30 * 1,
+	eventTimeoutCheckPeriod = Game.gameSpeed * 1,
 
 	-- how distance affects font size when drawing using DrawScreenEffects
 	distanceScaleFactor = 1800,
@@ -420,7 +420,7 @@ local function DrawBattleText()
 		local ex, ey, ez = event.x, math.max(0, SpringGetGroundHeight(event.x, event.z)) + 30, event.z
 		if SpringIsSphereInView(ex, ey, ez, 300) then
 			-- generate text for the event
-			local eventAge = (currentFrame - event.t) / (options.eventTimeout.value * 30) -- fraction of total lifetime left
+			local eventAge = (currentFrame - event.t) / (options.eventTimeout.value * Game.gameSpeed) -- fraction of total lifetime left
 			local alpha = options.textAlpha.value * (1 - mathMin(1, eventAge * eventAge * eventAge * eventAge * eventAge)) -- fade faster as it gets older
 
 			local metalKilled = 0
@@ -543,7 +543,7 @@ function widget:GameFrame(frame)
 	if frame % config.eventTimeoutCheckPeriod == 0 then
 		local oldEvents = spatialHash:allEvents(
 			function(event)
-				return event.t < frame - (options.eventTimeout.value * 30)
+				return event.t < frame - (options.eventTimeout.value * Game.gameSpeed)
 			end
 		)
 

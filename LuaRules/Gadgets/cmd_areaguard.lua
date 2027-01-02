@@ -262,7 +262,7 @@ local function DoCircleGuard(unitID, unitDefID, teamID, cmdParams, cmdOptions)
 		end
 	elseif ctrl then
 		-- Free movement mode
-		local mySpeed  = (Spring.GetUnitRulesParam(unitID, "totalMoveSpeedChange") or 1)*(ud.speed/30)
+		local mySpeed  = (Spring.GetUnitRulesParam(unitID, "totalMoveSpeedChange") or 1)*(ud.speed/Game.gameSpeed)
 		local circumference = 2*pi*radius
 		
 		local x,_,z = Spring.GetUnitPosition(unitID)
@@ -290,7 +290,7 @@ local function DoCircleGuard(unitID, unitDefID, teamID, cmdParams, cmdOptions)
 		end
 		
 		-- Determine circuit time, distance around the circle
-		local mySpeed  = (Spring.GetUnitRulesParam(unitID, "totalMoveSpeedChange") or 1)*(ud.speed/30)
+		local mySpeed  = (Spring.GetUnitRulesParam(unitID, "totalMoveSpeedChange") or 1)*(ud.speed/Game.gameSpeed)
 		local circumference = 2*pi*radius
 		local adjustedSpeed = mySpeed - speed
 		if adjustedSpeed < 0.01 then

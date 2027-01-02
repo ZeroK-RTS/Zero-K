@@ -79,7 +79,7 @@ local function updateShields()
 			if CMD_SET_WANTED_MAX_SPEED then
 				spGiveOrderToUnit(unit, CMD_INSERT, {1, CMD_SET_WANTED_MAX_SPEED, CMD.OPT_RIGHT, i.maxVel }, CMD.OPT_ALT)
 			else
-				spGiveOrderToUnit(unit, CMD_WANTED_SPEED, {i.maxVel*30}, 0)
+				spGiveOrderToUnit(unit, CMD_WANTED_SPEED, {i.maxVel*Game.gameSpeed}, 0)
 			end
 			local cmdID = spGetUnitCurrentCommand(unit)
 
@@ -159,7 +159,7 @@ local function ProcessNotify(sid)
 			if CMD_SET_WANTED_MAX_SPEED then
 				spGiveOrderToUnit(follower[sid].fol, CMD_INSERT, {1, CMD_SET_WANTED_MAX_SPEED, CMD.OPT_RIGHT, c.selfVel }, CMD.OPT_ALT)
 			else
-				spGiveOrderToUnit(follower[sid].fol, CMD_WANTED_SPEED, {c.selfVel*30}, 0)
+				spGiveOrderToUnit(follower[sid].fol, CMD_WANTED_SPEED, {c.selfVel*Game.gameSpeed}, 0)
 			end
 			for cid, j in pairs(c.shieldiees) do
 				if j.vel < c.maxVel then
@@ -190,7 +190,7 @@ function widget:CommandNotify(id, params, options)
 				for _,sid in ipairs(units) do
 					local ud = UnitDefs[spGetUnitDefID(sid)]
 					if ud.canMove and not ud.isFactory and ud.buildSpeed == 0 then
-						local speed = ud.speed/30
+						local speed = ud.speed/Game.gameSpeed
 						if speed < v.maxVel then
 							v.maxVel = speed
 							v.maxVelID = sid
@@ -226,7 +226,7 @@ function widget:UnitCreated(unitID, unitDefID, unitTeam)
 		for i, name in pairs(shieldArray) do
 			if (ud.name == name) then
 				local ux,uy,uz = spGetUnitPosition(unitID)
-				local speed = ud.speed/30
+				local speed = ud.speed/Game.gameSpeed
 				local shieldRange = shieldRadius[ud.name]
 				local waits = shieldWait[ud.name]
 				shields[unitID] = {
@@ -267,7 +267,7 @@ function widget:UnitDestroyed(unitID, unitDefID, unitTeam)
 			if CMD_SET_WANTED_MAX_SPEED then
 				spGiveOrderToUnit(follower[unitID].fol, CMD_INSERT, {1, CMD_SET_WANTED_MAX_SPEED, CMD.OPT_RIGHT, c.selfVel }, CMD.OPT_ALT)
 			else
-				spGiveOrderToUnit(follower[sid].fol, CMD_WANTED_SPEED, {c.selfVel*30}, 0)
+				spGiveOrderToUnit(follower[sid].fol, CMD_WANTED_SPEED, {c.selfVel*Game.gameSpeed}, 0)
 			end
 			for cid, j in pairs(c.shieldiees) do
 				if j.vel < c.maxVel then

@@ -44,8 +44,8 @@ for i = 1,#WeaponDefs do
 		}
 		if wcp.thermite_dps_start and wcp.thermite_dps_end then
 			local damage = WeaponDefs[i].damages[1]
-			handledDefs[i].initDamageMod = wcp.thermite_dps_start / damage / 30
-			handledDefs[i].damageModPerFrame = (wcp.thermite_dps_end - wcp.thermite_dps_start) / wcp.thermite_frames / damage / 30
+			handledDefs[i].initDamageMod = wcp.thermite_dps_start / damage / Game.gameSpeed
+			handledDefs[i].damageModPerFrame = (wcp.thermite_dps_end - wcp.thermite_dps_start) / wcp.thermite_frames / damage / Game.gameSpeed
 			handledDefs[i].baseDamage = damage
 		end
 	end

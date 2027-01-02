@@ -50,7 +50,7 @@ for id, data in pairs(UnitDefs) do
 end
 
 local REGEN_PERIOD = 13
-local SECOND_MULT = REGEN_PERIOD/30
+local SECOND_MULT = REGEN_PERIOD/Game.gameSpeed
 
 local LOS_ACCESS = {inlos = true}
 

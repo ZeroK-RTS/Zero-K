@@ -76,7 +76,7 @@ local oldHeight = 0
 local shooting = 0
 local wantedDirection = 0
 
-local ROTATION_PER_FRAME = YAW_AIM_RATE/30
+local ROTATION_PER_FRAME = YAW_AIM_RATE/Game.gameSpeed
 local TARGET_ALT = 143565270/2^16
 local Vector = Spring.Utilities.Vector
 local max = math.max

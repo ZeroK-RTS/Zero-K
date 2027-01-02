@@ -176,7 +176,7 @@ function gadget:GameFrame(n)
 				spSetTeamRulesParam (teamList[i], "WindIncome", teamEnergy[teamList[i]], alliedTrueTable)
 			end
 		end
-		if (((n+16) % (32*30)) < 0.1) then
+		if (((n+16) % (32*Game.gameSpeed)) < 0.1) then
 			next_strength = (rand() * windRange) + windMin
 			strength_step = (next_strength - curr_strength) * 0.1
 			step_count = 10

@@ -98,7 +98,7 @@ function widget:GameFrame(n)
 					local halfJumprangeSq = (jumperDefs[unitDefID].range/2)^2
 					local heightSq = jumperDefs[unitDefID].height^2
 					local totalFlightDist = math.sqrt(halfJumprangeSq+heightSq)*2
-					local jumpTime = (totalFlightDist/jumperDefs[unitDefID].speed + jumperDefs[unitDefID].delay)/30 -- is in second
+					local jumpTime = (totalFlightDist/jumperDefs[unitDefID].speed + jumperDefs[unitDefID].delay)/Game.gameSpeed -- is in second
 					local unitSpeed = ud.speed --speed is in elmo-per-second
 					local weaponRange = GetUnitFastestWeaponRange(ud)
 					local unitSize = math.max(ud.xsize*4, ud.zsize*4)

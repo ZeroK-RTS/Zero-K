@@ -24,7 +24,7 @@ VFS.Include("LuaRules/Configs/customcmds.h.lua", nil, VFS.GAME)
 
 local GRAVITY = Game.gravity
 local GRAVITY_BASELINE = 120
-local GROUND_PUSH_CONSTANT = 1.12*GRAVITY/30/30
+local GROUND_PUSH_CONSTANT = 1.12*GRAVITY/Game.gameSpeed/Game.gameSpeed
 local UNSTICK_CONSTANT = 4.5
 
 local spSetUnitVelocity = Spring.SetUnitVelocity

@@ -20,7 +20,7 @@ local tbl2 = {}
 
 for unitName, data in pairs(tbl) do
   local unitDef = UnitDefNames[unitName] or {}
-  data.baseSpeed = data.baseSpeed or (unitDef and unitDef.speed/30)
+  data.baseSpeed = data.baseSpeed or (unitDef and unitDef.speed/Game.gameSpeed)
   data.maxDeltaSpeed = data.maxDeltaSpeed or 3
   data.accelMod = data.accelMod or 1
   data.minSpeed = data.minSpeed or 1

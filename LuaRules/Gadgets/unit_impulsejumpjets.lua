@@ -78,7 +78,7 @@ local jumps = {}
 local jumping = {}
 local goalSet = {}
 local impulseQueue = {} --to queue unit impulses outside coroutine. Note: Doing impulses inside coroutine cause Newton to be nonfunctional toward jumping unit (which defeat the purpose of using impulse in first place).
-local defFallGravity =Game.gravity/30/30
+local defFallGravity =Game.gravity/Game.gameSpeed/Game.gameSpeed
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ local function CopyJumpData(unitID)
 		return --exit JumpLoop() if unit can't jump
 	end
 	local speed = jumpDefs[unitDefID].speed --speed from A to B
-	local reloadTime = (jumpDefs[unitDefID].reload or 0)*30 --jump reload time
+	local reloadTime = (jumpDefs[unitDefID].reload or 0)*Game.gameSpeed --jump reload time
 	local env = Spring.UnitScript.GetScriptEnv(unitID) --get new unit's script
 	SetLeaveTracks(unitID, false) --set no track
 	spSetUnitRulesParam(unitID,"jumpReload",0)
@@ -214,7 +214,7 @@ local function Jump(unitID, goal, cmdTag, origCmdParams)
 	local apexHeight		= jumpDef.height
 	local limitHeight		= jumpDef.limitHeight
 	local cannotJumpMidair		= jumpDef.cannotJumpMidair
-	local reloadTime		= (jumpDef.reload or 0)*30
+	local reloadTime		= (jumpDef.reload or 0)*Game.gameSpeed
 	local teamID				= spGetUnitTeam(unitID)
 	
 	if cannotJumpMidair and abs(spGetGroundHeight(start[1],start[3]) - start[2]) > 1 then
@@ -484,7 +484,7 @@ function gadget:UnitPreDamaged(unitID, unitDefID, unitTeam, damage, paralyzer, w
 	end
 	-- ground collision
 	if jumping[unitID] and weaponDefID == -2 and attackerID == nil and Spring.ValidUnitID(unitID) and UnitDefs[unitDefID] then
-		spSetUnitVelocity(unitID,0,Game.gravity*3/30/30,0) --add some bounce upward to escape 'physic glitch'
+		spSetUnitVelocity(unitID,0,Game.gravity*3/Game.gameSpeed/Game.gameSpeed,0) --add some bounce upward to escape 'physic glitch'
 		jumping[unitID] = 'landed' --abort jump. Note: we do not assign NIL because jump is not yet completed and we do not want a 2nd mid-air jump just because CommandFallback() sees NIL.
 		return 0  -- no collision damage.
 	end

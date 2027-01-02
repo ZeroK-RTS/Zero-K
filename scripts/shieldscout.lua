@@ -66,7 +66,7 @@ local function somersaultThread(jumpDuration)
 	jumpTuckInLegs(rightLeg)
 	
 	local speed = 4*math.pi/(9/16*jumpDuration/1000)
-	local accel = speed*(16/6)/(jumpDuration/1000)/30
+	local accel = speed*(16/6)/(jumpDuration/1000)/Game.gameSpeed
 	
 	Spin(pelvis, x_axis, speed, accel)
 	

@@ -73,7 +73,7 @@ local CMD_ATTACK_MOVE = CMD.FIGHT
 local CMD_MOVE = CMD.MOVE
 local CMD_RAW_MOVE = VFS.Include("LuaRules/Configs/customcmds.lua").RAW_MOVE
 
-local framesPerSecond = 30
+local framesPerSecond = Game.gameSpeed
 local gameFrame = 0
 
 -- CONFIGURATION

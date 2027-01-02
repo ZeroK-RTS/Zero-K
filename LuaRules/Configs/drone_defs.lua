@@ -179,7 +179,7 @@ local thingsWhichAreDrones = {
 local function ProcessCarrierDef(carrierData)
 	local ud = UnitDefs[carrierData.drone]
 	-- derived from: time_to_complete = (1.0/build_step_fraction)*build_interval
-	local buildUpProgress = 1/(carrierData.buildTime)*(1/30)
+	local buildUpProgress = 1/(carrierData.buildTime)*(1/Game.gameSpeed)
 	carrierData.buildStep = buildUpProgress
 	carrierData.buildStepHealth = buildUpProgress*ud.health
 	

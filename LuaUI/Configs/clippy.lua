@@ -9,7 +9,7 @@ DEFENSE_QUOTA = 0.4	-- suggested maximum proportion of total assets that is defe
 
 RANK_LIMIT = 3
 
-DELAY_BETWEEN_FACS = 5*60*30	-- gameframes
+DELAY_BETWEEN_FACS = 5*60*Game.gameSpeed	-- gameframes
 
 --seconds
 TIMER_EXPENSIVE_UNITS = 60 * 10

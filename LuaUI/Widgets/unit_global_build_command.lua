@@ -467,7 +467,7 @@ function widget:GameFrame(thisFrame)
 		longCount = longCount + 1
 	end
 	
-	if frame % 30 == 0 then
+	if frame % Game.gameSpeed == 0 then
 		CheckMovingUnits()
 		CleanBuilders() -- remove any dead/captured/nonexistent constructors from includedBuilders and update bookkeeping
 		for _, cmd in pairs(buildQueue) do -- perform validity checks for all the jobs in the queue, and remove any which are no longer valid

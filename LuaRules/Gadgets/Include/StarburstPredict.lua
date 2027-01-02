@@ -41,7 +41,7 @@ local g_CHAR = string.byte('g')
 local u_CHAR = string.byte('u')
 local f_CHAR = string.byte('f')
 
-local UPDATES_PER_SECOND = 30
+local UPDATES_PER_SECOND = Game.gameSpeed
 
 local initialFlightTime = {}
 local uptime = {}

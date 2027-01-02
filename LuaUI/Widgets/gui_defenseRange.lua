@@ -492,7 +492,7 @@ local function DoFullUnitReload()
 end
 
 function widget:GameFrame(n)
-	if (n % 30) ~= 0 then
+	if (n % Game.gameSpeed) ~= 0 then
 		return
 	end
 

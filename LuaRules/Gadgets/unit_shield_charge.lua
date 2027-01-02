@@ -123,7 +123,7 @@ function gadget:GameFrame(n)
 		local currTime = Spring.GetGameFrame()
 		local inCooldown = false
 		if def.rechargeDelay then
-			local remainingTime = hitTime + def.rechargeDelay * 30 - currTime
+			local remainingTime = hitTime + def.rechargeDelay * Game.gameSpeed - currTime
 			inCooldown = (remainingTime >= 0)
 			if (setParam or currTime - hitTime < 3) and remainingTime > -70 then
 				spSetUnitRulesParam(unitID, "shieldRegenTimer", remainingTime, losTable)

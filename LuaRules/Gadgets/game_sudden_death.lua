@@ -65,14 +65,14 @@ local originX = MAP_WIDTH/2
 local originZ = MAP_HEIGHT/2
 local startDistanceSq = originX*originX + originZ*originZ
 local startDistance = math.sqrt(startDistanceSq)
-local suddenDeathFrame = 60*30*30
-local suddenSweepFrames = 60*30
+local suddenDeathFrame = 60*30*Game.gameSpeed
+local suddenSweepFrames = 60*Game.gameSpeed
 local damageReferenceDistance = 400
 
-local baseDamage          = 30 * UPDATE_FREQ_DAMAGE / 30
-local propDamage          = 0.05 * UPDATE_FREQ_DAMAGE / 30
-local baseDamageAtRefDist = 30 * UPDATE_FREQ_DAMAGE / 30
-local propDamageAtRefDist = 0.05 * UPDATE_FREQ_DAMAGE / 30
+local baseDamage          = 30 * UPDATE_FREQ_DAMAGE / Game.gameSpeed
+local propDamage          = 0.05 * UPDATE_FREQ_DAMAGE / Game.gameSpeed
+local baseDamageAtRefDist = 30 * UPDATE_FREQ_DAMAGE / Game.gameSpeed
+local propDamageAtRefDist = 0.05 * UPDATE_FREQ_DAMAGE / Game.gameSpeed
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -100,8 +100,8 @@ local function SetupSuddenDeath()
 	
 	originX                 = config.originX or originX
 	originZ                 = config.originZ or originZ
-	suddenDeathFrame        = (config.suddenDeathStartSeconds and config.suddenDeathStartSeconds*30) or suddenDeathFrame
-	suddenSweepFrames       = (config.suddenDeathSweepSeconds and config.suddenDeathSweepSeconds*30) or suddenSweepFrames
+	suddenDeathFrame        = (config.suddenDeathStartSeconds and config.suddenDeathStartSeconds*Game.gameSpeed) or suddenDeathFrame
+	suddenSweepFrames       = (config.suddenDeathSweepSeconds and config.suddenDeathSweepSeconds*Game.gameSpeed) or suddenSweepFrames
 	startDistance           = config.startDistance or startDistance
 	damageMult              = config.damageMult or false
 	
@@ -202,7 +202,7 @@ local function SuddenDeathActivate()
 end
 
 local function CheckSuddenDeathAnnouncement(n)
-	if not (nextAnnounceSecond and n + nextAnnounceSecond*30 == suddenDeathFrame) then
+	if not (nextAnnounceSecond and n + nextAnnounceSecond*Game.gameSpeed == suddenDeathFrame) then
 		return
 	end
 	if nextAnnounceSecond == 0 then

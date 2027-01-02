@@ -71,7 +71,7 @@ gracePeriodMin			= 90
 rampUpTime				= 0	-- if current time < ramp up time, wave size is multiplied by currentTime/rampUpTime; seconds
 
 queenTime				= 60*60	-- time at which the queen appears, seconds
-queenMorphTime			= {60*30, 120*30}	--lower and upper bounds for delay between morphs, gameframes
+queenMorphTime			= {60*Game.gameSpeed, 120*Game.gameSpeed}	--lower and upper bounds for delay between morphs, gameframes
 queenHealthMod			= 1
 miniQueenTime			= {}		-- times at which miniqueens are spawned (multiplier of queentime)
 endMiniQueenWaves		= 7		-- waves per miniqueen in PvP endgame

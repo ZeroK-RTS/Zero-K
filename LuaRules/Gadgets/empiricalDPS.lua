@@ -66,9 +66,9 @@ function gadget:UnitDestroyed(unitID, unitDefID, unitTeam)
 	if start then
 		local name = attackerUnitDefID and (UnitDefs[attackerUnitDefID] or {}).humanName
 		if name then
-			Spring.Echo("Total DPS " .. name .. ": " .. UnitDefs[unitDefID].health/(frame - start)*30)
+			Spring.Echo("Total DPS " .. name .. ": " .. UnitDefs[unitDefID].health/(frame - start)*Game.gameSpeed)
 		else
-			Spring.Echo("Total DPS: " .. UnitDefs[unitDefID].health/(frame - start)*30)
+			Spring.Echo("Total DPS: " .. UnitDefs[unitDefID].health/(frame - start)*Game.gameSpeed)
 		end
 		start = nil
 	end

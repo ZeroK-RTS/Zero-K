@@ -26,7 +26,7 @@ for name, data in pairs(WeaponDefNames) do
 	if cp.timeslow_damagefactor or cp.timeslow_damage or cp.timeslow_onlyslow then
 		local custom = {scaleSlow = true}
 		custom.slowDamage = cp.timeslow_damage or ((cp.timeslow_damagefactor or (cp.timeslow_onlyslow and 1)) * cp.raw_damage)
-		custom.overslow = cp.timeslow_overslow_frames and (cp.timeslow_overslow_frames * DEGRADE_FACTOR / 30)
+		custom.overslow = cp.timeslow_overslow_frames and (cp.timeslow_overslow_frames * DEGRADE_FACTOR / Game.gameSpeed)
 		custom.onlySlow = (cp.timeslow_onlyslow) or false
 		custom.smartRetarget = cp.timeslow_smartretarget and tonumber(cp.timeslow_smartretarget) or nil
 		custom.smartRetargetHealth = cp.timeslow_smartretargethealth and tonumber(cp.timeslow_smartretargethealth) or nil
@@ -35,4 +35,4 @@ for name, data in pairs(WeaponDefNames) do
 	end
 end
 
-return weaponArray, MAX_SLOW_FACTOR, DEGRADE_TIMER*30/UPDATE_PERIOD, DEGRADE_FACTOR*UPDATE_PERIOD/30, UPDATE_PERIOD
+return weaponArray, MAX_SLOW_FACTOR, DEGRADE_TIMER*Game.gameSpeed/UPDATE_PERIOD, DEGRADE_FACTOR*UPDATE_PERIOD/Game.gameSpeed, UPDATE_PERIOD

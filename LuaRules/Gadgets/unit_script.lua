@@ -216,7 +216,7 @@ local section = 'unit_script.lua'
 --------------------------------------------------------------------------------
 
 local function CheckForDesiredThread()
-	if Spring.GetGameFrame() < 330*30 then
+	if Spring.GetGameFrame() < 330*Game.gameSpeed then
 		return
 	end
 	for unitID, data in pairs(units) do

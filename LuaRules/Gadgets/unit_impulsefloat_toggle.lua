@@ -74,7 +74,7 @@ local floatByID = {data = {}, count = 0}
 
 local floatState = {}
 local aimWeapon = {}
-local GRAVITY = Game.gravity/30/30
+local GRAVITY = Game.gravity/Game.gameSpeed/Game.gameSpeed
 local RAD_PER_ROT = (math.pi/(2^15))
 local buildTestUnitDefID = UnitDefNames["turretriot"].id --we use Stardust to check blockage on water surface because on Spring 96 onward amphibious are always buildable under factory.
 
@@ -351,7 +351,7 @@ function gadget:GameFrame(f)
 					submergedSpeed = (data.speed + submergePower*def.sinkAccel)*(data.speed > 0 and def.sinkUpDrag or def.sinkDownDrag)
 					data.onSurface = false
 					-- Horizontal jitter if terrain below is invalid
-					if f%30 == 0 then
+					if f%Game.gameSpeed == 0 then
 						local validMove = Spring.TestMoveOrder(data.unitDefID, data.x, 0, data.z)
 						if not validMove then
 							local nx, ny, nz = Spring.GetGroundNormal(data.x, data.z)
