@@ -1129,6 +1129,9 @@ for name, ud in pairs(UnitDefs) do
 	and ud.buildtime and ud.buildtime <= 0 then
 		ud.buildtime = 1
 	end
+	-- Preserve immutable base cost so LuaUI/LuaRules reloads during /nocost
+	-- (which temporarily sets UnitDef.buildTime = 10) still read the true unit cost.
+	ud.customparams.base_buildtime = ud.buildtime
 end
 
 if not Script or not Script.IsEngineMinVersion(105, 0, 1801) then

@@ -181,7 +181,7 @@ local function UpdateHealthCostMass(unitID, unitDefID, healthAdd, healthMult, co
 	end
 	if not origUnitCost[unitDefID] then
 		local ud = UnitDefs[unitDefID]
-		origUnitCost[unitDefID] = ud.buildTime
+		origUnitCost[unitDefID] = tonumber(ud.customParams.base_buildtime) or ud.buildTime
 	end
 	local newMaxHealth = (origUnitHealth[unitDefID] + healthAdd) * healthMult
 	local oldHealth, oldMaxHealth = Spring.GetUnitHealth(unitID)

@@ -20,7 +20,7 @@ local spGetUnitAllyTeam = Spring.GetUnitAllyTeam
 
 for i = 1, #UnitDefs do
 	local ud = UnitDefs[i]
-	buildTimes[i] = ud.buildTime
+	buildTimes[i] = tonumber(ud.customParams.base_buildtime) or ud.buildTime
 	if ud.customParams.level or ud.customParams.dynamic_comm then
 		dynComm[i] = true
 	end
