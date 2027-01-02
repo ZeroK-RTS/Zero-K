@@ -455,6 +455,8 @@ function gadget:UnitCreated(unitID, unitDefID, team)
 	]]--
 end
 
+local ReassignWaitingBombers
+
 function gadget:UnitFinished(unitID, unitDefID, team)
 	if airpadDefs[unitDefID] then
 		--Spring.Echo("Adding unit "..unitID.." to airpad list")
@@ -466,6 +468,9 @@ function gadget:UnitFinished(unitID, unitDefID, team)
 		spSetUnitRulesParam(unitID,"unreservedPad",airpadsData[unitID].cap) --hint widgets
 		
 		GG.AddMiscPriorityUnit(unitID) -- For refuel pad handler
+		if not isUnitDisabled(unitID) then
+			ReassignWaitingBombers(unitID, allyTeam)
+		end
 	end
 end
 
@@ -544,6 +549,79 @@ function ReserveAirpad(bomberID,airpadID)
 		reservations.units[bomberID] = true --UnitID pre-reserve airpads so that next UnitID (if available) don't try to reserve the same spot
 		reservations.count = reservations.count + 1
 		spSetUnitRulesParam(airpadID,"unreservedPad",math.max(0,airpadsData[airpadID].cap-reservations.count)) --hint widgets
+	end
+end
+
+function ReassignWaitingBombers(newPadID, allyTeam)
+	local newPad = airpadsData[newPadID]
+	local cap = newPad and newPad.cap or 0
+	if cap <= 0 then
+		return
+	end
+
+	local candidates = {}
+	local candidateCount = 0
+	for bomberID, data in pairs(bomberToPad) do
+		local oldPadID = data.padID
+		local oldPad = oldPadID and airpadsData[oldPadID]
+		if oldPad and oldPadID ~= newPadID and (not bomberLanding[bomberID]) and (not spGetUnitIsDead(bomberID))
+				and spGetUnitAllyTeam(bomberID) == allyTeam
+				and (oldPad.reservations.count > oldPad.cap or isUnitDisabled(oldPadID)) then
+			local bomberTeam = spGetUnitTeam(bomberID)
+			if not (excludedPads[bomberTeam] and excludedPads[bomberTeam][newPadID]) then
+				candidateCount = candidateCount + 1
+				candidates[candidateCount] = {
+					unitID = bomberID,
+					oldPadID = oldPadID,
+					dist = Spring.GetUnitSeparation(bomberID, newPadID, true) or 999999,
+				}
+			end
+		end
+	end
+
+	if candidateCount == 0 then
+		return
+	end
+
+	table.sort(candidates, function(a, b)
+		if a.dist ~= b.dist then
+			return a.dist < b.dist
+		end
+		return a.unitID < b.unitID
+	end)
+
+	for i = 1, candidateCount do
+		if newPad.reservations.count >= cap then
+			break
+		end
+		local cand = candidates[i]
+		local bomberID = cand.unitID
+		local oldPadID = cand.oldPadID
+		local oldPad = airpadsData[oldPadID]
+		if oldPad and bomberToPad[bomberID] and bomberToPad[bomberID].padID == oldPadID
+				and (oldPad.reservations.count > oldPad.cap or isUnitDisabled(oldPadID)) then
+			local queue = spGetUnitCommands(bomberID, -1)
+			if queue then
+				local rearmIdx
+				for j = 1, #queue do
+					local cmd = queue[j]
+					if cmd.id == CMD_REARM and cmd.params[1] == oldPadID then
+						rearmIdx = j
+						break
+					end
+				end
+				if rearmIdx then
+					local oldCmd = queue[rearmIdx]
+					local opts = MakeOptsWithShift(oldCmd.options)
+					cmdIgnoreSelf = true
+					CancelAirpadReservation(bomberID)
+					ReserveAirpad(bomberID, newPadID)
+					spGiveOrderToUnit(bomberID, CMD_INSERT, {rearmIdx - 1, CMD_REARM, opts, newPadID}, CMD_OPT_ALT)
+					spGiveOrderToUnit(bomberID, CMD_REMOVE, oldCmd.tag, 0)
+					cmdIgnoreSelf = false
+				end
+			end
+		end
 	end
 end
 
