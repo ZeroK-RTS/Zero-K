@@ -33,6 +33,9 @@ options = {
 	},
 }
 
+local spGetSelectedUnitsSorted = Spring.GetSelectedUnitsSorted
+local spFindUnitCmdDesc        = Spring.FindUnitCmdDesc
+
 local cons, facs = {}, {}
 for unitDefID, unitDef in pairs(UnitDefs) do
 	if unitDef.isMobileBuilder then
@@ -41,6 +44,18 @@ for unitDefID, unitDef in pairs(UnitDefs) do
 	if unitDef.isFactory then
 		facs[unitDefID] = true
 	end
+end
+
+local function AnySelectedUnitCanSetTarget()
+	local selectedByDef = spGetSelectedUnitsSorted()
+	for unitDefID, unitList in pairs(selectedByDef) do
+		if type(unitDefID) == "number" and (not facs[unitDefID]) and unitList[1] then
+			if spFindUnitCmdDesc(unitList[1], CMD_UNIT_SET_TARGET) then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 local handlers = {
@@ -66,7 +81,7 @@ local handlers = {
 	end,
 
 	[CMD.ATTACK] = function (unitID)
-		if options.set_target_instead_of_attack.value then
+		if options.set_target_instead_of_attack.value and AnySelectedUnitCanSetTarget() then
 			return CMD_UNIT_SET_TARGET
 		end
 	end,
