@@ -156,6 +156,9 @@ local modrules  = {
     -- 3 - all features always visible
     -- default 3
     featureVisibility = 1;
+    -- Map features destroyed or changed out of sight stay as last seen until
+    -- the spot is seen again. Ignored by engines without it.
+    featureGhosts = true;
   },
   
   system = {

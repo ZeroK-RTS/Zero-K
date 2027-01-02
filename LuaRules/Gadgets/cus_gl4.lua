@@ -308,6 +308,16 @@ local spGetUnitHealth = Spring.GetUnitHealth
 -- local processedUnits = {}
 
 local cusFeatureIDtoDrawFlag = {} -- {featureID = drawFlag, ...}, this remains positive
+
+-- Dead feature ghosts (engine featureGhosts modrule): a map feature destroyed out of sight stays drawn
+-- where it was last seen. The engine keeps the ID for it and its feature draw calls accept it,
+-- but full-read getters such as GetFeatureDefID return nil, so keep the def here.
+local spGetRenderFeatureGhosts = Spring.GetRenderFeatureGhosts
+local featureGhostDefIDs = {} -- {featureID = featureDefID, ...}
+
+local function ValidFeatureObject(featureID)
+	return Spring.ValidFeatureID(featureID) or (featureGhostDefIDs[featureID] ~= nil)
+end
 -- local processedFeatures = {}
 
 -- This is the main table of all the unit drawbins:
@@ -1227,7 +1237,7 @@ local function AssignObjectToBin(objectID, objectDefID, flag, shader, textures, 
 			-- this additional table is needed to allow for one-time translation of negative objectID to featureID
 			local newFeaturesArray = {}
 			for i, featureID in ipairs(objectsArray) do
-				if Spring.ValidFeatureID(-featureID) then
+				if ValidFeatureObject(-featureID) then
 					newObjectsCount = newObjectsCount + 1
 					newObjectsArray[newObjectsCount] = featureID
 					newObjectsIndex[featureID      ] = newObjectsCount
@@ -1278,7 +1288,8 @@ local function AddObject(objectID, drawFlag, reason)
 		objectDefID = Spring.GetUnitDefID(objectID)
 		objectIDtoDefID[objectID] = objectDefID
 	else
-		objectDefID = -1 *  Spring.GetFeatureDefID(-1 * objectID)
+		local featureDefID = Spring.GetFeatureDefID(-1 * objectID) or featureGhostDefIDs[-1 * objectID]
+		objectDefID = featureDefID and (-1 * featureDefID)
 		objectIDtoDefID[objectID] = objectDefID
 		if Spring.SetFeaturePaletteIndex then Spring.SetFeaturePaletteIndex(-1 * objectID, nil) end -- Recoil #3718: teamless features are left on an unwritten palette slot
 	end
@@ -1311,7 +1322,7 @@ local function AddObject(objectID, drawFlag, reason)
 			--gl.SetUnitBufferUniforms(objectID, uniformCache, 11) -- height is 11 (2.w)
 		end
 	else
-		if not Spring.ValidFeatureID(-1 * objectID) then
+		if not ValidFeatureObject(-1 * objectID) then
 			Spring.Echo("Invalid feature for drawmask", objectID, objectDefID)
 		end
 		Spring.SetFeatureEngineDrawMask(-1 * objectID, 255 - overrideDrawFlag) -- ~overrideDrawFlag & 255
@@ -1362,7 +1373,7 @@ local function RemoveObjectFromBin(objectID, objectDefID, texKey, shader, flag, 
 							if debugmode then Spring.Echo("Tried to remove invalid unitID", objectIDatEnd, "while removing", objectID) end
 						end
 					else -- feauture
-						if Spring.ValidFeatureID(-objectIDatEnd) == true then
+						if ValidFeatureObject(-objectIDatEnd) then
 							unitDrawBinsFlagShaderTexKey.IBO:InstanceDataFromFeatureIDs(-1 * objectIDatEnd, objectTypeAttribID, objectIndex - 1)
 						else
 							if debugmode then Spring.Echo("Tried to remove invalid featureID", -objectIDatEnd, "while removing", -objectID) end
@@ -2565,6 +2576,8 @@ function gadget:FeatureDestroyed(featureID)
 end
 
 local firstDraw = true
+local firstGhosts = true
+local reloadGhosts = false
 function gadget:DrawWorldPreUnit()
 --function gadget:DrawGenesis() -- nope, shadow flags still a frame late https://github.com/beyond-all-reason/spring/issues/264
 	if not unitDrawBins then
@@ -2593,6 +2606,7 @@ function gadget:DrawWorldPreUnit()
 		
 		if manualReload then
 			manualReload = false
+			reloadGhosts = true
 			units, drawFlagsUnits = Spring.GetRenderUnits(overrideDrawFlag, true)
 			features, drawFlagsFeatures = Spring.GetRenderFeatures(overrideDrawFlag, true)
 		else
@@ -2630,6 +2644,26 @@ function gadget:DrawWorldPreUnit()
 			end
 			numdestroyedFeatures = 0
 		end
+
+		if spGetRenderFeatureGhosts then
+			-- after destroyed features (a feature destroyed out of sight comes back as a ghost with its ID)
+			-- and before changed ones (a removed ghost's ID can be reused by a new feature)
+			local ghostIDs, ghostDrawFlags, ghostDefIDs = spGetRenderFeatureGhosts(not (reloadGhosts or firstGhosts))
+			firstGhosts = false
+			reloadGhosts = false
+			for i = 1, #ghostIDs do
+				if ghostDrawFlags[i] > 0 then
+					featureGhostDefIDs[ghostIDs[i]] = ghostDefIDs[i]
+				end
+			end
+			ProcessFeatures(ghostIDs, ghostDrawFlags, "ghosts")
+			for i = 1, #ghostIDs do
+				if ghostDrawFlags[i] == 0 then
+					featureGhostDefIDs[ghostIDs[i]] = nil
+				end
+			end
+		end
+
 		if firstDraw then
 			local firstfeatures = Spring.GetVisibleFeatures()
 			local firstdrawFlagsFeatures = {}
