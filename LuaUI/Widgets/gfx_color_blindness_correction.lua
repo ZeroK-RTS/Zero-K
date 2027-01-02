@@ -58,11 +58,28 @@ local function CleanShader()
 	cbcShader = nil
 end
 
+local function CleanTextures()
+	if screenTex then
+		gl.DeleteTexture(screenTex)
+		screenTex = nil
+	end
+end
+
+local function CreateTextures()
+	screenTex = gl.CreateTexture(vsx, vsy, {
+		min_filter = GL.LINEAR, mag_filter = GL.LINEAR,
+		wrap_s = GL.CLAMP_TO_EDGE, wrap_t = GL.CLAMP_TO_EDGE,
+	})
+	if screenTex == nil then
+		Spring.Log(widget:GetInfo().name, LOG.ERROR, "screenTex texture error")
+	end
+end
+
 local function CreateShader()
 	local fragment_complete =
 		"#define "..string.upper(options.cbcType.value).."\n" ..
 		"#define METHOD"..tostring(options.cbcMethod.value).."\n" ..
-		((options.cbcOnlySim.value and "#define CORRECT") or "").."\n" ..
+		((not options.cbcOnlySim.value and "#define CORRECT") or "").."\n" ..
 		fragment_body
 		
 	cbcShader = gl.CreateShader({
@@ -79,6 +96,23 @@ local function SetupCBCOptions()
 	CleanShader()
 	if options.cbcType.value ~= "none" then
 		CreateShader()
+		if cbcShader then
+			if not screenTex then
+				if not (vsx and vsy) then
+					vsx, vsy = gl.GetViewSizes()
+				end
+				CreateTextures()
+			end
+		else
+			CleanTextures()
+		end
+	else
+		CleanTextures()
+	end
+	if cbcShader and screenTex then
+		widgetHandler:UpdateCallIn("DrawScreenPost")
+	else
+		widgetHandler:RemoveCallIn("DrawScreenPost")
 	end
 end
 
@@ -102,40 +136,20 @@ function widget:Initialize()
 	options.cbcMethod.OnChange  = SetupCBCOptions
 	options.cbcOnlySim.OnChange = SetupCBCOptions
 
-	if (widgetHandler.DrawScreenPost ~= nil) then
-		widgetHandler:RemoveCallIn("DrawScreenEffects")
-	end
-
+	vsx, vsy = gl.GetViewSizes()
 	SetupCBCOptions()
-	widget:ViewResize()
-end
-
-local function CleanTextures()
-	if screenTex then
-		gl.DeleteTexture(screenTex)
-		screenTex = nil
-	end
-end
-
-local function CreateTextures()
-	screenTex = gl.CreateTexture(vsx, vsy, {
-		--TODO figure out what it means
-		fbo = true, min_filter = GL.LINEAR, mag_filter = GL.LINEAR,
-		wrap_s = GL.CLAMP, wrap_t = GL.CLAMP,
-	})
-	if screenTex == nil then
-		Spring.Log(widget:GetInfo().name, LOG.ERROR, "screenTex texture error")
-	end
 end
 
 function widget:ViewResize()
 	vsx, vsy = gl.GetViewSizes()
 	CleanTextures()
-	CreateTextures()
+	if options.cbcType.value ~= "none" and cbcShader then
+		CreateTextures()
+	end
 end
 
 local function PerformDraw()
-	if cbcShader then
+	if cbcShader and screenTex then
 		gl.CopyToTexture(screenTex, 0, 0, 0, 0, vsx, vsy)
 		gl.Texture(0, screenTex)
 		gl.UseShader(cbcShader)
@@ -143,12 +157,6 @@ local function PerformDraw()
 		gl.Texture(0, false)
 		gl.UseShader(0)
 	end
-end
-
--- Adds partial compatibility with spring versions, which don't support "DrawScreenPost", remove this later.
--- This call is removed in widget:Initialize() if DrawScreenPost is present
-function widget:DrawScreenEffects(vsx, vsy)
-	PerformDraw()
 end
 
 function widget:DrawScreenPost(vsx, vsy)
