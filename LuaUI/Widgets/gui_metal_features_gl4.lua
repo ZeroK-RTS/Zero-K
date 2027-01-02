@@ -47,7 +47,7 @@ local visibilityUpdateTime = 0
 --------------------------------------------------------------------------------
 
 options_path = 'Settings/Interface/Reclaim Highlight'
-options_order = { 'showhighlight', 'pregamehighlight', 'disableWithUi'}
+options_order = { 'showhighlight', 'pregamehighlight', 'minmetal', 'disableWithUi'}
 options = {
 	showhighlight = {
 		name = 'Show Reclaim',
@@ -71,6 +71,15 @@ options = {
 		value = true,
 		noHotkey = true,
 	},
+	minmetal = {
+		name = 'Minimum Reclaim To Highlight',
+		desc = "Metal below this amount will not be highlighted",
+		type = "number",
+		value = 1,
+		min = 1,
+		max = 200,
+		step = 1,
+	},
 	disableWithUi = {
 		name = 'Disable with hidden UI',
 		desc = 'Toggles outlines with Ctrl+F5.',
@@ -93,6 +102,7 @@ local handledFeatureApiIDs = false
 
 local firstUpdate = true
 local enableCondOld = false
+local minMetalShownOld = -1
 local highlight = false
 local conSelected = false
 local currCmd = spGetActiveCommand() --remember current command
@@ -190,6 +200,14 @@ function widget:Update(dt)
 		currCmd = activeCurrentCmd --update active command
 		local activeCmdDesc = spGetActiveCmdDesc(currCmd)
 		highlight = (activeCmdDesc and (activeCmdDesc.name == "Reclaim" or activeCmdDesc.name == "Resurrect"))
+	end
+
+	-- Minimum Metal Setting should not interfere with reclaim and area reclaim
+	local minMetalShownNew
+	if highlight then
+		minMetalShownNew = 1
+	else
+		minMetalShownNew = options.minmetal.value
 	end
 
 	local pregame = (spGetGameFrame() < 1)
